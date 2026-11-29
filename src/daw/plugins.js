@@ -16,6 +16,64 @@ export const MAX_INSERTS = 8;
 
 const P = (label, min, max, def, unit = "", step) => ({ label, min, max, default: def, unit, step: step ?? (max - min > 50 ? 1 : 0.1) });
 
+// ---- Pro delay: its presets, and the arithmetic its controls share --------------------------------
+
+/** A sync value in beats, named the way a producer reads it. Off is 0; a value within a hair of a named one gets its name. */
+const BEAT_NAMES = [[1 / 6, "1/16 triplet"], [0.25, "1/16"], [1 / 3, "1/8 triplet"], [0.5, "1/8"], [2 / 3, "1/4 triplet"], [0.75, "1/8 dotted"],
+  [1, "1/4"], [1.5, "1/4 dotted"], [2, "1/2"], [3, "1/2 dotted"], [4, "1 bar"]];
+export function beatName(b) {
+  const v = Number(b) || 0;
+  if (v <= 0) return "off";
+  let best = null;
+  for (const [x, name] of BEAT_NAMES) { const d = Math.abs(x - v); if (!best || d < best.d) best = { d, name }; }
+  return best && best.d < 0.02 ? best.name : `${v.toFixed(2)} beats`;
+}
+
+/** Pro delay's presets. Each one is a whole setting: a control it does not name goes back to its default, so a preset never keeps
+ *  the values of the one before it. Ping-pong 100 is the bounce; 0 is each side echoing itself. */
+export const PRO_DELAY_PRESETS = [
+  { key: "pingpong8", label: "Ping-pong 1/8", params: { sync: 0.5, pingpong: 100, feedback: 45, lowcut: 180, highcut: 7000, mix: 30 } },
+  { key: "pingpong8d", label: "Ping-pong dotted 1/8", params: { sync: 0.75, pingpong: 100, feedback: 50, lowcut: 200, highcut: 6000, mix: 32 } },
+  { key: "pingpong16", label: "Ping-pong 1/16", params: { sync: 0.25, pingpong: 100, feedback: 42, lowcut: 220, highcut: 8000, mix: 28 } },
+  { key: "pingpong4", label: "Ping-pong 1/4", params: { sync: 1, pingpong: 100, feedback: 55, lowcut: 160, highcut: 6500, mix: 30 } },
+  { key: "triplet8", label: "Ping-pong triplet 1/8", params: { sync: 1 / 3, pingpong: 100, feedback: 45, lowcut: 180, highcut: 7000, mix: 30 } },
+  { key: "stereo4", label: "Stereo 1/4 (no bounce)", params: { sync: 1, pingpong: 0, feedback: 40, lowcut: 200, highcut: 6000, mix: 28 } },
+  { key: "offbeat", label: "Off-beat bounce", params: { sync: 0.5, offset: 50, pingpong: 60, feedback: 50, lowcut: 200, highcut: 6000, mix: 30 } },
+  { key: "slap", label: "Slapback", params: { sync: 0, time: 95, pingpong: 0, feedback: 0, lowcut: 300, highcut: 9000, mix: 35 } },
+  { key: "tape", label: "Tape echo", params: { sync: 0.75, pingpong: 20, feedback: 55, lowcut: 250, highcut: 4500, drive: 35, wobble: 45, mix: 35 } },
+  { key: "dub", label: "Dub", params: { sync: 1.5, pingpong: 60, feedback: 70, lowcut: 350, highcut: 2800, drive: 25, mix: 40 } },
+  { key: "wash", label: "Ambient wash", params: { sync: 2, pingpong: 80, feedback: 78, lowcut: 300, highcut: 5000, wobble: 25, mix: 45 } },
+];
+
+/** The full settings a preset gives an effect: every control at its default, with the preset's values over them. */
+export function presetParams(type, key) {
+  const spec = PLUGINS[type];
+  const preset = spec?.presets?.find((x) => x.key === key);
+  if (!preset) return null;
+  return { ...Object.fromEntries(Object.entries(spec.params).map(([k, p]) => [k, p.default])), ...preset.params };
+}
+
+/** The two delay lines' times in seconds: the left from Time or Sync, the right from the left by the offset (±50%). Both stay in the
+ *  4 s the engine has. */
+export function prodelayTimes(params, bpm) {
+  const left = clamp(delaySeconds(params, bpm), 0.001, 4);
+  const right = clamp(left * (1 + num(params.offset, 0) / 100), 0.001, 4);
+  return { left, right };
+}
+
+/** The saturation curve for the repeats: a soft knee. Below the knee a repeat passes unchanged, so drive adds no level to quiet
+ *  repeats; above it the peaks round off, more the further the drive is turned up. null is a straight wire (drive 0). */
+function driveCurve(d) {
+  if (d < 0.01) return null;
+  const knee = 1 - 0.7 * d, n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x);
+    const y = a <= knee ? a : knee + (1 - knee) * Math.tanh((a - knee) / (1 - knee));
+    c[i] = Math.sign(x) * y;
+  }
+  return c;
+}
+
 export const PLUGINS = {
   // The EQ holds a list of bands (src/eqbands.js), not fixed params: how many is the tier's (`eq_bands`,
   // Free 3 / Premium 6 / StatZ 12), the same model as TrackZ's channel strip. An EQ saved before
@@ -93,11 +151,18 @@ export const PLUGINS = {
     },
   },
   prodelay: {
-    label: "Pro delay", emoji: "🏓", statz: true, what: "Ping-pong echoes that bounce left and right, with each repeat filtered darker or thinner.",
+    label: "Pro delay", emoji: "🏓", statz: true,
+    what: "Repeats in stereo: straight, bouncing side to side, or anywhere between. Each repeat can be filtered, saturated and wobbled like a tape or dub echo. Start from a preset, or set every control yourself.",
+    presets: PRO_DELAY_PRESETS,
     params: {
-      time: P("Time", 10, 2000, 375, "ms"), sync: P("Sync to tempo (beats, 0 = off)", 0, 4, 0.5, "beats", 0.25),
+      time: P("Time", 10, 2000, 375, "ms"),
+      sync: { ...P("Sync to tempo", 0, 4, 0.5, "", 1 / 12), fmt: beatName },
+      offset: P("Right side timing", -50, 50, 0, "%"),
+      pingpong: P("Ping-pong (0 = straight, 100 = bounce)", 0, 100, 100, "%"),
       feedback: P("Feedback", 0, 90, 40, "%"), lowcut: P("Repeats low cut", 20, 2000, 200, "Hz"),
-      highcut: P("Repeats high cut", 1000, 20000, 6000, "Hz"), mix: P("Mix", 0, 100, 25, "%"),
+      highcut: P("Repeats high cut", 1000, 20000, 6000, "Hz"),
+      drive: P("Saturation on repeats", 0, 100, 0, "%"), wobble: P("Wobble (tape)", 0, 100, 0, "%"),
+      mix: P("Mix", 0, 100, 25, "%"),
     },
   },
   widen: {
@@ -383,19 +448,48 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       return { input, output, update };
     }
     case "prodelay": {
-      // Ping-pong: the left delay feeds the right and the right feeds the left, each repeat through a band filter.
-      const dl = ctx.createDelay(4), dr = ctx.createDelay(4), fbL = ctx.createGain(), fbR = ctx.createGain();
-      const lo = ctx.createBiquadFilter(), hi = ctx.createBiquadFilter(); lo.type = "highpass"; hi.type = "lowpass";
-      const mono = ctx.createGain(), merge = ctx.createChannelMerger(2);
-      mono.connect(lo).connect(hi).connect(dl);
-      dl.connect(merge, 0, 0); dl.connect(fbL).connect(dr); dr.connect(merge, 0, 1); dr.connect(fbR).connect(dl);
-      const setMix = wetDry(ctx, input, output, { in: mono, out: merge }, p.mix);
+      // Two delay lines, one per side. Everything inside is mono, so the stereo comes from the pair. `pingpong` is how much of each
+      // repeat crosses to the other side: 0 keeps every echo where it was made, 100 bounces every one. The input reaches the left
+      // line as a mono sum in the same proportion, so a full bounce starts on the left and alternates. The filters and the
+      // saturation sit inside the loop, so each repeat is darker and rounder than the one before it.
+      const mo = (n) => { n.channelCount = 1; n.channelCountMode = "explicit"; return n; };
+      const split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
+      const lIn = mo(ctx.createGain()), rIn = mo(ctx.createGain());
+      const selfL = mo(ctx.createGain()), sumL = mo(ctx.createGain()), sumR = mo(ctx.createGain()), selfR = mo(ctx.createGain());
+      const dlIn = mo(ctx.createGain()), drIn = mo(ctx.createGain());
+      const dl = mo(ctx.createDelay(4)), dr = mo(ctx.createDelay(4));
+      split.connect(lIn, 0); split.connect(rIn, 1);
+      lIn.connect(selfL).connect(dlIn); lIn.connect(sumL).connect(dlIn); rIn.connect(sumR).connect(dlIn); rIn.connect(selfR).connect(drIn);
+      dlIn.connect(dl); drIn.connect(dr);
+      const hpL = mo(ctx.createBiquadFilter()), lpL = mo(ctx.createBiquadFilter()), satL = mo(ctx.createWaveShaper());
+      const hpR = mo(ctx.createBiquadFilter()), lpR = mo(ctx.createBiquadFilter()), satR = mo(ctx.createWaveShaper());
+      hpL.type = hpR.type = "highpass"; lpL.type = lpR.type = "lowpass";
+      const fbSelfL = mo(ctx.createGain()), fbCrossL = mo(ctx.createGain()), fbSelfR = mo(ctx.createGain()), fbCrossR = mo(ctx.createGain());
+      dl.connect(merge, 0, 0); dr.connect(merge, 0, 1);
+      dl.connect(hpL).connect(lpL).connect(satL);
+      satL.connect(fbSelfL).connect(dlIn); satL.connect(fbCrossL).connect(drIn);
+      dr.connect(hpR).connect(lpR).connect(satR);
+      satR.connect(fbSelfR).connect(drIn); satR.connect(fbCrossR).connect(dlIn);
+      const lfoL = ctx.createOscillator(), lfoR = ctx.createOscillator(), wobL = mo(ctx.createGain()), wobR = mo(ctx.createGain());
+      lfoL.frequency.value = 0.9; lfoR.frequency.value = 1.3;
+      lfoL.connect(wobL).connect(dl.delayTime); lfoR.connect(wobR).connect(dr.delayTime);
+      const setMix = wetDry(ctx, input, output, { in: split, out: merge }, p.mix);
       const update = (q) => {
-        const t = Math.min(4, delaySeconds(q, bpm)); dl.delayTime.value = t; dr.delayTime.value = t;
-        fbL.gain.value = fbR.gain.value = q.feedback / 100;
-        lo.frequency.value = q.lowcut; hi.frequency.value = Math.min(q.highcut, ctx.sampleRate * 0.45); setMix(q.mix);
+        const { left, right } = prodelayTimes(q, bpm);
+        dl.delayTime.value = left; dr.delayTime.value = right;
+        const bounce = clamp(q.pingpong / 100, 0, 1), fb = clamp(q.feedback / 100, 0, 1);
+        selfL.gain.value = selfR.gain.value = 1 - bounce;
+        sumL.gain.value = sumR.gain.value = 0.5 * bounce;
+        fbSelfL.gain.value = fbSelfR.gain.value = fb * (1 - bounce);
+        fbCrossL.gain.value = fbCrossR.gain.value = fb * bounce;
+        hpL.frequency.value = hpR.frequency.value = q.lowcut;
+        lpL.frequency.value = lpR.frequency.value = Math.min(q.highcut, ctx.sampleRate * 0.45);
+        satL.curve = satR.curve = driveCurve(q.drive / 100);
+        wobL.gain.value = wobR.gain.value = (q.wobble / 100) * 0.006;   // up to 6 ms of tape drift
+        setMix(q.mix);
       };
       update(p);
+      lfoL.start(); lfoR.start();
       return { input, output, update };
     }
     case "widen": {

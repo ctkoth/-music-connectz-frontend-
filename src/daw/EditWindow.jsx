@@ -12,6 +12,8 @@ import { PARAMS, laneOf } from "./automation.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
+import InsertEditor from "./InsertEditor.jsx";
+import { moveItem, stepItem } from "./reorder.js";
 import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
 import FxChainBrowser from "./FxChainBrowser.jsx";
@@ -143,7 +145,7 @@ export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose,
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure,
-  onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
+  onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -156,6 +158,35 @@ export default function EditWindow({
   const [beatsRow, setBeatsRow] = useBeatsRow();
   const size = trackSize(trackSizeKey);
   const dense = !size.full;
+  // The FX list: a click on an effect opens its editor under the list, the way a plugin window opens. A handle dragged onto another
+  // row (or the ↑ ↓ buttons, for touch and keyboard) puts the chain, or the buses, in order.
+  const [editFx, setEditFx] = useState(null);     // { owner, id } of the effect whose editor is open
+  const [reDrag, setReDrag] = useState(null);     // { group, id } while a handle is being dragged
+  const [reDrop, setReDrop] = useState(null);     // { group, id, after } the row a drop would land beside
+  const dropAfter = (e) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+  const handleProps = (group, id) => ({
+    draggable: true,
+    onDragStart: (e) => { setReDrag({ group, id }); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); },
+    onDragEnd: () => { setReDrag(null); setReDrop(null); },
+  });
+  const rowProps = (group, list, commit, id) => ({
+    onDragOver: (e) => {
+      if (reDrag?.group !== group) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const after = dropAfter(e);
+      if (reDrop?.id !== id || reDrop.after !== after) setReDrop({ group, id, after });
+    },
+    onDragLeave: () => setReDrop((d) => (d?.id === id ? null : d)),
+    onDrop: (e) => {
+      e.preventDefault();
+      const from = reDrag, after = dropAfter(e);
+      setReDrag(null); setReDrop(null);
+      if (!from || from.group !== group || from.id === id) return;
+      const next = moveItem(list, list.findIndex((x) => x.id === from.id), list.findIndex((x) => x.id === id), after);
+      if (next !== list) commit(next);
+    },
+    style: reDrop?.id === id && reDrop.group === group ? { boxShadow: reDrop.after ? "inset 0 -2px 0 #22d3ee" : "inset 0 2px 0 #22d3ee" } : undefined,
+  });
   const LANE_H = size.h;
   const BUS_H = 30;
   const MASTER_H = 64 + BUS_H * (session.buses || []).length + ((session.buses || []).length < 4 && onAddBus ? 0 : 0);     // the master track's rows (master + one per send bus), drawn above the tracks on both sides
@@ -180,9 +211,14 @@ export default function EditWindow({
                     {(t.inserts || []).length === 0 && <p className="text-white/60">No effects yet. Pick a preset chain below, or add one effect at a time.</p>}
                     <ul className="space-y-1">
                       {(t.inserts || []).map((i, n) => (
-                        <li key={i.id || n} className="flex items-center gap-1 text-white/80">
+                        <Fragment key={i.id || n}>
+                        <li {...rowProps(`fx:${t.id}`, t.inserts || [], (next) => onInserts(t.id, next), i.id)} className="flex items-center gap-1 text-white/80">
                           <input type="checkbox" checked={!!i.on} aria-label={`${PLUGINS[i.type]?.label} on`} onChange={() => onInserts(t.id, t.inserts.map((x, k) => (k === n ? { ...x, on: !x.on } : x)))} />
-                          <span className="min-w-0 flex-1 truncate">{PLUGINS[i.type]?.emoji} {PLUGINS[i.type]?.label || i.type}</span>
+                          <span {...handleProps(`fx:${t.id}`, i.id)} className="cursor-grab px-0.5 text-white/40" title="Drag to change the order of the chain" aria-hidden="true">⋮⋮</span>
+                          <button type="button" className="min-w-0 flex-1 truncate text-left hover:text-mcz-cyan" aria-expanded={editFx?.owner === t.id && editFx?.id === i.id}
+                                  title="Open this effect: its controls and presets" onClick={() => setEditFx(editFx?.owner === t.id && editFx?.id === i.id ? null : { owner: t.id, id: i.id })}>
+                            {PLUGINS[i.type]?.emoji} {PLUGINS[i.type]?.label || i.type}
+                          </button>
                           {i.type === "duck" && (
                             <select className="max-w-[7rem] rounded bg-white/10 px-1 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} ducker is triggered by`}
                                     title="The track whose level turns this one down" value={i.source || ""}
@@ -203,8 +239,14 @@ export default function EditWindow({
                               </label>
                             );
                           })()}
+                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} up in the chain`} disabled={n === 0} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, -1))}>↑</button>
+                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} down in the chain`} disabled={n >= (t.inserts || []).length - 1} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, 1))}>↓</button>
                           <button type="button" className="rounded border border-white/20 px-1.5 text-[10px] text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[i.type]?.label}`} onClick={() => onInserts(t.id, t.inserts.filter((_, k) => k !== n))}>Remove</button>
                         </li>
+                        {editFx?.owner === t.id && editFx?.id === i.id && (
+                          <li className="list-none"><InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} /></li>
+                        )}
+                        </Fragment>
                       ))}
                     </ul>
                     {(t.inserts || []).length > 1 && (
@@ -397,18 +439,23 @@ export default function EditWindow({
             )}
           </div>
         )}
-        {onInserts && (session.buses || []).map((b) => (
-          <div key={b.id} className="relative flex items-center gap-1 border-b border-white/10 bg-sky-500/10 px-2 text-[10px] text-white/85" style={{ height: BUS_H }} data-bus={b.id}>
-            <span className="font-semibold">↪ {b.name}</span>
-            {fxControls({ id: `__bus:${b.id}`, name: b.name, emoji: "↪", inserts: b.inserts || [], armed: false })}
-            <span className="ml-auto flex items-center gap-0.5">
-              <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return down`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) - 1))}>▼</button>
-              <span className="min-w-[3rem] text-center font-mono tabular-nums" title="How loud this bus comes back into the mix">{(b.level || 0) > 0 ? "+" : ""}{(b.level || 0).toFixed(0)} dB</span>
-              <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return up`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) + 1))}>▲</button>
-              <button type="button" className="ml-1 rounded border border-white/20 px-1 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${b.name}`} onClick={() => { if (window.confirm(`Remove the ${b.name} send bus? Every track's send to it is cleared; Undo brings it back.`)) onRemoveBus && onRemoveBus(b.id); }}>✕</button>
-            </span>
-          </div>
-        ))}
+        {onInserts && (session.buses || []).map((b, bi, all) => {
+          const bd = rowProps("buses", all, (next) => onBusOrder && onBusOrder(next.map((x) => x.id)), b.id);
+          return (
+            <div key={b.id} {...bd} className="relative flex items-center gap-1 border-b border-white/10 bg-sky-500/10 px-2 text-[10px] text-white/85" style={{ height: BUS_H, ...bd.style }} data-bus={b.id}>
+              <span {...handleProps("buses", b.id)} className="cursor-grab font-semibold" title="Drag to change the order of the buses">⋮⋮ ↪ {b.name}</span>
+              <button type="button" className="rounded bg-white/10 px-1 disabled:opacity-30" aria-label={`Move ${b.name} up`} disabled={bi === 0} onClick={() => onBusOrder && onBusOrder(stepItem(all, bi, -1).map((x) => x.id))}>↑</button>
+              <button type="button" className="rounded bg-white/10 px-1 disabled:opacity-30" aria-label={`Move ${b.name} down`} disabled={bi === all.length - 1} onClick={() => onBusOrder && onBusOrder(stepItem(all, bi, 1).map((x) => x.id))}>↓</button>
+              {fxControls({ id: `__bus:${b.id}`, name: b.name, emoji: "↪", inserts: b.inserts || [], armed: false })}
+              <span className="ml-auto flex items-center gap-0.5">
+                <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return down`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) - 1))}>▼</button>
+                <span className="min-w-[3rem] text-center font-mono tabular-nums" title="How loud this bus comes back into the mix">{(b.level || 0) > 0 ? "+" : ""}{(b.level || 0).toFixed(0)} dB</span>
+                <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return up`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) + 1))}>▲</button>
+                <button type="button" className="ml-1 rounded border border-white/20 px-1 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${b.name}`} onClick={() => { if (window.confirm(`Remove the ${b.name} send bus? Every track's send to it is cleared; Undo brings it back.`)) onRemoveBus && onRemoveBus(b.id); }}>✕</button>
+              </span>
+            </div>
+          );
+        })}
         {session.tracks.map((t) => (
           <Fragment key={t.id}>
           <div {...dropOn(t, false)} className={`relative flex flex-col justify-between gap-1 border-b border-white/10 px-2 py-1.5 ${dropTrack === t.id ? "bg-mcz-cyan/15 ring-1 ring-inset ring-mcz-cyan" : recording && t.armed ? "bg-red-600/20 ring-2 ring-inset ring-red-500" : ""}`} style={{ height: LANE_H }}>
