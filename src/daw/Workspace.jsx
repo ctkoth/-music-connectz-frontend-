@@ -179,6 +179,12 @@ export default function Workspace({ workflow }) {
   });
   const removeBus = (id) => commit((s) => ({ ...setSession(s, { buses: (s.buses || []).filter((b) => b.id !== id) }), tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; return { ...t, sends: rest }; }) }));
   const busLevel = (id, db) => commit((s) => setSession(s, { buses: (s.buses || []).map((b) => (b.id === id ? { ...b, level: Math.max(-60, Math.min(12, db)) } : b)) }));
+  // The buses in the order the member puts them. The bus rows and every track's send sliders follow this array.
+  const busOrder = (ids) => commit((s) => {
+    const by = new Map((s.buses || []).map((b) => [b.id, b]));
+    const next = ids.map((id) => by.get(id)).filter(Boolean);
+    return next.length === (s.buses || []).length ? setSession(s, { buses: next }) : s;
+  });
   const [stripDb, setStripDb] = useState(-40);
   // Strip Silence: split the selected clip where it is quiet for long enough and drop the dead air. Free, on this device;
   // the sound itself is untouched (the pieces point into it), so Undo and trimming back out both work.
@@ -1778,7 +1784,7 @@ export default function Workspace({ workflow }) {
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
           session={session} daw={daw} zoom={zoom} onZoom={(f) => setZoom((z) => clampZoom(z * f))} trackSizeKey={trackSizeKey} punchArmed={punchOn && !!session.loop} selected={selected} onSelect={setSelected} onSeek={seekClick} onJump={seek} playhead={playhead}
-          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel}
+          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}

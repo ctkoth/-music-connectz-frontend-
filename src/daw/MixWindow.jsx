@@ -10,6 +10,7 @@ import EqBands from "../components/EqBands.jsx";
 import { reads } from "./automation.js";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
+import InsertEditor from "./InsertEditor.jsx";
 
 const fmtDb = (v) => (v <= GAIN_DB.min ? "−∞" : `${v > 0 ? "+" : ""}${v.toFixed(1)}`);
 
@@ -39,29 +40,7 @@ function Meter({ db }) {
   );
 }
 
-function InsertEditor({ insert, onChange, onClose, bands }) {
-  const spec = PLUGINS[insert.type];
-  return (
-    <div className="mt-1 space-y-1 rounded-xl border border-white/15 bg-black/60 p-2 text-[10px]">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-white">{spec.emoji} {spec.label}</span>
-        <button type="button" onClick={onClose} aria-label="Close"><X size={12} /></button>
-      </div>
-      <p className="text-white/50">{spec.what}</p>
-      {insert.type === "eq" && (
-        <EqBands compact bands={insert.bands || []} gainMax={EQ_GAIN} cap={bands?.cap} above={bands?.above} name="EQ"
-          onChange={(list) => onChange({ ...insert, bands: list })} />
-      )}
-      {Object.entries(spec.params).map(([k, p]) => (
-        <label key={k} className="block">
-          <span className="flex justify-between text-white/70"><span>{p.label}</span><span className="tabular-nums">{insert.params[k]}{p.unit && ` ${p.unit}`}</span></span>
-          <input type="range" min={p.min} max={p.max} step={p.step} value={insert.params[k]} className="w-full"
-                 onChange={(e) => onChange({ ...insert, params: { ...insert.params, [k]: Number(e.target.value) } })} />
-        </label>
-      ))}
-    </div>
-  );
-}
+// The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
 function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands }) {
   const [open, setOpen] = useState(null);
