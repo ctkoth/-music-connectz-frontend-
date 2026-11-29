@@ -12,13 +12,22 @@ import { Cost } from "./CoachCost.jsx";
 
 const APP = "producez";
 
-export default function CoachMix({ url, uploadId, title = "" }) {
-  const [price, setPrice] = useState(null);
-  useEffect(() => { let on = true; api(`/api/${APP}/coach/`).then((d) => on && setPrice(d)).catch(() => {}); return () => { on = false; }; }, []);
+// `price`: a screen that is already showing several of these (a list of masters) reads the price once and passes it in; without
+// it, this reads it itself. `tour` names the anchor the guided tour and goto use for this screen's copy of the control.
+export default function CoachMix({ url, uploadId, title = "", price: given, tour = "daw-coach-mix" }) {
+  const [fetched, setFetched] = useState(null);
+  const ownsFetch = given === undefined;
+  useEffect(() => {
+    if (!ownsFetch) return;
+    let on = true;
+    api(`/api/${APP}/coach/`).then((d) => on && setFetched(d)).catch(() => {});
+    return () => { on = false; };
+  }, [ownsFetch]);
+  const price = ownsFetch ? fetched : given;
   const engine = price?.think?.configured ? price?.think?.engine?.key || null : null;
   const go = () => handOff(APP, "", { kind: "upload", upload_id: uploadId, title, coach_kind: "audio", audio_url: url });
   return (
-    <div className="space-y-1.5 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.04] p-3" data-tour="daw-coach-mix">
+    <div className="space-y-1.5 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.04] p-3" data-tour={tour}>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="neon-btn-primary !w-auto px-3" onClick={go} disabled={!uploadId}>
           <Target size={13} /> Get the coach's rating

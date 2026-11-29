@@ -1,11 +1,16 @@
+import CoachMix from "../components/CoachMix.jsx";
+import { Cost } from "../components/CoachCost.jsx";
 import DeviceCopy from "../components/DeviceCopy.jsx";
 import Doors from "../components/Doors.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
+import PutBackFile from "../components/PutBackFile.jsx";
+import { RatingRow } from "../components/Rating.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Lock, Pause, Play, Save, Trash2, Upload, Wand2 } from "lucide-react";
+import { Download, Loader2, Lock, Pause, Play, Save, Target, Trash2, Upload, Wand2 } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
-import { onHandoff } from "../handoff.js";
+import { handOff, onHandoff } from "../handoff.js";
+import { MAX_FILE_MB, VAULT_CAP_MB } from "../deviceVault.js";
 import { IconImg } from "../App.jsx";
 import { IN_SHELL } from "../standalone.js";
 import { STYLES, INTENSITY, TARGETS, DEFAULTS, GLUE_DB_MAX, CUSTOM_LUFS, PUNCH_MAX, BANDS_SPLIT, VOCAL_LIFT_MAX, VOCAL_LEVEL_MAX, VOCAL_AUTO_MAX, cleanSettings } from "../mastering/master.js";
@@ -224,6 +229,13 @@ export default function MixConnectZ() {
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(null); // upload progress
   const [saved, setSaved] = useState("");
+  // The master just kept, so its mix coach can be offered right under it. `forResult` ties the offer to the master it was made
+  // from: a new master is a new file, and the last one's coach offer must not sit under it.
+  const [savedUpload, setSavedUpload] = useState(null);  // { uploadId, url, title, forResult }
+  const [coachPrice, setCoachPrice] = useState(null);    // ProduceZ's coach price, read once for every coach button on this screen
+  const [unplayable, setUnplayable] = useState({});      // saved masters whose recording would not play, by id
+  const [checkNote, setCheckNote] = useState("");
+  const [restoredNote, setRestoredNote] = useState("");  // said at the top of the list: the card a restore came from is redrawn as it reloads
   // TrackZ: the song is track 1 (its controls in `songCtl`), stems added beside it in `extra`.
   // How many tracks is the tier's shared count (`imagez_layers`: Free 3, Premium 6, StatZ unlimited).
   const [songCtl, setSongCtl] = useState({ role: "beat", gainDb: 0, pan: 0, mute: false, solo: false });
@@ -233,6 +245,7 @@ export default function MixConnectZ() {
   const [kept, setKept] = useState([]);              // stems kept on this device, newest first
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
+  useEffect(() => { api("/api/producez/coach/").then(setCoachPrice).catch(() => {}); }, []);
   const trackCap = lim && "imagez_layers" in lim ? lim.imagez_layers : undefined;
   const nextTrackCap = lim?.tier === "free" ? lim?.tiers?.premium?.imagez_layers : null;
   const allTracks = useMemo(() => (song ? [{ id: "song", name: song.name, channels: song.channels, sampleRate: song.sampleRate, ...songCtl }, ...extra] : []),
@@ -477,7 +490,9 @@ export default function MixConnectZ() {
   const tooBig = s?.storage && sizeMb > s.storage.upload_mb;
   const noRoom = s?.storage && sizeMb > s.storage.free_mb;
 
-  async function save() {
+  // `coach`: once the master is kept, the mix coach (ProduceZ) is opened on it with the file already loaded. The button that asks
+  // for this says so before it is pressed, and the coach's own Send is where its price is paid.
+  async function save({ coach = false } = {}) {
     setErr(""); setSaved("");
     try {
       const bytes = await encode();
@@ -500,8 +515,17 @@ export default function MixConnectZ() {
         before: pick(result.before), after: pick(result.after),
       } });
       if (made?.id) import("../deviceVault.js").then((v) => v.aliasCopy("mixz", made.id, "upload", uploadId)).catch(() => {});
-      setSaved(`Saved to Your masters — ${r1(sizeMb)} MB of your storage. A copy is also kept on this device in case the server loses it.`);
+      // Said only as far as it is true: this browser keeps a copy of a file under MAX_FILE_MB, the newest up to VAULT_CAP_MB in all, so
+      // an older one can drop off here, and another device never has it. The server copy is the one that is meant to last.
+      setSaved(`Saved to Your masters — ${r1(sizeMb)} MB of your storage. This browser keeps a copy of files under ${MAX_FILE_MB} MB, `
+        + `the newest up to ${VAULT_CAP_MB} MB in all, so an older one can drop off here. Another device won't have it.`);
+      const playUrl = up.upload?.url || "";
+      setSavedUpload({ uploadId, url: playUrl, title, forResult: result });
       load();
+      if (coach) {
+        handOff("producez", "", { kind: "upload", upload_id: uploadId, title: title.trim() || "Master", coach_kind: "audio", audio_url: playUrl });
+        return;
+      }
     } catch (e) {
       // The server's own sentence: over the per-file cap, out of storage, or
       // whatever else — never a "saved" that wasn't.
@@ -530,6 +554,24 @@ export default function MixConnectZ() {
     if ([16, 24].includes(st.bitDepth)) setBitDepth(st.bitDepth);
     setReuse(`"${m.title}"'s settings are on the controls${st.reference ? " (its Inspiration track isn't kept, so add it again to match it)" : ""}${st.vocalFile ? " (its separate vocal file isn't kept either — add it again and the same level applies)" : ""}. ${song ? "Press Master it to make a new version." : "Pick a song to master with them."}`);
     window.scrollTo?.({ top: 0, behavior: "smooth" });
+  }
+
+  // A lost file put back on the server. Said at the top of the list, not on the card: that card is drawn again as soon as the list reloads.
+  function restored(title) {
+    setRestoredNote(`✅ "${title}" is back on the server. It plays again.`);
+    load();
+  }
+
+  // Asks the server to look for the member's files: free, and it deletes nothing. A recording that will not play is then marked here if
+  // its file has gone, instead of sitting at 0:00 with nothing said about why.
+  async function checkFiles() {
+    setCheckNote("Checking your files…");
+    try {
+      await api("/api/economy/uploads/check/", { method: "POST", body: {} });
+      setUnplayable({});
+      setCheckNote("Checked. Anything that is gone is marked below. Nothing was deleted.");
+      await load();
+    } catch (e) { setCheckNote(e.message || "Couldn't check your files."); }
   }
 
   async function remove(m) {
@@ -897,10 +939,16 @@ export default function MixConnectZ() {
             <div className="flex flex-wrap items-center gap-3">
               <button className="re-btn !w-auto px-4" onClick={download}><Download size={14} /> Download {outFmt === "mp3" ? "MP3" : "WAV"} · {r1(sizeMb)} MB</button>
               {s?.storage && (
-                <button className="re-btn !w-auto px-4" disabled={!!saving || tooBig || noRoom} onClick={save}>
+                <button className="re-btn !w-auto px-4" disabled={!!saving || tooBig || noRoom} onClick={() => save()}>
                   {saving ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />} Save to Your masters
                 </button>
               )}
+              {s?.storage && (
+                <button className="re-btn !w-auto px-4" disabled={!!saving || tooBig || noRoom} onClick={() => save({ coach: true })}>
+                  <Target size={14} /> Save &amp; get the coach's rating
+                </button>
+              )}
+              {s?.storage && <Cost price={coachPrice} />}
             </div>
             {s?.storage && (
               <p className="text-[11px] text-white/60">
@@ -913,7 +961,11 @@ export default function MixConnectZ() {
             )}
             {saving && <p className="text-xs text-white/60">Uploading… {saving.pct != null ? `${Math.round(saving.pct)}%` : ""}{saving.etaSeconds ? ` · about ${Math.ceil(saving.etaSeconds)}s left` : ""}</p>}
             {exportNote && <p className="text-xs text-mcz-gold">{exportNote}</p>}
+            {s?.storage && <p className="text-[11px] text-white/55">The coach's rating runs in ProduceZ, where its Send button shows the same price. Saving is free apart from the storage it uses, and a mix the coach can't read isn't charged.</p>}
             {saved && <p className="text-xs text-emerald-300">{saved}</p>}
+            {savedUpload && savedUpload.forResult === result && (
+              <CoachMix url={savedUpload.url} uploadId={savedUpload.uploadId} title={savedUpload.title} price={coachPrice} tour="mixz-coach" />
+            )}
           </div>
         </div>
       )}
@@ -927,6 +979,7 @@ export default function MixConnectZ() {
 
       <div className="space-y-2" data-tour="mixz-recent">
         <h3 className="text-sm font-semibold text-white/70">Your masters</h3>
+        {restoredNote && <p role="status" className="text-xs text-emerald-300">{restoredNote}</p>}
         {loadErr && <p role="alert" className="text-xs text-mcz-ember">{loadErr}</p>}
         {s && !s.masters?.length && <p className="text-xs text-white/60">Nothing saved yet. Masters you save land here, with the numbers they were made with.</p>}
         {s?.masters?.map((m) => (
@@ -938,8 +991,28 @@ export default function MixConnectZ() {
               </span>
             </div>
             {m.missing
-              ? <><p className="text-xs text-mcz-gold">This file isn't on the server any more. The record stays so you know it existed.</p><DeviceCopy kind="mixz" id={m.id} name={m.title} onRestored={load} /></>
-              : m.url && <><audio controls preload="none" src={m.url} className="w-full" /><KeyBadge url={m.url} /></>}
+              ? <>
+                  <p className="text-xs text-mcz-gold">This file isn't on the server any more. The record stays so you know it existed.</p>
+                  <DeviceCopy kind="mixz" id={m.id} name={m.title} onRestored={() => restored(m.title)} />
+                  {m.upload_id && <PutBackFile uploadId={m.upload_id} sizeBytes={m.size_bytes} title={m.title} onRestored={() => restored(m.title)} />}
+                </>
+              : m.url && <>
+                  <audio controls preload="none" src={m.url} className="w-full" onError={() => setUnplayable((u) => ({ ...u, [m.id]: true }))} />
+                  {unplayable[m.id] && (
+                    <p className="text-xs text-mcz-gold">
+                      This recording wouldn't play. If its file has gone from the server, the record stays: check your files and it will be marked here.{" "}
+                      <button type="button" className="re-link" onClick={checkFiles}>Check my files</button>
+                      {checkNote && <span className="block text-white/60">{checkNote}</span>}
+                    </p>
+                  )}
+                  <KeyBadge url={m.url} />
+                </>}
+            {m.coach && (
+              <div className="space-y-1">
+                <RatingRow value={m.coach.overall} outOf label={`${m.coach.app_label} rated this master`} detail={m.coach.verdict || undefined} size="sm" />
+                <p className="text-[11px] text-white/50">Rated {new Date(m.coach.at).toLocaleDateString()}. {m.coach.caveat}</p>
+              </div>
+            )}
             <div className="flex flex-wrap gap-3 text-xs">
               {m.url && !m.missing && <a className="re-link" href={m.url} download>Download</a>}
               {m.settings && Object.keys(m.settings).length > 0 && (
@@ -947,7 +1020,8 @@ export default function MixConnectZ() {
               )}
               <button className="inline-flex items-center gap-1 text-white/50 hover:text-mcz-ember" onClick={() => remove(m)}><Trash2 size={12} /> Delete</button>
             </div>
-            {m.url && !m.missing && <Doors item={{ title: m.title, url: m.url, kind: "audio", text: `Mastered: ${fmt(m.after?.lufs, " LUFS")}` }} />}
+            {m.url && !m.missing && <CoachMix url={m.url} uploadId={m.upload_id} title={m.title} price={coachPrice} tour="mixz-master-coach" />}
+            {m.url && !m.missing && <Doors noCoach item={{ title: m.title, url: m.url, kind: "audio", text: `Mastered: ${fmt(m.after?.lufs, " LUFS")}` }} />}
           </div>
         ))}
       </div>

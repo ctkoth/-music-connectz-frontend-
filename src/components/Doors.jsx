@@ -12,7 +12,9 @@
 //
 // "Coach it" is offered only for audio and video from one of the member's own uploads
 // (the coach reads it by id). An image waits for the design coach rather than being
-// offered a door that cannot score it.
+// offered a door that cannot score it. `noCoach` hides it where the screen offers the
+// coach that fits the thing itself (a saved master is a finished mix, so its screen
+// offers the mix coach with the price beside it); "Any app…" still reaches every coach.
 import { useEffect, useState } from "react";
 import { BookOpen, Handshake, Link2, MessageSquare, Mic2, Pencil, Send, Check } from "lucide-react";
 import { api } from "../api.js";
@@ -31,13 +33,13 @@ function useCoaches(on) {
   return list;
 }
 
-export default function Doors({ item, className = "", noPost = false }) {
+export default function Doors({ item, className = "", noPost = false, noCoach = false }) {
   const [coachOpen, setCoachOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   // Every stored file's address is /api/economy/media/<id>/<name>, so an app only has
   // to pass the URL; the server still checks the file is the member's own.
   const uploadId = item.uploadId || Number((String(item.url || "").match(/\/media\/(\d+)\//) || [])[1]) || null;
-  const coachable = (item.kind === "audio" || item.kind === "video") && uploadId;
+  const coachable = !noCoach && (item.kind === "audio" || item.kind === "video") && uploadId;
   const coaches = useCoaches(coachOpen);
   const url = item.postId ? `${window.location.origin}/p/${item.postId}` : item.url || "";
   const media = item.url && item.kind !== "text" ? { [`${item.kind}_url`]: item.url } : {};
