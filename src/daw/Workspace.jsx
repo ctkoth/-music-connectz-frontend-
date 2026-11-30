@@ -77,7 +77,8 @@ import AudioSettings from "./AudioSettings.jsx";
 import OutputPick from "./OutputPick.jsx";
 import { holdPeak, latencyMs, levelFromSamples, meterPos } from "./audioIO.js";
 import { GENRES, GENRE_GROUPS } from "../genres.js";
-import { askToKeep, getSource, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
+import { askToKeep, getSource, journalDiscard, journalPending, journalRead, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
+import { assembleJournal, createJournal } from "./takeJournal.js";
 import { listCloud, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
 import { mb, mergeLists, originNote } from "./cloudList.js";
 
@@ -885,6 +886,33 @@ export default function Workspace({ workflow }) {
   useEffect(() => { if (monitorTrack && !session.tracks.some((t) => t.id === monitorTrack && t.armed)) stopMonitor(); }, [session, monitorTrack, stopMonitor]);
   useEffect(() => stopMonitor, [stopMonitor]);
 
+  // The take being recorded is also written to this device as it arrives (takeJournal.js), so a crash mid-take costs the last second, not
+  // the take. It is removed once the finished take is kept, and what a crash leaves behind is offered back here.
+  const journalRef = useRef(null);
+  const endJournal = () => { const j = journalRef.current; journalRef.current = null; return j ? j.discard() : Promise.resolve(); };
+  const [lost, setLost] = useState([]);
+  useEffect(() => { journalPending().then((rows) => setLost(rows.filter((r) => Date.now() - r.startedAt < 7 * 864e5))).catch(() => {}); }, []);
+  const recoverTake = async (id, keep = true) => {
+    setErr(""); setMsg("");
+    try {
+      if (keep) {
+        setBusy("Rebuilding the interrupted take…");
+        const row = await journalRead(id);
+        const parts = row ? assembleJournal(row) : [];
+        if (!parts.length) throw new Error("There was nothing usable in that take.");
+        for (const part of parts) {
+          const buf = new AudioBuffer({ numberOfChannels: part.ch.length, length: part.ch[0].length, sampleRate: part.rate });
+          part.ch.forEach((c, i) => buf.copyToChannel(c, i));
+          const trackId = sRef.current.tracks.some((t) => t.id === part.key) ? part.key : null;
+          await bring([{ name: "Recovered take", blob: daw.toWav(buf, 24) }], { at: row.meta.from || 0, trackId, own: true });
+        }
+        setMsg(`Recovered ${minSec(parts[0].seconds)} of the interrupted take${parts.length > 1 ? "s" : ""}. It stops where the recording was last written, a second or so before the interruption.`);
+      }
+      await journalDiscard(id);
+      setLost((l) => l.filter((r) => r.id !== id));
+    } catch (e) { setErr(e.message || "Couldn't recover that take."); } finally { setBusy(""); }
+  };
+
   const record = async () => {
     setErr(""); setMsg("");
     if (recording) {
@@ -896,7 +924,7 @@ export default function Workspace({ workflow }) {
         const good = takes.filter((t) => !t.empty && !t.silent);
         const byId = Object.fromEntries(sRef.current.tracks.map((t) => [t.id, t]));
         const silent = takes.filter((t) => t.silent).map((t) => byId[t.key]?.name).filter(Boolean);
-        if (!good.length) { setErr(takes.some((t) => t.silent) ? "That take is silent — check the microphone isn't muted, then record again. It was not added." : "Nothing was captured — the microphone sent no sound."); return; }
+        if (!good.length) { endJournal(); setErr(takes.some((t) => t.silent) ? "That take is silent — check the microphone isn't muted, then record again. It was not added." : "Nothing was captured — the microphone sent no sound."); return; }
         let kept = 0, longest = 0;
         commit((s) => {
           let cur = s;
@@ -929,9 +957,11 @@ export default function Workspace({ workflow }) {
           if (db < -24) setErr(`That take is very quiet — the loudest moment is ${db < -90 ? "silence" : `${Math.round(db)} dB`}. That's the microphone level, not you: raise it in Windows (Settings → Sound → Input → your mic) or your interface's gain, record again, or press 📏 Normalize on the track to bring it up (free).`);
         } catch { /* the check is a courtesy; the take is already kept */ }
         if (postRoll > 0) { startPlay(longest || headRef.current); setTimeout(() => stopPlay(), postRoll * 1000); }        // keep hearing the song for a moment after the take
+        let storeFailed = false;
         for (const take of good) {
-          try { await putSource(take.id, daw.toWav(daw.buffer(take.id), 24)); } catch { setStoreErr("The take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+          try { await putSource(take.id, daw.toWav(daw.buffer(take.id), 24)); } catch { storeFailed = true; setStoreErr("The take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
         }
+        if (!storeFailed) endJournal();   // the take is kept on the device: the journal that protected it is no longer needed
         await keepPitch([...new Set(good.map((t) => t.key))]);   // a track with a pitch set shifts its new take
       } catch (e) { setErr(e.message); } finally { setBusy(""); setTimeout(() => setUnsaved(false), 1500); }
       return;
@@ -976,7 +1006,8 @@ export default function Workspace({ workflow }) {
       punchRef.current = plan;
       const startAt = plan ? plan.from : cyc ? cyc.start : selR ? selR.at : playhead;
       if (plan || cyc || selR) setPlayhead(startAt);
-      await daw.startRecording(sRef.current, startAt, { click, boostDb: recBoost, cycle: cyc, punch: plan ? { in: plan.in, out: plan.out } : null,
+      journalRef.current = createJournal({ sessionId: sidRef.current, app: workflow.app });
+      await daw.startRecording(sRef.current, startAt, { journal: journalRef.current, click, boostDb: recBoost, cycle: cyc, punch: plan ? { in: plan.in, out: plan.out } : null,
         inputs: armed.map((t) => ({ key: t.id, stream: streams.get(t.input?.device || ""), channel: t.input?.channel || "both" })) });
       if (cyc) { cycleInfo.current = { t0: performance.now(), len: cyc.end - cyc.start }; setCyclePass(1); }
       setRecFrom(plan?.preroll ? plan.in : startAt);
@@ -986,7 +1017,7 @@ export default function Workspace({ workflow }) {
       // browser still showing the mic as open (the red dot on the tab).
       try { daw.stop(); } catch { /* nothing was playing */ }
       streams.forEach((st) => st.getTracks().forEach((t) => t.stop()));
-      setPlaying(false); setRecording(false);
+      setPlaying(false); setRecording(false); endJournal();
       setErr(`Recording did not start: ${e.message}`);
     } finally { clearTimeout(slow); setBusy(""); }
   };
@@ -1639,6 +1670,18 @@ export default function Workspace({ workflow }) {
       {note && <p className="text-[11px] text-white/60">🔌 {note}</p>}
       {storeErr && <p className="text-xs text-amber-200">{storeErr}</p>}
       {cloudMsg && <p className="text-xs text-white/70" role="status">☁️ {cloudMsg}</p>}
+      {lost.length > 0 && !recording && (
+        <div className="re-card space-y-1 text-xs">
+          <p className="font-semibold text-amber-200">A take was interrupted — {lost.length === 1 ? "it is" : `${lost.length} are`} still on this device</p>
+          {lost.map((r) => (
+            <p key={r.id} className="flex flex-wrap items-center gap-2 text-white/70">
+              Recorded {new Date(r.startedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={!!busy} onClick={() => recoverTake(r.id)}>Recover it · free</button>
+              <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={!!busy} onClick={() => recoverTake(r.id, false)}>Discard</button>
+            </p>
+          ))}
+        </div>
+      )}
       {keepNote && <p className="text-xs text-amber-200">This browser didn't promise to keep your sessions if the device runs short of space. Bounce or Save to FileZ for a copy you can't lose.</p>}
       {missing > 0 && <p className="text-xs text-amber-200">{missing} recording{missing === 1 ? "" : "s"} in this session couldn't be found on this device, so {missing === 1 ? "it plays" : "they play"} as silence.</p>}
 

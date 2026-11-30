@@ -9,7 +9,7 @@
 // A session may also be kept on the member's account (cloud.js), opt-in per session. That choice and which
 // upload holds each sound live on the session's own row as `cloud`, so removing the row forgets them.
 const DB = "mcz-dawz";
-const VERSION = 2;   // 2 adds the stems kept for Mix ConnectZ (keepStems below)
+const VERSION = 3;   // 2 adds the stems kept for Mix ConnectZ (keepStems below); 3 adds the take journal (a take being recorded, kept as it arrives)
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -21,6 +21,8 @@ function open() {
       if (!db.objectStoreNames.contains("sources")) db.createObjectStore("sources", { keyPath: "id" });
       if (!db.objectStoreNames.contains("stems")) db.createObjectStore("stems", { keyPath: "key" }).createIndex("batch", "batch");
       if (!db.objectStoreNames.contains("stemBatches")) db.createObjectStore("stemBatches", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("takeMeta")) db.createObjectStore("takeMeta", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("takeChunks")) db.createObjectStore("takeChunks", { keyPath: "key" }).createIndex("take", "take");
     };
     // Blocked means another tab still holds the older version open. That usually clears in a moment, so wait a little before
     // saying so; and if it clears after we have said so, the connection that finally opens is closed rather than kept.
@@ -121,4 +123,24 @@ export async function sweepSources() {
   const stale = (keys || []).filter((k) => !used.has(k));
   if (stale.length) await run("sources", "readwrite", (os) => Promise.all(stale.map((k) => req(os.delete(k)))));
   return stale.length;
+}
+
+// ---- the take journal -----------------------------------------------------------------------------------------------------------
+// A take being recorded is held in memory until Stop, so a crash or a killed tab lost all of it. The journal writes it to this device
+// as it arrives (about a second of audio a row), and it is removed once the finished take is safely kept. What is left behind after a
+// crash is what the member is offered back. Meta first, so a row of audio never exists without the take it belongs to.
+
+export const journalBegin = (meta) => run("takeMeta", "readwrite", (os) => req(os.put(meta)));
+export const journalAdd = (row) => run("takeChunks", "readwrite", (os) => req(os.put(row)));
+export const journalPending = () => run("takeMeta", "readonly", (os) => req(os.getAll())).then((rows) => (rows || []).sort((a, b) => b.startedAt - a.startedAt));
+export async function journalRead(id) {
+  const meta = await run("takeMeta", "readonly", (os) => req(os.get(id)));
+  if (!meta) return null;
+  const rows = await run("takeChunks", "readonly", (os) => req(os.index("take").getAll(id)));
+  return { meta, rows: (rows || []).sort((a, b) => a.n - b.n) };
+}
+export async function journalDiscard(id) {
+  const keys = await run("takeChunks", "readonly", (os) => req(os.index("take").getAllKeys(id)));
+  if (keys?.length) await run("takeChunks", "readwrite", (os) => Promise.all(keys.map((k) => req(os.delete(k)))));
+  await run("takeMeta", "readwrite", (os) => req(os.delete(id)));
 }

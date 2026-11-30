@@ -435,7 +435,7 @@ export function createDaw() {
    * | "right" of that stream. Every part is captured on the same AudioContext clock, so the takes line up
    * with each other and with the playback. `stopRecording()` resolves with one take per part.
    */
-  async function startRecording(session, from, { click = false, stream, inputs, punch = null, cycle = null, boostDb = 0 }) {
+  async function startRecording(session, from, { click = false, stream, inputs, punch = null, cycle = null, boostDb = 0, journal = null }) {
     const c = audio();
     await ensureRunning(c);
     const list = inputs || [{ key: "", stream, channel: "both" }];
@@ -469,7 +469,9 @@ export function createDaw() {
       const take = (frame, data) => {
         const skip = Math.max(0, startFrame - frame);
         if (skip >= data[0].length) return;
-        chunks.push(data.map((d) => (skip ? d.slice(skip) : d)));
+        const kept = data.map((d) => (skip ? d.slice(skip) : d));
+        chunks.push(kept);
+        try { journal?.push(inp.key, kept); } catch { /* the journal must never stop a take */ }
       };
       let node;
       if (useWorklet) {
@@ -501,6 +503,7 @@ export function createDaw() {
     });
     const outLatency = (Number(c.outputLatency) || 0) + (Number(c.baseLatency) || 0);
     rec = { parts, sources: [...sources.values()], streams: [...sources.keys()], workletReady: useWorklet || rec?.workletReady, outLatency, from: cycle ? cycle.start : from, punch, cycle };
+    try { journal?.begin({ rate: c.sampleRate, from: rec.from, offsets: Object.fromEntries(parts.map((p) => [p.key, p.inLatency + outLatency])) }); } catch { /* as above */ }
     return t0;
   }
 

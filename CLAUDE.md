@@ -2956,8 +2956,11 @@ Read from the code, then one fix driven in a browser. Found and fixed:
   It is asked once after the first save, and if the browser declines the screen says so and points at Bounce / Save to FileZ.
 
 Still true, and worth knowing (not fixed):
-- **A take is held in memory until Stop.** A crash or a killed tab mid-take loses it; only the warning above helps. Persisting chunks as
-  they arrive is the real fix and is larger work.
+- **A take is now written to the device as it records** (`takeJournal.js`, IndexedDB `takeMeta` / `takeChunks`, about a second a row). Stop removes
+  it once the take is kept; what a crash leaves is offered back on the next open ("A take was interrupted": Recover / Discard, 7 days),
+  rebuilt with the device's own delay taken off like a finished take. It recovers the whole capture, not a punch window or cycle passes,
+  and stops at the last second written. Driven in a browser with a fake mic: tab killed at 4.5 s, 3.96 s recovered; a normal Stop left no rows.
+  A failed journal write is swallowed (a journal must never break a recording), so recovery is a safety net, not a promise.
 - **Audio is written to the device AFTER the edit that uses it** (`putSource` follows `commit`), so a tab killed in between reopens with
   that sound reported missing (`missing`, said on screen as silence). Writing first would close it.
 - **Two tabs on one session overwrite each other** (last save wins); there is no check.
