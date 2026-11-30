@@ -7,7 +7,7 @@ import { useState } from "react";
 import { goToSpot } from "../goto.js";
 import { shellHas } from "../standalone.js";
 import { RatingNumber, RatingRing } from "./Rating.jsx";
-import { tierArt, tierClass } from "../scoreCard.js";
+import { RUNG_CLASS, rungStates, tierArt, tierClass } from "../scoreCard.js";
 
 /** A take that has a card leads with it. A reference listen never does: nothing in it is advice to the listener,
  *  so it keeps the lists it always had. */
@@ -40,6 +40,44 @@ function NextRung({ next, tier }) {
   );
 }
 
+// One rung's art: its full badge, or the numeral crop in a line of text. The emoji stands in if the file does not load.
+function RungArt({ rung, mark = false }) {
+  const [noArt, setNoArt] = useState(false);
+  if (noArt) return <span aria-hidden className="text-xl leading-none">{rung.emoji}</span>;
+  return (
+    <img src={tierArt(rung.key, mark)} alt="" aria-hidden onError={() => setNoArt(true)}
+         className={mark ? "h-5 w-auto" : "h-14 w-14 object-contain"} />
+  );
+}
+
+/** The whole BadgeZ ladder: all five rungs with their thresholds, so a member sees what Perfect asks for as well as
+ *  where they stand. The rung earned is lit, the ones below it are passed, the next one is outlined and the rest
+ *  wait. Compact is the row version: the numeral crops and the thresholds, nothing else. */
+export function TierLadder({ ladder = [], earned = null, next = null, compact = false, legend = false }) {
+  // A legend has no number to place, so every rung reads as the badge it is, at full strength.
+  const rungs = rungStates(ladder, earned, next).map((r) => (legend ? { ...r, state: "passed" } : r));
+  if (!rungs.length) return null;
+  return (
+    <div className={`grid grid-cols-5 items-end ${compact ? "gap-1" : "gap-2"}`} data-badgez-ladder>
+      {rungs.map((r) => (
+        <div key={r.key} className="flex flex-col items-center text-center" title={`${r.name}, at ${Number(r.at).toFixed(1)}`}>
+          <div className={`flex items-center justify-center transition-transform duration-500 ${RUNG_CLASS[r.state]}`}>
+            <RungArt rung={r} mark={compact} />
+          </div>
+          {!compact && (
+            <span className={`mt-1 text-[10px] font-bold ${r.state === "locked" ? "text-white/40" : "text-white/85"}`}>{r.name}</span>
+          )}
+          <span className={`${compact ? "text-[9px]" : "text-[12px]"} font-extrabold tabular-nums ${r.state === "earned" ? "text-white" : "text-white/55"}`}>
+            {Number(r.at).toFixed(1)}
+          </span>
+          {!compact && r.state === "next" && <span className="text-[9px] font-semibold uppercase tracking-wider text-white/50">next</span>}
+          {!compact && r.state === "earned" && <span className="text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">your badge</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The score, drawn the way every rating is drawn, with its badge beside it.
  *  `ring` is the big figure of a coach result: the ring, the badge, the next rung, and the reason the number leans on
  *  strengths. Otherwise it is the large figure of a history row, with its badge under it. */
@@ -51,6 +89,12 @@ export function ScoreHero({ card, value, exact, ring = false }) {
       <div className="flex flex-col items-center gap-2 text-center">
         <RatingRing value={value} exact={exact} size={208} />
         <TierBadge tier={tier} />
+        {card?.ladder?.length > 0 && (
+          <div className="w-full max-w-xs space-y-1.5 pt-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/55">BadgeZ</p>
+            <TierLadder ladder={card.ladder} earned={tier?.key} next={next?.key} />
+          </div>
+        )}
         {card && <NextRung next={next} tier={tier} />}
         {card?.weighting && <p className="max-w-xs text-[11px] leading-relaxed text-white/50">{card.weighting}</p>}
       </div>
@@ -59,7 +103,9 @@ export function ScoreHero({ card, value, exact, ring = false }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <RatingNumber value={value} exact={exact} size="lg" outOf />
-      <TierBadge tier={tier} mark />
+      {card?.ladder?.length > 0
+        ? <TierLadder ladder={card.ladder} earned={tier?.key} next={next?.key} compact />
+        : <TierBadge tier={tier} mark />}
     </div>
   );
 }
