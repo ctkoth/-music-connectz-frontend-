@@ -23,7 +23,8 @@ import { shareLink, shareText } from "../shareText.js";
 import DeclareHuman, { declareHuman, PlayOnCard, playOnCard } from "../components/DeclareHuman.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
-import { RatingBreakdown, RatingGrid, RatingRing, RatingStars } from "./../components/Rating.jsx";
+import { RatingBreakdown, RatingGrid, RatingStars } from "./../components/Rating.jsx";
+import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
 import UsualHint from "../components/UsualHint.jsx";
 import { handOff, onHandoff } from "../handoff.js";
 import { goToSpot, openMember, spotlight } from "../goto.js";
@@ -1923,7 +1924,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           <div className="rounded-2xl border border-fuchsia-400/40 bg-black/30 px-4 py-4 text-center shadow-[0_0_22px_rgba(217,70,239,0.25)]">
             <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-fuchsia-300">Overall AI score</p>
             <span className="my-2 flex justify-center">
-              <RatingRing value={result.score} exact={result.score_exact} size={176} />
+              <ScoreHero card={result.card} value={result.score} exact={result.score_exact} ring />
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
@@ -2062,7 +2063,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined)),
           }))} />
 
-          {result.strengths?.length > 0 && (
+          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} />}
+          {!hasCardFirst(result) && result.strengths?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">{result.reference ? "What this track does well" : "What worked"}</p>
               <ul className="mt-1 space-y-1">
@@ -2073,7 +2075,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </div>
           )}
 
-          {!result.reference && result.fixes?.length > 0 && (
+          {!hasCardFirst(result) && !result.reference && result.fixes?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-ember/80">Fix this</p>
               <ul className="mt-1 space-y-1">
@@ -2093,7 +2095,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               a reason with no steps is a lecture. `practice` is the coach's own, one per
               fix, written about THIS take; `next_drill` is the older single-line form and
               is only shown when no practice came back. */}
-          {!result.reference && (result.practice?.length > 0 ? (
+          {!hasCardFirst(result) && !result.reference && (result.practice?.length > 0 ? (
             <div className="space-y-2">
               <p className="text-[12px] font-bold uppercase tracking-widest text-fuchsia-300">Next drill recommended</p>
               {result.practice.map((p, i) => (
