@@ -91,11 +91,11 @@ export function RatingRow({ value, exact, label, detail, size = "md", outOf = fa
 }
 
 /** A set of RatingRows in the house grid. rows: [{key, label, value, detail}] */
-export function RatingGrid({ rows, size = "md" }) {
+export function RatingGrid({ rows, size = "md", outOf = false }) {
   if (!rows?.length) return null;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      {rows.map((r) => <RatingRow key={r.key} value={r.value} label={r.label} detail={r.detail} size={size} />)}
+      {rows.map((r) => <RatingRow key={r.key} value={r.value} label={r.label} detail={r.detail} size={size} outOf={outOf && r.value != null} />)}
     </div>
   );
 }

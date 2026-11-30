@@ -98,6 +98,15 @@ const mmssOf = (s) =>
 const mb = (n) => (n / 1024 / 1024).toFixed(1);
 
 
+// A breakdown row says what its score MEASURES before the coach's reason for this take. The meaning is the same
+// on every take (the server's describe); the reason is this take's own. Either can be missing, and a row with
+// neither is just its number, as it was before the words existed.
+const withMeaning = (meaning, reason) => {
+  if (!meaning) return reason;
+  if (!reason) return meaning;
+  return <>{meaning}<span className="mt-1 block text-white/85">{reason}</span></>;
+};
+
 /** What this take costs, stated before it is sent.
  *
  * Red minus for what leaves, green plus for what a free allowance covers —
@@ -2049,10 +2058,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             // would relabel a score that was never given.
             // Every scored skill's own reason and tip, when the coach gave them; otherwise
             // main's fallback (the strongest moment filed under that skill, or the wit note).
-            detail: k === "hookz" ? result.hook_why : k === "feelz" ? result.feelz_why
+            detail: withMeaning(price?.describe?.[k], k === "hookz" ? result.hook_why : k === "feelz" ? result.feelz_why
               : result.score_notes?.[k]
                 ? <>{result.score_notes[k].why}{result.score_notes[k].tip && <span className="block text-mcz-cyan/80">→ {result.score_notes[k].tip}</span>}</>
-                : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined),
+                : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined)),
           }))} />
 
           {result.strengths?.length > 0 && (

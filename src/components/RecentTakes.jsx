@@ -18,6 +18,7 @@ import { saveText } from "../download.js";
 import { PROMPTZ } from "../resources.js";
 import { RatingGrid, RatingNumber, RatingRow, RatingStars } from "./Rating.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
+import { scoreSummary, summaryLine } from "../scoreSummary.js";
 
 // The coach's recent submissions, and where each one can go next.
 //
@@ -39,7 +40,7 @@ import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAl
 // The shared price label (components/Price.jsx), fed this screen's quote shape.
 const Cost = ({ cost }) => (cost ? <Price amount={cost.amount} emoji={PROMPTZ} freeToday={!!cost.free_today} /> : null);
 
-function Row({ t, labels, appKey }) {
+function Row({ t, labels, describe = {}, appKey }) {
   const [open, setOpen] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
   const [shareUrl, setShareUrl] = useState(t.share_url || "");
@@ -51,6 +52,8 @@ function Row({ t, labels, appKey }) {
   const [tags, setTags] = useRemembered("promo-hashtags", "");
   const [posting, setPosting] = useState(false);
   const read = t.read || {};
+  // The strongest and weakest part of this take, named with their numbers, so the row says where it was won and lost.
+  const summary = summaryLine(scoreSummary(t.scores, labels));
   // Only a take whose recording was kept can play on its card.
   const canPlay = !!(t.file?.kept && t.file.url);
   const [play, setPlay] = useState(false);
@@ -100,9 +103,10 @@ function Row({ t, labels, appKey }) {
   return (
     <li className="rounded-lg bg-white/5 text-[12px]">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left">
+              className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-left">
         {open ? <ChevronDown size={13} className="text-white/55" /> : <ChevronRight size={13} className="text-white/55" />}
         <span className="flex flex-col items-start gap-0.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-white/50">Overall</span>
           <RatingNumber size="md" outOf value={t.overall} exact={t.exact} />
           <RatingStars size="sm" value={t.overall} exact={t.exact} />
         </span>
@@ -111,6 +115,7 @@ function Row({ t, labels, appKey }) {
         {t.genre && <span className="text-white/50">{genreLabel(t.genre)}</span>}
         {t.difficulty && <span className="text-white/50">{t.difficulty}</span>}
         {t.range_class && <span className="text-white/50">{t.range_class}</span>}
+        {summary && <span className="basis-full pl-[21px] text-[11px] text-white/60">{summary}</span>}
       </button>
       {open && (
         <div className="space-y-2 border-t border-white/[0.06] px-3 py-2">
@@ -121,8 +126,8 @@ function Row({ t, labels, appKey }) {
           )}
           {t.file && !t.file.kept && <p className="text-[11px] text-white/55">{t.file.why}</p>}
                     {read.verdict && <p className="text-white/75">{read.verdict}</p>}
-          <RatingGrid rows={Object.entries(t.scores || {}).filter(([k]) => labels[k]).map(([k, v]) => ({
-            key: k, label: labels[k], value: v }))} />
+          <RatingGrid outOf rows={Object.entries(t.scores || {}).filter(([k]) => labels[k]).map(([k, v]) => ({
+            key: k, label: labels[k], value: v, detail: describe[k] || "" }))} />
           {t.extras?.length > 0 && (
             <div className="space-y-1.5">
               {t.extras.map((x) => (
@@ -208,7 +213,7 @@ function Row({ t, labels, appKey }) {
   );
 }
 
-export default function RecentTakes({ takes, dimensions, appKey, total, showingAll, onShowAll }) {
+export default function RecentTakes({ takes, dimensions, describe = {}, appKey, total, showingAll, onShowAll }) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const [allMsg, setAllMsg] = useState("");
@@ -228,6 +233,7 @@ export default function RecentTakes({ takes, dimensions, appKey, total, showingA
   return (
     <div>
       <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/55">Recent takes</p>
+      <p className="mb-2 text-[12px] text-white/55">Each take has an overall score out of 10, and a score out of 10 for each part. Open a take to see what each part measured.</p>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px]" data-take-controls>
         <label className="flex items-center gap-1.5 text-white/55">Sort by
           <select data-nomemo="true" value={sort.by} onChange={(e) => setSort((x) => ({ ...x, by: e.target.value }))}
@@ -261,7 +267,7 @@ export default function RecentTakes({ takes, dimensions, appKey, total, showingA
       {loading && <p className="mb-1 text-[11px] text-white/60">Loading every take so the order is true across all of them…</p>}
       {!loading && list.length === 0 && <p className="text-[12px] text-white/50">No takes match that filter.</p>}
       <ul className="space-y-1">
-        {list.map((t) => <Row key={t.id} t={t} labels={labels} appKey={appKey} />)}
+        {list.map((t) => <Row key={t.id} t={t} labels={labels} describe={describe} appKey={appKey} />)}
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]" data-download-all>
         <span className="text-white/60">Download all {total ?? takes.length} takes:</span>
