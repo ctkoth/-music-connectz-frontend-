@@ -2927,3 +2927,12 @@ today") before it is pressed. The Workspace asks first (`proOk`) and records AFT
 nothing. If the numbers can't be fetched nothing is blocked. **Never counted:** Unfreeze, Heal, Undo, Rec/Solo Safe, Spot, hit navigation,
 setting a pitch back to 0, and the automatic shift of a take recorded onto a track that already has a pitch (`keepPitch`).
 Parts of a semitone are capped separately by tier (`daw_pitch_tenths`: ±0.3 / ±0.6 / ±1.2; `pitchSteps.fineOk`); whole semitones never are.
+
+## Crossfade: the join is opened out, and the curve keeps the level
+
+`crossfadeRegions` (session.js) takes a clip and the one it touches and fades across the join (Pro Tools' Crossfade). Where the two only
+touch, each is extended past the cut by half the length wanted, as far as its own recording goes, so there is real audio to fade across;
+where they already overlap the whole overlap is used. **Equal power** (`fades.js`, a quarter sine in and its mirror out) keeps the level
+steady between two different sounds; straight lines dip about 3 dB. **Linear** is for two copies of one sound. The clips carry `curve:
+"power"` and the engine schedules it as short ramps on the audio clock, so the preview and the bounce are the same. Slip or Grid only
+(Shuffle packs clips end to end). Counts toward the daily Pro Tools edits like the others; Undo reverses it.

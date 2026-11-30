@@ -4,7 +4,7 @@ import {
   addRegion, addSource, addTrack, armTrack, armedTrack, audible, barsBeats, cleanSession, deletePlaylist, duplicateRegion,
   endOf, findRegion, recordInto, lengthOf, moveRegion, newPlaylist, newSession, nudgeRegion, regionsOf, removeRegion, removeTrack,
   setSession, setTrack, snapTime, splitRegion, switchPlaylist, trimRegion, updateRegion,
-  healRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, playlistOf,
+  healRegions, crossfadeRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, playlistOf,
 } from "./session.js";
 import { PLUGINS, cleanInsert, cleanInserts, delaySeconds, makeImpulse, newInsert } from "./plugins.js";
 
@@ -705,4 +705,46 @@ test("a freeze survives a reload only while both takes it names exist", () => {
   const broken = JSON.parse(JSON.stringify(s));
   broken.tracks[0].playlists = broken.tracks[0].playlists.filter((p) => p.name !== "Frozen");
   assert.equal("frozen" in cleanSession(broken).tracks[0], false);
+});
+
+test("crossfade: a cut is opened out on both sides by the length asked and both clips fade over it", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 4);
+  const [a, b] = regions(s);
+  const out = crossfadeRegions(s, a.id, { length: 0.1 });
+  assert.equal(out.made, true);
+  assert.ok(Math.abs(out.length - 0.1) < 1e-9);
+  const [A, B] = regions(out.session);
+  assert.ok(Math.abs(A.out - 4.05) < 1e-9 && Math.abs(B.at - 3.95) < 1e-9 && Math.abs(B.in - 3.95) < 1e-9);
+  assert.ok(Math.abs(endOf(A) - B.at - 0.1) < 1e-9);
+  assert.equal(A.curve, "power"); assert.equal(B.curve, "power");
+  assert.ok(Math.abs(A.fadeOut - 0.1) < 1e-9 && Math.abs(B.fadeIn - 0.1) < 1e-9);
+  // the same from either clip, and linear leaves no curve mark
+  const lin = crossfadeRegions(s, b.id, { length: 0.1, curve: "linear" });
+  assert.equal(lin.made, true); assert.equal(regions(lin.session)[0].curve, undefined);
+});
+
+test("crossfade only reaches as far as the recording goes, and says why when it cannot", () => {
+  let s = withSource(newSession(), "s1", 4);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 2);
+  const [a] = regions(s);
+  const out = crossfadeRegions(s, a.id, { length: 1 });
+  assert.equal(out.made, true);
+  assert.ok(out.length <= 1 + 1e-9 && out.length > 0);
+  assert.ok(regions(out.session).every((r) => r.in >= 0 && r.out <= 4 + 1e-9));
+  let lone = withSource(newSession());
+  lone = addRegion(lone, first(lone).id, { src: "s1", at: 0 });
+  assert.equal(crossfadeRegions(lone, regions(lone)[0].id).why, "alone");
+  assert.equal(crossfadeRegions(lone, "nope").why, "gone");
+  assert.equal(crossfadeRegions(setSession(s, { editMode: "shuffle" }), a.id).why, "shuffle");
+});
+
+test("a crossfade survives a save and reopen", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 4);
+  const out = crossfadeRegions(s, regions(s)[0].id, { length: 0.1 }).session;
+  assert.deepEqual(cleanSession(JSON.parse(JSON.stringify(out))).tracks[0].playlists[0].regions.map((r) => r.curve), ["power", "power"]);
 });

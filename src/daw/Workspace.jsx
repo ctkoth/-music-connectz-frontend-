@@ -46,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, healRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
@@ -1147,6 +1147,21 @@ export default function Workspace({ workflow }) {
 
   // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
   const [hitSens, setHitSens] = useState(0.5);
+  const [xfLen, setXfLen] = useState(0.05);
+  const [xfCurve, setXfCurve] = useState("power");
+  const crossfadeClip = () => {
+    if (!sel) return;
+    const out = crossfadeRegions(sRef.current, sel.region.id, { length: xfLen, curve: xfCurve });
+    if (!out.made) {
+      setMsg(out.why === "shuffle" ? "Crossfades need Slip or Grid mode — Shuffle packs clips end to end, so there is nothing to overlap. Switch the edit mode and try again."
+        : out.why === "no-audio" ? "There isn't enough recording either side of that cut to fade across. Try a shorter crossfade."
+        : "Pick a clip that touches another one: a crossfade is across the join between two clips.");
+      return;
+    }
+    if (!proOk("crossfade")) return;
+    commit(() => out.session); proRecord("crossfade"); restartIfPlaying();
+    setMsg(`Crossfaded the join over ${Math.round(out.length * 1000)} ms (${xfCurve === "power" ? "equal power — no dip in level" : "linear"}). Undo puts it back.`);
+  };
   // Where the hits in the selected clip are, on the timeline. Found from the clip's own audio each time it is asked (a few
   // milliseconds a second of audio), so it is never stale after an edit.
   const hitsOfClip = () => {
@@ -2023,6 +2038,15 @@ export default function Workspace({ workflow }) {
             ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}{proLeft("consolidate")}
           </button>
           <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
+          <span className="flex items-center gap-1" title="Crossfade (Pro Tools): fade this clip into the one it touches — the join is opened out on both sides, as far as the recording goes, and both clips fade across it. Equal power suits two different sounds (no dip in level); Linear suits two copies of one sound. Slip or Grid mode.">
+            <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={crossfadeClip}>⤫ Crossfade{proLeft("crossfade")}</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfLen} aria-label="Crossfade length" onChange={(e) => setXfLen(Number(e.target.value))}>
+              <option value={0.01}>10 ms</option><option value={0.05}>50 ms</option><option value={0.2}>200 ms</option><option value={0.5}>500 ms</option>
+            </select>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfCurve} aria-label="Crossfade curve" onChange={(e) => setXfCurve(e.target.value)}>
+              <option value="power">Equal power</option><option value="linear">Linear</option>
+            </select>
+          </span>
           <span className="flex items-center gap-1" title="Find the hits in this clip (drums, plucks, the start of a word) and jump the playhead from one to the next (Alt+→ / Alt+←), or cut the clip on every hit. Free, on this device; Undo puts it back.">
             <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(-1)} aria-label="Previous hit">⇤ Hit</button>
             <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(1)} aria-label="Next hit">Hit ⇥</button>
