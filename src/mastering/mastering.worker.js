@@ -25,7 +25,8 @@ self.onmessage = (e) => {
       const out = master(channels, sampleRate, settings, reference, progress, vocal || null, tracks || null);
       const result = {
         plan: out.plan, before: out.before, after: out.after, report: out.report,
-        outcome: out.outcome, chart: balanceChart(out.before, out.after),
+        outcome: out.outcome, chart: balanceChart(out.before, out.after, reference),
+        match: out.match,
         channels: out.channels, premix: out.premix,
       };
       const moved = out.channels.map((c) => c.buffer);
