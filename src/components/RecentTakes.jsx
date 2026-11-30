@@ -276,8 +276,8 @@ export default function RecentTakes({ takes, dimensions, appKey, total, showingA
         </button>
       )}
       <p className="mt-2 text-[11px] text-white/50">
-        Takes are listed with their score and the coach's read. The recording itself is only here when you ticked
-        "Keep this take" or the take came from a post or journal entry — older takes were scored and not stored.
+        Takes are listed with their score and the coach's read. The recording itself is only here when "Keep this take" was ticked
+        (it starts ticked on Premium and StatZ) or the take came from a post or journal entry — older takes were scored and not stored.
       </p>
     </div>
   );

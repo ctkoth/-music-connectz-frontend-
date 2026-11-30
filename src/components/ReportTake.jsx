@@ -9,9 +9,10 @@ import { api } from "../api.js";
 //
 // It says what reporting DOES before the button that does it: the report names the
 // score by id, and the owner can read the score and what the coach wrote about it.
-// The recording itself is not kept after it is scored — a fresh take is read once,
-// scored, and dropped (apps/economy/vocalcoach.py: no Upload row is made for it) —
-// so there is nothing to hear, and the screen does not imply there is.
+// The recording itself is kept only when the member kept that take (Keep this take: ticked by default on Premium
+// and StatZ, opt-in on Free, and never in a standalone shell). Otherwise a fresh take is read once, scored, and
+// dropped (apps/economy/vocalcoach.py: no Upload row is made for it) — so there is nothing to hear, and the screen
+// does not imply there is. A report never includes the recording either way.
 export default function ReportTake({ takeId, appKey }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("other");

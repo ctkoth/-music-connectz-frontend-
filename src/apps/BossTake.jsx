@@ -362,15 +362,17 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   const [smallerCopy, setSmallerCopy] = useState(() => {
     try { return localStorage.getItem("mcz_coach_smaller_copy") !== "0"; } catch { return true; }
   });
-  // Keep this take: opt-in, per take, and remembered once chosen. Default OFF — what is
-  // kept is somebody's voice, and the privacy policy says a take is scored, not stored,
-  // unless they ask. Keeping sends the ORIGINAL (the smaller copy is for scoring only),
-  // and the file then counts against their storage like any upload.
-  const [keep, setKeep] = useState(() => {
-    try { return localStorage.getItem("mcz_keep_take") === "1"; } catch { return false; }
+  // Keep this take: per take, and remembered once chosen. What it starts as is the plan's call (`keeps_by_default` from the
+  // server: Premium and StatZ start ticked, Free starts off), and a choice made on this device always beats it. What is kept is
+  // somebody's voice, so the screen says which it is and how to change it; the privacy policy says the same. Keeping sends the ORIGINAL
+  // (the smaller copy is for scoring only), and the file then counts against their storage like any upload.
+  const [keepChoice, setKeepChoice] = useState(() => {
+    try { const v = localStorage.getItem("mcz_keep_take"); return v === "1" ? true : v === "0" ? false : null; } catch { return null; }
   });
+  const keepsByDefault = !!price?.keeps_by_default;
+  const keep = keepChoice ?? keepsByDefault;
   function chooseKeep(on) {
-    setKeep(on);
+    setKeepChoice(on);
     try { localStorage.setItem("mcz_keep_take", on ? "1" : "0"); } catch { /* per-device convenience only */ }
   }
   function chooseSmallerCopy(on) {
@@ -1712,7 +1714,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                      aria-label="Keep this take" />
               <span>
                 Keep this take — saves the recording ({sizeLabel(blob.size)}) to your uploads so you can play it back from
-                your history and LogZ. <span className="text-white/55">It counts toward your storage, costs no credits, and you can delete it any time. Off by default.</span>
+                your history and LogZ. <span className="text-white/55">It counts toward your storage, costs no credits, and you can delete it any time. {keepChoice == null && keepsByDefault ? "Your plan starts this ticked — untick it for a take you don't want kept; your choice is remembered." : keepChoice == null ? "Off unless you tick it; your choice is remembered." : "Your choice, remembered on this device."}</span>
               </span>
             </label>
           )}

@@ -2972,3 +2972,11 @@ Still true, and worth knowing (not fixed):
 Opus, and `free_today` is true while some are left. `CoachCost.jsx` states it beside the price before the press ("Free — no PromptZ (your plan
 includes it)", "N of M left · rolling 30 days") and, once they are used, that the take is paid. The numbers (Premium 5, StatZ 12) are the
 server's; nothing here types them. It covers the PromptZ price only — the run's ⚡ is still taken.
+
+## Keep this take starts ticked on Premium and StatZ (Corey, Nov 2026)
+
+`BossTake` reads `keeps_by_default` from the coach GET (never the plan name): Premium and StatZ open with Keep this take ticked, Free opens unticked, and a
+choice made on this device (`mcz_keep_take`, `keepChoice`) always wins over the plan. The line under the box says which it is. Shells, the trial and
+reference listens never keep. This CHANGED what the privacy policy promised, so `public/privacy.html`, `play/apple-review-notes.md`, `ReportTake.jsx`'s
+comment and `RecentTakes.jsx`'s sentence changed with it; the two standalone Play documents stay true (a shell never keeps a take). Driven in a browser:
+Premium ticked, Free unticked, unticking remembered across a reload.
