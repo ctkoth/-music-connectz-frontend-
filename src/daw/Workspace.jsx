@@ -38,6 +38,7 @@ import LoopLibrary from "./LoopLibrary.jsx";
 import KeyActions from "./KeyActions.jsx";
 import VstRack from "./VstRack.jsx";
 import { pitchShift, rangeFor } from "./pitch.js";
+import { findTransients, nextMark, parseSpot, transientsInRegion } from "./transients.js";
 import { loadLimits } from "../limits.js";
 import { normalizeGain, NORMALIZE_TARGET_DB } from "./normalize.js";
 import { actionFor, loadKeymap, loadSkin, saveKeymap, saveSkin, skinFilter } from "./keymap.js";
@@ -45,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, splitAtTimes, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
@@ -1119,6 +1120,49 @@ export default function Workspace({ workflow }) {
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   const split = () => sel && commit((s) => splitRegion(s, sel.region.id, headRef.current || playhead));
+
+  // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
+  const [hitSens, setHitSens] = useState(0.5);
+  // Where the hits in the selected clip are, on the timeline. Found from the clip's own audio each time it is asked (a few
+  // milliseconds a second of audio), so it is never stale after an edit.
+  const hitsOfClip = () => {
+    if (!sel) return null;
+    const r = sel.region, buf = daw.buffer(r.src);
+    if (!buf) return null;
+    const rate = buf.sampleRate, i0 = Math.max(0, Math.floor(r.in * rate)), i1 = Math.min(buf.length, Math.ceil(r.out * rate));
+    const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).subarray(i0, i1));
+    return transientsInRegion(findTransients(chans, rate, { sensitivity: hitSens }).map((t) => t + r.in), r);
+  };
+  const jumpHit = (dir) => {
+    const hits = hitsOfClip();
+    if (!hits) { setErr("That clip's audio isn't loaded — reopen the session and try again."); return; }
+    const t = nextMark(hits, headRef.current ?? playhead, dir);
+    if (t == null) { setMsg(`No ${dir > 0 ? "more" : "earlier"} hits in this clip${hits.length ? "" : " — try Many hits"}.`); return; }
+    seek(t); setMsg(`Hit at ${barsBeats(sRef.current, t)} (${minSec(t)}).`);
+  };
+  const splitAtHits = () => {
+    const hits = hitsOfClip();
+    if (!hits) { setErr("That clip's audio isn't loaded — reopen the session and try again."); return; }
+    if (!hits.length) { setMsg("No hits found in this clip. Try Many hits, or it may be a sustained sound with nothing to cut on."); return; }
+    const out = splitAtTimes(sRef.current, sel.region.id, hits);
+    if (!out.count) { setMsg("The hits are too close to the clip's edges to cut on."); return; }
+    commit(() => out.session);
+    setMsg(`Cut the clip into ${out.count + 1} pieces at its ${out.count} hit${out.count === 1 ? "" : "s"}. Undo puts it back; Heal rejoins them.`);
+  };
+  const healClip = () => {
+    if (!sel) return;
+    const out = healRegions(sRef.current, sel.region.id);
+    if (!out.joined) { setMsg("Nothing to rejoin: the clips either side aren't pieces of this same recording, cut from it, at the same gain."); return; }
+    commit(() => out.session); setSelected(out.id);
+    setMsg(`Healed: ${out.joined + 1} pieces are one clip again, exactly as before they were cut. Undo splits them back.`);
+  };
+  const spotClip = (text) => {
+    if (!sel) return;
+    const at = parseSpot(text, { bpm: sRef.current.bpm, meter: sRef.current.meter });
+    if (at == null) { setErr("Spot: type seconds (12.5), minutes (1:23.4) or bar|beat (3|2, or 3|2|480)."); return; }
+    setErr(""); commit((x) => updateRegion(x, sel.region.id, { at }));
+    setMsg(`Spotted at ${barsBeats(sRef.current, at)} (${minSec(at)}).`);
+  };
   // StatZ (or the sample): deleting the last region of a take lane removes that lane too — only the lane just emptied,
   // never one that is merely new. Everyone else keeps the free "Remove empty takes" button.
   const del = () => {
@@ -1174,6 +1218,9 @@ export default function Workspace({ workflow }) {
       else if (act === "redo") { e.preventDefault(); redo(); }
       else if (act === "delete" && selected) { e.preventDefault(); del(); }
       else if (act === "split" && selected) split();
+      else if (act === "heal" && selected) { e.preventDefault(); healClip(); }
+      else if (act === "nexthit" && selected) { e.preventDefault(); jumpHit(1); }
+      else if (act === "prevhit" && selected) { e.preventDefault(); jumpHit(-1); }
       else if (act === "home") seek(0);
       else if (act === "addtrack") addOneTrack();
       else if (act === "bounce") { e.preventDefault(); bounce(); }
@@ -1863,6 +1910,20 @@ export default function Workspace({ workflow }) {
           <button type="button" className="re-btn !w-auto px-2" onClick={saveTakeToFileZ} disabled={!!busy} title="Keep this clip in FileZ">Save to FileZ · {(takeBytes() / 1048576).toFixed(1)} MB of your storage</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={split} title="Split at the playhead (B)"><Scissors size={13} /> Split</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={() => commit((s) => duplicateRegion(s, sel.region.id))}><Copy size={13} /> Duplicate</button>
+          <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
+          <span className="flex items-center gap-1" title="Find the hits in this clip (drums, plucks, the start of a word) and jump the playhead from one to the next (Alt+→ / Alt+←), or cut the clip on every hit. Free, on this device; Undo puts it back.">
+            <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(-1)} aria-label="Previous hit">⇤ Hit</button>
+            <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(1)} aria-label="Next hit">Hit ⇥</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={hitSens} aria-label="How many hits to find" onChange={(e) => setHitSens(Number(e.target.value))}>
+              <option value={0.2}>Few hits</option><option value={0.5}>Normal</option><option value={0.85}>Many hits</option>
+            </select>
+            <button type="button" className="re-btn !w-auto px-2" onClick={splitAtHits}>✂ Cut at hits</button>
+          </span>
+          <label className="text-white/60" title="Spot: type where this clip starts — seconds (12.5), minutes (1:23.4) or bar|beat (3|2, 3|2|480). Press Enter.">Spot
+            <input key={`${sel.region.id}-${sel.region.at}`} className="neon-input !w-28 !py-1" defaultValue={barsBeats(session, sel.region.at)} aria-label="Spot: where this clip starts"
+                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); spotClip(e.currentTarget.value); } }}
+                   onBlur={(e) => { if (e.currentTarget.value !== barsBeats(session, sel.region.at)) spotClip(e.currentTarget.value); }} />
+          </label>
           <span className="flex items-center gap-1" title="Stretches this clip so its tempo matches the project's (pitch kept). Leave the box blank to detect the clip's tempo, or type it. Free, on this device; Undo puts the original back.">
             <input type="number" min={30} max={300} placeholder="clip BPM" value={clipBpm} className="neon-input !w-20 !py-0.5" aria-label="The clip's BPM (blank to detect)" onChange={(e) => setClipBpm(e.target.value)} />
             <button type="button" className="re-btn !w-auto px-2" disabled={stretching || recording || !!busy} onClick={matchClipTempo}>⏱ Match project tempo ({session.bpm})</button>

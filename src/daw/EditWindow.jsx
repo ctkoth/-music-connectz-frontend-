@@ -478,7 +478,7 @@ export default function EditWindow({
                       onClick={() => onRemoveTrack(t.id)} disabled={session.tracks.length <= 1 || recording}><Trash2 size={12} /></button>
             </div>
             <div className="flex items-center gap-1 text-[10px] font-bold">
-              <button type="button" aria-pressed={t.armed} title="Record-arm" disabled={recording}
+              <button type="button" aria-pressed={t.armed} title={t.recSafe ? "Rec Safe is on: this track can't be armed. Turn it off (🔒 Rec) to record on it." : "Record-arm"} disabled={recording || !!t.recSafe}
                       className={`rounded px-1.5 py-0.5 ${t.armed ? "bg-red-600 text-white" : "bg-white/10 text-white/60"}`} onClick={() => onArm(t.id)}>
                 <Circle size={9} className="inline" fill={t.armed ? "currentColor" : "none"} /> R
               </button>
@@ -557,6 +557,14 @@ export default function EditWindow({
                 // heights hide). Same engine as before: the stem's key moves, its tempo kept.
                 <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} disabled={recording} onApply={(v) => onTranspose(t.id, v)} />
               )}
+              <span className="flex items-center gap-1" title="Safe switches (Pro Tools): Rec Safe stops this track being armed, so a finished take can't be recorded over by a stray R. Solo Safe keeps it audible when you solo something else — a reverb return, a click. Free.">
+                <button type="button" aria-pressed={!!t.recSafe} aria-label={`${t.name} Rec Safe`} disabled={recording}
+                        className={`rounded px-1 py-0.5 ${t.recSafe ? "bg-red-600/80 text-white" : "bg-white/10 text-white/60 hover:bg-white/20"}`}
+                        onClick={() => onTrack(t.id, { recSafe: !t.recSafe })}>🔒 Rec</button>
+                <button type="button" aria-pressed={!!t.soloSafe} aria-label={`${t.name} Solo Safe`}
+                        className={`rounded px-1 py-0.5 ${t.soloSafe ? "bg-yellow-400/80 text-black" : "bg-white/10 text-white/60 hover:bg-white/20"}`}
+                        onClick={() => onTrack(t.id, { soloSafe: !t.soloSafe })}>🔒 Solo</button>
+              </span>
               <label className="flex items-center gap-1" title="Group tracks (Pro Tools style): moving the volume of one moves the others by the same dB, and mute and solo go together. Free.">
                 Grp
                 <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} group`} value={t.group || ""}

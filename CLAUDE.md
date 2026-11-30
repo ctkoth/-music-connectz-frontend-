@@ -2892,3 +2892,18 @@ button — a button that sometimes does nothing is worse than none. Not checked 
 - **The range is the tier's and is stated before it is hit** (the box's min/max and the tooltip); a typed number past it is clamped and says "Your tier moves ±N". Free, on this device, said on the control.
 - Driven in a browser with a generated tone: +0.9 set on an empty track, a file dropped on it came out shifted, two ▲ presses applied once, Major stepped +2 → +4, Shift+▲ moved 0.1, 40 clamped to the tier's 12.
 - Still one pitch for the whole track; a single clip has its own pitch edit in the clip editor (semitones and cents). Not in the Mix window's channel strips yet.
+
+## Arsenal ⚔️ and Pro Tools: the audit, and the first batch of what was missing
+
+Arsenal is the Pro Tools workflow on the shared DAW engine. The audit against Pro Tools' core set found these ALREADY there: Slip / Grid / Shuffle, split, trim, nudge, Repeat, Strip Silence, playlists and comping, mix groups, buses and sends, markers, loop and punch, automation (Latch / Touch), normalize, tempo match, input monitoring and delay compensation. **Missing, and built in the first batch** (`session.js`, `transients.js`, all pure and tested):
+
+- **Heal Separation** (`healRegions`, 🩹 Heal, Ctrl+Shift+H): rejoin a clip with the pieces it was cut from. It joins two clips only when nothing changes by doing so (same recording and key, the second picking up exactly where the first stops in the source AND on the timeline, same gain), so it is the exact undo of a split and never merges two takes that merely sit side by side. The first piece's fade-in and the last piece's fade-out survive.
+- **Separate at hits** (`findTransients` + `splitAtTimes`, ✂ Cut at hits) and **hit-to-hit navigation** (⇤ Hit / Hit ⇥, Alt+← / Alt+→): the detector is the plain loudness-rise kind (finds drums, plucks, the start of a word; does not pretend to find the beat of a pad), with Few / Normal / Many. It reads the clip's own audio each time, so it is never stale after an edit. Pro Tools uses Tab for this; Tab stays focus navigation here.
+- **Rec Safe and Solo Safe** (🔒 Rec / 🔒 Solo on each track): Rec Safe cannot be armed (and marking a track safe disarms it); a Solo Safe track stays audible when something else is soloed unless it is muted itself. They are per track and do not ride along with a mix group; a track without them carries no key at all.
+- **Spot** by bars|beats, minutes:seconds or seconds (`parseSpot`): type where a clip starts. A bad entry says what is accepted.
+
+Not yet, in the order I would do them: **Consolidate** and **Commit / Freeze** (a track rendered to audio with its effects; needs the offline render), **crossfades** at overlaps (only the comp lane has them), **Beat Detective** (the hit detector is the first half of it), **ripple edit**, a **tempo and meter map**, **VCA masters**, and Pro Tools' other Solo modes (AFL / PFL).
+
+## StatZ members get the Android file on a desktop, and it says it is free
+
+Landing and Register show a visitor ONE download chosen by their device, so a computer sees only the Windows installer. `MembershipZ` now shows a StatZ member the Android `.apk` link too (read from `downloadBuilds.js`, hidden on iOS where it cannot install), so the file can be downloaded on the machine they are sitting at and moved to a phone. It is deliberately NOT worded as a paid perk: the same file is free in SpecZ for every member, and presenting a public download as a StatZ benefit would be a claim the code does not back. If StatZ-only access is ever wanted, the release asset itself would have to be gated; this is a convenience, not a lock.

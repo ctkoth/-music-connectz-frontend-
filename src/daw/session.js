@@ -205,10 +205,11 @@ export function findRegion(s, id) {
   return null;
 }
 
-/** Tracks that are heard: solo wins, otherwise everything not muted. */
+/** Tracks that are heard: solo wins, otherwise everything not muted. A Solo Safe track (Pro Tools) is not silenced by
+ *  somebody else's solo — the reverb return or the click stays in while you solo a vocal — unless it is muted itself. */
 export function audible(s) {
   const soloed = s.tracks.some((t) => t.solo);
-  return s.tracks.filter((t) => (soloed ? t.solo : !t.mute));
+  return s.tracks.filter((t) => (soloed ? t.solo || (t.soloSafe && !t.mute) : !t.mute));
 }
 
 /** "5|3|240" — bar | beat | tick (960 to a beat), 1-based like every DAW counter. */
@@ -379,6 +380,8 @@ export function setTrack(s, id, patch) {
     out.input = cleanInput(out.input);
     out.sends = cleanSends(out.sends);
     out.group = GROUPS.includes(out.group) ? out.group : "";
+    if ("recSafe" in out) { out.recSafe = !!out.recSafe; if (out.recSafe) out.armed = false; }
+    if ("soloSafe" in out) out.soloSafe = !!out.soloSafe;
     if ("semis" in out) out.semis = clamp(Math.round(num(out.semis, 0) * 100) / 100, -12, 12);   // pitch, to a hundredth of a semitone
     return out;
   });
@@ -387,7 +390,8 @@ export function setTrack(s, id, patch) {
 /** Arm or disarm one track. Several may be armed at once — a band, or an interface's channels — as
  *  long as each records its own input (`inputClash` says when two would record the same sound). */
 export function armTrack(s, id) {
-  return { ...s, tracks: s.tracks.map((t) => (t.id === id ? { ...t, armed: !t.armed } : t)) };
+  // Rec Safe (Pro Tools): a track marked safe cannot be armed, so a finished take cannot be recorded over by a stray R.
+  return { ...s, tracks: s.tracks.map((t) => (t.id === id && !t.recSafe ? { ...t, armed: !t.armed } : t)) };
 }
 
 export const armedTrack = (s) => s.tracks.find((t) => t.armed) || null;
@@ -511,6 +515,49 @@ export function repeatRegion(s, id, times) {
   if (!copies.length) return s;
   return mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(s, [...p.regions, ...copies]) })));
 }
+
+/** Heal Separation (Pro Tools): rejoin a clip with the neighbours it was split from. Two clips heal only when nothing
+ *  would change by joining them — the same recording (and the same key), the second picking up exactly where the first
+ *  stops in the source AND on the timeline, at the same gain. So it never joins two takes that merely sit side by side, and
+ *  healing is the exact undo of splitting. Returns the new session, how many joins were made and the id of the whole clip. */
+export function healRegions(s, id) {
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, joined: 0, id };
+  const list = hit.playlist.regions.slice().sort((a, b) => a.at - b.at);
+  const joins = (a, b) => a.src === b.src && (a.orig || null) === (b.orig || null) && (a.semis || 0) === (b.semis || 0)
+    && a.gain === b.gain && Math.abs(b.in - a.out) < 0.002 && Math.abs(b.at - endOf(a)) < 0.002;
+  let i = list.findIndex((x) => x.id === id);
+  while (i > 0 && joins(list[i - 1], list[i])) i--;          // start from the first piece of the chain
+  let head = list[i], joined = 0;
+  while (i + 1 < list.length && joins(head, list[i + 1])) {
+    const next = list[i + 1];
+    head = { ...head, out: next.out, fadeOut: next.fadeOut };
+    list.splice(i, 2, head);
+    joined++;
+  }
+  if (!joined) return { session: s, joined: 0, id };
+  return { session: mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(s, list) }))), joined, id: head.id };
+}
+
+/** Cut one clip at every time in `times` (timeline seconds) — Separate at transients, bar lines, whatever the caller found.
+ *  Times outside the clip, or so close to an edge or each other that they would leave a click, are skipped. */
+export function splitAtTimes(s, id, times) {
+  let cur = s, made = 0;
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, count: 0 };
+  const track = hit.track.id;
+  for (const t of [...times].sort((a, b) => a - b)) {
+    const piece = findTrackRegionAt(cur, track, t);
+    if (!piece) continue;
+    const next = splitRegion(cur, piece.id, t);
+    if (next !== cur) { cur = next; made++; }
+  }
+  return { session: cur, count: made };
+}
+const findTrackRegionAt = (s, trackId, t) => {
+  const tr = s.tracks.find((x) => x.id === trackId);
+  return tr ? playlistOf(tr).regions.find((r) => t > r.at && t < endOf(r)) : null;
+};
 
 /** Replace one clip with the pieces of it worth keeping (Strip Silence). `segments` are {from, to} in seconds of the SOURCE;
  *  each piece stays exactly where it was on the timeline, so the gaps between them are real gaps. */
@@ -657,6 +704,8 @@ export function cleanSession(raw) {
       playlists, active: clamp(num(t?.active, 0) | 0, 0, playlists.length - 1),
     };
     // A track's pitch (semitones, to a hundredth) survives a reload and stays in range; a track with none carries no key at all.
+    if (t?.recSafe) cleaned.recSafe = true; else delete cleaned.recSafe;
+    if (t?.soloSafe) cleaned.soloSafe = true; else delete cleaned.soloSafe;
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
     return cleaned;
   });

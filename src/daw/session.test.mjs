@@ -4,6 +4,7 @@ import {
   addRegion, addSource, addTrack, armTrack, armedTrack, audible, barsBeats, cleanSession, deletePlaylist, duplicateRegion,
   endOf, findRegion, recordInto, lengthOf, moveRegion, newPlaylist, newSession, nudgeRegion, regionsOf, removeRegion, removeTrack,
   setSession, setTrack, snapTime, splitRegion, switchPlaylist, trimRegion, updateRegion,
+  healRegions, splitAtTimes,
 } from "./session.js";
 import { PLUGINS, cleanInsert, cleanInserts, delaySeconds, makeImpulse, newInsert } from "./plugins.js";
 
@@ -519,4 +520,94 @@ test("setTrack keeps a track's pitch to a hundredth and inside ±12", () => {
   assert.equal(setTrack(s, id, { semis: 0.9 }).tracks[0].semis, 0.9);
   assert.equal(setTrack(s, id, { semis: 7.777 }).tracks[0].semis, 7.78);
   assert.equal(setTrack(s, id, { semis: -40 }).tracks[0].semis, -12);
+});
+
+// ---- Pro Tools edit essentials: Heal Separation, Separate at times, Rec Safe, Solo Safe ----
+const oneClip = () => {
+  let s = withSource(newSession("p"), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 2, name: "take" });
+  return s;
+};
+
+test("Heal Separation rejoins a clip with the pieces it was split from, exactly", () => {
+  let s = oneClip();
+  const id = regionsOf(first(s))[0].id;
+  const whole = { ...regionsOf(first(s))[0] };
+  s = splitRegion(s, id, 5);
+  s = splitRegion(s, regionsOf(first(s))[1].id, 8);
+  assert.equal(regionsOf(first(s)).length, 3);
+  const mid = regionsOf(first(s))[1].id;
+  const { session, joined, id: healed } = healRegions(s, mid);
+  assert.equal(joined, 2);
+  const rs = regionsOf(first(session));
+  assert.equal(rs.length, 1);
+  assert.equal(rs[0].id, healed);
+  assert.equal(rs[0].at, whole.at);
+  assert.equal(rs[0].in, whole.in);
+  assert.equal(rs[0].out, whole.out);
+});
+
+test("Heal does not join clips that merely sit side by side, or whose gain differs", () => {
+  let s = withSource(withSource(newSession("p"), "a", 4), "b", 4);
+  s = addRegion(s, first(s).id, { src: "a", at: 0, name: "a" });
+  s = addRegion(s, first(s).id, { src: "b", at: 4, name: "b" });        // next in time, a different recording
+  assert.equal(healRegions(s, regionsOf(first(s))[0].id).joined, 0);
+  let t = oneClip();
+  t = splitRegion(t, regionsOf(first(t))[0].id, 5);
+  t = updateRegion(t, regionsOf(first(t))[1].id, { gain: 3 });          // the second half was turned up
+  const r = healRegions(t, regionsOf(first(t))[0].id);
+  assert.equal(r.joined, 0);
+  assert.equal(r.session, t);
+});
+
+test("Heal gives back the first piece's fade-in and the last piece's fade-out", () => {
+  let s = oneClip();
+  s = updateRegion(s, regionsOf(first(s))[0].id, { fadeIn: 0.5, fadeOut: 0.7 });
+  s = splitRegion(s, regionsOf(first(s))[0].id, 5);
+  const { session } = healRegions(s, regionsOf(first(s))[1].id);
+  const r = regionsOf(first(session))[0];
+  assert.equal(r.fadeIn, 0.5);
+  assert.equal(r.fadeOut, 0.7);
+});
+
+test("Separate at times cuts a clip at every time inside it and skips the rest", () => {
+  const s = oneClip();                              // plays 2..12
+  const { session, count } = splitAtTimes(s, regionsOf(first(s))[0].id, [6, 4, 9, 40, 2.001, 12]);
+  assert.equal(count, 3);                           // 4, 6, 9; 40 is outside, 2.001 and 12 are within a click of the edges
+  assert.deepEqual(regionsOf(first(session)).map((r) => r.at).sort((a, b) => a - b), [2, 4, 6, 9]);
+  assert.equal(splitAtTimes(s, "nope", [5]).count, 0);
+});
+
+test("a Rec Safe track cannot be armed, and marking it safe disarms it", () => {
+  let s = newSession("p");
+  const id = first(s).id;
+  s = armTrack(s, id);
+  assert.equal(first(s).armed, true);
+  s = setTrack(s, id, { recSafe: true });
+  assert.equal(first(s).armed, false);
+  assert.equal(first(armTrack(s, id)).armed, false);
+  s = setTrack(s, id, { recSafe: false });
+  assert.equal(first(armTrack(s, id)).armed, true);
+});
+
+test("a Solo Safe track stays in when another track is soloed, unless it is muted", () => {
+  let s = addTrack(addTrack(newSession("p"), "Vox"), "Reverb");
+  const [a, b, c] = s.tracks.map((t) => t.id);
+  s = setTrack(s, c, { soloSafe: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a, b, c]);          // nobody soloed: everything not muted
+  s = setTrack(s, a, { solo: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a, c]);              // b is silenced by the solo, the safe one is not
+  s = setTrack(s, c, { mute: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a]);                 // muting it still wins
+});
+
+test("the safety flags survive a reload, and a track without them carries no key", () => {
+  let s = newSession("p");
+  s = setTrack(s, first(s).id, { recSafe: true, soloSafe: true });
+  const back = cleanSession(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.tracks[0].recSafe, true);
+  assert.equal(back.tracks[0].soloSafe, true);
+  const plain = cleanSession(JSON.parse(JSON.stringify(newSession("p"))));
+  assert.equal("recSafe" in plain.tracks[0], false);
+  assert.equal("soloSafe" in plain.tracks[0], false);
 });
