@@ -685,7 +685,8 @@ export default function Workspace({ workflow }) {
   const [pro, setPro] = useState(null);
   useEffect(() => { api("/api/economy/dawz/pro/").then(setPro).catch(() => {}); }, []);
   const proFor = (kind) => (pro ? (kind === "pitch" ? pro.pitch : pro) : null);
-  const proLeft = (kind) => { const st = proFor(kind); return st ? (st.unlimited ? "" : ` · ${st.left} of ${st.limit} left today`) : ""; };
+  // `compact` is for the track header, which is narrow: "· 12 left" there, the full "12 of 12 left today" in the wide clip panel.
+  const proLeft = (kind, compact = false) => { const st = proFor(kind); return st ? (st.unlimited ? "" : compact ? ` · ${st.left} left` : ` · ${st.left} of ${st.limit} left today`) : ""; };
   const proOk = (kind) => {
     const st = proFor(kind);
     if (!st || st.can !== false) return true;
@@ -2063,8 +2064,8 @@ export default function Workspace({ workflow }) {
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
-          keyRange={keyRange} fine={fineLimit} onTranspose={(id, v) => transposeTrack(id, v, { counted: true })} pitchLeft={proLeft("pitch")}
-          freezeLeft={proLeft("freeze")} onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
+          keyRange={keyRange} fine={fineLimit} onTranspose={(id, v) => transposeTrack(id, v, { counted: true })} pitchLeft={proLeft("pitch", true)}
+          freezeLeft={proLeft("freeze", true)} onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}
           onAddTrack={addOneTrack}
           onComp={(id, lane, a, b) => { const before = sRef.current; commit((s) => swipeComp(s, id, lane, snapIf(s, a), snapIf(s, b))); restartIfPlaying(); const t = before.tracks.find((x) => x.id === id); if (t && t.playlists.length >= MAX_PLAYLISTS && !t.playlists.some((p) => p.comp)) setErr("This track already holds the most takes it can, so there is no room for a comp lane. Delete a take first."); else setMsg("That stretch is in the comp. Swipe more, or press Undo."); }}

@@ -59,7 +59,7 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, left = 
   const upPressed = stepPitch(shown, 1, scale, range, true) === shown;
 
   return (
-    <span className="flex items-center gap-0.5" title={disabled && disabledWhy ? disabledWhy : why} aria-busy={working}>
+    <span className="flex flex-wrap items-center gap-0.5" title={disabled && disabledWhy ? disabledWhy : why} aria-busy={working}>
       <span aria-hidden="true">🎵</span>
       <button type="button" className={arrow} disabled={blocked || downPressed} aria-label={`Lower ${name} pitch`} onClick={(e) => press(-1, e.shiftKey)}>▼</button>
       <input type="number" min={-range} max={range} step={0.1} inputMode="decimal" data-nomemo="true"
@@ -75,7 +75,7 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, left = 
               value={scale} disabled={blocked} onChange={(e) => setScale(e.target.value)}>
         {Object.entries(SCALES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
       </select>
-      {left && !working && draft == null && <span className="text-[10px] text-white/50">{left.replace(" · ", "")}</span>}
+      {left && !working && draft == null && <span className="shrink-0 whitespace-nowrap text-[10px] text-white/50">{left.replace(" · ", "")}</span>}
       {working && <span className="text-white/55">shifting…</span>}
       {!working && draft != null && draft !== semis && <span className="text-white/55" title="Applies in a moment">{pitchText(draft)}…</span>}
       {limit && <span role="status" className="text-amber-300">{limit}</span>}

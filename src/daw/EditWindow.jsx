@@ -566,19 +566,19 @@ export default function EditWindow({
                         onClick={() => onTrack(t.id, { soloSafe: !t.soloSafe })}>🔒 Solo</button>
               </span>
               {onFreeze && (t.frozen ? (
-                <span className="flex items-center gap-1 rounded bg-sky-500/15 px-1 py-0.5 text-sky-200" title="Frozen (Pro Tools): this track plays its printed sound, so its effects use no CPU. Fader, pan and automation still work.">
+                <span className="flex flex-wrap items-center gap-1 rounded bg-sky-500/15 px-1 py-0.5 text-sky-200" title="Frozen (Pro Tools): this track plays its printed sound, so its effects use no CPU. Fader, pan and automation still work.">
                   ❄ Frozen
                   <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Unfreeze ${t.name}`} disabled={recording} onClick={() => onUnfreeze(t.id)}>Unfreeze</button>
                   <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Commit ${t.name}`} disabled={recording} onClick={() => onCommitTrack(t.id)}
                           title="Make the freeze permanent: the effects come off the track and Unfreeze goes. The take it came from is kept as Before commit. Undo reverses it. Counts toward the same daily number as Freeze.">Commit</button>
                 </span>
               ) : (
-                <span className="flex items-center gap-1">
-                  <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Freeze ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onFreeze(t.id)}
+                <span className="flex flex-wrap items-center gap-1">
+                  <button type="button" className="whitespace-nowrap rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Freeze ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onFreeze(t.id)}
                           title="Freeze (Pro Tools): print this track's sound, effects included, to one clip so its effects use no CPU. Fader, pan and automation stay live; Unfreeze brings everything back exactly. Free, on this device.">
                     ❄ Freeze{freezeMb?.(t) != null ? ` · ≈ ${freezeMb(t).toFixed(1)} MB` : ""}{freezeLeft}
                   </button>
-                  <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Commit ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onCommitTrack(t.id)}
+                  <button type="button" className="whitespace-nowrap rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Commit ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onCommitTrack(t.id)}
                           title="Commit (Pro Tools): freeze and keep it for good — the effects come off the track and the take it came from is kept as Before commit. Undo reverses it.">Commit</button>
                 </span>
               ))}
