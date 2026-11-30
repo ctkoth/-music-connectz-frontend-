@@ -497,3 +497,26 @@ test("stripping a clip leaves the pieces where they were on the timeline", async
   assert.deepEqual(rs.map((q) => [q.at, q.in, q.out]), [[3, 1, 3], [8, 6, 8]]);   // timeline = 2 + (source - 0)
   assert.equal(stripRegion(x, r.id, []), x);
 });
+
+test("a track's pitch survives a reload to a hundredth, stays in range, and a track with none carries no key", () => {
+  const base = newSession("p");
+  const raw = JSON.parse(JSON.stringify(base));
+  raw.tracks[0].semis = 0.9;
+  assert.equal(cleanSession(raw).tracks[0].semis, 0.9);
+  raw.tracks[0].semis = 0.123456;
+  assert.equal(cleanSession(raw).tracks[0].semis, 0.12);
+  raw.tracks[0].semis = 99;
+  assert.equal(cleanSession(raw).tracks[0].semis, 12);
+  raw.tracks[0].semis = "junk";
+  assert.equal("semis" in cleanSession(raw).tracks[0], false);
+  delete raw.tracks[0].semis;
+  assert.equal("semis" in cleanSession(raw).tracks[0], false);
+});
+
+test("setTrack keeps a track's pitch to a hundredth and inside ±12", () => {
+  const s = newSession("p");
+  const id = s.tracks[0].id;
+  assert.equal(setTrack(s, id, { semis: 0.9 }).tracks[0].semis, 0.9);
+  assert.equal(setTrack(s, id, { semis: 7.777 }).tracks[0].semis, 7.78);
+  assert.equal(setTrack(s, id, { semis: -40 }).tracks[0].semis, -12);
+});

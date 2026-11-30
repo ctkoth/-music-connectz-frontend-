@@ -13,6 +13,7 @@ import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
 import InsertEditor from "./InsertEditor.jsx";
+import TrackPitch from "./TrackPitch.jsx";
 import { moveItem, stepItem } from "./reorder.js";
 import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
@@ -528,16 +529,6 @@ export default function EditWindow({
               )}
             </div>
             {!dense && <div className="flex items-center gap-1">
-              {onTranspose && (
-                // Stem transposition: the track's key, its tempo kept. The range is the tier's.
-                <select className="w-12 shrink-0 rounded bg-white/10 px-0.5 py-0.5 text-[10px] text-white/80" data-nomemo="true"
-                        aria-label={`${t.name} key`} title={`Transpose ${t.name} — up to ±${keyRange} semitones on your tier`} disabled={recording}
-                        value={t.semis || 0} onChange={(e) => onTranspose(t.id, Number(e.target.value))}>
-                  {Array.from({ length: 25 }, (_, i) => i - 12).map((n) => (
-                    <option key={n} value={n} disabled={Math.abs(n) > keyRange}>{n > 0 ? `+${n}` : n === 0 ? "♮ 0" : n}</option>
-                  ))}
-                </select>
-              )}
               <select className="min-w-0 flex-1 rounded bg-white/10 px-1 py-0.5 text-[10px] text-white/80" data-nomemo="true"
                       aria-label={`${t.name} playlist`} value={t.active} disabled={recording}
                       onChange={(e) => onPlaylist(t.id, { type: "switch", index: Number(e.target.value) })}>
@@ -561,6 +552,11 @@ export default function EditWindow({
                 </button>
                 <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label={`Turn ${t.name} up`} onClick={(e) => onTrack(t.id, { gain: Math.min(12, Math.round((t.gain || 0) + (e.shiftKey ? 3 : 1))) })}>▲</button>
               </span>
+              {onTranspose && (
+                // Pitch beside volume, on EVERY track at every height (it used to be a small dropdown in a row the compact
+                // heights hide). Same engine as before: the stem's key moves, its tempo kept.
+                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} disabled={recording} onApply={(v) => onTranspose(t.id, v)} />
+              )}
               <label className="flex items-center gap-1" title="Group tracks (Pro Tools style): moving the volume of one moves the others by the same dB, and mute and solo go together. Free.">
                 Grp
                 <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} group`} value={t.group || ""}

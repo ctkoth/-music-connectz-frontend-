@@ -651,7 +651,12 @@ export default function Workspace({ workflow }) {
     if (!tr) return;
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a stem up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const regions = tr.playlists[tr.active]?.regions || [];
-    if (!regions.length) { setErr("There's nothing on that track to transpose yet."); return; }
+    if (!regions.length) {
+      // Nothing to shift yet: the pitch is the track's, and the next take or file that lands on it is shifted to match (keepPitch).
+      commit((s) => setTrack(s, trackId, { semis }));
+      setErr(""); setMsg(semis ? `${tr.name} is set to ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}. Whatever you record or drop on it next is shifted by that; set it to 0 for the original.` : `${tr.name} is back in its original key.`);
+      return;
+    }
     setErr(""); setBusy(`Moving ${tr.name} ${semis > 0 ? "up" : "down"} ${Math.abs(semis)} semitone${Math.abs(semis) === 1 ? "" : "s"}…`);
     try {
       const made = new Map();   // original source -> shifted source, so a source shared by regions is shifted once
@@ -659,6 +664,7 @@ export default function Workspace({ workflow }) {
       for (const r of regions) {
         const base = r.orig || r.src;
         if (!semis) { patches.push([r.id, { src: base, orig: undefined, semis: 0 }]); continue; }
+        if (r.orig && r.semis === semis) continue;   // already made at this pitch: a new take on the track must not re-shift the old ones
         if (!made.has(base)) {
           const buf = daw.buffer(base);
           if (!buf) throw new Error("A recording on that track isn't loaded — reopen the session and try again.");
@@ -666,7 +672,7 @@ export default function Workspace({ workflow }) {
           const chans = pitchShift(Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)), buf.sampleRate, semis);
           const out = new AudioBuffer({ numberOfChannels: chans.length, length: chans[0].length, sampleRate: buf.sampleRate });
           chans.forEach((c, i) => out.copyToChannel(c, i));
-          const id = `${base}k${semis < 0 ? "m" : "p"}${Math.abs(semis)}`;
+          const id = `${base}k${semis < 0 ? "m" : "p"}${String(Math.abs(semis)).replace(".", "d")}`;
           daw.adopt(id, out);
           made.set(base, { id, out, name: `${sRef.current.sources[base]?.name || "Audio"} (${semis > 0 ? "+" : ""}${semis})` });
         }
@@ -681,6 +687,17 @@ export default function Workspace({ workflow }) {
       for (const { id, out } of made.values()) { try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The new key is in this session but couldn't be kept on the device — bounce or save before closing the tab."); } }
       setMsg(semis ? `${tr.name} is now ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}, same tempo. Set it back to 0 for the original.` : `${tr.name} is back in its original key.`);
     } catch (e) { setErr(e.message || "Couldn't transpose that track."); } finally { setBusy(""); }
+  };
+
+  // A track's pitch covers everything that lands on it afterwards, not only what was there when it was set: record a take or
+  // drop a file on a track at +0.9 and it is shifted for you, from the recording, which is kept (0 gives it back).
+  const keepPitch = async (trackIds) => {
+    for (const id of trackIds) {
+      const tr = sRef.current.tracks.find((t) => t.id === id);
+      if (!tr || !tr.semis) continue;
+      const waiting = (tr.playlists[tr.active]?.regions || []).some((r) => !(r.orig && r.semis === tr.semis));
+      if (waiting) await transposeTrack(id, tr.semis);
+    }
   };
 
   // ---- clip pitch edit: one region up or down (semitones + cents), its length kept. Same engine and tier range as
@@ -860,6 +877,7 @@ export default function Workspace({ workflow }) {
         for (const take of good) {
           try { await putSource(take.id, daw.toWav(daw.buffer(take.id), 24)); } catch { setStoreErr("The take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
         }
+        await keepPitch([...new Set(good.map((t) => t.key))]);   // a track with a pitch set shifts its new take
       } catch (e) { setErr(e.message); } finally { setBusy(""); setTimeout(() => setUnsaved(false), 1500); }
       return;
     }
@@ -941,6 +959,7 @@ export default function Workspace({ workflow }) {
         const meta = await daw.decode(await it.blob.arrayBuffer(), it.name);
         try { await putSource(meta.id, it.blob); } catch { setStoreErr("This audio couldn't be kept on the device — it plays now but won't be here after the tab closes."); }
         const at = stems ? 0 : atGiven ?? playhead;   // stems line up from the top of the song; a take recorded alongside goes where it started
+        let landed = null;
         commit((s) => {
           let next = addSource(s, meta);
           let track = trackId && next.tracks.some((t) => t.id === trackId) ? trackId : items.length === 1 && !own && !stems ? targetTrack(next) : null;
@@ -954,8 +973,10 @@ export default function Workspace({ workflow }) {
               setTimeout(() => setMsg(trackCapLine(`"${it.name}" went onto ${tn} instead of a new track.`)), 0);
             }
           }
+          landed = track;
           return addRegion(next, track, { src: meta.id, at, name: it.name });
         });
+        if (landed) await keepPitch([landed]);   // dropped onto a track with a pitch set: it is shifted like the rest of that track
       } catch {
         setErr(`"${it.name}" couldn't be read as audio. WAV, MP3, M4A, OGG, FLAC and most videos work.`);
       }

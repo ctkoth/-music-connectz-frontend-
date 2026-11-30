@@ -2880,3 +2880,15 @@ rule that nothing goes above them) but the only way out was "copy the link". On 
 **Open in Chrome** (`openInBrowser.js`: an `intent://` address with the original https address as its fallback, so a
 phone without Chrome lands where it was). iOS has no equivalent a page can rely on, so it keeps the sentence and the copy
 button — a button that sometimes does nothing is worse than none. Not checked inside a real Instagram or TikTok browser.
+
+## A track's pitch sits beside its volume, covers what is recorded later, and allows parts of a semitone
+
+`daw/TrackPitch.jsx` is on EVERY track at every height, in the same row as the volume: 🎵 ▼ [number] ▲ and a step mode (Semitones, Major, Minor). It used to be a small "♮ 0" dropdown in the playlist row, which the compact heights hide, so a member who wanted to change a stem's key never saw it. It is only the control: the engine is the existing `transposeTrack` / `pitch.js` (key moved, tempo kept, made from the original each time, so 0 gives it back).
+
+- **It is the TRACK's pitch, not a one-off.** The clips already on the track are shifted, and so is anything recorded or dropped on it afterwards (`keepPitch` in the Workspace, run after a take is kept and after an import lands). A voice track set once to +0.9 comes out shifted every take, with no stem-by-stem work. Setting it on an EMPTY track is allowed for exactly that reason. The unshifted recording is kept, so 0 gives it back.
+- **Parts of a semitone are allowed** (0.9, to a hundredth). Arrows move 1; Shift+arrow moves 0.1. Scale modes only step whole notes, because a scale has no notes between its notes. `session.js` keeps a track's `semis` to a hundredth and inside ±12 through a reload; a track with none carries no key at all.
+- **Major and Minor step from note to note of a scale built on the track's OWN key** (`pitchSteps.js`: 0, +2, +4, +5, +7, +9, +11, +12 / 0, +2, +3, +5, +7, +8, +10, +12). Nothing there knows the project key. A scale step that would pass the range stays put instead of clamping onto a note outside the scale.
+- **Arrows and typing settle for 0.7 s and then ask for the final number once**, so going 0 → +5 is one pass over the audio, and the control disables while it runs so two renders can never overlap on a track. Clips already at the track's pitch are skipped, so a new take never re-shifts the old ones.
+- **The range is the tier's and is stated before it is hit** (the box's min/max and the tooltip); a typed number past it is clamped and says "Your tier moves ±N". Free, on this device, said on the control.
+- Driven in a browser with a generated tone: +0.9 set on an empty track, a file dropped on it came out shifted, two ▲ presses applied once, Major stepped +2 → +4, Shift+▲ moved 0.1, 40 clamped to the tier's 12.
+- Still one pitch for the whole track; a single clip has its own pitch edit in the clip editor (semitones and cents). Not in the Mix window's channel strips yet.

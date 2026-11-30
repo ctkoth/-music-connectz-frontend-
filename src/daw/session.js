@@ -379,6 +379,7 @@ export function setTrack(s, id, patch) {
     out.input = cleanInput(out.input);
     out.sends = cleanSends(out.sends);
     out.group = GROUPS.includes(out.group) ? out.group : "";
+    if ("semis" in out) out.semis = clamp(Math.round(num(out.semis, 0) * 100) / 100, -12, 12);   // pitch, to a hundredth of a semitone
     return out;
   });
 }
@@ -647,7 +648,7 @@ export function cleanSession(raw) {
         ...(r.orig && base.sources[r.orig] ? { orig: String(r.orig), semis: clamp(Math.round(num(r.semis, 0) * 100) / 100, -12, 12) } : {}),
       })),
     }));
-    return {
+    const cleaned = {
       ...d, ...t, id: String(t?.id || d.id), name: String(t?.name || d.name).slice(0, 40),
       color: cleanColor(t?.color, d.color), emoji: cleanEmoji(t?.emoji), recMode: cleanRecMode(t?.recMode),
       gain: clamp(num(t?.gain, 0), GAIN_DB.min, GAIN_DB.max), pan: clamp(num(t?.pan, 0), -1, 1),
@@ -655,6 +656,9 @@ export function cleanSession(raw) {
       input: cleanInput(t?.input), auto: cleanAuto(t?.auto),
       playlists, active: clamp(num(t?.active, 0) | 0, 0, playlists.length - 1),
     };
+    // A track's pitch (semitones, to a hundredth) survives a reload and stays in range; a track with none carries no key at all.
+    if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
+    return cleaned;
   });
   return { ...base, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop) };
 }
