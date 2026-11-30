@@ -311,6 +311,54 @@ export function addTrack(s, name, cap) {
   return { ...s, tracks: [...s.tracks, newTrack(s.tracks.length + 1, name)] };
 }
 
+/** Why this track cannot be cloned right now, as a code, or "" when it can: "gone" (no such track), "cap" (the tier's count is full:
+ *  a clone is one more track, so it has the same ceiling as adding one), "clips" (no room for the copies of its clips). The Clone
+ *  button and cloneTrack both read this one rule, so a control that looks live is never a refusal waiting to happen. */
+export function cloneBlockedBy(s, id, cap) {
+  const t = s.tracks.find((x) => x.id === id);
+  if (!t) return "gone";
+  if (s.tracks.length >= Math.min(MAX_TRACKS, cap ?? MAX_TRACKS)) return "cap";
+  const take = t.playlists[t.active] || t.playlists[0];
+  if (regionCount(s) + (take?.regions.length || 0) > MAX_REGIONS) return "clips";
+  return "";
+}
+
+/** The name a copy gets: the original's name with " (clone)", or " (clone 2)", " (clone 3)"… when that name is already taken, so two
+ *  copies are never indistinguishable in the list. A copy of a copy keeps the original's name rather than stacking suffixes. */
+export function cloneName(s, name) {
+  const base = String(name || "Track").replace(/ \(clone( \d+)?\)$/, "").slice(0, 30);
+  const taken = new Set(s.tracks.map((x) => x.name));
+  let out = `${base} (clone)`;
+  for (let k = 2; taken.has(out) && k < 1000; k += 1) out = `${base} (clone ${k})`;
+  return out.slice(0, 40);
+}
+
+/** A copy of a track, placed straight after it. The copy takes the take that plays: its clips get new ids over the same audio, so
+ *  the copy sounds exactly like the take did. Its effects and automation are copied with their own ids, and its fader and pan too.
+ *  The other takes stay with the original. The copy starts unarmed and unsoloed, and it leaves any track group, so muting the copy
+ *  does not mute the original. Muting the copy keeps the original audible, which is how an old verse stays as a backup while a new
+ *  one is recorded. Refused (the session comes back unchanged) when cloneBlockedBy says why. */
+export function cloneTrack(s, id, cap) {
+  if (cloneBlockedBy(s, id, cap)) return s;
+  const i = s.tracks.findIndex((t) => t.id === id);
+  const t = s.tracks[i];
+  const take = t.playlists[t.active] || t.playlists[0];
+  const copy = {
+    ...t,
+    id: uid("t"),
+    name: cloneName(s, t.name),
+    color: COLORS[s.tracks.length % COLORS.length],
+    group: "",
+    armed: false,
+    solo: false,
+    inserts: (t.inserts || []).map((x) => ({ ...x, id: uid("i") })),
+    auto: JSON.parse(JSON.stringify(t.auto || {})),
+    playlists: [{ id: uid("p"), name: take?.name || "Take 1", regions: (take?.regions || []).map((r) => ({ ...r, id: uid("r") })) }],
+    active: 0,
+  };
+  return { ...s, tracks: [...s.tracks.slice(0, i + 1), copy, ...s.tracks.slice(i + 1)] };
+}
+
 export function removeTrack(s, id) {
   if (s.tracks.length <= 1) return s;
   return pruneSources({ ...s, tracks: s.tracks.filter((t) => t.id !== id) });
