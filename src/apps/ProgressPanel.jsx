@@ -25,14 +25,15 @@ import { IN_SHELL, shellHas } from "../standalone.js";
 import RecentTakes from "../components/RecentTakes.jsx";
 import CoachingBoard from "../components/CoachingBoard.jsx";
 import WhyCard from "../components/WhyCard.jsx";
+import ScaleCard from "../components/ScaleCard.jsx";
 import { RatingRow } from "../components/Rating.jsx";
+import { historyDetail } from "../historyCopy.js";
 
-/** A finding that may legitimately have no number.
- *  `—` and the server's sentence, never a 0 standing in for "not measured". */
-function Finding({ label, score, why, suffix = "/ 10" }) {
-  // The house layout for a rating: the number large, its label and its reason
-  // beside it. A finding with no number shows "—" and the server's `why`.
-  return <RatingRow value={score} label={label} detail={why || (score != null && suffix === "/ 10" ? "out of 10" : "")} size="lg" />;
+/** A history finding: the number large, with "/10" when there is one, and beside it what the number COUNTS
+ *  (historyCopy). With no number the server's reason is the detail, and it shows "—", never a 0 standing in
+ *  for "not measured". */
+function Finding({ label, score, detail }) {
+  return <RatingRow value={score} label={label} detail={detail} size="lg" outOf={score != null} />;
 }
 
 const STRAIN_STYLE = {
@@ -81,6 +82,12 @@ export default function ProgressPanel({ appKey }) {
   const hist = asDict(data.history_scores);
   const trend = asDict(data.trend);
   const takes = asList(data.takes);
+  // What each score in this panel means, served by the server beside the numbers (scorehelp.DESCRIBE).
+  const describe = asDict(data.describe);
+  const rangeLabels = Object.fromEntries(ranges.map((r) => [r.key, r.label]));
+  const consistency = asDict(hist.consistency);
+  const voice = asDict(hist.voice_health);
+  const goal = asDict(hist.goal_match);
 
   return (
     <section className="space-y-4" data-tour={`${appKey}-progress`}>
@@ -102,10 +109,12 @@ export default function ProgressPanel({ appKey }) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Finding label="Consistency" {...asDict(hist.consistency)} />
-        <Finding label="Voice health" {...asDict(hist.voice_health)} />
-        <Finding label="Goal match" {...asDict(hist.goal_match)} />
+      {/* One card per row on a phone: the sentence saying what each number counts needs the width, and two columns
+          squeezed it to nine lines. Three across from the small-tablet width up, where it fits. */}
+      <div className="grid gap-2 sm:grid-cols-3">
+        <Finding label="Consistency" score={consistency.score} detail={historyDetail("consistency", consistency)} />
+        <Finding label="Voice health" score={voice.score} detail={historyDetail("voice_health", voice)} />
+        <Finding label="Goal match" score={goal.score} detail={historyDetail("goal_match", goal, rangeLabels)} />
       </div>
       {/* The only one of the three with a door: no goal set is fixable from
           here, and a score that says "—" without saying how to fill it is the
@@ -116,6 +125,8 @@ export default function ProgressPanel({ appKey }) {
           Set a goal range →
         </button>
       )}
+
+      <ScaleCard scale={asDict(data.scale)} />
 
       {/* What the coach HEARD against what you SAID. Kept side by side rather
           than merged: collapsing them is how a goal quietly becomes a finding
@@ -195,21 +206,25 @@ export default function ProgressPanel({ appKey }) {
       <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
         <p className="text-[11px] uppercase tracking-wide text-white/55">Weakest lately</p>
         {weakest.key ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm">
-              <b>{weakest.label}</b>
-              <span className="text-white/60"> · {weakest.average} / 10 across {weakest.takes} takes</span>
-            </p>
-            {!IN_SHELL && <button onClick={() => goToSpot(appKey, `${appKey}-drills`)}
-                    className="flex items-center gap-1 rounded-md bg-mcz-cyan/10 px-2 py-1 text-[11px] text-mcz-cyan hover:bg-mcz-cyan/20">
-              Drill it <ArrowRight size={12} />
-            </button>}
-          </div>
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm">
+                <b>{weakest.label}</b>
+                <span className="text-white/60"> · average {weakest.average} / 10 across {weakest.takes} takes</span>
+              </p>
+              {!IN_SHELL && <button onClick={() => goToSpot(appKey, `${appKey}-drills`)}
+                      className="flex items-center gap-1 rounded-md bg-mcz-cyan/10 px-2 py-1 text-[11px] text-mcz-cyan hover:bg-mcz-cyan/20">
+                Drill it <ArrowRight size={12} />
+              </button>}
+            </div>
+            {describe[weakest.key] && <p className="mt-1 text-[12px] leading-snug text-white/60">{describe[weakest.key]}</p>}
+          </>
         ) : <p className="text-[12px] text-white/60">{weakest.why}</p>}
       </div>
 
       <div className="rounded-xl border border-white/10 bg-black/20 p-3">
         <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/55">Movement</p>
+        {trend.rows?.length ? <p className="mb-1.5 text-[12px] text-white/50">Your older takes against your newer ones, part by part.</p> : null}
         {trend.rows?.length ? (
           <ul className="space-y-1">
             {asList(trend.rows).map((r) => (
@@ -222,14 +237,14 @@ export default function ProgressPanel({ appKey }) {
                 </span>
                 {/* Both counts travel with it: a dimension that moved from one
                     take to one take has not moved. */}
-                <span className="text-white/30">({r.was_n} then, {r.now_n} since)</span>
+                <span className="text-white/30">({r.was_n} older {r.was_n === 1 ? "take" : "takes"}, {r.now_n} newer)</span>
               </li>
             ))}
           </ul>
         ) : <p className="text-[12px] text-white/60">{trend.why}</p>}
       </div>
 
-      <RecentTakes takes={takes} dimensions={asList(data.dimensions)} appKey={appKey}
+      <RecentTakes takes={takes} dimensions={asList(data.dimensions)} describe={describe} appKey={appKey}
                    total={data.total_takes} showingAll={all} onShowAll={() => setAll(true)} />
     </section>
   );
