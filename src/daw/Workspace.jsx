@@ -56,6 +56,7 @@ import { laneOf, writePass } from "./automation.js";
 import { useStatzTrial } from "../components/StatzSample.jsx";
 import { goToSpot } from "../goto.js";
 import { isLimitMessage } from "../limitHint.js";
+import { fineCap, fineNote, fineOk } from "./pitchSteps.js";
 const DAW_NAMES = { arsenal: "⚔️ Arsenal", azrael: "☠️ Azrael", intuition: "💭 Intuition", formulawon: "🚦 FormulaWon", fruitymobius: "Fruity Möbius", witchcraft: "🔮 Witchcraft", trumptoupee: "🤵🏼‍♂️ Trump Toupee", studiodragon: "🐉 Studio Dragon" };
 import { guessRole } from "../mastering/multitrack.js";
 import StagePanel from "./StagePanel.jsx";
@@ -647,9 +648,11 @@ export default function Workspace({ workflow }) {
   // ---- stem transposition: a track up or down in key, its tempo kept (pitch.js) ----
   // The range is the tier's (Corey's numbers: Free ±3, Premium ±6, StatZ ±12), read from the server.
   const keyRange = rangeFor(lim && "imagez_layers" in lim ? lim.imagez_layers : 12);
+  const fineLimit = fineCap(lim ? lim.daw_pitch_tenths : undefined);
   const transposeTrack = async (trackId, semis) => {
     const tr = sRef.current.tracks.find((t) => t.id === trackId);
     if (!tr) return;
+    if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a stem up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const regions = tr.playlists[tr.active]?.regions || [];
     if (!regions.length) {
@@ -709,6 +712,7 @@ export default function Workspace({ workflow }) {
     const hit = selected && findRegion(sRef.current, selected);
     if (!hit) return;
     const r = hit.region, semis = Math.round((clipSemi + clipCents / 100) * 100) / 100;
+    if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a clip up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const base = r.orig || r.src;
     setErr(""); setMsg("");
@@ -1936,7 +1940,7 @@ export default function Workspace({ workflow }) {
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
-          keyRange={keyRange} onTranspose={transposeTrack}
+          keyRange={keyRange} fine={fineLimit} onTranspose={transposeTrack}
           onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}
           onAddTrack={addOneTrack}

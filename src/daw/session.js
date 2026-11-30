@@ -561,6 +561,43 @@ const findTrackRegionAt = (s, trackId, t) => {
   return tr ? playlistOf(tr).regions.find((r) => t > r.at && t < endOf(r)) : null;
 };
 
+/** Crossfade (Pro Tools) the selected clip into the one it meets — the next one if it touches or overlaps it, else the previous. A
+ *  crossfade needs audio from BOTH sides, so where the clips only butt together (a cut) it borrows from each clip's own recording
+ *  beyond its edge, centred on the cut, as far as that recording goes. Where they already overlap, the whole overlap is crossfaded.
+ *  `length` is the length wanted, in seconds; `curve` "power" suits two different sounds, "linear" two copies of one.
+ *  Returns { session, made, length } or { session, made: false, why }. Needs Slip or Grid: Shuffle packs clips end to end. */
+export function crossfadeRegions(s, id, { length = 0.05, curve = "power" } = {}) {
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, made: false, why: "gone" };
+  if (s.editMode === "shuffle") return { session: s, made: false, why: "shuffle" };
+  const list = hit.playlist.regions.slice().sort((a, b) => a.at - b.at);
+  const i = list.findIndex((r) => r.id === id);
+  const TOUCH = 0.005;
+  let A, B;
+  if (list[i + 1] && list[i + 1].at <= endOf(list[i]) + TOUCH) { A = list[i]; B = list[i + 1]; }
+  else if (list[i - 1] && endOf(list[i - 1]) >= list[i].at - TOUCH) { A = list[i - 1]; B = list[i]; }
+  else return { session: s, made: false, why: "alone" };
+  const want = clamp(num(length, 0.05), 0.002, FADE_MAX);
+  const overlap = Math.max(0, endOf(A) - B.at);
+  let a = A, b = B;
+  if (overlap < want) {
+    const need = want - overlap;
+    const room = Math.max(0, (s.sources[A.src]?.duration ?? A.out) - A.out);   // recording left after A's end
+    let eB = Math.min(B.in, need / 2);
+    const eA = Math.min(room, need - eB);
+    eB = Math.min(B.in, need - eA);
+    a = { ...A, out: A.out + eA };
+    b = { ...B, at: B.at - eB, in: B.in - eB };
+  }
+  const xf = Math.min(endOf(a) - b.at, lenOf(a) - a.fadeIn, lenOf(b) - b.fadeOut);
+  if (!(xf > 0.001)) return { session: s, made: false, why: "no-audio" };
+  const A2 = { ...a, fadeOut: xf, ...(curve === "power" ? { curve: "power" } : { curve: undefined }) };
+  const B2 = { ...b, fadeIn: xf, ...(curve === "power" ? { curve: "power" } : { curve: undefined }) };
+  if (curve !== "power") { delete A2.curve; delete B2.curve; }
+  const next = list.map((r) => (r.id === A.id ? A2 : r.id === B.id ? B2 : r));
+  return { session: mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: next }))), made: true, length: xf };
+}
+
 /** Which clips a Consolidate covers on a track's playing take: the ones that touch [from, to] (no range = all of them), and how
  *  far they reach. Null when there is nothing to consolidate. */
 export function consolidateSpan(s, trackId, { from = null, to = null } = {}) {
@@ -749,6 +786,7 @@ export function cleanSession(raw) {
         id: String(r.id || uid("r")), src: r.src, name: String(r.name || "").slice(0, 80),
         at: Math.max(0, num(r.at, 0)), in: Math.max(0, num(r.in, 0)), out: Math.max(num(r.in, 0) + MIN_LEN, num(r.out, MIN_LEN)),
         gain: clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max), fadeIn: clamp(num(r.fadeIn, 0), 0, FADE_MAX), fadeOut: clamp(num(r.fadeOut, 0), 0, FADE_MAX),
+        ...(r.curve === "power" ? { curve: "power" } : {}),
         // A transposed region plays a shifted copy; `orig` is the recording it was made from, so a
         // new key is always made from the original and 0 gives the original back exactly.
         ...(r.from ? { from: String(r.from).slice(0, 60) } : {}),

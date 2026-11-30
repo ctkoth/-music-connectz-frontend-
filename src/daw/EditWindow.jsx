@@ -144,7 +144,7 @@ export function Playhead({ position, zoom, height }) {
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb,
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb,
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
@@ -555,7 +555,7 @@ export default function EditWindow({
               {onTranspose && (
                 // Pitch beside volume, on EVERY track at every height (it used to be a small dropdown in a row the compact
                 // heights hide). Same engine as before: the stem's key moves, its tempo kept.
-                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
+                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} fine={fine} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
               )}
               <span className="flex items-center gap-1" title="Safe switches (Pro Tools): Rec Safe stops this track being armed, so a finished take can't be recorded over by a stray R. Solo Safe keeps it audible when you solo something else — a reverb return, a click. Free.">
                 <button type="button" aria-pressed={!!t.recSafe} aria-label={`${t.name} Rec Safe`} disabled={recording}

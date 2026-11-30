@@ -12,6 +12,7 @@
 // is how takes land a few tens of milliseconds late and flam against the beat. What the device itself
 // adds — the time playback takes to reach the speaker and the mic to reach the page — is measured
 // where the browser reports it and taken off, and the screen says by how much.
+import { FADE_STEPS, fadeShape } from "./fades.js";
 import { audible, beatSeconds, countInPlan, lengthOf, playlistOf } from "./session.js";
 import { buildInsert, dbToGain } from "./plugins.js";
 import { encodeWav } from "../mastering/wav.js";
@@ -164,18 +165,27 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       const len = r.out - r.in;
       const startPos = skip;                       // where in the region playback starts
       const at = (pos) => when + (pos - startPos);
+      const curve = r.curve === "power" ? "power" : "linear";      // equal-power for a crossfade between two different sounds
       const levelAt = (pos) => {
         let v = level;
-        if (r.fadeIn > 0 && pos < r.fadeIn) v *= pos / r.fadeIn;
-        if (r.fadeOut > 0 && pos > len - r.fadeOut) v *= Math.max(0, (len - pos) / r.fadeOut);
+        if (r.fadeIn > 0 && pos < r.fadeIn) v *= fadeShape(pos / r.fadeIn, curve);
+        if (r.fadeOut > 0 && pos > len - r.fadeOut) v *= fadeShape((len - pos) / r.fadeOut, curve);
         return v;
       };
       g.gain.setValueAtTime(levelAt(startPos), when);
-      if (r.fadeIn > 0 && startPos < r.fadeIn) g.gain.linearRampToValueAtTime(level, at(r.fadeIn));
+      if (r.fadeIn > 0 && startPos < r.fadeIn) {
+        if (curve === "power") {
+          const from = startPos / r.fadeIn;                       // playback may start part-way through the fade
+          for (let k = 1; k <= FADE_STEPS; k++) { const x = from + ((1 - from) * k) / FADE_STEPS; g.gain.linearRampToValueAtTime(level * fadeShape(x, curve), at(x * r.fadeIn)); }
+        } else g.gain.linearRampToValueAtTime(level, at(r.fadeIn));
+      }
       if (r.fadeOut > 0) {
         const fadeStart = Math.max(startPos, len - r.fadeOut);
         g.gain.setValueAtTime(levelAt(fadeStart), at(fadeStart));
-        g.gain.linearRampToValueAtTime(0, at(len));
+        if (curve === "power") {
+          const x0 = (len - fadeStart) / r.fadeOut;               // how much of the fade is left to play
+          for (let k = 1; k <= FADE_STEPS; k++) { const x = x0 * (1 - k / FADE_STEPS); g.gain.linearRampToValueAtTime(level * fadeShape(x, curve), at(len - x * r.fadeOut)); }
+        } else g.gain.linearRampToValueAtTime(0, at(len));
       }
       s.connect(g).connect(sum);
       s.start(when, r.in + skip, dur);

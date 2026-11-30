@@ -74,3 +74,10 @@ test("decimals read cleanly", () => {
   assert.equal(pitchText(-0.9), "-0.9");
   assert.equal(pitchText(1.2000000001), "+1.2");
 });
+
+import { fineCap, fineOk } from "./pitchSteps.js";
+test("parts of a semitone are capped by tier tenths; whole semitones never are", () => {
+  assert.equal(fineCap(3), 0.3); assert.equal(fineCap(12), 1.2); assert.equal(fineCap(null), Infinity); assert.equal(fineCap(undefined), 0.3);
+  assert.equal(fineOk(0.3, 0.3), true); assert.equal(fineOk(0.9, 0.6), false); assert.equal(fineOk(-1.2, 1.2), true);
+  assert.equal(fineOk(5, 0.3), true); assert.equal(fineOk(3.5, 1.2), false); assert.equal(fineOk(0.9, Infinity), true);
+});

@@ -45,3 +45,10 @@ export function stepPitch(current, dir, scale, range, fine = false) {
 
 /** "+2", "-0.9" or "0" — the sign is always shown so an up and a down read differently at a glance. */
 export const pitchText = (n) => { const v = hundredths(Number(n) || 0); return v > 0 ? `+${v}` : String(v); };
+
+/** Parts of a semitone are the tier's: Free 0.3, Premium 0.6, StatZ 1.2, either side of zero (server `daw_pitch_tenths`, in tenths so
+ *  no float is stored). Whole semitones are never limited by this — only the range is. `cap` null/Infinity = no limit. */
+export const fineCap = (tenths) => (tenths === null ? Infinity : Number.isFinite(Number(tenths)) && tenths !== undefined ? Number(tenths) / 10 : 0.3);
+export const isFine = (v) => Math.abs(v - Math.round(v)) > 1e-9;
+export const fineOk = (v, cap) => !isFine(v) || Math.abs(v) <= cap + 1e-9;
+export const fineNote = (cap) => `Parts of a semitone go up to ±${cap} on your plan — whole semitones are not limited by it.`;
