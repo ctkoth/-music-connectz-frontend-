@@ -2965,3 +2965,10 @@ Still true, and worth knowing (not fixed):
   that sound reported missing (`missing`, said on screen as silence). Writing first would close it.
 - **Two tabs on one session overwrite each other** (last save wins); there is no check.
 - Latency, Safari, Firefox and phones remain unverified on a real device.
+
+## The plan can include Opus takes, and the price line says so
+
+`/api/<key>/coach/` and the posts' `coach_price` carry `opus_included` ({limit, used, left, unlimited, window_days}) when the member's own engine is
+Opus, and `free_today` is true while some are left. `CoachCost.jsx` states it beside the price before the press ("Free — no PromptZ (your plan
+includes it)", "N of M left · rolling 30 days") and, once they are used, that the take is paid. The numbers (Premium 5, StatZ 12) are the
+server's; nothing here types them. It covers the PromptZ price only — the run's ⚡ is still taken.
