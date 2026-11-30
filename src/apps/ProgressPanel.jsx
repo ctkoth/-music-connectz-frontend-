@@ -126,7 +126,7 @@ export default function ProgressPanel({ appKey }) {
         </button>
       )}
 
-      <ScaleCard scale={asDict(data.scale)} />
+      <ScaleCard scale={asDict(data.scale)} ladder={asList(data.ladder)} />
 
       {/* What the coach HEARD against what you SAID. Kept side by side rather
           than merged: collapsing them is how a goal quietly becomes a finding

@@ -20,3 +20,24 @@ export const tierClass = (key) => TIER_CLASS[key] || NO_TIER_CLASS;
 
 /** The art for a tier: the full badge, or its numeral crop for a line of text. */
 export const tierArt = (key, mark = false) => `/icons/badge_${key}${mark ? "_mark" : ""}.jpg`;
+
+// Where each rung of the BadgeZ ladder stands for one number: the rung it earned, the ones below it that it has
+// passed, the next one to earn, and the ones still above it. The ladder and its thresholds are the server's, in the
+// order it sent them; this only sorts the rungs into these four states.
+export const RUNG_STATES = ["earned", "passed", "next", "locked"];
+
+export function rungStates(ladder = [], earnedKey = null, nextKey = null) {
+  const earnedAt = ladder.findIndex((r) => r.key === earnedKey);
+  return ladder.map((r, i) => ({
+    ...r,
+    state: r.key === earnedKey ? "earned" : i < earnedAt ? "passed" : r.key === nextKey ? "next" : "locked",
+  }));
+}
+
+// How each state is drawn: the earned rung lit, the passed ones full, the next one outlined, the rest dimmed.
+export const RUNG_CLASS = {
+  earned: "scale-110 opacity-100 rounded-xl ring-2 ring-white/70 drop-shadow-[0_0_10px_rgba(232,121,249,0.6)]",
+  passed: "opacity-90",
+  next: "opacity-70 outline outline-1 outline-dashed outline-offset-2 outline-white/50 rounded-full",
+  locked: "opacity-35 grayscale",
+};
