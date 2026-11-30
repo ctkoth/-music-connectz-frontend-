@@ -1,12 +1,12 @@
-import CoachMix from "../components/CoachMix.jsx";
-import { Cost } from "../components/CoachCost.jsx";
+import CoachChoice from "../components/CoachChoice.jsx";
+import { coachPayload } from "../coachChoice.js";
 import DeviceCopy from "../components/DeviceCopy.jsx";
 import Doors from "../components/Doors.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
 import PutBackFile from "../components/PutBackFile.jsx";
 import { RatingRow } from "../components/Rating.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Lock, Pause, Play, Save, Target, Trash2, Upload, Wand2 } from "lucide-react";
+import { Download, Loader2, Lock, Pause, Play, Save, Trash2, Upload, Wand2 } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
@@ -490,9 +490,9 @@ export default function MixConnectZ() {
   const tooBig = s?.storage && sizeMb > s.storage.upload_mb;
   const noRoom = s?.storage && sizeMb > s.storage.free_mb;
 
-  // `coach`: once the master is kept, the mix coach (ProduceZ) is opened on it with the file already loaded. The button that asks
-  // for this says so before it is pressed, and the coach's own Send is where its price is paid.
-  async function save({ coach = false } = {}) {
+  // `coach`: the app key of the coach the member picked. Once the master is kept, that coach is opened on it with the file already loaded.
+  // The picker says what each coach costs before anything is pressed, and the coach's own Send is where the run is paid.
+  async function save({ coach = "" } = {}) {
     setErr(""); setSaved("");
     try {
       const bytes = await encode();
@@ -523,7 +523,7 @@ export default function MixConnectZ() {
       setSavedUpload({ uploadId, url: playUrl, title, forResult: result });
       load();
       if (coach) {
-        handOff("producez", "", { kind: "upload", upload_id: uploadId, title: title.trim() || "Master", coach_kind: "audio", audio_url: playUrl });
+        handOff(coach, "", coachPayload({ uploadId, title, url: playUrl }));
         return;
       }
     } catch (e) {
@@ -943,12 +943,6 @@ export default function MixConnectZ() {
                   {saving ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />} Save to Your masters
                 </button>
               )}
-              {s?.storage && (
-                <button className="re-btn !w-auto px-4" disabled={!!saving || tooBig || noRoom} onClick={() => save({ coach: true })}>
-                  <Target size={14} /> Save &amp; get the coach's rating
-                </button>
-              )}
-              {s?.storage && <Cost price={coachPrice} />}
             </div>
             {s?.storage && (
               <p className="text-[11px] text-white/60">
@@ -961,10 +955,15 @@ export default function MixConnectZ() {
             )}
             {saving && <p className="text-xs text-white/60">Uploading… {saving.pct != null ? `${Math.round(saving.pct)}%` : ""}{saving.etaSeconds ? ` · about ${Math.ceil(saving.etaSeconds)}s left` : ""}</p>}
             {exportNote && <p className="text-xs text-mcz-gold">{exportNote}</p>}
-            {s?.storage && <p className="text-[11px] text-white/55">The coach's rating runs in ProduceZ, where its Send button shows the same price. Saving is free apart from the storage it uses, and a mix the coach can't read isn't charged.</p>}
+            {s?.storage && (
+              <CoachChoice choices={s?.coach_choices} price={coachPrice} label="Save & get a coach's rating"
+                disabled={!!saving || tooBig || noRoom} onPick={(app) => save({ coach: app })} tour="mixz-coach-save" />
+            )}
+            {s?.storage && <p className="text-[11px] text-white/55">Saving is free apart from the storage it uses. The coach's run is paid when you press Send in the coach you pick, at the same price for every coach, and a mix the coach can't read isn't charged.</p>}
             {saved && <p className="text-xs text-emerald-300">{saved}</p>}
             {savedUpload && savedUpload.forResult === result && (
-              <CoachMix url={savedUpload.url} uploadId={savedUpload.uploadId} title={savedUpload.title} price={coachPrice} tour="mixz-coach" />
+              <CoachChoice choices={s?.coach_choices} price={coachPrice} label="Get a coach's rating" tour="mixz-coach"
+                onPick={(app) => handOff(app, "", coachPayload({ uploadId: savedUpload.uploadId, title: savedUpload.title, url: savedUpload.url }))} />
             )}
           </div>
         </div>
@@ -1007,12 +1006,12 @@ export default function MixConnectZ() {
                   )}
                   <KeyBadge url={m.url} />
                 </>}
-            {m.coach && (
-              <div className="space-y-1">
-                <RatingRow value={m.coach.overall} outOf label={`${m.coach.app_label} rated this master`} detail={m.coach.verdict || undefined} size="sm" />
-                <p className="text-[11px] text-white/50">Rated {new Date(m.coach.at).toLocaleDateString()}. {m.coach.caveat}</p>
+            {(m.coaches || []).map((c) => (
+              <div key={c.id} className="space-y-1">
+                <RatingRow value={c.overall} outOf label={`${c.app_label} rated this master`} detail={c.verdict || undefined} size="sm" />
+                <p className="text-[11px] text-white/50">Rated {new Date(c.at).toLocaleDateString()}. {c.caveat}</p>
               </div>
-            )}
+            ))}
             <div className="flex flex-wrap gap-3 text-xs">
               {m.url && !m.missing && <a className="re-link" href={m.url} download>Download</a>}
               {m.settings && Object.keys(m.settings).length > 0 && (
@@ -1020,7 +1019,10 @@ export default function MixConnectZ() {
               )}
               <button className="inline-flex items-center gap-1 text-white/50 hover:text-mcz-ember" onClick={() => remove(m)}><Trash2 size={12} /> Delete</button>
             </div>
-            {m.url && !m.missing && <CoachMix url={m.url} uploadId={m.upload_id} title={m.title} price={coachPrice} tour="mixz-master-coach" />}
+            {m.url && !m.missing && m.upload_id && (
+              <CoachChoice choices={s?.coach_choices} price={coachPrice} label="Get a coach's rating" tour="mixz-master-coach"
+                onPick={(app) => handOff(app, "", coachPayload({ uploadId: m.upload_id, title: m.title, url: m.url }))} />
+            )}
             {m.url && !m.missing && <Doors noCoach item={{ title: m.title, url: m.url, kind: "audio", text: `Mastered: ${fmt(m.after?.lufs, " LUFS")}` }} />}
           </div>
         ))}
