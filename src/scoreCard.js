@@ -1,0 +1,22 @@
+// How a take's badge is dressed, keyed by the server's tier key (apps/economy/scorecard.py, which takes its
+// thresholds from thoroughz.TIERS). The rung a number has earned is the server's; this only says how it looks,
+// and the art is the same badge art ThoroughMark draws, so a Legendary on a take and a Legendary on a routine
+// are the same badge. Pure, so it runs under plain node (scoreCard.test.mjs).
+
+export const TIER_KEYS = ["thorough", "decent", "legendary", "supreme", "perfect"];
+
+export const TIER_CLASS = {
+  thorough: "border-emerald-300/40 bg-gradient-to-r from-emerald-300/20 to-cyan-300/20 text-emerald-100",
+  decent: "border-slate-200/40 bg-gradient-to-r from-slate-200/20 to-slate-400/20 text-slate-100",
+  legendary: "border-amber-300/50 bg-gradient-to-r from-yellow-300/25 to-amber-500/25 text-yellow-100 shadow-[0_0_12px_rgba(250,204,21,0.3)]",
+  supreme: "border-rose-300/50 bg-gradient-to-r from-amber-300/25 to-rose-400/25 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.3)]",
+  perfect: "border-fuchsia-300/60 bg-gradient-to-r from-cyan-400/25 via-fuchsia-400/25 to-amber-300/25 text-white shadow-[0_0_18px_rgba(232,121,249,0.35)]",
+};
+
+export const NO_TIER_CLASS = "border-white/15 bg-white/5 text-white/60";
+
+/** The chip's look for a tier, or the plain one when the number has earned no rung yet. */
+export const tierClass = (key) => TIER_CLASS[key] || NO_TIER_CLASS;
+
+/** The art for a tier: the full badge, or its numeral crop for a line of text. */
+export const tierArt = (key, mark = false) => `/icons/badge_${key}${mark ? "_mark" : ""}.jpg`;

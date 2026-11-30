@@ -16,7 +16,8 @@ import HashtagCount, { hashtagBody } from "./HashtagCount.jsx";
 import { useRemembered } from "../useRemembered.js";
 import { saveText } from "../download.js";
 import { PROMPTZ } from "../resources.js";
-import { RatingGrid, RatingNumber, RatingRow, RatingStars } from "./Rating.jsx";
+import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
+import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
 import { scoreSummary, summaryLine } from "../scoreSummary.js";
 
@@ -107,7 +108,7 @@ function Row({ t, labels, describe = {}, appKey }) {
         {open ? <ChevronDown size={13} className="text-white/55" /> : <ChevronRight size={13} className="text-white/55" />}
         <span className="flex flex-col items-start gap-0.5">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-white/50">Overall</span>
-          <RatingNumber size="md" outOf value={t.overall} exact={t.exact} />
+          <ScoreHero card={t.card} value={t.overall} exact={t.exact} />
           <RatingStars size="sm" value={t.overall} exact={t.exact} />
         </span>
         {t.pb && <span className="rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">🏆 Personal best</span>}
@@ -139,19 +140,20 @@ function Row({ t, labels, describe = {}, appKey }) {
             </div>
           )}
           <MixTips tips={t.mix_tips} />
-          {read.strengths?.length > 0 && (
+          {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} />}
+          {!hasCardFirst(t) && read.strengths?.length > 0 && (
             <div>
               <p className="text-[10px] uppercase tracking-widest text-emerald-300/80">What worked</p>
               {read.strengths.map((s, i) => <p key={i} className="text-white/65">· {s}</p>)}
             </div>
           )}
-          {read.fixes?.length > 0 && (
+          {!hasCardFirst(t) && read.fixes?.length > 0 && (
             <div>
               <p className="text-[10px] uppercase tracking-widest text-mcz-ember/80">Fix this</p>
               {read.fixes.map((s, i) => <p key={i} className="text-white/65">· {s}</p>)}
             </div>
           )}
-          {read.practice?.length > 0 && (
+          {!hasCardFirst(t) && read.practice?.length > 0 && (
             <div className="space-y-1">
               <p className="text-[10px] uppercase tracking-widest text-mcz-cyan/80">Practise this</p>
               {read.practice.map((p, i) => (
@@ -161,7 +163,7 @@ function Row({ t, labels, describe = {}, appKey }) {
               ))}
             </div>
           )}
-          {!read.verdict && !read.fixes?.length && (
+          {!hasCardFirst(t) && !read.verdict && !read.fixes?.length && (
             <p className="text-white/55">This take was scored before the read was kept, so there is only the score to carry.</p>
           )}
 

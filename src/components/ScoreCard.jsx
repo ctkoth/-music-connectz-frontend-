@@ -1,0 +1,162 @@
+// The card a member reads after a take. The number is the most prominent thing on it, then the badge it has
+// earned, then what is working, then what to do about what is not. Every number, badge, sentence and exercise on
+// it is the server's (apps/economy/scorecard.py): the rung and the one above, the strengths, the work and its
+// exercise, and the reason the number leans on strengths. This file only draws them, so a rule changed on the
+// server shows here without a release.
+import { useState } from "react";
+import { goToSpot } from "../goto.js";
+import { shellHas } from "../standalone.js";
+import { RatingNumber, RatingRing } from "./Rating.jsx";
+import { tierArt, tierClass } from "../scoreCard.js";
+
+/** A take that has a card leads with it. A reference listen never does: nothing in it is advice to the listener,
+ *  so it keeps the lists it always had. */
+export const hasCardFirst = (r) => !!r?.card && !r.reference;
+
+/** The badge a number has earned: its art when the file loads, its emoji when it does not, and its name beside it.
+ *  Nothing when the number has earned no rung yet; the next-rung line says what is short. */
+export function TierBadge({ tier, mark = false }) {
+  const [noArt, setNoArt] = useState(false);
+  if (!tier) return null;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierClass(tier.key)}`}>
+      {noArt
+        ? <span aria-hidden>{tier.emoji}</span>
+        : <img src={tierArt(tier.key, mark)} alt="" aria-hidden onError={() => setNoArt(true)}
+               className={mark ? "h-4 w-auto" : "h-9 w-auto"} />}
+      <span>{tier.name}</span>
+    </span>
+  );
+}
+
+// The rung above, and how far off it is. At the top of the ladder there is none to name.
+function NextRung({ next, tier }) {
+  if (!next) return tier ? <p className="text-[11px] text-white/60">Top of the ladder.</p> : null;
+  return (
+    <p className="text-[11px] text-white/60">
+      Next: <b className="text-white/80">{next.emoji} {next.name}</b> at {next.at}
+      {next.gap != null && <> — {next.gap} to go</>}
+    </p>
+  );
+}
+
+/** The score, drawn the way every rating is drawn, with its badge beside it.
+ *  `ring` is the big figure of a coach result: the ring, the badge, the next rung, and the reason the number leans on
+ *  strengths. Otherwise it is the large figure of a history row, with its badge under it. */
+export function ScoreHero({ card, value, exact, ring = false }) {
+  const tier = card?.overall?.tier ?? null;
+  const next = card?.overall?.next ?? null;
+  if (ring) {
+    return (
+      <div className="flex flex-col items-center gap-2 text-center">
+        <RatingRing value={value} exact={exact} size={208} />
+        <TierBadge tier={tier} />
+        {card && <NextRung next={next} tier={tier} />}
+        {card?.weighting && <p className="max-w-xs text-[11px] leading-relaxed text-white/50">{card.weighting}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <RatingNumber value={value} exact={exact} size="lg" outOf />
+      <TierBadge tier={tier} mark />
+    </div>
+  );
+}
+
+// One part to work on: what it is, how far it is from solid, the exercise for it, why it helps, and the door to it.
+function WorkItem({ item }) {
+  const door = item.door;
+  const openable = !!door?.tab && shellHas(door.tab);
+  return (
+    <div className="space-y-1.5 rounded-xl border border-dashed border-mcz-cyan/35 bg-black/25 p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-[12px] font-semibold text-white/85">
+          {item.label} <span className="text-white/45">{item.value}/10</span>
+        </span>
+        {item.minutes > 0 && (
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">{item.minutes} min</span>
+        )}
+      </div>
+      {item.title && <p className="text-[13px] font-bold text-mcz-cyan">{item.title}</p>}
+      {item.steps?.length > 0 && (
+        <ol className="list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-white/80">
+          {item.steps.map((s, i) => <li key={i}>{s}</li>)}
+        </ol>
+      )}
+      {item.why && <p className="text-[11px] leading-relaxed text-white/55">{item.why}</p>}
+      {item.memory && (
+        <p className="rounded-lg bg-fuchsia-400/10 px-2 py-1.5 text-[11px] leading-relaxed text-fuchsia-200/90">
+          <span className="font-semibold">Memory aid · </span>{item.memory}
+        </p>
+      )}
+      {openable && (
+        <button type="button" title={door.note || door.label} onClick={() => goToSpot(door.tab, door.target)}
+                className="text-[11px] font-semibold text-mcz-cyan hover:underline">
+          {door.label} →
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** What is working, then what to work on, each with its exercise. The coach's own lines ride beside them, and the
+ *  coach's own drills sit behind a disclosure so the card stays short. */
+export function ScoreDetails({ card, appKey, practice = [] }) {
+  if (!card) return null;
+  const strengths = card.strengths || [];
+  const work = card.work || [];
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.04] p-3">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">What's working</p>
+        {strengths.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {strengths.map((s) => (
+              <span key={s.key} className="rounded-full bg-emerald-300/15 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-200">
+                {s.label} {s.value}
+              </span>
+            ))}
+          </div>
+        ) : card.best ? (
+          <p className="text-[12px] text-white/75">
+            Nothing has reached 7 yet. Your best part so far is <b className="text-white">{card.best.label} {card.best.value}</b>.
+          </p>
+        ) : null}
+        {(card.praise || []).map((line, i) => (
+          <p key={i} className="text-[12px] leading-relaxed text-white/75">“{line}”</p>
+        ))}
+      </div>
+
+      {work.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan/80">
+            {card.polish ? "Polish · your lowest strength" : "Work on"}
+          </p>
+          {work.map((w) => <WorkItem key={w.key} item={w} appKey={appKey} />)}
+        </div>
+      )}
+
+      {(card.fixes || []).length > 0 && (
+        <ul className="space-y-1 text-[12px] leading-relaxed text-white/65">
+          {card.fixes.map((f, i) => <li key={i}>· {f}</li>)}
+        </ul>
+      )}
+
+      {practice.length > 0 && (
+        <details className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
+          <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-widest text-white/60">The coach's own drill</summary>
+          <div className="mt-2 space-y-2">
+            {practice.map((p, i) => (
+              <div key={i} className="space-y-1 text-[12px] leading-relaxed text-white/75">
+                <p><span className="font-semibold text-mcz-cyan">What · </span>{p.what}</p>
+                {p.why && <p><span className="font-semibold text-mcz-cyan">Why · </span>{p.why}</p>}
+                {p.how && <p><span className="font-semibold text-mcz-cyan">How · </span>{p.how}</p>}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
