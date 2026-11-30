@@ -364,15 +364,45 @@ export default function Workspace({ workflow }) {
     return () => daw.destroy();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Autosave, a moment after the last edit.
+  // Autosave, a moment after the last edit. `dirty` is true from an edit until the device has it, so leaving in that moment can say so,
+  // and the same save is run at once when the tab is hidden or closed and when this screen is left — an edit made in the last 800 ms
+  // used to be dropped by the timer's own cleanup when the member switched app.
+  const dirty = useRef(false);
+  const sidRef = useRef(sessionId);
+  sidRef.current = sessionId;
+  const isBlank = (x) => !lengthOf(x) && !Object.keys(x.sources).length && x.tracks.length === 1;
+  const flushNow = useCallback(() => {
+    if (!dirty.current || isBlank(sRef.current)) return Promise.resolve();
+    return saveSession(sidRef.current, workflow.app, sRef.current).then(() => { dirty.current = false; }).catch(() => {});
+  }, [workflow.app]);
   useEffect(() => {
+    dirty.current = true;
     const t = setTimeout(() => {
-      if (!lengthOf(session) && !Object.keys(session.sources).length && session.tracks.length === 1) return;
-      saveSession(sessionId, workflow.app, session).then(() => { setStoreErr(""); setSavedAt(Date.now()); refreshList(); })
-        .catch((e) => setStoreErr(`Couldn't keep this session on the device: ${e.message}`));
+      if (isBlank(session)) { dirty.current = false; return; }
+      saveSession(sessionId, workflow.app, session).then(() => {
+        if (sRef.current === session) dirty.current = false;
+        setStoreErr(""); setSavedAt(Date.now()); refreshList();
+        // Ask once for storage the browser will not clear to make room: without it, a phone short on space may drop a session.
+        if (!askedKeep.current) { askedKeep.current = true; askToKeep().then((ok) => { if (!ok) setKeepNote(true); }); }
+      }).catch((e) => setStoreErr(`Couldn't keep this session on the device: ${e.message}`));
     }, 800);
     return () => clearTimeout(t);
   }, [session, sessionId, workflow.app, refreshList]);
+  const askedKeep = useRef(false);
+  const [keepNote, setKeepNote] = useState(false);
+  useEffect(() => {
+    const out = () => { if (document.visibilityState === "hidden") flushNow(); };
+    document.addEventListener("visibilitychange", out);
+    window.addEventListener("pagehide", flushNow);
+    return () => { document.removeEventListener("visibilitychange", out); window.removeEventListener("pagehide", flushNow); flushNow(); };
+  }, [flushNow]);
+  // Closing or reloading in the middle of a take loses it (the take is held in memory until Stop), and closing in the moment before the
+  // device has the last edit loses that: both ask first.
+  useEffect(() => {
+    const ask = (e) => { if (recording || dirty.current) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [recording]);
 
   // Kept on the account: shortly after the last edit (after the device's own save has landed), send it up. A send that fails is
   // tried again — after 30 seconds, when the connection returns, or when the tab is hidden — so a dropped connection delays the
@@ -1609,6 +1639,7 @@ export default function Workspace({ workflow }) {
       {note && <p className="text-[11px] text-white/60">🔌 {note}</p>}
       {storeErr && <p className="text-xs text-amber-200">{storeErr}</p>}
       {cloudMsg && <p className="text-xs text-white/70" role="status">☁️ {cloudMsg}</p>}
+      {keepNote && <p className="text-xs text-amber-200">This browser didn't promise to keep your sessions if the device runs short of space. Bounce or Save to FileZ for a copy you can't lose.</p>}
       {missing > 0 && <p className="text-xs text-amber-200">{missing} recording{missing === 1 ? "" : "s"} in this session couldn't be found on this device, so {missing === 1 ? "it plays" : "they play"} as silence.</p>}
 
       {/* Session bar */}

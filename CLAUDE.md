@@ -2943,3 +2943,22 @@ steady between two different sounds; straight lines dip about 3 dB. **Linear** i
 so takes stay lined up; clips across an edge are trimmed, later clips move earlier, and markers, song sections, the loop and the affected
 tracks' automation points go with it. Works in any edit mode (Shuffle already closes gaps within a track; this does it across tracks and
 for a range). Counted with the daily Pro Tools edits (`ripple`); Undo reverses it all.
+
+## The DAW's reliability audit (Nov 2026): what was lost, and what still can be
+
+Read from the code, then one fix driven in a browser. Found and fixed:
+- **An edit in the last 800 ms was dropped when the member left the screen** (the autosave timer's own cleanup cancelled it). The save
+  now also runs at once on `pagehide`, when the tab is hidden, and when the workspace unmounts (`flushNow`, `dirty`). Driven: an edit
+  and a `pagehide` 150 ms apart reached IndexedDB.
+- **Closing a tab mid-take or before the device had the last edit left without a word.** `beforeunload` now asks in both cases (it only
+  asked for an unsent account copy before).
+- **Nothing ever asked the browser to keep a session** (`askToKeep` was only called for stems), so a phone short on space could clear it.
+  It is asked once after the first save, and if the browser declines the screen says so and points at Bounce / Save to FileZ.
+
+Still true, and worth knowing (not fixed):
+- **A take is held in memory until Stop.** A crash or a killed tab mid-take loses it; only the warning above helps. Persisting chunks as
+  they arrive is the real fix and is larger work.
+- **Audio is written to the device AFTER the edit that uses it** (`putSource` follows `commit`), so a tab killed in between reopens with
+  that sound reported missing (`missing`, said on screen as silence). Writing first would close it.
+- **Two tabs on one session overwrite each other** (last save wins); there is no check.
+- Latency, Safari, Firefox and phones remain unverified on a real device.
