@@ -648,8 +648,25 @@ export default function Workspace({ workflow }) {
   // ---- stem transposition: a track up or down in key, its tempo kept (pitch.js) ----
   // The range is the tier's (Corey's numbers: Free ±3, Premium ±6, StatZ ±12), read from the server.
   const keyRange = rangeFor(lim && "imagez_layers" in lim ? lim.imagez_layers : 12);
+  // Arsenal's Pro Tools edits are a few times a day (server `dawpro.py`: Free 3, Premium 6, StatZ 12; pitch has its own count).
+  // Asked BEFORE the press so the button says what is left; recorded AFTER the edit finished, so a failed one costs nothing.
+  // If the numbers can't be read nothing is blocked — a limit that fails closed would be a door out.
+  const [pro, setPro] = useState(null);
+  useEffect(() => { api("/api/economy/dawz/pro/").then(setPro).catch(() => {}); }, []);
+  const proFor = (kind) => (pro ? (kind === "pitch" ? pro.pitch : pro) : null);
+  const proLeft = (kind) => { const st = proFor(kind); return st ? (st.unlimited ? "" : ` · ${st.left} of ${st.limit} left today`) : ""; };
+  const proOk = (kind) => {
+    const st = proFor(kind);
+    if (!st || st.can !== false) return true;
+    const nxt = st.next_limit;
+    setErr(`You've used ${st.used} of ${st.limit} ${kind === "pitch" ? "pitch changes" : "Pro Tools edits"} in the last ${st.window_hours} hours — your plan's number.${nxt === false ? "" : ` The next plan up allows ${nxt === null ? "any number" : nxt} a day.`} Nothing was changed.`);
+    return false;
+  };
+  const proRecord = (kind) => api("/api/economy/dawz/pro/", { method: "POST", body: { kind } })
+    .then((d) => setPro((p) => (kind === "pitch" ? { ...(p || {}), pitch: d.pro } : { ...d.pro, pitch: p?.pitch })))
+    .catch(() => {});
   const fineLimit = fineCap(lim ? lim.daw_pitch_tenths : undefined);
-  const transposeTrack = async (trackId, semis) => {
+  const transposeTrack = async (trackId, semis, { counted = false } = {}) => {
     const tr = sRef.current.tracks.find((t) => t.id === trackId);
     if (!tr) return;
     if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
@@ -661,6 +678,7 @@ export default function Workspace({ workflow }) {
       setErr(""); setMsg(semis ? `${tr.name} is set to ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}. Whatever you record or drop on it next is shifted by that; set it to 0 for the original.` : `${tr.name} is back in its original key.`);
       return;
     }
+    if (counted && semis && !proOk("pitch")) return;
     setErr(""); setBusy(`Moving ${tr.name} ${semis > 0 ? "up" : "down"} ${Math.abs(semis)} semitone${Math.abs(semis) === 1 ? "" : "s"}…`);
     try {
       const made = new Map();   // original source -> shifted source, so a source shared by regions is shifted once
@@ -689,6 +707,7 @@ export default function Workspace({ workflow }) {
         return setTrack(cur, trackId, { semis });
       });
       for (const { id, out } of made.values()) { try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The new key is in this session but couldn't be kept on the device — bounce or save before closing the tab."); } }
+      if (counted && semis && made.size) proRecord("pitch");
       setMsg(semis ? `${tr.name} is now ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}, same tempo. Set it back to 0 for the original.` : `${tr.name} is back in its original key.`);
     } catch (e) { setErr(e.message || "Couldn't transpose that track."); } finally { setBusy(""); }
   };
@@ -715,6 +734,7 @@ export default function Workspace({ workflow }) {
     if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a clip up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const base = r.orig || r.src;
+    if (semis && !proOk("pitch")) return;
     setErr(""); setMsg("");
     if (!semis) { commit((s) => updateRegion(s, r.id, { src: base, orig: undefined, semis: 0 })); setMsg(`“${r.name}” is back at its original pitch.`); return; }
     const buf = daw.buffer(base);
@@ -1150,7 +1170,8 @@ export default function Workspace({ workflow }) {
     if (!hits.length) { setMsg("No hits found in this clip. Try Many hits, or it may be a sustained sound with nothing to cut on."); return; }
     const out = splitAtTimes(sRef.current, sel.region.id, hits);
     if (!out.count) { setMsg("The hits are too close to the clip's edges to cut on."); return; }
-    commit(() => out.session);
+    if (!proOk("cuthits")) return;
+    commit(() => out.session); proRecord("cuthits");
     setMsg(`Cut the clip into ${out.count + 1} pieces at its ${out.count} hit${out.count === 1 ? "" : "s"}. Undo puts it back; Heal rejoins them.`);
   };
   const healClip = () => {
@@ -1193,6 +1214,7 @@ export default function Workspace({ workflow }) {
     const trackId = sel.track.id, name = sel.track.name;
     const span = consolidateSpan(sRef.current, trackId, loopRange());
     if (!span || span.ids.length < 2) { setMsg("Consolidate merges two or more clips into one, and this take has only one there. (With a loop set it merges the clips inside the loop.)"); return; }
+    if (!proOk("consolidate")) return;
     setErr(""); setBusy(`Consolidating ${span.ids.length} clips…`);
     try {
       await new Promise((res) => setTimeout(res, 0));
@@ -1200,7 +1222,7 @@ export default function Workspace({ workflow }) {
       const id = `${trackId}c${Date.now().toString(36)}`;
       daw.adopt(id, out);
       commit((x) => consolidateRegions(x, trackId, span.ids, { id, name: `${name} (consolidated)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start }));
-      setSelected(null);
+      setSelected(null); proRecord("consolidate");
       try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The consolidated clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
       setMsg(`Consolidated ${span.ids.length} clips into one (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device). Their gain, fades and pitch are in it; effects are not. Undo puts the originals back.`);
     } catch (e) { setErr(e.message || "Couldn't consolidate those clips."); } finally { setBusy(""); }
@@ -1211,6 +1233,7 @@ export default function Workspace({ workflow }) {
     const span = consolidateSpan(cur, trackId);
     if (!span) { setMsg(`There's nothing on ${tr.name} to ${commitToo ? "commit" : "freeze"} yet.`); return; }
     if (tr.playlists.length >= MAX_PLAYLISTS) { setErr(`${tr.name} already holds the most takes it can. Delete one from its take menu, then ${commitToo ? "commit" : "freeze"} it.`); return; }
+    if (!proOk(commitToo ? "commit" : "freeze")) return;
     setErr(""); setBusy(`${commitToo ? "Committing" : "Freezing"} ${tr.name}…`);
     try {
       await new Promise((res) => setTimeout(res, 0));
@@ -1219,7 +1242,7 @@ export default function Workspace({ workflow }) {
       daw.adopt(id, out);
       const meta = { id, name: `${tr.name} (frozen)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start };
       commit((x) => (commitToo ? commitTrack(freezeTrack(x, trackId, meta), trackId) : freezeTrack(x, trackId, meta)));
-      restartIfPlaying();
+      restartIfPlaying(); proRecord(commitToo ? "commit" : "freeze");
       try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The printed sound is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
       setMsg(commitToo
         ? `${tr.name} is committed: its sound, effects included, is printed for good (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB). The effects are off the track and the take it came from is kept as "Before commit". Undo reverses all of it.`
@@ -1237,7 +1260,7 @@ export default function Workspace({ workflow }) {
     const tr = sRef.current.tracks.find((t) => t.id === trackId);
     if (!tr) return;
     if (!window.confirm(`Commit ${tr.name}? Its sound, effects included, is printed for good: the effects come off the track and Unfreeze is no longer there. The take it came from stays as "Before commit". Undo (Ctrl+Z) reverses it.`)) return;
-    if (tr.frozen) { commit((x) => commitTrack(x, trackId)); setMsg(`${tr.name} is committed. Its effects are off the track and the take it came from is kept as "Before commit". Undo reverses it.`); }
+    if (tr.frozen) { if (!proOk("commit")) return; commit((x) => commitTrack(x, trackId)); proRecord("commit"); setMsg(`${tr.name} is committed. Its effects are off the track and the take it came from is kept as "Before commit". Undo reverses it.`); }
     else freezeNow(trackId, { commitToo: true });
   };
   const spotClip = (text) => {
@@ -1940,8 +1963,8 @@ export default function Workspace({ workflow }) {
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
-          keyRange={keyRange} fine={fineLimit} onTranspose={transposeTrack}
-          onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
+          keyRange={keyRange} fine={fineLimit} onTranspose={(id, v) => transposeTrack(id, v, { counted: true })} pitchLeft={proLeft("pitch")}
+          freezeLeft={proLeft("freeze")} onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}
           onAddTrack={addOneTrack}
           onComp={(id, lane, a, b) => { const before = sRef.current; commit((s) => swipeComp(s, id, lane, snapIf(s, a), snapIf(s, b))); restartIfPlaying(); const t = before.tracks.find((x) => x.id === id); if (t && t.playlists.length >= MAX_PLAYLISTS && !t.playlists.some((p) => p.comp)) setErr("This track already holds the most takes it can, so there is no room for a comp lane. Delete a take first."); else setMsg("That stretch is in the comp. Swipe more, or press Undo."); }}
@@ -1997,7 +2020,7 @@ export default function Workspace({ workflow }) {
           <button type="button" className="re-btn !w-auto px-2" onClick={() => commit((s) => duplicateRegion(s, sel.region.id))}><Copy size={13} /> Duplicate</button>
           <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording || consolidateMb() == null} onClick={consolidateNow}
                   title="Consolidate (Pro Tools): merge this take's clips into ONE new clip — with their gain, fades and pitch, without effects. With a loop set it merges the clips inside the loop. Free, on this device; Undo puts the originals back.">
-            ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}
+            ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}{proLeft("consolidate")}
           </button>
           <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
           <span className="flex items-center gap-1" title="Find the hits in this clip (drums, plucks, the start of a word) and jump the playhead from one to the next (Alt+→ / Alt+←), or cut the clip on every hit. Free, on this device; Undo puts it back.">
@@ -2006,7 +2029,7 @@ export default function Workspace({ workflow }) {
             <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={hitSens} aria-label="How many hits to find" onChange={(e) => setHitSens(Number(e.target.value))}>
               <option value={0.2}>Few hits</option><option value={0.5}>Normal</option><option value={0.85}>Many hits</option>
             </select>
-            <button type="button" className="re-btn !w-auto px-2" onClick={splitAtHits}>✂ Cut at hits</button>
+            <button type="button" className="re-btn !w-auto px-2" onClick={splitAtHits}>✂ Cut at hits{proLeft("cuthits")}</button>
           </span>
           <label className="text-white/60" title="Spot: type where this clip starts — seconds (12.5), minutes (1:23.4) or bar|beat (3|2, 3|2|480). Press Enter.">Spot
             <input key={`${sel.region.id}-${sel.region.at}`} className="neon-input !w-28 !py-1" defaultValue={barsBeats(session, sel.region.at)} aria-label="Spot: where this clip starts"
@@ -2024,7 +2047,7 @@ export default function Workspace({ workflow }) {
             </select>
             <input type="number" min={-50} max={50} step={1} value={clipCents} className="neon-input !w-16 !py-0.5" aria-label="Cents (fine tune)" onChange={(e) => setClipCents(Math.max(-50, Math.min(50, Math.round(Number(e.target.value) || 0))))} />
             <span className="text-white/60">¢</span>
-            <button type="button" className="re-btn !w-auto px-2" disabled={recording || !!busy} onClick={pitchClip}>Apply pitch · free</button>
+            <button type="button" className="re-btn !w-auto px-2" disabled={recording || !!busy} onClick={pitchClip}>Apply pitch · free{proLeft("pitch")}</button>
             {sel.region.semis ? <span className="text-xs text-white/60">now {sel.region.semis > 0 ? "+" : ""}{sel.region.semis}</span> : null}
           </span>
           <span className="flex items-center gap-1" title="Splits this clip wherever it is quieter than the threshold for 0.4 s or more and removes the dead air — a long take becomes clean phrases. Free; Undo puts it back.">

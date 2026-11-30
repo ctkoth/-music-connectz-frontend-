@@ -144,7 +144,7 @@ export function Playhead({ position, zoom, height }) {
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb,
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
@@ -555,7 +555,7 @@ export default function EditWindow({
               {onTranspose && (
                 // Pitch beside volume, on EVERY track at every height (it used to be a small dropdown in a row the compact
                 // heights hide). Same engine as before: the stem's key moves, its tempo kept.
-                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} fine={fine} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
+                <TrackPitch name={t.name} left={pitchLeft} semis={t.semis || 0} range={keyRange} fine={fine} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
               )}
               <span className="flex items-center gap-1" title="Safe switches (Pro Tools): Rec Safe stops this track being armed, so a finished take can't be recorded over by a stray R. Solo Safe keeps it audible when you solo something else — a reverb return, a click. Free.">
                 <button type="button" aria-pressed={!!t.recSafe} aria-label={`${t.name} Rec Safe`} disabled={recording}
@@ -570,13 +570,13 @@ export default function EditWindow({
                   ❄ Frozen
                   <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Unfreeze ${t.name}`} disabled={recording} onClick={() => onUnfreeze(t.id)}>Unfreeze</button>
                   <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Commit ${t.name}`} disabled={recording} onClick={() => onCommitTrack(t.id)}
-                          title="Make the freeze permanent: the effects come off the track and Unfreeze goes. The take it came from is kept as Before commit. Undo reverses it.">Commit</button>
+                          title="Make the freeze permanent: the effects come off the track and Unfreeze goes. The take it came from is kept as Before commit. Undo reverses it. Counts toward the same daily number as Freeze.">Commit</button>
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
                   <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Freeze ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onFreeze(t.id)}
                           title="Freeze (Pro Tools): print this track's sound, effects included, to one clip so its effects use no CPU. Fader, pan and automation stay live; Unfreeze brings everything back exactly. Free, on this device.">
-                    ❄ Freeze{freezeMb?.(t) != null ? ` · ≈ ${freezeMb(t).toFixed(1)} MB` : ""}
+                    ❄ Freeze{freezeMb?.(t) != null ? ` · ≈ ${freezeMb(t).toFixed(1)} MB` : ""}{freezeLeft}
                   </button>
                   <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Commit ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onCommitTrack(t.id)}
                           title="Commit (Pro Tools): freeze and keep it for good — the effects come off the track and the take it came from is kept as Before commit. Undo reverses it.">Commit</button>

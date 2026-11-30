@@ -13,7 +13,7 @@ import { SCALES, clampPitch, fineNote, fineOk, pitchText, stepPitch } from "./pi
 
 const SETTLE_MS = 700;
 
-export default function TrackPitch({ name, semis = 0, range, fine = 0.3, disabled = false, disabledWhy = "", onApply }) {
+export default function TrackPitch({ name, semis = 0, range, fine = 0.3, left = "", disabled = false, disabledWhy = "", onApply }) {
   const [draft, setDraft] = useState(null);       // the number the arrows or the box have chosen, not yet applied
   const [text, setText] = useState(null);         // what is being typed in the box (null = show the number)
   const [scale, setScale] = useState("semi");
@@ -53,7 +53,7 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, disable
     if (Math.abs(Math.round(Number(raw))) > range) setLimit(`Your tier moves ±${range}`);   // after settle(), which clears it
   };
 
-  const why = `Pitch for the whole track: ${name} and anything you record or drop on it later, key moved, tempo kept. Whole semitones, or parts of one up to ±${fine} on your plan (Shift+arrow moves 0.1). Up to ±${range} on your tier. Free, on this device — made from the original each time, so 0 gives it back.`;
+  const why = `Pitch for the whole track: ${name} and anything you record or drop on it later, key moved, tempo kept. Whole semitones, or parts of one up to ±${fine} on your plan (Shift+arrow moves 0.1). Up to ±${range} on your tier. Free, on this device${left} — made from the original each time, so 0 gives it back.`;
   const arrow = "rounded bg-white/10 px-1 hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-white/10";
   const downPressed = stepPitch(shown, -1, scale, range, true) === shown;   // fine step: the last tenth before the edge still counts
   const upPressed = stepPitch(shown, 1, scale, range, true) === shown;
@@ -75,6 +75,7 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, disable
               value={scale} disabled={blocked} onChange={(e) => setScale(e.target.value)}>
         {Object.entries(SCALES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
       </select>
+      {left && !working && draft == null && <span className="text-[10px] text-white/50">{left.replace(" · ", "")}</span>}
       {working && <span className="text-white/55">shifting…</span>}
       {!working && draft != null && draft !== semis && <span className="text-white/55" title="Applies in a moment">{pitchText(draft)}…</span>}
       {limit && <span role="status" className="text-amber-300">{limit}</span>}

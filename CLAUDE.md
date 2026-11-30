@@ -2918,3 +2918,12 @@ Landing and Register show a visitor ONE download chosen by their device, so a co
 - **A frozen track cannot be armed** (a take recorded onto the printed copy would not come back with Unfreeze), and its pitch control is disabled with the reason. `cleanSession` keeps the frozen marker only while BOTH takes it names still exist, so deleting a take by hand never leaves a track that claims to be frozen with nothing to thaw.
 - Driven in a browser with a generated clip cut into five pieces: Consolidate gave one clip (1.0 MB) and Undo restored the pieces; Freeze, Unfreeze and Commit each did what they say, and "Before commit" appeared in the take menu.
 - Not yet: Pro Tools' Freeze/Commit of a whole selection of tracks at once, and printing the fader and automation (Commit with automation).
+
+## Arsenal's Pro Tools edits are a few times a day, and pitch has its own count (Corey, Nov 2026)
+
+Consolidate, Freeze, Commit, Crossfade and Cut at hits share one daily number (Free 3 / Premium 6 / StatZ 12, rolling 24 h);
+member-initiated pitch changes have their own. Both come from `/api/economy/dawz/pro/` and are stated ON the button ("1 of 3 left
+today") before it is pressed. The Workspace asks first (`proOk`) and records AFTER the edit finished (`proRecord`), so a failed edit costs
+nothing. If the numbers can't be fetched nothing is blocked. **Never counted:** Unfreeze, Heal, Undo, Rec/Solo Safe, Spot, hit navigation,
+setting a pitch back to 0, and the automatic shift of a take recorded onto a track that already has a pitch (`keepPitch`).
+Parts of a semitone are capped separately by tier (`daw_pitch_tenths`: ±0.3 / ±0.6 / ±1.2; `pitchSteps.fineOk`); whole semitones never are.
