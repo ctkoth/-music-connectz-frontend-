@@ -11,6 +11,7 @@ import { playSound } from "../sound.js";
 import { IconImg } from "../App.jsx";
 import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
+import PlanMonth from "../components/PlanMonth.jsx";
 import { APP_BENEFITS, TIER_BLURB, TIER_MATRIX, TIER_ORDER } from "../tierBenefits.js";
 
 const ANDROID_BUILD = BUILDS.find((b) => b.key === "android");
@@ -132,6 +133,8 @@ function MembershipZInner() {
           <p className="text-xs text-white/60">Upgrade your tier for lower fees, more energy and more AI prompts.</p>
         </div>
       </header>
+
+      <PlanMonth />
 
       <div data-tour="promptz-door"><PromptzDoor /></div>
 

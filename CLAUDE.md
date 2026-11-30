@@ -2980,3 +2980,11 @@ choice made on this device (`mcz_keep_take`, `keepChoice`) always wins over the 
 reference listens never keep. This CHANGED what the privacy policy promised, so `public/privacy.html`, `play/apple-review-notes.md`, `ReportTake.jsx`'s
 comment and `RecentTakes.jsx`'s sentence changed with it; the two standalone Play documents stay true (a shell never keeps a take). Driven in a browser:
 Premium ticked, Free unticked, unticking remembered across a reload.
+
+## "Your last 30 days on this plan" (MembershipZ, `PlanMonth.jsx`)
+
+States, before a member hits a wall, what the plan did for them: takes scored, included Opus takes used, Pro Tools edits and pitch changes, storage in use
+— all counts the server read off existing rows (`/api/economy/planmonth/`), none estimated. It points at the per-coach month card (`CoachingBoard`'s
+`Recap`, which already existed) for the coaches that have the three takes it needs, rather than rebuilding it. Renders nothing for a member with no
+activity, and nothing on a failed or partial answer. **Built and compiled, not driven in a browser:** the MembershipZ screen needs several other endpoints
+mocked and the mock kept breaking on them, so this one card is untested on screen.
