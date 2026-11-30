@@ -598,6 +598,48 @@ export function crossfadeRegions(s, id, { length = 0.05, curve = "power" } = {})
   return { session: mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: next }))), made: true, length: xf };
 }
 
+/** Ripple delete: take the stretch [from, to) out of the song and close the gap. On every track in `trackIds` (null = all), on EVERY take
+ *  (so a track's takes stay lined up), a clip inside the stretch goes, a clip across an edge is trimmed to what is outside it, and
+ *  everything after moves earlier by the length removed. Markers, song sections, automation points on those tracks and the loop go
+ *  with it: a point inside the stretch is moved to its start, one after it is shifted. Nothing is touched outside `trackIds`, so a
+ *  ripple on one track alone leaves the others where they were. Returns { session, removed, shifted, length } or { session, made: false }. */
+export function rippleDelete(s, { from, to, trackIds = null } = {}) {
+  const a = Math.max(0, num(from, NaN)), b = num(to, NaN);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b - a < 0.005) return { session: s, made: false };
+  const d = b - a;
+  const pull = (t) => (t <= a ? t : t >= b ? t - d : a);
+  const scoped = (t) => !trackIds || trackIds.includes(t.id);
+  let removed = 0, shifted = 0;
+  const tracks = s.tracks.map((t) => {
+    if (!scoped(t)) return t;
+    const playlists = t.playlists.map((p) => {
+      const out = [];
+      for (const r of p.regions) {
+        const e = endOf(r);
+        if (e <= a) { out.push(r); continue; }
+        if (r.at >= b) { out.push({ ...r, at: r.at - d }); shifted++; continue; }
+        if (r.at >= a && e <= b) { removed++; continue; }
+        const left = r.at < a ? { ...r, out: r.in + (a - r.at), fadeOut: 0 } : null;
+        const right = e > b ? { ...r, id: left ? uid("r") : r.id, at: a, in: r.in + (b - r.at), fadeIn: 0 } : null;
+        if (left) out.push(left);
+        if (right) out.push(right);
+      }
+      return { ...p, regions: out.filter((r) => lenOf(r) > MIN_LEN) };
+    });
+    const auto = {};
+    for (const [k, lane] of Object.entries(t.auto || {})) {
+      const pts = (lane.points || []).filter((q) => !(q.t > a && q.t < b)).map((q) => ({ ...q, t: q.t >= b ? q.t - d : q.t }));
+      auto[k] = { ...lane, points: pts };
+    }
+    return { ...t, playlists, auto };
+  });
+  const sections = (s.sections || []).map((x) => ({ ...x, start: pull(x.start), end: pull(x.end) })).filter((x) => x.end - x.start >= 0.1);
+  const markers = (s.markers || []).map((m) => ({ ...m, t: pull(m.t) }));
+  const loop = s.loop && s.loop.end > s.loop.start ? { ...s.loop, start: pull(s.loop.start), end: pull(s.loop.end) } : s.loop;
+  const next = pruneSources({ ...s, tracks, sections, markers, ...(loop ? { loop } : {}) });
+  return { session: next, made: true, removed, shifted, length: d };
+}
+
 /** Which clips a Consolidate covers on a track's playing take: the ones that touch [from, to] (no range = all of them), and how
  *  far they reach. Null when there is nothing to consolidate. */
 export function consolidateSpan(s, trackId, { from = null, to = null } = {}) {

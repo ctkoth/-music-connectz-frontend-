@@ -2936,3 +2936,10 @@ where they already overlap the whole overlap is used. **Equal power** (`fades.js
 steady between two different sounds; straight lines dip about 3 dB. **Linear** is for two copies of one sound. The clips carry `curve:
 "power"` and the engine schedules it as short ramps on the audio clock, so the preview and the bounce are the same. Slip or Grid only
 (Shuffle packs clips end to end). Counts toward the daily Pro Tools edits like the others; Undo reverses it.
+
+## Ripple delete: take a stretch out and close the gap
+
+`rippleDelete` (session.js): the loop (if set) or the selected clip's span is removed on every track or only the selected one, on every take
+so takes stay lined up; clips across an edge are trimmed, later clips move earlier, and markers, song sections, the loop and the affected
+tracks' automation points go with it. Works in any edit mode (Shuffle already closes gaps within a track; this does it across tracks and
+for a range). Counted with the daily Pro Tools edits (`ripple`); Undo reverses it all.

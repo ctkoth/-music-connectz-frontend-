@@ -4,7 +4,7 @@ import {
   addRegion, addSource, addTrack, armTrack, armedTrack, audible, barsBeats, cleanSession, deletePlaylist, duplicateRegion,
   endOf, findRegion, recordInto, lengthOf, moveRegion, newPlaylist, newSession, nudgeRegion, regionsOf, removeRegion, removeTrack,
   setSession, setTrack, snapTime, splitRegion, switchPlaylist, trimRegion, updateRegion,
-  healRegions, crossfadeRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, playlistOf,
+  healRegions, crossfadeRegions, rippleDelete, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, playlistOf,
 } from "./session.js";
 import { PLUGINS, cleanInsert, cleanInserts, delaySeconds, makeImpulse, newInsert } from "./plugins.js";
 
@@ -747,4 +747,34 @@ test("a crossfade survives a save and reopen", () => {
   s = splitRegion(s, regions(s)[0].id, 4);
   const out = crossfadeRegions(s, regions(s)[0].id, { length: 0.1 }).session;
   assert.deepEqual(cleanSession(JSON.parse(JSON.stringify(out))).tracks[0].playlists[0].regions.map((r) => r.curve), ["power", "power"]);
+});
+
+test("ripple delete takes the stretch out, trims what crosses it and closes the gap on every track", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addTrack(s, "Two");
+  s = addRegion(s, s.tracks[0].id, { src: "s1", at: 0 });      // 0..10
+  s = addRegion(s, s.tracks[1].id, { src: "s1", at: 6 });      // 6..16
+  const out = rippleDelete(s, { from: 2, to: 5 });
+  assert.ok(Math.abs(out.length - 3) < 1e-9);
+  const t0 = regionsOf(out.session.tracks[0]);
+  assert.equal(t0.length, 2);
+  assert.deepEqual([t0[0].at, t0[0].in, t0[0].out], [0, 0, 2]);
+  assert.deepEqual([t0[1].at, t0[1].in, t0[1].out], [2, 5, 10]);          // the rest, moved up to meet it
+  assert.deepEqual(regionsOf(out.session.tracks[1]).map((r) => r.at), [3]);   // after the stretch: 3 s earlier
+});
+
+test("ripple delete can be limited to one track and moves markers, sections and automation with it", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addTrack(s, "Two");
+  s = addRegion(s, s.tracks[0].id, { src: "s1", at: 8 });
+  s = addRegion(s, s.tracks[1].id, { src: "s1", at: 8 });
+  s = { ...s, markers: [{ id: "m1", t: 9, name: "x" }, { id: "m2", t: 3, name: "in" }], sections: [{ id: "a", name: "A", start: 6, end: 12 }],
+    tracks: s.tracks.map((t, i) => (i ? t : { ...t, auto: { volume: { on: true, points: [{ t: 3, v: 0 }, { t: 7, v: -6 }] } } })) };
+  const out = rippleDelete(s, { from: 2, to: 5, trackIds: [s.tracks[0].id] });
+  assert.equal(regionsOf(out.session.tracks[0])[0].at, 5);
+  assert.equal(regionsOf(out.session.tracks[1])[0].at, 8);                 // the other track did not move
+  assert.deepEqual(out.session.markers.map((m) => m.t), [6, 2]);
+  assert.deepEqual([out.session.sections[0].start, out.session.sections[0].end], [3, 9]);
+  assert.deepEqual(out.session.tracks[0].auto.volume.points.map((p) => p.t), [4]);   // the point inside the stretch went
+  assert.equal(rippleDelete(s, { from: 3, to: 3 }).made, false);
 });

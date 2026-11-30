@@ -46,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
@@ -1147,6 +1147,17 @@ export default function Workspace({ workflow }) {
 
   // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
   const [hitSens, setHitSens] = useState(0.5);
+  const [rippleScope, setRippleScope] = useState("all");
+  const rippleNow = () => {
+    if (!sel) return;
+    const lp = sRef.current.loop;
+    const range = lp && lp.end > lp.start ? { from: lp.start, to: lp.end, what: "the loop" } : { from: sel.region.at, to: endOf(sel.region), what: "the selected clip" };
+    if (!proOk("ripple")) return;
+    const out = rippleDelete(sRef.current, { from: range.from, to: range.to, trackIds: rippleScope === "all" ? null : [sel.track.id] });
+    if (!out.made) { setMsg("Nothing to take out: that stretch is empty."); return; }
+    commit(() => out.session); proRecord("ripple"); setSelected(null); restartIfPlaying();
+    setMsg(`Took ${minSec(out.length)} out (${range.what}) and closed the gap on ${rippleScope === "all" ? "every track" : sel.track.name}. Markers, sections and automation moved with it. Undo puts it all back.`);
+  };
   const [xfLen, setXfLen] = useState(0.05);
   const [xfCurve, setXfCurve] = useState("power");
   const crossfadeClip = () => {
@@ -2038,6 +2049,12 @@ export default function Workspace({ workflow }) {
             ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}{proLeft("consolidate")}
           </button>
           <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
+          <span className="flex items-center gap-1" title="Ripple delete: take out the loop (if one is set) or this clip's stretch and close the gap — everything after it moves earlier, on every track or just this one. Markers, sections and automation go with it. Undo puts it all back.">
+            <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={rippleNow}>⌫ Ripple delete{proLeft("ripple")}</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={rippleScope} aria-label="Ripple scope" onChange={(e) => setRippleScope(e.target.value)}>
+              <option value="all">All tracks</option><option value="one">This track</option>
+            </select>
+          </span>
           <span className="flex items-center gap-1" title="Crossfade (Pro Tools): fade this clip into the one it touches — the join is opened out on both sides, as far as the recording goes, and both clips fade across it. Equal power suits two different sounds (no dip in level); Linear suits two copies of one sound. Slip or Grid mode.">
             <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={crossfadeClip}>⤫ Crossfade{proLeft("crossfade")}</button>
             <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfLen} aria-label="Crossfade length" onChange={(e) => setXfLen(Number(e.target.value))}>
