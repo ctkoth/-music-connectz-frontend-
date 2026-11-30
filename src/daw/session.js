@@ -381,6 +381,7 @@ export function setTrack(s, id, patch) {
     out.sends = cleanSends(out.sends);
     out.group = GROUPS.includes(out.group) ? out.group : "";
     if ("recSafe" in out) { out.recSafe = !!out.recSafe; if (out.recSafe) out.armed = false; }
+    if (out.frozen) out.armed = false;
     if ("soloSafe" in out) out.soloSafe = !!out.soloSafe;
     if ("semis" in out) out.semis = clamp(Math.round(num(out.semis, 0) * 100) / 100, -12, 12);   // pitch, to a hundredth of a semitone
     return out;
@@ -391,7 +392,8 @@ export function setTrack(s, id, patch) {
  *  long as each records its own input (`inputClash` says when two would record the same sound). */
 export function armTrack(s, id) {
   // Rec Safe (Pro Tools): a track marked safe cannot be armed, so a finished take cannot be recorded over by a stray R.
-  return { ...s, tracks: s.tracks.map((t) => (t.id === id && !t.recSafe ? { ...t, armed: !t.armed } : t)) };
+  // A frozen track cannot be armed either: a take recorded onto the printed copy would not come back with Unfreeze.
+  return { ...s, tracks: s.tracks.map((t) => (t.id === id && !t.recSafe && !t.frozen ? { ...t, armed: !t.armed } : t)) };
 }
 
 export const armedTrack = (s) => s.tracks.find((t) => t.armed) || null;
@@ -559,6 +561,64 @@ const findTrackRegionAt = (s, trackId, t) => {
   return tr ? playlistOf(tr).regions.find((r) => t > r.at && t < endOf(r)) : null;
 };
 
+/** Which clips a Consolidate covers on a track's playing take: the ones that touch [from, to] (no range = all of them), and how
+ *  far they reach. Null when there is nothing to consolidate. */
+export function consolidateSpan(s, trackId, { from = null, to = null } = {}) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t) return null;
+  const lo = from == null ? -Infinity : from, hi = to == null ? Infinity : to;
+  const hit = playlistOf(t).regions.filter((r) => endOf(r) > lo && r.at < hi);
+  if (!hit.length) return null;
+  return { ids: hit.map((r) => r.id), start: Math.min(...hit.map((r) => r.at)), end: Math.max(...hit.map(endOf)) };
+}
+
+/** Consolidate (Pro Tools): `ids` become ONE clip made from `meta`, a recording the caller rendered from them (their gain, fades
+ *  and pitch, no effects). It sits where the first of them began and the clips it replaces leave the take; Undo brings them back. */
+export function consolidateRegions(s, trackId, ids, meta) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  const gone = new Set(ids);
+  if (!t || !playlistOf(t).regions.some((r) => gone.has(r.id))) return s;
+  const cur = addSource(s, { id: meta.id, name: meta.name, duration: meta.duration, channels: meta.channels, rate: meta.rate });
+  if (!cur.sources[meta.id]) return s;
+  const clip = { id: uid("r"), src: meta.id, name: String(meta.name).slice(0, 80), at: Math.max(0, meta.at), in: 0, out: meta.duration, gain: 0, fadeIn: 0, fadeOut: 0 };
+  return pruneSources(mapTrack(cur, trackId, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(cur, [...p.regions.filter((r) => !gone.has(r.id)), clip]) }))));
+}
+
+/** Freeze (Pro Tools): the track's sound, effects included, printed to one clip on a new "Frozen" take, and the effects set aside so
+ *  nothing is processed twice. The fader, pan and automation stay live. The original take and effects are kept, so Unfreeze is exact.
+ *  `meta` is the rendered recording: {id, name, duration, channels, rate, at}. */
+export function freezeTrack(s, trackId, meta) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || t.frozen || t.playlists.length >= MAX_PLAYLISTS || !playlistOf(t).regions.length) return s;
+  const cur = addSource(s, { id: meta.id, name: meta.name, duration: meta.duration, channels: meta.channels, rate: meta.rate });
+  if (!cur.sources[meta.id]) return s;
+  const to = uid("p"), from = playlistOf(t).id;
+  const pl = { id: to, name: "Frozen", regions: [{ id: uid("r"), src: meta.id, name: `${t.name} (frozen)`.slice(0, 80), at: Math.max(0, meta.at), in: 0, out: meta.duration, gain: 0, fadeIn: 0, fadeOut: 0 }] };
+  return mapTrack(cur, trackId, (tr) => ({ ...tr, playlists: [...tr.playlists, pl], active: tr.playlists.length, frozen: { from, to, inserts: tr.inserts || [] }, inserts: [], armed: false }));
+}
+
+/** Unfreeze: the original take and effects come back exactly, and the printed copy goes. Effects added while it was frozen are kept after them. */
+export function unfreezeTrack(s, trackId) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || !t.frozen) return s;
+  const { from, to, inserts } = t.frozen;
+  const playlists = t.playlists.filter((p) => p.id !== to);
+  const { frozen, ...rest } = t;
+  void frozen;
+  return pruneSources(mapTrack(s, trackId, () => ({ ...rest, playlists, active: Math.max(0, playlists.findIndex((p) => p.id === from)), inserts: [...inserts, ...(t.inserts || [])].slice(0, 8) })));
+}
+
+/** Commit (Pro Tools): keep the printed sound for good. The track is no longer frozen — there is nothing to thaw — and the effects it
+ *  was printed through are gone from it. The take it was printed from stays as "Before commit", so the notes are never lost. */
+export function commitTrack(s, trackId) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || !t.frozen) return s;
+  const { from } = t.frozen;
+  const { frozen, ...rest } = t;
+  void frozen;
+  return mapTrack(s, trackId, () => ({ ...rest, playlists: t.playlists.map((p) => (p.id === from ? { ...p, name: "Before commit" } : p)) }));
+}
+
 /** Replace one clip with the pieces of it worth keeping (Strip Silence). `segments` are {from, to} in seconds of the SOURCE;
  *  each piece stays exactly where it was on the timeline, so the gaps between them are real gaps. */
 export function stripRegion(s, id, segments) {
@@ -704,6 +764,12 @@ export function cleanSession(raw) {
       playlists, active: clamp(num(t?.active, 0) | 0, 0, playlists.length - 1),
     };
     // A track's pitch (semitones, to a hundredth) survives a reload and stays in range; a track with none carries no key at all.
+    // A frozen marker is kept only while BOTH takes it names still exist, so a take deleted by hand never leaves a track
+    // that claims to be frozen with nothing to thaw.
+    const fz = t?.frozen;
+    if (fz && typeof fz === "object" && playlists.some((p) => p.id === fz.from) && playlists.some((p) => p.id === fz.to)) {
+      cleaned.frozen = { from: String(fz.from), to: String(fz.to), inserts: Array.isArray(fz.inserts) ? fz.inserts.slice(0, 8) : [] };
+    } else delete cleaned.frozen;
     if (t?.recSafe) cleaned.recSafe = true; else delete cleaned.recSafe;
     if (t?.soloSafe) cleaned.soloSafe = true; else delete cleaned.soloSafe;
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;

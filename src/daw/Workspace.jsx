@@ -46,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, healRegions, splitAtTimes, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
@@ -1156,6 +1156,86 @@ export default function Workspace({ workflow }) {
     commit(() => out.session); setSelected(out.id);
     setMsg(`Healed: ${out.joined + 1} pieces are one clip again, exactly as before they were cut. Undo splits them back.`);
   };
+
+  // ---- Consolidate and Freeze / Commit: one track rendered offline by the SAME graph the bounce uses, so what is printed is
+  // what was heard. Free, on this device; the result is a 24-bit recording kept like any other, and the size is said first. ----
+  const PRINT_TAIL = 3;   // seconds of reverb and delay a frozen track keeps past its last clip
+  const printTrack = async (trackId, { fx, start, end }) => {
+    const cur = sRef.current;
+    // Fader, pan and automation are NOT printed (they stay live on the track), nor is polarity: the track still carries it.
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === trackId
+      ? { ...x, solo: true, mute: false, gain: 0, pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }) }
+      : { ...x, solo: false })) };
+    const buf = await daw.bounce(solo, { tail: fx ? PRINT_TAIL : 0 });
+    const chans = sliceChannels(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate, start, end + (fx ? PRINT_TAIL : 0));
+    if (!chans) throw new Error("There was nothing on that track to print.");
+    const out = new AudioBuffer({ numberOfChannels: chans.length, length: chans[0].length, sampleRate: buf.sampleRate });
+    chans.forEach((c, i) => out.copyToChannel(c, i));
+    return out;
+  };
+  const mbOf = (frames, ch = 2) => wavBytes(frames, ch, 24) / 1048576;
+  /** What a freeze will add to the device, before it is pressed (null when the track is empty or already frozen). */
+  const freezeMb = (t) => {
+    const span = !t.frozen && consolidateSpan(session, t.id);
+    return span ? mbOf(Math.ceil((span.end - span.start + PRINT_TAIL) * 48000)) : null;
+  };
+  const loopRange = () => { const lp = sRef.current.loop; return lp && lp.end > lp.start ? { from: lp.start, to: lp.end } : {}; };
+  const consolidateMb = () => {
+    const span = sel && consolidateSpan(session, sel.track.id, session.loop && session.loop.end > session.loop.start ? { from: session.loop.start, to: session.loop.end } : {});
+    return span && span.ids.length > 1 ? mbOf(Math.ceil((span.end - span.start) * 48000)) : null;
+  };
+  const consolidateNow = async () => {
+    if (!sel) return;
+    const trackId = sel.track.id, name = sel.track.name;
+    const span = consolidateSpan(sRef.current, trackId, loopRange());
+    if (!span || span.ids.length < 2) { setMsg("Consolidate merges two or more clips into one, and this take has only one there. (With a loop set it merges the clips inside the loop.)"); return; }
+    setErr(""); setBusy(`Consolidating ${span.ids.length} clips…`);
+    try {
+      await new Promise((res) => setTimeout(res, 0));
+      const out = await printTrack(trackId, { fx: false, start: span.start, end: span.end });
+      const id = `${trackId}c${Date.now().toString(36)}`;
+      daw.adopt(id, out);
+      commit((x) => consolidateRegions(x, trackId, span.ids, { id, name: `${name} (consolidated)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start }));
+      setSelected(null);
+      try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The consolidated clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      setMsg(`Consolidated ${span.ids.length} clips into one (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device). Their gain, fades and pitch are in it; effects are not. Undo puts the originals back.`);
+    } catch (e) { setErr(e.message || "Couldn't consolidate those clips."); } finally { setBusy(""); }
+  };
+  const freezeNow = async (trackId, { commitToo = false } = {}) => {
+    const cur = sRef.current, tr = cur.tracks.find((t) => t.id === trackId);
+    if (!tr || tr.frozen) return;
+    const span = consolidateSpan(cur, trackId);
+    if (!span) { setMsg(`There's nothing on ${tr.name} to ${commitToo ? "commit" : "freeze"} yet.`); return; }
+    if (tr.playlists.length >= MAX_PLAYLISTS) { setErr(`${tr.name} already holds the most takes it can. Delete one from its take menu, then ${commitToo ? "commit" : "freeze"} it.`); return; }
+    setErr(""); setBusy(`${commitToo ? "Committing" : "Freezing"} ${tr.name}…`);
+    try {
+      await new Promise((res) => setTimeout(res, 0));
+      const out = await printTrack(trackId, { fx: true, start: span.start, end: span.end });
+      const id = `${trackId}f${Date.now().toString(36)}`;
+      daw.adopt(id, out);
+      const meta = { id, name: `${tr.name} (frozen)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start };
+      commit((x) => (commitToo ? commitTrack(freezeTrack(x, trackId, meta), trackId) : freezeTrack(x, trackId, meta)));
+      restartIfPlaying();
+      try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The printed sound is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      setMsg(commitToo
+        ? `${tr.name} is committed: its sound, effects included, is printed for good (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB). The effects are off the track and the take it came from is kept as "Before commit". Undo reverses all of it.`
+        : `${tr.name} is frozen (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device): it plays its printed sound, so its effects use no CPU. Fader, pan and automation still work. Unfreeze brings the clips and effects back exactly.`);
+    } catch (e) { setErr(e.message || "Couldn't print that track."); } finally { setBusy(""); }
+  };
+  const unfreezeNow = (trackId) => {
+    const tr = sRef.current.tracks.find((t) => t.id === trackId);
+    if (!tr?.frozen) return;
+    commit((x) => unfreezeTrack(x, trackId)); restartIfPlaying();
+    setMsg(`${tr.name} is live again: its own clips and effects are back exactly as they were. Undo freezes it again.`);
+  };
+  // Commit from the track header: on a frozen track it makes the freeze permanent, on a live one it freezes and commits in one go.
+  const commitNow = (trackId) => {
+    const tr = sRef.current.tracks.find((t) => t.id === trackId);
+    if (!tr) return;
+    if (!window.confirm(`Commit ${tr.name}? Its sound, effects included, is printed for good: the effects come off the track and Unfreeze is no longer there. The take it came from stays as "Before commit". Undo (Ctrl+Z) reverses it.`)) return;
+    if (tr.frozen) { commit((x) => commitTrack(x, trackId)); setMsg(`${tr.name} is committed. Its effects are off the track and the take it came from is kept as "Before commit". Undo reverses it.`); }
+    else freezeNow(trackId, { commitToo: true });
+  };
   const spotClip = (text) => {
     if (!sel) return;
     const at = parseSpot(text, { bpm: sRef.current.bpm, meter: sRef.current.meter });
@@ -1857,6 +1937,7 @@ export default function Workspace({ workflow }) {
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
           keyRange={keyRange} onTranspose={transposeTrack}
+          onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}
           onAddTrack={addOneTrack}
           onComp={(id, lane, a, b) => { const before = sRef.current; commit((s) => swipeComp(s, id, lane, snapIf(s, a), snapIf(s, b))); restartIfPlaying(); const t = before.tracks.find((x) => x.id === id); if (t && t.playlists.length >= MAX_PLAYLISTS && !t.playlists.some((p) => p.comp)) setErr("This track already holds the most takes it can, so there is no room for a comp lane. Delete a take first."); else setMsg("That stretch is in the comp. Swipe more, or press Undo."); }}
@@ -1910,6 +1991,10 @@ export default function Workspace({ workflow }) {
           <button type="button" className="re-btn !w-auto px-2" onClick={saveTakeToFileZ} disabled={!!busy} title="Keep this clip in FileZ">Save to FileZ · {(takeBytes() / 1048576).toFixed(1)} MB of your storage</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={split} title="Split at the playhead (B)"><Scissors size={13} /> Split</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={() => commit((s) => duplicateRegion(s, sel.region.id))}><Copy size={13} /> Duplicate</button>
+          <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording || consolidateMb() == null} onClick={consolidateNow}
+                  title="Consolidate (Pro Tools): merge this take's clips into ONE new clip — with their gain, fades and pitch, without effects. With a loop set it merges the clips inside the loop. Free, on this device; Undo puts the originals back.">
+            ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}
+          </button>
           <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
           <span className="flex items-center gap-1" title="Find the hits in this clip (drums, plucks, the start of a word) and jump the playhead from one to the next (Alt+→ / Alt+←), or cut the clip on every hit. Free, on this device; Undo puts it back.">
             <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(-1)} aria-label="Previous hit">⇤ Hit</button>

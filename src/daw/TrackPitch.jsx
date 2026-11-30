@@ -13,7 +13,7 @@ import { SCALES, clampPitch, pitchText, stepPitch } from "./pitchSteps.js";
 
 const SETTLE_MS = 700;
 
-export default function TrackPitch({ name, semis = 0, range, disabled = false, onApply }) {
+export default function TrackPitch({ name, semis = 0, range, disabled = false, disabledWhy = "", onApply }) {
   const [draft, setDraft] = useState(null);       // the number the arrows or the box have chosen, not yet applied
   const [text, setText] = useState(null);         // what is being typed in the box (null = show the number)
   const [scale, setScale] = useState("semi");
@@ -54,7 +54,7 @@ export default function TrackPitch({ name, semis = 0, range, disabled = false, o
   const upPressed = stepPitch(shown, 1, scale, range, true) === shown;
 
   return (
-    <span className="flex items-center gap-0.5" title={why} aria-busy={working}>
+    <span className="flex items-center gap-0.5" title={disabled && disabledWhy ? disabledWhy : why} aria-busy={working}>
       <span aria-hidden="true">🎵</span>
       <button type="button" className={arrow} disabled={blocked || downPressed} aria-label={`Lower ${name} pitch`} onClick={(e) => press(-1, e.shiftKey)}>▼</button>
       <input type="number" min={-range} max={range} step={0.1} inputMode="decimal" data-nomemo="true"

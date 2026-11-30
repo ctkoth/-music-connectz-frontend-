@@ -144,7 +144,7 @@ export function Playhead({ position, zoom, height }) {
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose,
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb,
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
@@ -478,7 +478,7 @@ export default function EditWindow({
                       onClick={() => onRemoveTrack(t.id)} disabled={session.tracks.length <= 1 || recording}><Trash2 size={12} /></button>
             </div>
             <div className="flex items-center gap-1 text-[10px] font-bold">
-              <button type="button" aria-pressed={t.armed} title={t.recSafe ? "Rec Safe is on: this track can't be armed. Turn it off (🔒 Rec) to record on it." : "Record-arm"} disabled={recording || !!t.recSafe}
+              <button type="button" aria-pressed={t.armed} title={t.frozen ? "This track is frozen: unfreeze it to record on it." : t.recSafe ? "Rec Safe is on: this track can't be armed. Turn it off (🔒 Rec) to record on it." : "Record-arm"} disabled={recording || !!t.recSafe || !!t.frozen}
                       className={`rounded px-1.5 py-0.5 ${t.armed ? "bg-red-600 text-white" : "bg-white/10 text-white/60"}`} onClick={() => onArm(t.id)}>
                 <Circle size={9} className="inline" fill={t.armed ? "currentColor" : "none"} /> R
               </button>
@@ -555,7 +555,7 @@ export default function EditWindow({
               {onTranspose && (
                 // Pitch beside volume, on EVERY track at every height (it used to be a small dropdown in a row the compact
                 // heights hide). Same engine as before: the stem's key moves, its tempo kept.
-                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} disabled={recording} onApply={(v) => onTranspose(t.id, v)} />
+                <TrackPitch name={t.name} semis={t.semis || 0} range={keyRange} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
               )}
               <span className="flex items-center gap-1" title="Safe switches (Pro Tools): Rec Safe stops this track being armed, so a finished take can't be recorded over by a stray R. Solo Safe keeps it audible when you solo something else — a reverb return, a click. Free.">
                 <button type="button" aria-pressed={!!t.recSafe} aria-label={`${t.name} Rec Safe`} disabled={recording}
@@ -565,6 +565,23 @@ export default function EditWindow({
                         className={`rounded px-1 py-0.5 ${t.soloSafe ? "bg-yellow-400/80 text-black" : "bg-white/10 text-white/60 hover:bg-white/20"}`}
                         onClick={() => onTrack(t.id, { soloSafe: !t.soloSafe })}>🔒 Solo</button>
               </span>
+              {onFreeze && (t.frozen ? (
+                <span className="flex items-center gap-1 rounded bg-sky-500/15 px-1 py-0.5 text-sky-200" title="Frozen (Pro Tools): this track plays its printed sound, so its effects use no CPU. Fader, pan and automation still work.">
+                  ❄ Frozen
+                  <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Unfreeze ${t.name}`} disabled={recording} onClick={() => onUnfreeze(t.id)}>Unfreeze</button>
+                  <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Commit ${t.name}`} disabled={recording} onClick={() => onCommitTrack(t.id)}
+                          title="Make the freeze permanent: the effects come off the track and Unfreeze goes. The take it came from is kept as Before commit. Undo reverses it.">Commit</button>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1">
+                  <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Freeze ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onFreeze(t.id)}
+                          title="Freeze (Pro Tools): print this track's sound, effects included, to one clip so its effects use no CPU. Fader, pan and automation stay live; Unfreeze brings everything back exactly. Free, on this device.">
+                    ❄ Freeze{freezeMb?.(t) != null ? ` · ≈ ${freezeMb(t).toFixed(1)} MB` : ""}
+                  </button>
+                  <button type="button" className="rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Commit ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onCommitTrack(t.id)}
+                          title="Commit (Pro Tools): freeze and keep it for good — the effects come off the track and the take it came from is kept as Before commit. Undo reverses it.">Commit</button>
+                </span>
+              ))}
               <label className="flex items-center gap-1" title="Group tracks (Pro Tools style): moving the volume of one moves the others by the same dB, and mute and solo go together. Free.">
                 Grp
                 <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} group`} value={t.group || ""}
