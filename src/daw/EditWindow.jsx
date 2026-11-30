@@ -139,10 +139,15 @@ export function Playhead({ position, zoom, height }) {
   return <div className="pointer-events-none absolute top-0 z-20 w-px bg-mcz-ember" style={{ left: position * zoom, height }} />;
 }
 
+// The Clone button's title, from the one rule session.js gives (cloneBlockedBy): why it cannot be made now, or what it does and what it uses.
+const cloneTitle = (why) => (why === "cap" ? "At your plan's track limit: a copy would be one more track."
+  : why ? "No room in this session for another copy of these clips."
+    : "Clone this track: a copy of the take that plays, placed after it. It uses one track of your plan's count.");
+
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose,
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -438,6 +443,11 @@ export default function EditWindow({
                       onClick={() => onTrack(t.id, { solo: !t.solo })}>S</button>
               <button type="button" aria-pressed={t.mute} className={`rounded px-1.5 py-0.5 ${t.mute ? "bg-sky-500 text-black" : "bg-white/10 text-white/60"}`}
                       onClick={() => onTrack(t.id, { mute: !t.mute })}>M</button>
+              {onCloneTrack && (
+                <button type="button" disabled={recording} aria-label={`Clone ${t.name}`} onClick={() => onCloneTrack(t.id)}
+                        title={cloneTitle(cloneWhy ? cloneWhy(t.id) : "")}
+                        className="rounded bg-white/10 px-1.5 py-0.5 text-white/60 hover:text-white disabled:opacity-40">⧉ Clone</button>
+              )}
               {t.armed && (
                 <select className="min-w-0 flex-1 rounded bg-red-900/40 px-1 py-0.5 text-[10px] font-normal text-white" data-nomemo="true" value={t.recMode || "takes"}
                         aria-label={`${t.name} record mode`} title={REC_MODES[t.recMode || "takes"].what} disabled={recording}

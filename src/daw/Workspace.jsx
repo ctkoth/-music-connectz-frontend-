@@ -47,6 +47,7 @@ import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
   beatSeconds, duplicateRegion, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
+  cloneBlockedBy, cloneTrack,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
 import { sliceChannels, takeFileName, wavBytes } from "./takeFile.js";
@@ -426,6 +427,18 @@ export default function Workspace({ workflow }) {
   const addOneTrack = () => {
     if (tierCap != null && sRef.current.tracks.length >= tierCap) { setMsg(trackCapLine("Couldn't add a track:")); return; }
     commit((s) => addTrack(s, undefined, tierCap));
+  };
+  // A clone is one more track, so the plan's count refuses it exactly as it refuses Add, with the same sentence. A copy with no
+  // room for its clips is said plainly. The rule is session.js's (cloneBlockedBy), read here and by the button alike.
+  const cloneWhy = (id) => cloneBlockedBy(sRef.current, id, tierCap);
+  const cloneOne = (id) => {
+    const why = cloneWhy(id);
+    if (why === "cap") { setMsg(trackCapLine("Couldn't clone a track:")); return; }
+    if (why) { setMsg(why === "gone" ? "That track isn't in this session." : "There's no room in this session for another copy of these clips."); return; }
+    const name = nameOf(id);
+    commit((s) => cloneTrack(s, id, tierCap));
+    restartIfPlaying();
+    setMsg(`Cloned ${name}. The copy sits after it — mute it to keep the original alone, or leave both playing.`);
   };
   // Automation is StatZ's (or the daily sample's) — Corey's call. A lane drawn while it was
   // allowed keeps playing and bouncing after; only drawing and writing lock.
@@ -1799,6 +1812,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
