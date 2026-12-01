@@ -735,7 +735,7 @@ export default function EditWindow({
       </div>
 
       {/* Timeline */}
-      <div className="min-w-0 flex-1 overflow-x-auto" data-timeline ref={scroller}>
+      <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain" data-timeline ref={scroller}>
         <div className="relative" style={{ width }}>
           {arranger && <ArrangerStrip session={session} zoom={zoom} width={width} arranger={arranger} onSeek={onJump || onSeek} />}
           {onAddMarker && <MarkerStrip session={session} zoom={zoom} width={width} onSeek={onJump || onSeek} onAdd={onAddMarker} onChange={onMarker} onRemove={onRemoveMarker} />}

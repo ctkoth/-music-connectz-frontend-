@@ -1504,7 +1504,14 @@ export default function Workspace({ workflow }) {
     const onKey = (e) => {
       // Mounted but hidden behind another app: its keys are that app's keys.
       if (!onScreen) return;
-      if (e.target.closest?.("input, select, textarea")) return;
+      const inField = !!e.target.closest?.("input, select, textarea");
+      // Alt+Left / Alt+Right (Cmd+Left / Right / [ ] on a Mac) are the browser's Back and Forward, and Alt+Left / Right are also this
+      // DAW's previous / next hit. They must never fall through to the browser while the DAW is open: with no clip selected they did, so
+      // one click on empty space (which deselects) made the next press leave the DAW for the page before it, the home screen.
+      const goesBack = (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight"))
+        || (e.metaKey && !e.altKey && !inField && ["ArrowLeft", "ArrowRight", "[", "]"].includes(e.key));
+      if (goesBack) e.preventDefault();
+      if (inField) return;
       // Arrow keys move the SELECTED clip: left/right by a beat (Shift: a bar), up/down to the track above/below.
       // Down from the last track asks before making a new one. Free; Undo puts it back.
       if (selected && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !recording) {
@@ -1537,8 +1544,11 @@ export default function Workspace({ workflow }) {
       else if (act === "delete" && selected) { e.preventDefault(); del(); }
       else if (act === "split") { if (multi.length) splitAtPlayhead(multi); else if (selected) split(); else splitAtPlayhead(null); }
       else if (act === "heal" && selected) { e.preventDefault(); healClip(); }
-      else if (act === "nexthit" && selected) { e.preventDefault(); jumpHit(1); }
-      else if (act === "prevhit" && selected) { e.preventDefault(); jumpHit(-1); }
+      else if (act === "nexthit" || act === "prevhit") {
+        e.preventDefault();
+        if (selected) jumpHit(act === "nexthit" ? 1 : -1);
+        else setMsg("Select a clip first: Alt+→ and Alt+← jump between hits in the selected clip.");
+      }
       else if (act === "home") seek(0);
       else if (act === "addtrack") addOneTrack();
       else if (act === "bounce") { e.preventDefault(); bounce(); }
