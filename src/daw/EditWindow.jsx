@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, splitTool = false, onSplitAt = null,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -339,23 +339,19 @@ export default function EditWindow({
     if (el && p) { el.scrollLeft = Math.max(0, p.t * zoom - p.x); pending.current = null; }
   }, [zoom]);
   const [drag, setDrag] = useState(null);          // { id, mode, startX, startAt, region, track, dx, overTrack }
+  const [menu, setMenu] = useState(null);          // the clip menu opened by a click: { region, at, rect }
   const total = Math.max(60, endOfSession(session) + 30);
   const width = total * zoom;
 
   const begin = (e, track, r) => {
     e.stopPropagation();
-    // Split tool: a click cuts the clip where it was pressed (snapped to the grid by the caller), and starts no drag.
-    if (splitTool && onSplitAt) {
-      const box = e.currentTarget.getBoundingClientRect();
-      onSplitAt(r.id, r.at + (e.clientX - box.left) / zoom);
-      return;
-    }
     onSelect(r.id);
     const box = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - box.left;
     const mode = x < EDGE_PX ? "start" : box.width - x < EDGE_PX ? "end" : "move";
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id });
+    // clickAt: where on the timeline the press landed, so a click (no drag) can offer Split here at that point.
+    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id, box, clickAt: r.at + x / zoom });
   };
   const moving = (e) => {
     if (!drag) return;
@@ -376,7 +372,7 @@ export default function EditWindow({
       if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
       else if (drag.mode === "start") onCommit({ type: "trim", id: r.id, edge: "start", t: r.at + dt });
       else onCommit({ type: "trim", id: r.id, edge: "end", t: endOf(r) + dt });
-    }
+    } else if (drag.mode === "move") setMenu({ region: r, at: drag.clickAt, rect: drag.box });   // a click, not a drag: open the clip's menu
     setDrag(null);
     onDraft?.(false);
   };
@@ -394,8 +390,25 @@ export default function EditWindow({
   };
 
   const showingLane = onAuto && session.tracks.some((t) => views[t.id]);
+  // The clip menu (click a clip): split here, mute, normalize. Every item is free and on this device.
+  const menuHit = menu ? session.tracks.flatMap((t) => regionsOf(t).map((x) => ({ x, t }))).find((h) => h.x.id === menu.region.id) : null;
+  const menuDo = (fn) => () => { fn(); setMenu(null); };
   return (
     <>
+    {menu && menuHit && (
+      <Popover rect={menu.rect} label={`Clip ${menuHit.x.name}`} onClose={() => setMenu(null)} width={250}>
+        <p className="truncate font-semibold text-white">{menuHit.x.name}</p>
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onSplitAt && onSplitAt(menu.region.id, menu.at))}>
+          ✂ Split here <span className="text-white/50">· free · cuts where you clicked (on the grid while Snap is on)</span>
+        </button>
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onClipPatch && onClipPatch(menu.region.id, { mute: !menuHit.x.mute }))}>
+          {menuHit.x.mute ? "🔈 Unmute this clip" : "🔇 Mute this clip"} <span className="text-white/50">· free · a muted clip plays nothing; Undo brings it back</span>
+        </button>
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
+          📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
+        </button>
+      </Popover>
+    )}
     {showingLane && !autoAllowed && (
       <div className="mb-2 rounded-xl border border-white/10 bg-black/40 p-2 text-xs">
         <StatzSample what="Drawing automation" />
@@ -687,9 +700,9 @@ export default function EditWindow({
                   return (
                     <div key={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
                          onPointerDown={(e) => begin(e, t, r0)}
-                         className={`absolute top-1 ${splitTool && onSplitAt ? "cursor-crosshair" : "cursor-grab"} touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
+                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
                          style={{ left: r.at * zoom, width: Math.max(4, lenOf(r) * zoom), height: LANE_H - 8, background: `${t.color}26`,
-                                  opacity: drag?.id === r.id ? 0.85 : 1 }}>
+                                  opacity: drag?.id === r.id ? 0.85 : r.mute ? 0.4 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>
                       <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} />
                       {r.fadeIn > 0 && <div className="pointer-events-none absolute bottom-0 left-0 top-4 bg-gradient-to-r from-black/70 to-transparent" style={{ width: r.fadeIn * zoom }} />}

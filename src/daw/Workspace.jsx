@@ -687,8 +687,7 @@ export default function Workspace({ workflow }) {
   };
   // A click on the timeline lands on the grid while Snap is on; a jump to a marker never does (it goes exactly there).
   const seekClick = (t) => seek(snapIf(sRef.current || session, t));
-  // Split tool: a click on a clip cuts it at that point (on the grid while Snap is on). Shared by every DAW, since they all draw this window.
-  const [splitTool, setSplitTool] = useState(false);
+  // Clicking a clip opens its menu (EditWindow): split here, mute, normalize. Shared by every DAW, since they all draw this window.
   const onSplitAt = (id, t) => {
     const s0 = sRef.current;
     const at = snapIf(s0, t);
@@ -696,6 +695,26 @@ export default function Workspace({ workflow }) {
     commit((s) => splitRegion(s, id, at));
     restartIfPlaying();
     setMsg("Cut. Undo joins the pieces back.");
+  };
+  const onClipPatch = (id, patch) => { commit((s) => updateRegion(s, id, patch)); restartIfPlaying(); };
+  // Normalize one clip: measure it alone (every other track silenced, its own level at 0), then set its level so the loudest
+  // moment sits at the target. Peak, not loudness, like the track version.
+  const normalizeClip = async (id) => {
+    setErr("");
+    const cur = sRef.current;
+    const owner = cur.tracks.find((t) => playlistOf(t).regions.some((r) => r.id === id));
+    if (!owner) { setMsg("That clip isn't in this session."); return; }
+    const clip = playlistOf(owner).regions.find((r) => r.id === id);
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === owner.id
+      ? { ...x, solo: true, mute: false, gain: 0, playlists: x.playlists.map((p, i) => (i === x.active ? { ...p, regions: [{ ...clip, gain: 0, mute: false }] } : p)) }
+      : { ...x, solo: false, mute: true, soloSafe: false })) };
+    const buf = await daw.bounce(solo, { tail: 0 });
+    const channels = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+    const res = normalizeGain(channels);
+    if (!res) { setMsg("That clip is silent, so there's nothing to normalize."); return; }
+    commit((s) => updateRegion(s, id, { gain: res.gain }));
+    restartIfPlaying();
+    setMsg(`Normalized the clip: its loudest moment was ${res.peakDb} dB and is now ${NORMALIZE_TARGET_DB} dBFS${res.clamped ? " (the fader's limit, so not quite there)" : ""}. Undo puts the old level back.`);
   };
   const restartIfPlaying = () => { if (playing && !recording) startPlay(headRef.current); };
 
@@ -1964,9 +1983,6 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
-              <button type="button" aria-pressed={splitTool} title="Split tool: click a clip to cut it at that point (on the grid while Snap is on). Undo joins the pieces back."
-                      className={`rounded-lg border px-2 py-1 ${splitTool ? "border-mcz-ember bg-mcz-ember/20 text-white" : "border-white/15 text-white/55"}`}
-                      onClick={() => setSplitTool((v) => !v)}>✂ Split tool {splitTool ? "on" : "off"}</button>
               <select className="neon-input !w-auto !py-1" data-nomemo="true" value={session.grid} onChange={(e) => commit((s) => setSession(s, { grid: e.target.value }))}>
                 {Object.keys(GRIDS).map((g) => <option key={g} value={g}>{g === "1" ? "1 bar" : `${g} note`}</option>)}
               </select>
@@ -2101,7 +2117,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} splitTool={splitTool} onSplitAt={onSplitAt}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));

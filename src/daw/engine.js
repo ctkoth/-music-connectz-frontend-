@@ -149,6 +149,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     }
     tracks[t.id] = { fader, pan, meter, sum };
     for (const r of playlistOf(t).regions) {
+      if (r.mute) continue;                 // a muted clip stays on the track and plays nothing (the bounce is this same graph)
       const buf = buffers.get(r.src);
       if (!buf) continue;
       const end = r.at + (r.out - r.in);
