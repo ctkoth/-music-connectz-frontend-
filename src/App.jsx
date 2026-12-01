@@ -1256,8 +1256,9 @@ function Home() {
     openTab(TABS[n].key);
   };
   // The header's logo and arrows leave the open app. In a DAW one stray click there drops a member out of the session they were
-  // working in, so a plain click asks first. (A ctrl/middle click opens a new tab and never reaches this, so it is not asked.)
-  // The session itself is kept: the DAW saves as you work and reopens the last one.
+  // working in. The logo / title does NOTHING on a plain click while a DAW is open (Corey's call: a stray click there is the
+  // commonest way out; Home is still one tap away on the dock). The arrows ask first. A ctrl/middle click opens a new tab and
+  // never reaches this. The session itself is kept: the DAW saves as you work and reopens the last one.
   const leavingAsks = (run) => () => {
     if (DAW_TABS.has(tab) && !window.confirm(`Leave ${TABS.find((t) => t.key === tab)?.label || "the DAW"} and go to another app?\n\nYour session is saved on this device and will be here when you come back.`)) return;
     run();
@@ -1380,7 +1381,7 @@ function Home() {
             </a>
           </div>
 
-          <a {...openable("/", leavingAsks(() => openTab("toolz")))} className="flex items-center gap-2"
+          <a {...openable("/", () => { if (!DAW_TABS.has(tab)) openTab("toolz"); })} className="flex items-center gap-2"
              title="Music ConnectZ — every app">
             <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
