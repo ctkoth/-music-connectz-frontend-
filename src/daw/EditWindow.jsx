@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, splitTool = false, onSplitAt = null,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -344,6 +344,12 @@ export default function EditWindow({
 
   const begin = (e, track, r) => {
     e.stopPropagation();
+    // Split tool: a click cuts the clip where it was pressed (snapped to the grid by the caller), and starts no drag.
+    if (splitTool && onSplitAt) {
+      const box = e.currentTarget.getBoundingClientRect();
+      onSplitAt(r.id, r.at + (e.clientX - box.left) / zoom);
+      return;
+    }
     onSelect(r.id);
     const box = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - box.left;
@@ -681,7 +687,7 @@ export default function EditWindow({
                   return (
                     <div key={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
                          onPointerDown={(e) => begin(e, t, r0)}
-                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
+                         className={`absolute top-1 ${splitTool && onSplitAt ? "cursor-crosshair" : "cursor-grab"} touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
                          style={{ left: r.at * zoom, width: Math.max(4, lenOf(r) * zoom), height: LANE_H - 8, background: `${t.color}26`,
                                   opacity: drag?.id === r.id ? 0.85 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>

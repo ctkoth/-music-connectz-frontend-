@@ -687,6 +687,16 @@ export default function Workspace({ workflow }) {
   };
   // A click on the timeline lands on the grid while Snap is on; a jump to a marker never does (it goes exactly there).
   const seekClick = (t) => seek(snapIf(sRef.current || session, t));
+  // Split tool: a click on a clip cuts it at that point (on the grid while Snap is on). Shared by every DAW, since they all draw this window.
+  const [splitTool, setSplitTool] = useState(false);
+  const onSplitAt = (id, t) => {
+    const s0 = sRef.current;
+    const at = snapIf(s0, t);
+    if (splitRegion(s0, id, at) === s0) { setMsg("Can't cut there: too close to the edge of the clip, or the session is at its clip limit."); return; }
+    commit((s) => splitRegion(s, id, at));
+    restartIfPlaying();
+    setMsg("Cut. Undo joins the pieces back.");
+  };
   const restartIfPlaying = () => { if (playing && !recording) startPlay(headRef.current); };
 
   // ---- stem transposition: a track up or down in key, its tempo kept (pitch.js) ----
@@ -1954,6 +1964,9 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
+              <button type="button" aria-pressed={splitTool} title="Split tool: click a clip to cut it at that point (on the grid while Snap is on). Undo joins the pieces back."
+                      className={`rounded-lg border px-2 py-1 ${splitTool ? "border-mcz-ember bg-mcz-ember/20 text-white" : "border-white/15 text-white/55"}`}
+                      onClick={() => setSplitTool((v) => !v)}>✂ Split tool {splitTool ? "on" : "off"}</button>
               <select className="neon-input !w-auto !py-1" data-nomemo="true" value={session.grid} onChange={(e) => commit((s) => setSession(s, { grid: e.target.value }))}>
                 {Object.keys(GRIDS).map((g) => <option key={g} value={g}>{g === "1" ? "1 bar" : `${g} note`}</option>)}
               </select>
@@ -2088,7 +2101,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} splitTool={splitTool} onSplitAt={onSplitAt}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
