@@ -1347,11 +1347,13 @@ export default function Workspace({ workflow }) {
   // ---- Consolidate and Freeze / Commit: one track rendered offline by the SAME graph the bounce uses, so what is printed is
   // what was heard. Free, on this device; the result is a 24-bit recording kept like any other, and the size is said first. ----
   const PRINT_TAIL = 3;   // seconds of reverb and delay a frozen track keeps past its last clip
-  const printTrack = async (trackId, { fx, start, end }) => {
+  const printTrack = async (trackId, { fx, start, end, only = null }) => {
     const cur = sRef.current;
     // Fader, pan and automation are NOT printed (they stay live on the track), nor is polarity: the track still carries it.
+    // `only` (clip ids) prints just those clips, so a Merge of selected clips never bakes in an unselected one between them.
     const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === trackId
-      ? { ...x, solo: true, mute: false, gain: 0, pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }) }
+      ? { ...x, solo: true, mute: false, gain: 0, pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }),
+          ...(only ? { playlists: x.playlists.map((p, i) => (i === x.active ? { ...p, regions: p.regions.filter((r) => only.includes(r.id)) } : p)) } : {}) }
       : { ...x, solo: false })) };
     const buf = await daw.bounce(solo, { tail: fx ? PRINT_TAIL : 0 });
     const chans = sliceChannels(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate, start, end + (fx ? PRINT_TAIL : 0));
@@ -1388,6 +1390,39 @@ export default function Workspace({ workflow }) {
       try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The consolidated clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
       setMsg(`Consolidated ${span.ids.length} clips into one (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device). Their gain, fades and pitch are in it; effects are not. Undo puts the originals back.`);
     } catch (e) { setErr(e.message || "Couldn't consolidate those clips."); } finally { setBusy(""); }
+  };
+  // Merge the clips picked by the rectangle: per track, two or more of them become ONE clip. It is Consolidate's render of just those
+  // clips, so it counts as one Pro Tools edit per track merged. A clip alone on its track is left as it is; gaps between merged clips
+  // become silence inside the new one.
+  const mergeMany = async (ids) => {
+    const cur = sRef.current;
+    const groups = [];
+    for (const t of cur.tracks) {
+      const mine = playlistOf(t).regions.filter((r) => ids.includes(r.id));
+      if (mine.length >= 2) groups.push({ trackId: t.id, name: t.name, ids: mine.map((r) => r.id), start: Math.min(...mine.map((r) => r.at)), end: Math.max(...mine.map(endOf)) });
+    }
+    if (!groups.length) { setMsg("Merge joins two or more selected clips on the same track into one. Select at least two on one track."); return; }
+    if (!proOk("consolidate")) return;
+    const st = proFor("consolidate");
+    let room = st && !st.unlimited && typeof st.left === "number" ? st.left : Infinity;
+    setErr("");
+    let merged = 0, clips = 0, skipped = 0;
+    try {
+      for (const g of groups) {
+        if (room <= 0) { skipped += 1; continue; }
+        setBusy(`Merging ${g.ids.length} clips…`);
+        await new Promise((res) => setTimeout(res, 0));
+        const out = await printTrack(g.trackId, { fx: false, start: g.start, end: g.end, only: g.ids });
+        const id = `${g.trackId}m${Date.now().toString(36)}${merged}`;
+        daw.adopt(id, out);
+        commit((x) => consolidateRegions(x, g.trackId, g.ids, { id, name: `${g.name} (merged)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: g.start }));
+        proRecord("consolidate");
+        room -= 1; merged += 1; clips += g.ids.length;
+        try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The merged clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      }
+      if (merged) { setMulti([]); setSelected(null); restartIfPlaying(); }
+      setMsg(`${merged ? `Merged ${clips} clips into ${merged} (their gain, fades and pitch are in it; effects are not). Undo puts the originals back.` : "Nothing was merged."}${skipped ? ` ${skipped} track${skipped === 1 ? "" : "s"} left as they were: you're out of Pro Tools edits for today.` : ""}`);
+    } catch (e) { setErr(e.message || "Couldn't merge those clips."); } finally { setBusy(""); }
   };
   const freezeNow = async (trackId, { commitToo = false } = {}) => {
     const cur = sRef.current, tr = cur.tracks.find((t) => t.id === trackId);
@@ -2149,7 +2184,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} mergeLeft={proLeft("consolidate", true)}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));

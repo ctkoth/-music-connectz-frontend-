@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "",
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -468,6 +468,7 @@ export default function EditWindow({
       <div role="toolbar" aria-label="Selected clips" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-mcz-cyan/50 bg-black/60 px-3 py-2 text-xs">
         <span className="font-semibold text-white">{multiLive.length} clip{multiLive.length === 1 ? "" : "s"} selected</span>
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onDeleteMany && onDeleteMany(multiLive)}>🗑 Delete <span className="text-white/50">· free · Undo brings them back</span></button>
+        {onMergeMany && <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onMergeMany(multiLive)}>🔗 Merge <span className="text-white/50">· joins the selected clips on each track into one new clip (gaps become silence) · counts as a Pro Tools edit per track{mergeLeft}</span></button>}
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onNormalizeMany && onNormalizeMany(multiLive)}>📏 Normalize each <span className="text-white/50">· free · loudest moment to −1 dBFS</span></button>
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, -1)}>🎵 −1</button>
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, 1)}>🎵 +1 <span className="text-white/50">· each clip counts as a pitch change{pitchLeft ? pitchLeft : ""}</span></button>

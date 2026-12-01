@@ -41,3 +41,21 @@ test("moving a selection by one amount keeps the clips' spacing, and deleting a 
   const left = [a.id, c.id].reduce((acc, id) => removeRegion(acc, id), s);
   assert.deepEqual(regionsOf(left.tracks[0]).map((r) => r.id), [b.id]);
 });
+
+// Merge: two of three clips become one new clip where the first began; the third is left exactly where it was.
+import { consolidateRegions } from "./session.js";
+test("merging two of three clips leaves the third alone and puts the merged clip where the first began", () => {
+  let s = addSource(newSession(), { id: "s1", name: "Vox", duration: 2 });
+  const tid = s.tracks[0].id;
+  s = addRegion(s, tid, { src: "s1", at: 0 });
+  s = addRegion(s, tid, { src: "s1", at: 3 });
+  s = addRegion(s, tid, { src: "s1", at: 20 });
+  const [a, b, c] = regionsOf(s.tracks[0]);
+  const out = consolidateRegions(s, tid, [a.id, b.id], { id: "m1", name: "Vox (merged)", duration: 5, channels: 2, rate: 48000, at: 0 });
+  const after = regionsOf(out.tracks[0]);
+  assert.equal(after.length, 2);
+  assert.ok(after.some((r) => r.id === c.id && r.at === 20), "the unselected clip did not move");
+  const merged = after.find((r) => r.src === "m1");
+  assert.equal(merged.at, 0);
+  assert.equal(merged.out - merged.in, 5, "it covers both clips and the gap between them");
+});
