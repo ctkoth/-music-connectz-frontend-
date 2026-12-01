@@ -1255,6 +1255,13 @@ function Home() {
     const n = (idx + delta + TABS.length) % TABS.length;
     openTab(TABS[n].key);
   };
+  // The header's logo and arrows leave the open app. In a DAW one stray click there drops a member out of the session they were
+  // working in, so a plain click asks first. (A ctrl/middle click opens a new tab and never reaches this, so it is not asked.)
+  // The session itself is kept: the DAW saves as you work and reopens the last one.
+  const leavingAsks = (run) => () => {
+    if (DAW_TABS.has(tab) && !window.confirm(`Leave ${TABS.find((t) => t.key === tab)?.label || "the DAW"} and go to another app?\n\nYour session is saved on this device and will be here when you come back.`)) return;
+    run();
+  };
 
   // Lets any tab (e.g. OnboardZ steps) jump to another tab.
   useEffect(() => {
@@ -1363,17 +1370,17 @@ function Home() {
               nav, and these two cost the tab title its last 60px — it measured
               12px wide at 390, then 0 once the member counters went in. */}
           <div className="hidden items-center gap-1 sm:flex">
-            <a {...openable(pathFor(TABS[(idx - 1 + TABS.length) % TABS.length].key), () => go(-1))}
+            <a {...openable(pathFor(TABS[(idx - 1 + TABS.length) % TABS.length].key), leavingAsks(() => go(-1)))}
                className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Previous tab">
               <ChevronLeft size={18} />
             </a>
-            <a {...openable(pathFor(TABS[(idx + 1) % TABS.length].key), () => go(1))}
+            <a {...openable(pathFor(TABS[(idx + 1) % TABS.length].key), leavingAsks(() => go(1)))}
                className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Next tab">
               <ChevronRight size={18} />
             </a>
           </div>
 
-          <a {...openable("/", () => openTab("toolz"))} className="flex items-center gap-2"
+          <a {...openable("/", leavingAsks(() => openTab("toolz")))} className="flex items-center gap-2"
              title="Music ConnectZ — every app">
             <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
