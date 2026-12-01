@@ -23,7 +23,7 @@ import { MarkerHeader, MarkerStrip } from "./Markers.jsx";
 import { ArrangerHeader, ArrangerStrip } from "./ArrangerStrip.jsx";
 import { compIndex, compSpans } from "./comp.js";
 import { DRAG_MIME, decode, hasFiles, isOurs, mediaFiles } from "./dragPayload.js";
-import { trackSize } from "./view.js";
+import { cloneTitle, trackSize } from "./view.js";
 import Popover from "./Popover.jsx";
 import { PLUGINS, newInsert } from "./plugins.js";
 import { levelAdvice, meterPos } from "./audioIO.js";
@@ -141,11 +141,6 @@ function Ruler({ session, zoom, width, onSeek, showBeats = true, onLoop, onToggl
 export function Playhead({ position, zoom, height }) {
   return <div className="pointer-events-none absolute top-0 z-20 w-px bg-mcz-ember" style={{ left: position * zoom, height }} />;
 }
-
-// The Clone button's title, from the one rule session.js gives (cloneBlockedBy): why it cannot be made now, or what it does and what it uses.
-const cloneTitle = (why) => (why === "cap" ? "At your plan's track limit: a copy would be one more track."
-  : why ? "No room in this session for another copy of these clips."
-    : "Clone this track: a copy of the take that plays, placed after it. It uses one track of your plan's count.");
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,

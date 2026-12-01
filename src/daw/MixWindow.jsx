@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Power, X } from "lucide-react";
 import { GAIN_DB } from "./session.js";
+import { cloneTitle } from "./view.js";
 import { EQ_GAIN, MAX_INSERTS, PLUGINS, newInsert } from "./plugins.js";
 import EqBands from "../components/EqBands.jsx";
 import { reads } from "./automation.js";
@@ -42,7 +43,7 @@ function Meter({ db }) {
 
 // The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -115,11 +116,15 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
           <button type="button" aria-pressed={mute} className={`rounded px-2 py-0.5 ${mute ? "bg-sky-500 text-black" : "bg-white/10 text-white/60"}`} onClick={() => onTrack({ mute: !mute })}>M</button>
         </div>
       )}
+      {!master && onClone && (
+        <button type="button" aria-label={`Clone ${name}`} onClick={onClone} title={cloneTitle(cloneWhy ? cloneWhy() : "")}
+                className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60 hover:text-white">⧉ Clone</button>
+      )}
     </div>
   );
 }
 
-export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands }) {
+export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy }) {
   const meters = useMeters(daw, playing);
   const tones = useTonePresets();
   return (
@@ -156,7 +161,8 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
         {session.tracks.map((t) => (
           <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
                  auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands}
-                 meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)} />
+                 meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
+                 onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
         ))}
         <Strip master name="Master" color="#ffffff" gain={session.master} pan={0} inserts={[]} meter={meters.master}
                onTrack={(patch) => onMaster(patch.gain)} onInserts={() => {}} />

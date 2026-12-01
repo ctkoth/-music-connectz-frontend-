@@ -1603,6 +1603,7 @@ export default function Workspace({ workflow }) {
           autoAllowed={autoAllowed} bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
           onInserts={setInserts}
           onMaster={(g) => commit((s) => setSession(s, { master: g }))}
+          onClone={cloneOne} cloneWhy={cloneWhy}
         />
   );
 
