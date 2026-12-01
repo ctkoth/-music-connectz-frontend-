@@ -1280,6 +1280,20 @@ export default function Workspace({ workflow }) {
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   const split = () => sel && commit((s) => splitRegion(s, sel.region.id, headRef.current || playhead));
+  // Pause where you want the cut, then split: every clip the playhead is inside (on every track), or only the ones you pass.
+  const clipsUnder = (at) => session.tracks.flatMap((t) => playlistOf(t).regions.filter((r) => at > r.at + 0.001 && at < endOf(r) - 0.001).map((r) => r.id));
+  const underHead = clipsUnder(headRef.current || playhead);
+  const splitAtPlayhead = (ids = null) => {
+    const at = headRef.current || playhead;
+    const cur = sRef.current;
+    const pool = ids ? ids.filter((id) => findRegion(cur, id)) : cur.tracks.flatMap((t) => playlistOf(t).regions.map((r) => r.id));
+    let probe = cur, n = 0;
+    for (const id of pool) { const after = splitRegion(probe, id, at); if (after !== probe) { probe = after; n += 1; } }
+    if (!n) { setMsg("The playhead isn't inside any of those clips, or it's too close to an edge. Pause where you want the cut, then split."); return; }
+    commit((s) => pool.reduce((a, id) => splitRegion(a, id, at), s));
+    restartIfPlaying();
+    setMsg(`Cut ${n} clip${n === 1 ? "" : "s"} at the playhead (${minSec(at)}). Undo joins ${n === 1 ? "it" : "them"} back.`);
+  };
 
   // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
   const [hitSens, setHitSens] = useState(0.5);
@@ -1521,7 +1535,7 @@ export default function Workspace({ workflow }) {
       else if (act === "undo") { e.preventDefault(); undo(); }
       else if (act === "redo") { e.preventDefault(); redo(); }
       else if (act === "delete" && selected) { e.preventDefault(); del(); }
-      else if (act === "split" && selected) split();
+      else if (act === "split") { if (multi.length) splitAtPlayhead(multi); else if (selected) split(); else splitAtPlayhead(null); }
       else if (act === "heal" && selected) { e.preventDefault(); healClip(); }
       else if (act === "nexthit" && selected) { e.preventDefault(); jumpHit(1); }
       else if (act === "prevhit" && selected) { e.preventDefault(); jumpHit(-1); }
@@ -2050,6 +2064,9 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
+              <button type="button" disabled={underHead.length === 0 || recording} onClick={() => splitAtPlayhead(multi.length ? multi : null)}
+                      title={underHead.length ? "Cut every clip the playhead is inside at the playhead (B). Pause where you want the cut first. Free; Undo joins them back." : "The playhead isn't inside any clip: pause where you want to cut."}
+                      className="rounded-lg border border-white/15 px-2 py-1 text-white/70 hover:text-white disabled:opacity-40">✂ Split at playhead · {underHead.length} clip{underHead.length === 1 ? "" : "s"}</button>
               <select className="neon-input !w-auto !py-1" data-nomemo="true" value={session.grid} onChange={(e) => commit((s) => setSession(s, { grid: e.target.value }))}>
                 {Object.keys(GRIDS).map((g) => <option key={g} value={g}>{g === "1" ? "1 bar" : `${g} note`}</option>)}
               </select>
@@ -2184,7 +2201,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} mergeLeft={proLeft("consolidate", true)}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));

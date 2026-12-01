@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "",
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -362,6 +362,8 @@ export default function EditWindow({
   }, [armed]);
   // The selection, without any clip that has since been deleted.
   const multiLive = multi.filter((id) => session.tracks.some((t) => regionsOf(t).some((x) => x.id === id)));
+  // How many of the selected clips the playhead is inside, so Split at playhead says what it will cut before it is pressed.
+  const underHeadSel = multiLive.filter((id) => { const x = session.tracks.flatMap((t) => regionsOf(t)).find((q) => q.id === id); return x && playhead > x.at + 0.001 && playhead < endOf(x) - 0.001; });
   const total = Math.max(60, endOfSession(session) + 30);
   const width = total * zoom;
 
@@ -468,6 +470,7 @@ export default function EditWindow({
       <div role="toolbar" aria-label="Selected clips" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-mcz-cyan/50 bg-black/60 px-3 py-2 text-xs">
         <span className="font-semibold text-white">{multiLive.length} clip{multiLive.length === 1 ? "" : "s"} selected</span>
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onDeleteMany && onDeleteMany(multiLive)}>🗑 Delete <span className="text-white/50">· free · Undo brings them back</span></button>
+        {onSplitHead && <button type="button" disabled={underHeadSel.length === 0} title={underHeadSel.length ? "" : "The playhead isn't inside any selected clip: pause where you want the cut."} className="rounded bg-white/10 px-2 py-1 hover:bg-white/20 disabled:opacity-40" onClick={() => onSplitHead(multiLive)}>✂ Split at playhead <span className="text-white/50">· free · {underHeadSel.length} of {multiLive.length} under it</span></button>}
         {onMergeMany && <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onMergeMany(multiLive)}>🔗 Merge <span className="text-white/50">· joins the selected clips on each track into one new clip (gaps become silence) · counts as a Pro Tools edit per track{mergeLeft}</span></button>}
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onNormalizeMany && onNormalizeMany(multiLive)}>📏 Normalize each <span className="text-white/50">· free · loudest moment to −1 dBFS</span></button>
         <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, -1)}>🎵 −1</button>

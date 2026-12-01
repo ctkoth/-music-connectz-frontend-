@@ -59,3 +59,18 @@ test("merging two of three clips leaves the third alone and puts the merged clip
   assert.equal(merged.at, 0);
   assert.equal(merged.out - merged.in, 5, "it covers both clips and the gap between them");
 });
+
+// Split at the playhead: every clip it is inside is cut, on every track; a clip it is not inside is left whole.
+import { addTrack, splitRegion } from "./session.js";
+test("splitting at one time cuts every clip that time is inside, on every track, and no others", () => {
+  let s = addSource(newSession(), { id: "s1", name: "Vox", duration: 4 });
+  s = addTrack(s);
+  const [t1, t2] = s.tracks;
+  s = addRegion(s, t1.id, { src: "s1", at: 0 });    // 0..4, the cut at 2 is inside
+  s = addRegion(s, t2.id, { src: "s1", at: 1 });    // 1..5, inside too
+  s = addRegion(s, t2.id, { src: "s1", at: 10 });   // 10..14, not under 2
+  const ids = s.tracks.flatMap((t) => regionsOf(t).map((r) => r.id));
+  const out = ids.reduce((a, id) => splitRegion(a, id, 2), s);
+  assert.equal(regionsOf(out.tracks[0]).length, 2);
+  assert.equal(regionsOf(out.tracks[1]).length, 3, "the 1..5 clip is cut, the 10..14 clip is whole");
+});
