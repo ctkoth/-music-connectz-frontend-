@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -340,6 +340,28 @@ export default function EditWindow({
   }, [zoom]);
   const [drag, setDrag] = useState(null);          // { id, mode, startX, startAt, region, track, dx, overTrack }
   const [menu, setMenu] = useState(null);          // the clip menu opened by a click: { region, at, rect }
+  // A press on empty lane space: a plain click seeks on release; a drag past a few pixels draws a rectangle that selects every clip it touches.
+  const [marq, setMarq] = useState(null);          // { x0, y0, x1, y1, active, seek } in client pixels
+  const marqRef = useRef(null);
+  useEffect(() => { marqRef.current = marq; });
+  const armed = !!marq;
+  useEffect(() => {
+    if (!armed) return undefined;
+    const move = (ev) => setMarq((m) => (m ? { ...m, x1: ev.clientX, y1: ev.clientY, active: m.active || Math.hypot(ev.clientX - m.x0, ev.clientY - m.y0) > 4 } : m));
+    const up = () => {
+      const m = marqRef.current;
+      setMarq(null);
+      if (!m) return;
+      if (!m.active) { onMulti && onMulti([]); onSelect(null); onSeek(m.seek); return; }
+      const l = Math.min(m.x0, m.x1), rr = Math.max(m.x0, m.x1), t = Math.min(m.y0, m.y1), b = Math.max(m.y0, m.y1);
+      const ids = [...document.querySelectorAll("[data-region-id]")].filter((el) => { const q = el.getBoundingClientRect(); return q.right > l && q.left < rr && q.bottom > t && q.top < b; }).map((el) => el.dataset.regionId);
+      onSelect(null); onMulti && onMulti(ids);
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, [armed]);
+  // The selection, without any clip that has since been deleted.
+  const multiLive = multi.filter((id) => session.tracks.some((t) => regionsOf(t).some((x) => x.id === id)));
   const total = Math.max(60, endOfSession(session) + 30);
   const width = total * zoom;
 
@@ -349,9 +371,12 @@ export default function EditWindow({
     const box = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - box.left;
     const mode = x < EDGE_PX ? "start" : box.width - x < EDGE_PX ? "end" : "move";
+    // Dragging one of several selected clips moves the whole selection together, in time. Pressing any other clip drops the selection.
+    const group = mode === "move" && multiLive.length > 1 && multiLive.includes(r.id) ? multiLive : null;
+    if (!group && multiLive.length && onMulti) onMulti([]);
     e.currentTarget.setPointerCapture(e.pointerId);
     // clickAt: where on the timeline the press landed, so a click (no drag) can offer Split here at that point.
-    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id, box, clickAt: r.at + x / zoom });
+    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id, box, clickAt: r.at + x / zoom, group });
   };
   const moving = (e) => {
     if (!drag) return;
@@ -369,7 +394,8 @@ export default function EditWindow({
     const dt = drag.dx / zoom;
     const r = drag.region;
     if (Math.abs(drag.dx) >= 2 || drag.overTrack !== drag.track) {
-      if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
+      if (drag.mode === "move" && drag.group) onMoveMany && onMoveMany(drag.group, dt);
+      else if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
       else if (drag.mode === "start") onCommit({ type: "trim", id: r.id, edge: "start", t: r.at + dt });
       else onCommit({ type: "trim", id: r.id, edge: "end", t: endOf(r) + dt });
     } else if (drag.mode === "move") {
@@ -383,8 +409,11 @@ export default function EditWindow({
 
   // What a region looks like WHILE it is being dragged; the model decides where it lands on release.
   const shown = (r) => {
-    if (!drag || drag.id !== r.id) return r;
+    if (!drag) return r;
+    const inGroup = !!drag.group && drag.group.includes(r.id);
+    if (drag.id !== r.id && !inGroup) return r;
     const dt = drag.dx / zoom;
+    if (inGroup) return { ...r, at: Math.max(0, r.at + dt) };
     if (drag.mode === "move") return { ...r, at: Math.max(0, r.at + dt) };
     if (drag.mode === "start") {
       const shift = Math.min(Math.max(dt, -r.in), lenOf(r) - 0.02);
@@ -435,6 +464,18 @@ export default function EditWindow({
         <p className="mt-1 text-white/50">Lines already drawn keep playing and bouncing; drawing and writing new ones is StatZ's.</p>
       </div>
     )}
+    {multiLive.length > 0 && (
+      <div role="toolbar" aria-label="Selected clips" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-mcz-cyan/50 bg-black/60 px-3 py-2 text-xs">
+        <span className="font-semibold text-white">{multiLive.length} clip{multiLive.length === 1 ? "" : "s"} selected</span>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onDeleteMany && onDeleteMany(multiLive)}>🗑 Delete <span className="text-white/50">· free · Undo brings them back</span></button>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onNormalizeMany && onNormalizeMany(multiLive)}>📏 Normalize each <span className="text-white/50">· free · loudest moment to −1 dBFS</span></button>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, -1)}>🎵 −1</button>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, 1)}>🎵 +1 <span className="text-white/50">· each clip counts as a pitch change{pitchLeft ? pitchLeft : ""}</span></button>
+        <span className="text-white/55">Drag one selected clip to move them all together.</span>
+        <button type="button" className="ml-auto text-white/60 hover:text-white" onClick={() => onMulti && onMulti([])}>Clear selection</button>
+      </div>
+    )}
+    {marq?.active && <div aria-hidden className="pointer-events-none fixed z-[60] border border-mcz-cyan bg-mcz-cyan/10" style={{ left: Math.min(marq.x0, marq.x1), top: Math.min(marq.y0, marq.y1), width: Math.abs(marq.x1 - marq.x0), height: Math.abs(marq.y1 - marq.y0) }} />}
     <div className="flex overflow-hidden rounded-xl border border-white/10 bg-black/30">
       {/* Track headers */}
       <div className="shrink-0 border-r border-white/10" style={{ width: HEADER_W }}>
@@ -706,7 +747,7 @@ export default function EditWindow({
               <div data-lane={t.id} {...dropOn(t, true)}
                    className={`relative border-b border-white/10 ${dropTrack === t.id ? "bg-mcz-cyan/10" : drag?.overTrack === t.id && drag.track !== t.id ? "bg-white/5" : ""}`}
                    style={{ height: LANE_H }}
-                   onPointerDown={(e) => { if (e.target === e.currentTarget) { onSelect(null); onSeek((e.clientX - e.currentTarget.getBoundingClientRect().left) / zoom); } }}>
+                   onPointerDown={(e) => { if (e.target === e.currentTarget) { const box = e.currentTarget.getBoundingClientRect(); setMarq({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, active: false, seek: (e.clientX - box.left) / zoom }); } }}>
                 {onAuto && views[t.id] && (
                   <AutoLane param={views[t.id]} lane={laneOf(t, views[t.id])} fallback={views[t.id] === "volume" ? t.gain : t.pan}
                             zoom={zoom} width={width} height={LANE_H - 1} color={t.color}
@@ -718,9 +759,9 @@ export default function EditWindow({
                   const src = session.sources[r.src];
                   const sel = selected === r.id;
                   return (
-                    <div key={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
+                    <div key={r.id} data-region-id={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
                          onPointerDown={(e) => begin(e, t, r0)}
-                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
+                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"} ${multiLive.includes(r.id) ? "ring-2 ring-mcz-cyan" : ""}`}
                          style={{ left: r.at * zoom, width: Math.max(4, lenOf(r) * zoom), height: LANE_H - 8, background: `${t.color}26`,
                                   opacity: drag?.id === r.id ? 0.85 : r.mute ? 0.4 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>

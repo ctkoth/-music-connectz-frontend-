@@ -687,6 +687,8 @@ export default function Workspace({ workflow }) {
   };
   // A click on the timeline lands on the grid while Snap is on; a jump to a marker never does (it goes exactly there).
   const seekClick = (t) => seek(snapIf(sRef.current || session, t));
+  // Clips selected by a rectangle on the timeline (EditWindow). Ids; the actions below act on every one.
+  const [multi, setMulti] = useState([]);
   // Clicking a clip opens its menu (EditWindow): split here, mute, normalize. Shared by every DAW, since they all draw this window.
   const onSplitAt = (id, t) => {
     const s0 = sRef.current;
@@ -794,6 +796,32 @@ export default function Workspace({ workflow }) {
       if (!tr || !tr.semis) continue;
       const waiting = (tr.playlists[tr.active]?.regions || []).some((r) => !(r.orig && r.semis === tr.semis));
       if (waiting) await transposeTrack(id, tr.semis);
+    }
+  };
+
+  // Several clips at once. Each action is one edit (Undo reverses it); normalize and transpose are per clip, as the single-clip ones are.
+  const deleteMany = (ids) => {
+    const live = ids.filter((id) => findRegion(sRef.current, id));
+    if (!live.length) return;
+    commit((s) => live.reduce((a, id) => removeRegion(a, id), s));
+    setMulti([]); restartIfPlaying();
+    setMsg(`Deleted ${live.length} clip${live.length === 1 ? "" : "s"}. Undo brings ${live.length === 1 ? "it" : "them"} back.`);
+  };
+  // Dragging a selected clip moves every selected clip by the same amount of time, keeping their spacing.
+  const moveMany = (ids, dt) => {
+    const cur = sRef.current;
+    const moves = ids.map((id) => ({ id, at: Math.max(0, (findRegion(cur, id)?.region.at ?? 0) + dt) })).filter((m) => findRegion(cur, m.id));
+    if (!moves.length) return;
+    commit((s) => moves.reduce((a, m) => moveRegion(a, m.id, m.at), s));
+    restartIfPlaying();
+  };
+  const normalizeMany = async (ids) => {
+    for (const id of ids.filter((x) => findRegion(sRef.current, x))) await normalizeClip(id);
+  };
+  const transposeMany = async (ids, delta) => {
+    for (const id of ids) {
+      const h = findRegion(sRef.current, id);
+      if (h) await transposeClip(id, (h.region.semis || 0) + delta);
     }
   };
 
@@ -2121,7 +2149,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
