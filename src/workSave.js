@@ -1,14 +1,13 @@
-// A screen's unsaved work, kept so it is still there after a reload, and, for StatZ, on the member's account too.
+// A screen's unsaved work, kept so it is still there after a reload, and on the member's account too.
 //
 // The device copy is written when the member CHANGES something (localStorage, so it works signed out and offline), and
 // is what a reload comes back to. Opening a screen writes nothing and sends nothing: an account copy that is newer than
-// this device's is offered back, and replaces nothing until the member presses Restore. For StatZ, a change goes up to
+// this device's is offered back, and replaces nothing until the member presses Restore. A change goes up to
 // the account a moment later; a copy that fails is tried again.
 //
 // Pictures and sound are NOT in `data`. A screen that has them keeps those as ordinary uploads and names them there.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { useStatzTrial } from "./components/StatzSample.jsx";
 import { offerBack, readDevice, writeDevice } from "./workSaveCore.js";
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -18,8 +17,6 @@ const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute:
  * `device` keeps the device copy too (on by default). Pass `active: false` where the work must not leave the device.
  */
 export function useWorkSave({ app, wid, data, name = "", apply, device = true, active = true }) {
-  const { s: statz } = useStatzTrial();
-  const isStatz = !!statz?.is_statz;
   const [offer, setOffer] = useState(null);
   const [status, setStatus] = useState({ kind: "idle", text: "" });
   const pending = useRef(null);       // the newest snapshot not yet confirmed on the account
@@ -63,7 +60,7 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
     return () => { live = false; };
   }, [app, wid, active, device]);
 
-  // A change: the device copy at once, and for StatZ the account copy two seconds later. Opening is not a change.
+  // A change: the device copy at once, and the account copy two seconds later. Opening is not a change.
   useEffect(() => {
     if (!active || !app || !wid) return;
     if (lastJson.current === undefined) { lastJson.current = data == null ? "" : JSON.stringify(data); return; }
@@ -73,11 +70,10 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
     lastJson.current = json;
     const snap = { updated: Date.now(), name, data };
     if (device) writeDevice(app, wid, snap);
-    if (!isStatz) return;
     pending.current = snap;
     clearTimeout(sendTimer.current);
     sendTimer.current = setTimeout(() => sendNow(snap), 2000);
-  }, [data, name, app, wid, active, device, isStatz, sendNow]);
+  }, [data, name, app, wid, active, device, sendNow]);
 
   // A hidden tab sends what is pending now, rather than in two seconds.
   useEffect(() => {
@@ -108,7 +104,7 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
   // "Keep this device's" replaces the account copy with what is on this screen, as the bar says.
   const dismiss = () => {
     setOffer(null);
-    if (isStatz && dataRef.current != null) {
+    if (dataRef.current != null) {
       const snap = { updated: Date.now(), name: ids.current.name, data: dataRef.current };
       pending.current = snap;
       sendNow(snap);

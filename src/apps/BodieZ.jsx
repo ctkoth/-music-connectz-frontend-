@@ -1734,40 +1734,68 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
   const unplannedLast = useHistory(exerciseId || null, unplannedSide);
   // Today-only swaps: planned exercise id -> the lift actually being done.
   const [swaps, setSwaps] = useState({});
-  // Today-only order of the plan (dragged), kept for this session on this device. The
-  // saved routine is not changed, the same as a swap.
+  // Today's plan (the drag order, the set targets and the auto-trim marks) is kept on the SESSION, so another device opens it
+  // as it was left. This device keeps a copy too, for a session saved before the plan moved to the account. None of it
+  // changes the saved routine, the same as a swap.
+  const sessionPlan = (sess) => (sess?.plan_state && typeof sess.plan_state === "object" ? sess.plan_state : {});
+  const planNow = useRef({ order: [], sets: {}, trimmed: [] });
+  const planTimer = useRef(0);
+  const savePlan = (part) => {
+    if (!session?.id) return;
+    planNow.current = { ...planNow.current, ...part };
+    const id = session.id;
+    clearTimeout(planTimer.current);
+    planTimer.current = setTimeout(() => {
+      api(`/api/economy/bodiez/sessions/${id}/`, { method: "PATCH", body: { plan_state: planNow.current } }).catch(() => {});
+    }, 600);
+  };
   const orderKey = session ? `mcz_bodiez_order_${session.id}` : "";
   const [order, setOrderState] = useState([]);
   useEffect(() => {
     if (!orderKey) return;
-    try { setOrderState(JSON.parse(localStorage.getItem(orderKey) || "[]")); } catch { setOrderState([]); }
-  }, [orderKey]);
+    const kept = sessionPlan(session).order;
+    let ids = Array.isArray(kept) ? kept : null;
+    if (!ids) { try { ids = JSON.parse(localStorage.getItem(orderKey) || "[]"); } catch { ids = []; } }
+    setOrderState(ids);
+    planNow.current = { ...planNow.current, order: ids };
+  }, [orderKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const setOrder = (ids) => {
     setOrderState(ids);
     try { localStorage.setItem(orderKey, JSON.stringify(ids)); } catch { /* blocked */ }
+    savePlan({ order: ids });
   };
-  // Today-only target sets per planned lift (routine exercise id -> sets), kept for this
-  // session on this device like the order. The routine changes only when the member says so.
+  // Today-only target sets per planned lift (routine exercise id -> sets), kept on the session like the order. The routine
+  // changes only when the member says so.
   const setsKey = session ? `mcz_bodiez_sets_${session.id}` : "";
   const [setsOver, setSetsOverState] = useState({});
   useEffect(() => {
     if (!setsKey) return;
-    try { setSetsOverState(JSON.parse(localStorage.getItem(setsKey) || "{}")); } catch { setSetsOverState({}); }
-  }, [setsKey]);
+    const kept = sessionPlan(session).sets;
+    let over = kept && typeof kept === "object" && !Array.isArray(kept) ? kept : null;
+    if (!over) { try { over = JSON.parse(localStorage.getItem(setsKey) || "{}"); } catch { over = {}; } }
+    setSetsOverState(over);
+    planNow.current = { ...planNow.current, sets: over };
+  }, [setsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveOver = (next) => {
     setSetsOverState(next);
     try { localStorage.setItem(setsKey, JSON.stringify(next)); } catch { /* blocked */ }
+    savePlan({ sets: next });
   };
   // Which of today's targets auto-trim set (the rest are the member's own, and auto-trim never overrides those).
   const trimKey = session ? `mcz_bodiez_trim_${session.id}` : "";
   const [trimmedIds, setTrimmedState] = useState([]);
   useEffect(() => {
     if (!trimKey) return;
-    try { setTrimmedState(JSON.parse(localStorage.getItem(trimKey) || "[]")); } catch { setTrimmedState([]); }
-  }, [trimKey]);
+    const kept = sessionPlan(session).trimmed;
+    let ids = Array.isArray(kept) ? kept : null;
+    if (!ids) { try { ids = JSON.parse(localStorage.getItem(trimKey) || "[]"); } catch { ids = []; } }
+    setTrimmedState(ids);
+    planNow.current = { ...planNow.current, trimmed: ids };
+  }, [trimKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveTrimmed = (ids) => {
     setTrimmedState(ids);
     try { localStorage.setItem(trimKey, JSON.stringify(ids)); } catch { /* blocked */ }
+    savePlan({ trimmed: ids });
   };
   const setTargetSets = (origId, n) => {
     saveOver({ ...setsOver, [origId]: Math.max(1, Math.min(20, n)) });

@@ -483,15 +483,15 @@ export default function Workspace({ workflow }) {
   // allowed keeps playing and bouncing after; only drawing and writing lock.
   const { s: statz } = useStatzTrial();
   const autoAllowed = !!(statz?.is_statz || statz?.active);
-  // StatZ: a session with sound in it goes on the account by itself, unless the member took that session off the account
-  // (optedOut) or switched automatic keeping off. A new session stays off until it has something in it.
-  const isStatz = !!statz?.is_statz;
+  // A session with sound in it goes on the account by itself, on every plan, unless the member took that session off the
+  // account (optedOut) or switched automatic keeping off. A new session stays off until it has something in it. The plan
+  // sets how much storage the sounds may take, never whether they are kept.
   const hasContent = lengthOf(session) > 0 || Object.keys(session.sources || {}).length > 0 || session.tracks.length > 1;
   useEffect(() => {
-    if (!isStatz || !autoAccount || cloudOn || optedOut || !hasContent) return;
+    if (!autoAccount || cloudOn || optedOut || !hasContent) return;
     setCloudOn(true);
     setCloudMsg("Kept on your account automatically: each change is saved there within a few seconds.");
-  }, [isStatz, autoAccount, cloudOn, optedOut, hasContent]);
+  }, [autoAccount, cloudOn, optedOut, hasContent]);
   const [writeAuto, setWriteAuto] = useState(false);
   const writeBuf = useRef({});                    // "trackId|param" -> [{ t, v }]
   // Latch keeps writing from your first move until Stop; Touch writes only while you hold the control and goes back to the
@@ -1452,10 +1452,8 @@ export default function Workspace({ workflow }) {
   // panels measure, so their answers are about the audio itself rather than the current settings.
   // ---- name & save: the session is kept on this device as it changes; this makes that visible and lets a member name it on purpose ----
   const [savedAt, setSavedAt] = useState(0);
-  // A saved session is kept on the member's account (FileZ) by default, so it opens on any device they sign in on.
-  // The sounds count against their storage, which the line beside Save says BEFORE it is pressed; they can turn it off.
-  const [keepOnAccount, setKeepOnAccountRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_keep_account") !== "0"; } catch { return true; } });
-  const setKeepOnAccount = (v) => { setKeepOnAccountRaw(v); try { localStorage.setItem("mcz_daw_keep_account", v ? "1" : "0"); } catch { /* per-visit */ } };
+  // A saved session is also kept on the member's account (FileZ) by the one automatic-keeping switch, on every plan. The
+  // sounds count against their storage, which the line beside Save says BEFORE it is pressed; the switch turns it off.
   const nameAndSave = async () => {
     let name = session.name;
     if (!name || name === "Untitled session") {
@@ -1467,7 +1465,7 @@ export default function Workspace({ workflow }) {
     commit((x) => ({ ...x, name }));
     try { await saveSession(sessionId, workflow.app, next); setStoreErr(""); setSavedAt(Date.now()); refreshList(); }
     catch (e) { setStoreErr(`Couldn't keep this session on the device: ${e.message}`); return; }
-    if (keepOnAccount && !cloudOn && !(isStatz && optedOut)) {
+    if (autoAccount && !cloudOn && !optedOut) {
       setCloudBusy(true); setCloudMsg("Saving to your account…");
       try {
         await syncSession(sessionId);
@@ -1706,18 +1704,12 @@ export default function Workspace({ workflow }) {
         <button type="button" className="re-btn !w-auto px-3" onClick={nameAndSave}
                 title="Kept on this device as you work. This names it and saves it right now. To keep a copy of the sound itself, bounce it and Save to FileZ.">
           💾 {session.name === "Untitled session" ? "Name & save" : "Save"}
-          {keepOnAccount && !cloudOn && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
-          {keepOnAccount && !cloudOn && <span className="ml-1 text-emerald-300">+ on any device</span>}
+          {autoAccount && !cloudOn && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
+          {autoAccount && !cloudOn && <span className="ml-1 text-emerald-300">+ on any device</span>}
         </button>
-        {isStatz ? (
-          <label className="flex items-center gap-1 text-emerald-200" title="StatZ: every change to a session that has sound in it is saved to your account a few seconds after you make it, so nothing is lost if this device is lost or its storage is cleared. Its sounds count against your storage. Take a session off the account with 'On my other devices ✓' and automatic keeping leaves it alone.">
-            <input type="checkbox" checked={autoAccount} onChange={(e) => setAutoAccount(e.target.checked)} /> Keep everything on my account automatically · StatZ
-          </label>
-        ) : (
-          <label className="flex items-center gap-1 text-white/70" title="When on, Save also keeps this session on your account (FileZ) so it opens on your other devices. Its sounds count against your storage, shown on the button. Turn it off to keep saves on this device only.">
-            <input type="checkbox" checked={keepOnAccount} onChange={(e) => setKeepOnAccount(e.target.checked)} /> Also keep on my account
-          </label>
-        )}
+        <label className="flex items-center gap-1 text-emerald-200" title="Every change to a session that has sound in it is saved to your account a few seconds after you make it, so nothing is lost if this device is lost or its storage is cleared, and it opens on your other devices. Its sounds count against your storage. Take a session off the account with 'On my other devices ✓' and automatic keeping leaves it alone.">
+          <input type="checkbox" checked={autoAccount} onChange={(e) => setAutoAccount(e.target.checked)} /> Keep everything on my account automatically
+        </label>
         <button type="button" className="re-btn !w-auto px-3" disabled={cloudBusy} onClick={toggleCloud} data-tour="daw-cloud"
                 title={cloudOn ? "Stops keeping this session on your account and frees the storage its sounds used." : "Keeps this session on your account so it opens on your other devices."}>
           ☁️ {cloudBusy ? "Working…" : cloudOn ? "On my other devices ✓" : "Open on my other devices"}
