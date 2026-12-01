@@ -801,10 +801,12 @@ export default function Workspace({ workflow }) {
   // the track transpose; always made from the original recording, so 0 / 0 gives it back exactly. Free, on the device.
   const [clipSemi, setClipSemi] = useState(0);
   const [clipCents, setClipCents] = useState(0);
-  const pitchClip = async () => {
-    const hit = selected && findRegion(sRef.current, selected);
+  // One clip to a pitch (semitones, from its original recording). Used by the clip editor and the clip menu alike, so both obey
+  // the same tier range, the same daily pitch count and the same "0 gives the original back".
+  const transposeClip = async (regionId, want) => {
+    const hit = regionId && findRegion(sRef.current, regionId);
     if (!hit) return;
-    const r = hit.region, semis = Math.round((clipSemi + clipCents / 100) * 100) / 100;
+    const r = hit.region, semis = Math.round(want * 100) / 100;
     if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a clip up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const base = r.orig || r.src;
@@ -824,9 +826,11 @@ export default function Workspace({ workflow }) {
       const label = `${semis > 0 ? "+" : ""}${semis}`;
       commit((s) => updateRegion(addSource(s, { id, name: `${sRef.current.sources[base]?.name || "Audio"} (${label})`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate }), r.id, { src: id, orig: base, semis }));
       try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The new pitch is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      proRecord("pitch");                       // counted once the shift has finished, so a failed one costs nothing
       setMsg(`“${r.name}” is now ${label} semitones, same length. Set 0 and 0 to get the original back; Undo works too.`);
     } catch (e) { setErr(e.message || "Couldn't shift that clip."); } finally { setBusy(""); }
   };
+  const pitchClip = () => transposeClip(selected, clipSemi + clipCents / 100);
 
   // The inputs this device offers (labels appear once the browser has allowed a mic once).
   const [devices, setDevices] = useState([]);
@@ -2117,7 +2121,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));

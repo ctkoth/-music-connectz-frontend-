@@ -145,7 +145,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null,
   onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -407,6 +407,22 @@ export default function EditWindow({
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
           📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
         </button>
+        {onTransposeClip && (() => {
+          const cur = menuHit.x.semis || 0;
+          const go = (next) => menuDo(() => onTransposeClip(menu.region.id, next));
+          const blocked = (next) => Math.abs(next) > keyRange;
+          return (
+            <div className="rounded bg-white/10 px-2 py-1.5">
+              <p>🎵 Transpose this clip <span className="text-white/50">· {cur ? `now ${cur > 0 ? "+" : ""}${cur} semitones · ` : ""}length kept{pitchLeft ? ` · a pitch change${pitchLeft}` : " · counted in your daily pitch changes"}</span></p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <button type="button" aria-label="Transpose this clip down a semitone" disabled={blocked(cur - 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur - 1)}>−1</button>
+                <button type="button" aria-label="Transpose this clip up a semitone" disabled={blocked(cur + 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur + 1)}>+1</button>
+                {cur !== 0 && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={go(0)}>Back to original</button>}
+              </div>
+              <p className="mt-1 text-[10px] text-white/45">Your plan moves a clip up to ±{keyRange} semitones.</p>
+            </div>
+          );
+        })()}
       </Popover>
     )}
     {showingLane && !autoAllowed && (
