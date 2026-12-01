@@ -372,7 +372,11 @@ export default function EditWindow({
       if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
       else if (drag.mode === "start") onCommit({ type: "trim", id: r.id, edge: "start", t: r.at + dt });
       else onCommit({ type: "trim", id: r.id, edge: "end", t: endOf(r) + dt });
-    } else if (drag.mode === "move") setMenu({ region: r, at: drag.clickAt, rect: drag.box });   // a click, not a drag: open the clip's menu
+    } else if (drag.mode === "move") {
+      // A click, not a drag: the playhead goes to where it landed (as a click on an empty lane does) and the clip's menu opens.
+      onSeek && onSeek(drag.clickAt);
+      setMenu({ region: r, at: drag.clickAt, rect: drag.box });
+    }
     setDrag(null);
     onDraft?.(false);
   };
