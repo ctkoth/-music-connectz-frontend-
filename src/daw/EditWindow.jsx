@@ -34,7 +34,7 @@ const HEADER_W = 190;
 const EDGE_PX = 10;
 
 /** One region's waveform, drawn from the engine's peaks for the window of the source it plays. */
-const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color, height }) {
+const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color, height, gain = 1 }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current;
@@ -50,12 +50,13 @@ const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color,
     for (let x = 0; x < w; x++) {
       const t = inSec + ((outSec - inSec) * x) / w;
       const b = Math.min(n - 1, Math.max(0, Math.floor((t / sourceDur) * n)));
-      const lo = peaks[b * 2]; const hi = peaks[b * 2 + 1];
+      // The clip's own level scales the picture, so Normalize (or a lower gain) shows: past full height it is drawn clipped.
+      const lo = Math.max(-1, Math.min(1, peaks[b * 2] * gain)); const hi = Math.max(-1, Math.min(1, peaks[b * 2 + 1] * gain));
       const y1 = h / 2 - hi * (h / 2);
       const y2 = h / 2 - lo * (h / 2);
       g.fillRect(x, y1, 1, Math.max(1, y2 - y1));
     }
-  }, [peaks, sourceDur, inSec, outSec, width, color, height]);
+  }, [peaks, sourceDur, inSec, outSec, width, color, height, gain]);
   return <canvas ref={ref} className="pointer-events-none block w-full" style={{ height }} />;
 });
 
@@ -784,7 +785,7 @@ export default function EditWindow({
                          style={{ left: r.at * zoom, width: Math.max(4, lenOf(r) * zoom), height: LANE_H - 8, background: `${t.color}26`,
                                   opacity: drag?.id === r.id ? 0.85 : r.mute ? 0.4 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>
-                      <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} />
+                      <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} gain={Number.isFinite(r.gain) ? 10 ** (r.gain / 20) : 1} />
                       {r.fadeIn > 0 && <div className="pointer-events-none absolute bottom-0 left-0 top-4 bg-gradient-to-r from-black/70 to-transparent" style={{ width: r.fadeIn * zoom }} />}
                       {r.fadeOut > 0 && <div className="pointer-events-none absolute bottom-0 right-0 top-4 bg-gradient-to-l from-black/70 to-transparent" style={{ width: r.fadeOut * zoom }} />}
                     </div>
