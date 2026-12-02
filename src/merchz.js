@@ -25,6 +25,10 @@ export const PRODUCTS = [
   { key: "sweatpants", label: "Sweatpants", emoji: "👖", area: { x: 0.53, y: 0.24, w: 0.16, h: 0.16 }, note: "Printed on the left thigh: a small logo or a word reads best." },
   { key: "socks", label: "Socks", emoji: "🧦", area: { x: 0.38, y: 0.14, w: 0.2, h: 0.36 }, note: "Your art sits on the leg of each sock, and the colour you pick is the rest." },
   { key: "fannypack", label: "Fanny pack", emoji: "👝", area: { x: 0.3, y: 0.42, w: 0.4, h: 0.18 } },
+  { key: "croptop", label: "Crop top", emoji: "✂️", area: { x: 0.35, y: 0.26, w: 0.3, h: 0.24 } },
+  { key: "shorts", label: "Shorts", emoji: "🩳", area: { x: 0.31, y: 0.24, w: 0.38, h: 0.2 }, note: "All-over print: the colour you pick is the whole fabric, and your art sits on the front. Sizes are chosen when ordering opens." },
+  { key: "pillow", label: "Pillow", emoji: "🛋️", area: { x: 0.24, y: 0.24, w: 0.52, h: 0.52 }, note: "Printed edge to edge on the front." },
+  { key: "blanket", label: "Blanket", emoji: "🛏️", area: { x: 0.12, y: 0.2, w: 0.76, h: 0.6 }, note: "Printed edge to edge. Upload art at least 3000 px wide so it prints sharp." },
   { key: "baseballcap", label: "Baseball cap", emoji: "⚾", area: { x: 0.36, y: 0.3, w: 0.28, h: 0.16 }, note: "Embroidered, not printed: bold, simple art with a few colours stitches best. Fine detail and gradients won't." },
 ];
 export const COLORS = ["#111111", "#ffffff", "#c81d25", "#1d4ed8", "#15803d", "#7e22ce", "#f59e0b", "#ec4899"];
