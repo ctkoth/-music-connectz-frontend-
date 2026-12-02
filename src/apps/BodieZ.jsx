@@ -2075,7 +2075,7 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
 
       {trailingExtras.map((r) => (
         <LoggerRow key={r.exercise_id} planned={r}
-                   doneSets={setsByExercise[r.exercise_id]} onLogSet={logAndTrim} onUndoSet={onUndoSet}
+                   doneSets={setsByExercise[r.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet}
                    onReorder={(f, t) => reorderWithin(r.exercise_id, f, t)} pair={pairFor(r.exercise_id)} />
       ))}
 
