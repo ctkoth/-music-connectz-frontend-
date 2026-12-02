@@ -177,10 +177,9 @@ function MembershipZInner() {
         {!stripeOn && <p className="text-[11px] text-white/60">Card payments are being switched on — buttons go live once Stripe is configured.</p>}
         <p className="text-[11px] text-white/60"><Term k="statz">What is StatZ?</Term></p>
         {mine === "statz" && <p className="text-[11px] text-emerald-300">You're already on StatZ — thank you! 🎉</p>}
-        {mine === "statz" && ANDROID_BUILD && !isIOS() && (   // an iPhone cannot install an .apk: no dead end there
-          // Offered here on a desktop too: the landing and signup tiles show a computer only the Windows build, but a StatZ member
-          // putting the app on their phone wants the file on the machine they are sitting at. Free, and said so: it is not a perk
-          // being sold — the same file is in SpecZ for everyone.
+        {ANDROID_BUILD && !isIOS() && (   // an iPhone cannot install an .apk: no dead end there
+          // Offered to every member on every plan, on a desktop too (Corey: anyone). Free, and said so: it is not a perk being sold —
+          // the same file is in SpecZ and on the landing and signup pages for everyone.
           <a href={ANDROID_BUILD.href} target="_blank" rel="noreferrer"
              className="mt-1 flex items-start gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/5 p-2 text-[11px] text-white/75 hover:border-emerald-300/50">
             <span aria-hidden="true">{ANDROID_BUILD.emoji}</span>

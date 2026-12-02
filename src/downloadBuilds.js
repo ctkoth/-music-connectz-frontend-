@@ -52,9 +52,21 @@ export function recommendedBuild() {
   return BUILDS.find((b) => b.key === detectPlatform()) || WINDOWS_EXE;
 }
 
-// When the device couldn't be identified the Windows tile is only a guess,
-// so the Android build rides beside it rather than being hidden. An
-// identified Android or Windows visitor sees exactly one build.
+// The Android file beside the main tile for anybody on a computer (Corey: let anyone download the .apk on desktop). A visitor on
+// Windows, Mac, Linux or an unidentified device sees it; an Android visitor already has it as their one tile, and an iPhone
+// cannot install an .apk, so neither is shown it. Free, and the same file SpecZ lists for every member. Pure on `platform` so
+// it can be tested; the browser calls it with its own.
+export function alternateFor(platform) {
+  return platform === "android" || platform === "ios" ? null : BUILDS.find((b) => b.key === "android");
+}
+
 export function alternateBuild() {
-  return detectPlatform() === "other" ? BUILDS.find((b) => b.key === "android") : null;
+  return alternateFor(detectPlatform());
+}
+
+/** What the link says: on a computer it is for moving to a phone; on anything that cannot tell, it is the old wording. */
+export function alternateLine(platform = detectPlatform()) {
+  return platform === "win" || platform === "other"
+    ? "Want it on your phone? Download the Android (.apk) here and move it over"
+    : "On Android? Get the Android (.apk) instead";
 }

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BOM, blobParts, safeName } from "./download.js";
+import { alternateFor, alternateLine } from "./downloadBuilds.js";
 
 test("a CSV gets a byte-order mark so Excel reads the emoji headers, and text does not", () => {
   assert.deepEqual(blobParts("a,b", "text/csv"), [BOM + "a,b"]);
@@ -13,4 +14,16 @@ test("a filename the server sent cannot carry a path or odd characters", () => {
   assert.ok(!safeName("../../etc/passwd").includes("/"));
   assert.equal(safeName("", "x.txt"), "x.txt");
   assert.equal(safeName(null), "download.txt");
+});
+
+test("anyone on a computer is offered the Android file; an Android phone has it already and an iPhone cannot install it", () => {
+  for (const p of ["win", "other"]) assert.equal(alternateFor(p)?.key, "android", p);
+  assert.equal(alternateFor("android"), null);
+  assert.equal(alternateFor("ios"), null);
+  assert.match(alternateFor("win").href, /\.apk$/);
+});
+
+test("on a computer the link says it is for moving to a phone", () => {
+  assert.match(alternateLine("win"), /Want it on your phone/);
+  assert.match(alternateLine("android"), /On Android/);
 });
