@@ -649,10 +649,10 @@ export default function EditWindow({
               )}
             </div>}
             {/* Volume and pan on EVERY track, at every height: arrows to nudge, the amount in the middle, double-click it to reset. */}
-            <div className="min-h-0 flex-1 overflow-y-auto flex flex-wrap content-start items-center gap-x-3 gap-y-0.5 text-[10px] text-white/80">
+            <div className="min-h-0 flex-1 overflow-y-auto flex flex-wrap content-start items-center gap-x-1.5 gap-y-0.5 text-[10px] text-white/80">
               <span className="flex items-center gap-0.5" title="Track volume. Arrows move it 1 dB; Shift+click 3 dB. Double-click the number to reset to 0 dB.">
                 <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label={`Turn ${t.name} down`} onClick={(e) => onTrack(t.id, { gain: Math.max(-60, Math.round((t.gain || 0) - (e.shiftKey ? 3 : 1))) })}>▼</button>
-                <button type="button" className="min-w-[3.6rem] rounded bg-black/40 px-1 text-center font-mono tabular-nums" aria-label={`${t.name} volume ${(t.gain || 0).toFixed(1)} dB, double-click to reset`} onDoubleClick={() => onTrack(t.id, { gain: 0 })}>
+                <button type="button" className="min-w-[3.2rem] rounded bg-black/40 px-1 text-center font-mono tabular-nums" aria-label={`${t.name} volume ${(t.gain || 0).toFixed(1)} dB, double-click to reset`} onDoubleClick={() => onTrack(t.id, { gain: 0 })}>
                   {(t.gain || 0) > 0 ? "+" : ""}{(t.gain || 0).toFixed(1)} dB
                 </button>
                 <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label={`Turn ${t.name} up`} onClick={(e) => onTrack(t.id, { gain: Math.min(12, Math.round((t.gain || 0) + (e.shiftKey ? 3 : 1))) })}>▲</button>
