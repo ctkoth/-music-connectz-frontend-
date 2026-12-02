@@ -127,6 +127,9 @@ export default function Workspace({ workflow }) {
   const sRef = useRef(session);
   const past = useRef([]);
   const future = useRef([]);
+  // How many edits back Undo reaches. The plan decides (server `daw_undo_steps`); a ref because `commit` is memoised and must read the
+  // current number, not the one from the render it was made in.
+  const undoCapRef = useRef(100);
   const [, bump] = useState(0);
   const [sessionId, setSessionId] = useState(() => uid("ses"));
   const stemIn = useRef(null);
@@ -302,7 +305,7 @@ export default function Workspace({ workflow }) {
   const commit = useCallback((fn) => {
     const next = fn(sRef.current);
     if (next === sRef.current) return;
-    past.current = [...past.current.slice(-99), sRef.current];
+    past.current = [...past.current, sRef.current].slice(-undoCapRef.current);
     future.current = [];
     put(next);
     bump((n) => n + 1);
@@ -460,6 +463,15 @@ export default function Workspace({ workflow }) {
   // and then the pass is written into the lane (automation.js writePass). ----
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
+  // Undo reaches back as far as the plan says: Free 3, Premium 6, StatZ unlimited. "Unlimited" runs to the engine's own bound, so a long
+  // session cannot grow without end. If the number cannot be read (limits not loaded, or an older server without the key) it stays at the
+  // old 100: a limit that fails closed would cut Undo down for everybody on one failed request. Redo is never counted against it.
+  const HISTORY_MAX = 1000;
+  const undoSteps = lim && "daw_undo_steps" in lim ? lim.daw_undo_steps : 100;     // a number, or null = unlimited
+  undoCapRef.current = undoSteps == null ? HISTORY_MAX : undoSteps;
+  const undoTitle = undoSteps == null
+    ? "Undo: your plan goes back as far as you like"
+    : `Undo: your plan goes back ${undoSteps} edit${undoSteps === 1 ? "" : "s"} (${past.current.length} available now).${lim?.tier === "free" ? ` Premium goes back ${lim?.tiers?.premium?.daw_undo_steps ?? 6}, StatZ as far as you like.` : lim?.tier === "premium" ? " StatZ goes back as far as you like." : ""}`;
   // Tracks per session are the tier's (Corey: Free 3, Premium 6, StatZ unlimited — the shared count).
   // A session already over it keeps every track; only adding is refused, and the screen says so.
   const trackCapLine = (lead = "") => `${lead ? `${lead} ` : ""}${tierCap} tracks is your plan's limit${lim?.tier === "free" ? ` — Premium has ${lim?.tiers?.premium?.imagez_layers ?? 6}, StatZ unlimited` : " — StatZ is unlimited"}.`;
@@ -2094,8 +2106,9 @@ export default function Workspace({ workflow }) {
                 {Object.keys(GRIDS).map((g) => <option key={g} value={g}>{g === "1" ? "1 bar" : `${g} note`}</option>)}
               </select>
             </label>
-            <button type="button" className="re-btn !w-auto px-2" aria-label="Undo" onClick={undo} disabled={!past.current.length}><Undo2 size={13} /></button>
+            <button type="button" className="re-btn !w-auto px-2" aria-label="Undo" title={undoTitle} onClick={undo} disabled={!past.current.length}><Undo2 size={13} /></button>
             <button type="button" className="re-btn !w-auto px-2" aria-label="Redo" onClick={redo} disabled={!future.current.length}><Redo2 size={13} /></button>
+            {undoSteps != null && <span className="text-[10px] text-white/50" title={undoTitle}>Undo {past.current.length}/{undoSteps}</span>}
             <span className="text-white/55">{MODE_LABEL[session.editMode].what}</span>
           </>
         )}
