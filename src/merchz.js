@@ -19,6 +19,12 @@ export const PRODUCTS = [
   // Skirts and dresses are all-over print (sewn from printed fabric): the colour you pick is the fabric, and the art sits on the front.
   { key: "skirt", label: "Skirt", emoji: "💃", area: { x: 0.33, y: 0.36, w: 0.34, h: 0.34 }, note: "All-over print: the colour you pick is the whole fabric, and your art sits on the front. Sizes are chosen when ordering opens." },
   { key: "dress", label: "Dress", emoji: "👗", area: { x: 0.37, y: 0.26, w: 0.26, h: 0.24 }, note: "All-over print: the colour you pick is the whole dress, and your art sits on the front of the bodice. Sizes are chosen when ordering opens." },
+  { key: "backpack", label: "Backpack", emoji: "🎒", area: { x: 0.34, y: 0.3, w: 0.32, h: 0.28 }, note: "All-over print: the colour you pick is the whole bag, and your art sits on the front." },
+  { key: "crewneck", label: "Crewneck", emoji: "🧵", area: { x: 0.35, y: 0.28, w: 0.3, h: 0.3 } },
+  { key: "longsleeve", label: "Long-sleeve tee", emoji: "🥼", area: { x: 0.34, y: 0.28, w: 0.32, h: 0.36 } },
+  { key: "sweatpants", label: "Sweatpants", emoji: "👖", area: { x: 0.53, y: 0.24, w: 0.16, h: 0.16 }, note: "Printed on the left thigh: a small logo or a word reads best." },
+  { key: "socks", label: "Socks", emoji: "🧦", area: { x: 0.38, y: 0.14, w: 0.2, h: 0.36 }, note: "Your art sits on the leg of each sock, and the colour you pick is the rest." },
+  { key: "fannypack", label: "Fanny pack", emoji: "👝", area: { x: 0.3, y: 0.42, w: 0.4, h: 0.18 } },
   { key: "baseballcap", label: "Baseball cap", emoji: "⚾", area: { x: 0.36, y: 0.3, w: 0.28, h: 0.16 }, note: "Embroidered, not printed: bold, simple art with a few colours stitches best. Fine detail and gradients won't." },
 ];
 export const COLORS = ["#111111", "#ffffff", "#c81d25", "#1d4ed8", "#15803d", "#7e22ce", "#f59e0b", "#ec4899"];

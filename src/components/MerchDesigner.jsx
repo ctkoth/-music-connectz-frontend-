@@ -71,6 +71,43 @@ function drawProduct(ctx, key, color) {
     ctx.lineTo(s * .6, s * .08); ctx.quadraticCurveTo(s * .62, s * .2, s * .68, s * .24);
     ctx.lineTo(s * .64, s * .52); ctx.lineTo(s * .86, s * .9); ctx.quadraticCurveTo(s * .5, s * .97, s * .14, s * .9);
     ctx.lineTo(s * .36, s * .52); ctx.lineTo(s * .32, s * .24); ctx.quadraticCurveTo(s * .38, s * .2, s * .4, s * .08); ctx.closePath();
+  } else if (key === "backpack") {
+    // Body, a front pocket, and the top handle.
+    ctx.roundRect(s * .26, s * .16, s * .48, s * .74, 60); ctx.fill(); ctx.stroke(); ctx.beginPath();
+    ctx.roundRect(s * .32, s * .62, s * .36, s * .22, 24); ctx.fill(); ctx.stroke(); ctx.beginPath();
+    ctx.lineWidth = s * .02; ctx.strokeStyle = color; ctx.moveTo(s * .43, s * .17); ctx.quadraticCurveTo(s * .5, s * .06, s * .57, s * .17);
+    ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = line; ctx.beginPath();
+    ctx.moveTo(s * .43, s * .17); ctx.quadraticCurveTo(s * .5, s * .06, s * .57, s * .17); ctx.stroke(); ctx.beginPath();
+  } else if (key === "crewneck" || key === "longsleeve") {
+    // Long sleeves to the wrist; a crewneck also has a ribbed hem and cuffs.
+    ctx.moveTo(s * .36, s * .12); ctx.quadraticCurveTo(s * .5, s * .2, s * .64, s * .12);
+    ctx.lineTo(s * .86, s * .22); ctx.lineTo(s * .94, s * .78); ctx.lineTo(s * .84, s * .8); ctx.lineTo(s * .74, s * .36);
+    ctx.lineTo(s * .72, s * .9); ctx.lineTo(s * .28, s * .9); ctx.lineTo(s * .26, s * .36);
+    ctx.lineTo(s * .16, s * .8); ctx.lineTo(s * .06, s * .78); ctx.lineTo(s * .14, s * .22); ctx.closePath();
+    if (key === "crewneck") {
+      ctx.fill(); ctx.stroke(); ctx.beginPath();
+      ctx.moveTo(s * .28, s * .84); ctx.lineTo(s * .72, s * .84);
+      ctx.moveTo(s * .07, s * .73); ctx.lineTo(s * .17, s * .75); ctx.moveTo(s * .93, s * .73); ctx.lineTo(s * .83, s * .75);
+    }
+  } else if (key === "sweatpants") {
+    // Waistband, two legs, cuffs.
+    ctx.moveTo(s * .28, s * .12); ctx.lineTo(s * .72, s * .12); ctx.lineTo(s * .74, s * .86); ctx.lineTo(s * .56, s * .9);
+    ctx.lineTo(s * .5, s * .36); ctx.lineTo(s * .44, s * .9); ctx.lineTo(s * .26, s * .86); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(s * .28, s * .19); ctx.lineTo(s * .72, s * .19);
+  } else if (key === "socks") {
+    // One sock: cuff, leg, heel and toe.
+    ctx.moveTo(s * .36, s * .08); ctx.lineTo(s * .6, s * .08); ctx.lineTo(s * .6, s * .58);
+    ctx.quadraticCurveTo(s * .62, s * .66, s * .72, s * .7); ctx.quadraticCurveTo(s * .86, s * .76, s * .82, s * .86);
+    ctx.quadraticCurveTo(s * .76, s * .92, s * .6, s * .88); ctx.quadraticCurveTo(s * .4, s * .84, s * .36, s * .7); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(s * .36, s * .13); ctx.lineTo(s * .6, s * .13);
+  } else if (key === "fannypack") {
+    // The strap behind, then the pouch and its zip.
+    ctx.lineWidth = s * .03; ctx.strokeStyle = line; ctx.moveTo(s * .04, s * .44); ctx.quadraticCurveTo(s * .5, s * .36, s * .96, s * .44);
+    ctx.stroke(); ctx.lineWidth = 4; ctx.beginPath();
+    ctx.moveTo(s * .24, s * .4); ctx.quadraticCurveTo(s * .5, s * .32, s * .76, s * .4);
+    ctx.quadraticCurveTo(s * .82, s * .56, s * .74, s * .66); ctx.quadraticCurveTo(s * .5, s * .72, s * .26, s * .66);
+    ctx.quadraticCurveTo(s * .18, s * .56, s * .24, s * .4); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(s * .28, s * .44); ctx.quadraticCurveTo(s * .5, s * .38, s * .72, s * .44);
   } else if (key === "baseballcap") {
     ctx.ellipse(s * .5, s * .52, s * .26, s * .28, 0, Math.PI, 0); ctx.lineTo(s * .24, s * .52); ctx.closePath();
     ctx.fill(); ctx.stroke(); ctx.beginPath();
@@ -159,7 +196,7 @@ export default function MerchDesigner({ onListed }) {
     <div className="re-card space-y-3" data-tour="merchz-designer">
       <div>
         <h2 className="text-lg font-semibold">👕 Design your own <span className="text-xs font-normal text-emerald-300">Free</span></h2>
-        <p className="text-sm text-white/70">A towel, T-shirt, hoodie, bandana, wave cap, durag, baseball cap, mug, phone case, sticker, poster, tote bag, bucket hat, beanie, tank top, skirt or dress. Free, on this device. <span className="text-mcz-gold">Ordering isn't open yet</span> — no printer is connected, so nothing here can be bought. Save your designs and they'll be ready when it is.</p>
+        <p className="text-sm text-white/70">A towel, T-shirt, hoodie, bandana, wave cap, durag, baseball cap, mug, phone case, sticker, poster, tote bag, bucket hat, beanie, tank top, skirt, dress, backpack, crewneck, long-sleeve tee, sweatpants, socks or fanny pack. Free, on this device. <span className="text-mcz-gold">Ordering isn't open yet</span> — no printer is connected, so nothing here can be bought. Save your designs and they'll be ready when it is.</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {PRODUCTS.map((p) => (
