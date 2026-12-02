@@ -26,7 +26,7 @@ const PROVIDERS = [{ key: "google", label: "Google", Icon: GoogleG, color: "#fff
 // Sign in with Apple is hidden until Corey says to turn it back on. Flip this one
 // flag; nothing else about the Apple flow (startApple, the redirect, the backend)
 // was removed.
-const APPLE_ENABLED = false;
+const APPLE_ENABLED = true;
 
 export default function OAuthButtons(props) {
   return import.meta.env.VITE_STANDALONE || HIDE_SOCIAL_LOGIN() ? null : <OAuthButtonsInner {...props} />;
@@ -246,13 +246,13 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
   // REMOVE the member's only way to use it.
   // In the apps and in-app browsers Google is the button above (or the note
   // explaining why it can't be), never a dead tile in the grid.
-  const grid = PROVIDERS.filter((p) => !(p.key === "google"
-    && ((hasGoogle && gsi !== "failed") || viaBrowser || oldApp || shell === "inapp")));
+  // Google is never a grid tile. Its tile was a dead button whenever the server
+  // had no Google client ID: the big Google button above is the only Google
+  // sign-in there is, and it is either rendered or honestly absent.
+  const grid = PROVIDERS.filter((p) => p.key !== "google");
   // The one-tap sign-ins people actually have go up front; the long tail folds.
-  const FEATURED = ["google", "spotify", "soundcloud"];
-  // Google is only featured as a tile when it is configured (GIS failed to
-  // render it) — an unconfigured tile up front would be a dead button.
-  const isFeatured = (p) => FEATURED.includes(p.key) && (p.key !== "google" || hasGoogle);
+  const FEATURED = ["spotify", "soundcloud"];
+  const isFeatured = (p) => FEATURED.includes(p.key);
   const featured = grid.filter(isFeatured);
   const stall = facebookStallNote({ keys: grid.map((p) => p.key), shape: deviceShape(), shell });
   const rest = grid.filter((p) => !isFeatured(p));
