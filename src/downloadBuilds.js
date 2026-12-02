@@ -17,6 +17,9 @@ export const BUILDS = [
   { key: "android", emoji: "🤖", label: "Android (.apk)",
     href: `${REPO}/apk-latest/MusicConnectZ.apk`,
     note: "Sideload build. Play Store release is separate." },
+  { key: "android-aab", emoji: "📦", label: "Android App Bundle (.aab)",
+    href: `${REPO}/apk-latest/MusicConnectZ.aab`,
+    note: "For uploading to Google Play. It does not install on a phone — use the .apk for that." },
 ];
 
 export const WINDOWS_EXE = BUILDS[0];
