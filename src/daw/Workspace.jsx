@@ -1533,6 +1533,41 @@ export default function Workspace({ workflow }) {
       if (inField) return;
       // Arrow keys move the SELECTED clip: left/right by a beat (Shift: a bar), up/down to the track above/below.
       // Down from the last track asks before making a new one. Free; Undo puts it back.
+      // Clips picked with the rectangle move together: left/right by a beat (Shift: a bar) with their spacing kept, up/down one track each.
+      if (multi.length && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !recording) {
+        const cur = sRef.current;
+        const live = multi.filter((id) => findRegion(cur, id));
+        if (live.length) {
+          e.preventDefault();
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            const earliest = Math.min(...live.map((id) => findRegion(cur, id).region.at));
+            const step = Math.max(-earliest, beatSeconds(cur) * (e.shiftKey ? cur.meter : 1) * (e.key === "ArrowLeft" ? -1 : 1));
+            if (step) { moveMany(live, step); }
+            else setMsg("These clips are already at the start.");
+          } else {
+            const dir = e.key === "ArrowDown" ? 1 : -1;
+            const from = live.map((id) => ({ id, i: cur.tracks.findIndex((t) => t.id === findRegion(cur, id).track.id) }));
+            const lowest = Math.max(...from.map((f) => f.i)) + dir;
+            const highest = Math.min(...from.map((f) => f.i)) + dir;
+            if (highest < 0) { setMsg("These clips are already on the top track."); return; }
+            const extra = Math.max(0, lowest - (cur.tracks.length - 1));
+            const room = tierCap == null ? Infinity : tierCap - cur.tracks.length;
+            if (extra > room) { setMsg(trackCapLine("Couldn't add a track:")); return; }
+            if (extra && !window.confirm(`There ${extra === 1 ? "isn't a track" : "aren't enough tracks"} below. Create ${extra === 1 ? "a new track" : `${extra} new tracks`} and move the clips onto ${extra === 1 ? "it" : "them"}?`)) return;
+            commit((x) => {
+              let a = x;
+              for (let k = 0; k < extra; k += 1) a = addTrack(a, undefined, tierCap);
+              return from.reduce((o, f) => {
+                const dest = a.tracks[f.i + dir];
+                const at = findRegion(o, f.id)?.region.at ?? 0;
+                return dest ? moveRegion(o, f.id, at, dest.id) : o;
+              }, a);
+            });
+            restartIfPlaying();
+          }
+          return;
+        }
+      }
       if (selected && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !recording) {
         const cur = sRef.current;
         const hit = findRegion(cur, selected);
