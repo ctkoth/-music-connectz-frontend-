@@ -2089,6 +2089,7 @@ function WorkoutWrite({ sessionId, onClose }) {
   const [loadErr, setLoadErr] = useState("");
   const [kind, setKind] = useState("");
   const [tags, setTags] = useRemembered("bodiez-write-hashtags", "");
+  const [platform, setPlatform] = useRemembered("hashtag-platform", "");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [runErr, setRunErr] = useState("");
@@ -2105,7 +2106,7 @@ function WorkoutWrite({ sessionId, onClose }) {
     setBusy(true); setRunErr("");
     try {
       setResult(await api(`/api/economy/bodiez/sessions/${sessionId}/write/`,
-        { method: "POST", body: { kind, ...hashtagBody(tags) } }));
+        { method: "POST", body: { kind, ...hashtagBody(tags, platform) } }));
     } catch (e) { setRunErr(e.message || "Couldn't write that. Nothing was charged."); }
     finally { setBusy(false); }
   }
@@ -2136,7 +2137,7 @@ function WorkoutWrite({ sessionId, onClose }) {
               </button>
             ))}
           </div>
-          {(kind === "caption" || kind === "post") && <HashtagCount value={tags} onChange={setTags} />}
+          {(kind === "caption" || kind === "post") && <HashtagCount value={tags} onChange={setTags} platforms={spec?.hashtag_platforms} platform={platform} onPlatform={setPlatform} />}
           <div className="flex flex-wrap items-center gap-2">
             <button className="neon-btn-primary !w-auto px-3 py-2 text-xs inline-flex items-center gap-1"
                     disabled={busy} onClick={write}>

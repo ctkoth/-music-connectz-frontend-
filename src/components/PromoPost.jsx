@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hashtagNote } from "../hashtags.js";
 
 // The post a past take wrote about itself, in a box a member can copy from.
 //
@@ -33,6 +34,7 @@ export default function PromoPost({ promo, onClose, title, note }) {
           You asked for {promo.hashtags.asked} hashtag{promo.hashtags.asked === 1 ? "" : "s"}; the writer gave {promo.hashtags.got}. Add or cut to taste.
         </p>
       )}
+      {hashtagNote(promo.hashtags) && <p className="text-[11px] text-white/60">{hashtagNote(promo.hashtags)}</p>}
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8}
                 className="neon-input w-full text-[12px]" aria-label="Promo post" />
       <div className="flex flex-wrap items-center gap-2 text-[11px]">

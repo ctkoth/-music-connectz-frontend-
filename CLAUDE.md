@@ -863,6 +863,20 @@ filter turned away and who an auto-accept covers are all the server's (`apps/eco
 - **The cost is read once per page load** and shared by every post card, so a feed of forty posts is one request.
 - The red and green are the repo's tokens (`text-mcz-ember`, `text-emerald-300`), not Tailwind's red and green.
 
+## Hashtags for the platform the post is going to
+
+The hashtag control (`HashtagCount`) shows a **For** row of the server's platforms when a screen passes `platforms`:
+the writer's GET (`hashtag_platforms`), a coach's progress and a workout's writer. Picking one states that platform's
+advice beside the row, lowers the count box's maximum to the platform's own limit where it has one, and sets what a
+blank box means on it. All of those numbers come from the server; `src/hashtags.js` only works out what to say about
+them.
+
+On the wire a platform travels as `hashtag_platform` beside the count (`hashtagBody`). A blank count and no platform
+send nothing, so the writer's own default applies, as before. A written piece's `hashtags.note` (the limit a platform
+held the count to) is shown under the text. `hashtags.test.mjs` pins the wire shape, the lookup and the wording. The
+numbers and their sources are in the backend's CLAUDE.md. They come from secondary sources, not the platforms' own
+help pages, so check them there before changing one anywhere.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via

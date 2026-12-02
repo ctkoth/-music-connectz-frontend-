@@ -20,6 +20,7 @@ import SentenceInspiration from "../components/SentenceInspiration.jsx";
 import UseIn from "../components/UseIn.jsx";
 import RunPrice from "../components/RunPrice.jsx";
 import HashtagCount, { hashtagBody } from "../components/HashtagCount.jsx";
+import { hashtagNote } from "../hashtags.js";
 import { useRemembered } from "../useRemembered.js";
 import RunClock from "../components/RunClock.jsx";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
@@ -240,6 +241,7 @@ export default function SentenceConnectZ() {
   const [topic, setTopic] = useState(() => String(keptForm.topic || ""));
   const [genre, setGenre] = useState(() => String(keptForm.genre || ""));
   const [tags, setTags] = useRemembered("promo-hashtags", "");
+  const [platform, setPlatform] = useRemembered("hashtag-platform", "");
   const [majority, setMajority] = useState(2);
   const [minority, setMinority] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -347,7 +349,7 @@ export default function SentenceConnectZ() {
       if (kind === "lyrics") Object.assign(body, { majority, minority });
       if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}) });
     }
-    if (current?.hashtags) Object.assign(body, hashtagBody(tags));
+    if (current?.hashtags) Object.assign(body, hashtagBody(tags, platform));
     let w;
     try {
       // The wait has to outlast the server's: api.js stops at 30s, a write takes
@@ -489,7 +491,8 @@ export default function SentenceConnectZ() {
                   value={genre} onChange={(e) => setGenre(e.target.value)} />
               </>
             )}
-            {current?.hashtags && <HashtagCount value={tags} onChange={setTags} max={s?.hashtag_max || 30} />}
+            {current?.hashtags && <HashtagCount value={tags} onChange={setTags} max={s?.hashtag_max || 30}
+                platforms={s?.hashtag_platforms} platform={platform} onPlatform={setPlatform} />}
 
             {kind === "lyrics" && (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -538,6 +541,7 @@ export default function SentenceConnectZ() {
             )}
           </div>
           <p className="text-[11px] text-white/60">Written by AI. Check it before you use it.</p>
+          {hashtagNote(work.hashtags) && <p className="text-[11px] text-white/60">{hashtagNote(work.hashtags)}</p>}
           {work.open_in && (
             <button type="button" className="re-link w-fit text-xs" onClick={() => goToSpot(work.open_in.tab, work.open_in.target)}>
               Open the take it was written from →
