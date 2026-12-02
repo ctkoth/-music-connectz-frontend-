@@ -5,12 +5,13 @@
 // file. Full-length EpisodeZ and MovieZ are made here, by joining pieces; a single AI render cannot be
 // that long, and Anime ConnectZ says so.
 import { useEffect, useState } from "react";
+import { useRef } from "react";
 import { ArrowDown, ArrowUp, Copy, Film, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../App.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
-import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, sceneFromImage, sceneFromVideo, scenesFromPage, setStills, timeByReading, toVideoItems, totalSeconds } from "../anime/scenes.js";
+import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, pushUndo, sceneFromImage, sceneFromVideo, scenesFromPage, setStills, structureKey, timeByReading, toVideoItems, totalSeconds } from "../anime/scenes.js";
 import { useWorkSave } from "../workSave.js";
 import WorkSaveBar from "../components/WorkSaveBar.jsx";
 
@@ -25,6 +26,11 @@ export default function AnimeZ() {
   // DirectZ's formats and the length of one shot, from the server — the episode's length is read against them.
   const [formats, setFormats] = useState({ list: [], clip: 0 });
   const [stillSec, setStillSec] = useState(SECONDS.still);
+  // Undo for structural changes (add, remove, move, copy, clear). Caption and length edits are not undone here:
+  // undoing every keystroke would be noise. `restoring` stops an undo from pushing itself back onto the stack.
+  const [undo, setUndo] = useState([]);
+  const prevScenes = useRef(ep.scenes);
+  const restoring = useRef(false);
   const [msg, setMsg] = useState("");
   const [stored, setStored] = useState(true);
   useEffect(() => {
@@ -54,6 +60,20 @@ export default function AnimeZ() {
     if (p?.image?.url) add([sceneFromImage(p.image)], p.image.name || "the picture");
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (restoring.current) { restoring.current = false; prevScenes.current = ep.scenes; return; }
+    // Capture the list BEFORE the change: the updater runs later, after prevScenes has moved on.
+    const before = prevScenes.current;
+    if (structureKey(before) !== structureKey(ep.scenes)) setUndo((u) => pushUndo(u, before));
+    prevScenes.current = ep.scenes;
+  }, [ep.scenes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const undoLast = () => {
+    if (!undo.length) return;
+    const [last, ...rest] = undo;
+    restoring.current = true;
+    setUndo(rest);
+    setEp((e) => ({ ...e, scenes: last }));
+  };
   const set = (i, patch) => setEp((e) => ({ ...e, scenes: cleanScenes(e.scenes.map((s, k) => (k === i ? { ...s, ...patch } : s))) }));
   const total = totalSeconds(ep.scenes);
   const fit = formatFit(total, formats.list, formats.clip);
@@ -107,6 +127,11 @@ export default function AnimeZ() {
           <input className="neon-input !w-auto flex-1 !py-1.5 font-semibold" value={ep.title} maxLength={120} aria-label="Episode title"
                  onChange={(e) => setEp({ ...ep, title: e.target.value })} />
           <span className="text-[11px] text-white/50">{ep.scenes.length} scenes · {mmss(total)}</span>
+          {undo.length > 0 && (
+            <button className="re-btn !w-auto px-2 py-0.5 text-xs" onClick={undoLast} title="Put back the scenes as they were before the last add, remove, move or copy">
+              ↶ Undo last change
+            </button>
+          )}
         </div>
         {ep.scenes.length > 0 && (
           <p className="text-[11px] text-white/70" data-testid="format-fit">

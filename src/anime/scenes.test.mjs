@@ -112,3 +112,21 @@ test("a picture from elsewhere becomes a still scene that can be moved and capti
   assert.equal(s.caption, "");
   assert.ok(s.id);
 });
+
+// ── Undo for structural changes ───────────────────────────────────────────────
+import { pushUndo, structureKey } from "./scenes.js";
+
+test("a caption or length change keeps the same structure; adding, removing or moving a scene changes it", () => {
+  const a = { id: "a", kind: "image", url: "u", name: "n", seconds: 3, motion: "in", caption: "" };
+  const b = { ...a, id: "b" };
+  assert.equal(structureKey([a, b]), structureKey([{ ...a, caption: "hi", seconds: 9 }, b]), "editing one scene is not structural");
+  assert.notEqual(structureKey([a, b]), structureKey([b, a]), "moving is structural");
+  assert.notEqual(structureKey([a, b]), structureKey([a]), "removing is structural");
+});
+
+test("the undo stack keeps the last steps, newest first, and never more than its limit", () => {
+  let st = [];
+  for (let i = 0; i < 35; i++) st = pushUndo(st, [{ id: String(i) }]);
+  assert.equal(st.length, 30);
+  assert.equal(st[0][0].id, "34", "the newest step is first");
+});

@@ -119,3 +119,12 @@ export function timeByReading(scenes) {
 /** A picture as a still scene, for a picture that came from elsewhere (Image ConnectZ). Held for a still's default length. */
 export const sceneFromImage = ({ url, name }) =>
   ({ id: uid(), kind: "image", url, name: String(name || "Picture").slice(0, 120), seconds: SECONDS.still, motion: "in", caption: "" });
+
+/** The order and membership of the scenes, as a string. A change to this is a structural change (add, remove, move, copy),
+ *  as opposed to a change to a caption or a length, which is an edit of one scene. */
+export const structureKey = (scenes) => (Array.isArray(scenes) ? scenes.map((s) => s.id).join(",") : "");
+
+/** An undo stack that remembers the scene list BEFORE each structural change, newest first, at most `max` steps. */
+export function pushUndo(stack, before, max = 30) {
+  return [before, ...(Array.isArray(stack) ? stack : [])].slice(0, max);
+}
