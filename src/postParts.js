@@ -36,10 +36,12 @@ export const toBody = (rows) => ({
 
 /** What rating this part does to what it pays, in words the rater and the maker can both check. */
 export function payLine(p) {
-  if (p.median == null || p.raters < p.needed) {
-    return `${p.raters} of ${p.needed} outside ratings so far — it follows the whole track's rating until then.`;
+  const counted = p.counted ?? p.raters;
+  if (p.median == null || counted < p.needed) {
+    return `${counted} of ${p.needed} raters so far \u2014 it follows the whole track's rating until then.`;
   }
-  return `Pays ${p.pays_pct}% of its share — ${p.raters} outside ratings, median ${p.median}/10.`;
+  const coach = p.coach ? ` and the AI coach (${p.coach.median}/10, counts as ${p.coach.votes}, for the whole take)` : "";
+  return `Pays ${p.pays_pct}% of its share \u2014 ${p.raters} outside ratings${coach}, median ${p.median}/10.`;
 }
 
 export const toggleCredit = (row, name) => ({

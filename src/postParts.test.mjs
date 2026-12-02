@@ -25,11 +25,17 @@ test("rows round-trip and credits toggle", () => {
 });
 
 test("the pay line says what rating does, and how far off it is", () => {
-  assert.match(payLine({ raters: 2, needed: 5, median: 8 }), /2 of 5 outside ratings/);
-  assert.match(payLine({ raters: 6, needed: 5, median: 9, pays_pct: 140 }), /Pays 140% of its share/);
+  assert.match(payLine({ raters: 2, needed: 3, median: 8 }), /2 of 3 raters/);
+  assert.match(payLine({ raters: 6, needed: 3, median: 9, pays_pct: 140 }), /Pays 140% of its share/);
 });
 
 test("an empty credit list reads as the author's", () => {
   assert.equal(creditText([], "ana"), "@ana");
   assert.equal(creditText(["ana", "ben"], "ana"), "@ana, @ben");
+});
+
+test("the coach alone is enough, and the line says it scored the whole take", () => {
+  const line = payLine({ raters: 0, counted: 3, needed: 3, median: 9, pays_pct: 140, coach: { median: 9, votes: 3 } });
+  assert.match(line, /Pays 140%/);
+  assert.match(line, /AI coach \(9\/10, counts as 3, for the whole take\)/);
 });
