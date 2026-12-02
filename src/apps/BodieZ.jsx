@@ -58,6 +58,7 @@ import PairMode from "../components/PairMode.jsx";
 import PlanRating from "./PlanRating.jsx";
 import ThoroughForecast from "../components/ThoroughForecast.jsx";
 import AddLifts from "../components/AddLifts.jsx";
+import AddLiftsLine from "../components/AddLiftsLine.jsx";
 import { RatingNumber } from "../components/Rating.jsx";
 import { equipmentOf } from "../equipmentFit.js";
 import { PAGE as LOG_PAGE, durationText, filterKey, filtersActive, logQuery, mergeRows, refreshLimit, totalsLine } from "../sessionLog.js";
@@ -2980,6 +2981,8 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                                  onClose={() => setEditing(null)}
                                  restSeconds={goals?.[r.goal]?.rest_seconds} />
               )}
+              <AddLiftsLine key={`all:${r.id}:${r.updated_at}`} routineId={r.id} disabled={items.length === 0}
+                            onApply={(list) => onSaveExercises(r.id, list)} />
             </div>
           );
         })}

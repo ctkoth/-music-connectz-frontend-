@@ -34,3 +34,21 @@ test("nothing to compare with claims no change", () => {
   assert.equal(planDelta(null, 5), "");
   assert.deepEqual(optionRows(null), []);
 });
+
+import { bestOption, bestLine } from "./addLifts.js";
+test("the foot-of-card line names the option that improves Brolic most", () => {
+  const data = { now: { brolic_exact: 5, plan: 7.5 }, options: [
+    { adds: 1, brolic_exact: 5.5, plan: 10, exercises: [1] },
+    { adds: 2, brolic_exact: 6.2, plan: 10, exercises: [1, 2] },
+    { adds: 3, brolic_exact: 6.2, plan: 10, exercises: [1, 2, 3] }] };
+  const b = bestOption(data);
+  assert.equal(b.adds, 2);                                   // ties go to fewer lifts
+  assert.equal(bestLine(b), "Add 2 exercises: Brolic +1.2 to 6.2/10 · Plan +2.5 to 10/10");
+  assert.ok(b.improves);
+});
+test("it says so when nothing improves, and never invents a number", () => {
+  const b = bestOption({ now: { brolic_exact: 8, plan: 10 }, options: [{ adds: 1, brolic_exact: 7, plan: 10, exercises: [] }] });
+  assert.equal(b.improves, false);
+  assert.equal(bestLine(bestOption({ now: { plan: 5 }, options: [{ adds: 1, brolic_exact: null, plan: 7, exercises: [] }] })), "Add 1 exercise: Plan +2 to 7/10");
+  assert.equal(bestOption(null), null);
+});
