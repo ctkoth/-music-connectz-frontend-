@@ -245,7 +245,7 @@ export default function ProgressPanel({ appKey }) {
       </div>
 
       <RecentTakes takes={takes} dimensions={asList(data.dimensions)} describe={describe} appKey={appKey}
-                   total={data.total_takes} showingAll={all} onShowAll={() => setAll(true)} />
+                   platforms={asList(data.hashtag_platforms)} total={data.total_takes} showingAll={all} onShowAll={() => setAll(true)} />
     </section>
   );
 }
