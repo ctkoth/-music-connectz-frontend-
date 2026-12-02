@@ -127,7 +127,7 @@ test("SessionZ starts a session from a routine or a custom one, and a routine ca
 
 test("SessionZ leads with the finished sessions: weight lifted, how much of the plan, and Begin / Edit on every row", () => {
   const sessionz = bodiez.slice(bodiez.indexOf("function SessionZView"), bodiez.indexOf("// Same scheduler shape"));
-  for (const needle of ["lifted", "h.done_pct", "Routine Thorough", "RatingNumber", ">Edit<", "Save & begin", "Begin"]) {
+  for (const needle of ["lifted", "h.done_pct", "Routine Brolic", "RatingNumber", ">Edit<", "Save & begin", "Begin"]) {
     assert.ok(sessionz.includes(needle) || sessionz.includes(needle.replace(">", "").replace("<", "")), needle);
   }
   // A custom session has no plan, so it must never show a made-up "done" figure.

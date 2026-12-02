@@ -27,7 +27,7 @@ export default function HealthNote({ where }) {
         <HeartPulse size={16} className="mt-0.5 shrink-0 text-emerald-300" />
         <p className="min-w-0">
           Your coach and the AI workout read know about {told} thing{told === 1 ? "" : "s"} you told HealthZ, only as a
-          note on their advice. Routines, the Planner and Thorough ratings don't change for them. For anything
+          note on their advice. Routines, the Planner and Brolic ratings don't change for them. For anything
           medical, check with a clinician.{" "}
           <button className="text-mcz-cyan underline" onClick={() => goToTab("healthz")}>Manage in HealthZ</button>
         </p>

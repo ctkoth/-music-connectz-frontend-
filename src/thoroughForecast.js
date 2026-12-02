@@ -1,4 +1,4 @@
-// The Thorough forecast, worded. Pure, so it runs under plain node. The server does the arithmetic
+// The Brolic forecast, worded. Pure, so it runs under plain node. The server does the arithmetic
 // (`thorough_forecast` in the backend's bodiez.py, the same `thoroughness` formula the rating itself uses); this
 // only turns its answer into rows and sentences. Nothing here computes a rating.
 

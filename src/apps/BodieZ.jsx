@@ -57,6 +57,7 @@ import EquipmentFit from "./EquipmentFit.jsx";
 import PairMode from "../components/PairMode.jsx";
 import PlanRating from "./PlanRating.jsx";
 import ThoroughForecast from "../components/ThoroughForecast.jsx";
+import AddLifts from "../components/AddLifts.jsx";
 import { RatingNumber } from "../components/Rating.jsx";
 import { equipmentOf } from "../equipmentFit.js";
 import { PAGE as LOG_PAGE, durationText, filterKey, filtersActive, logQuery, mergeRows, refreshLimit, totalsLine } from "../sessionLog.js";
@@ -2852,8 +2853,11 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                   {r.description && <p className="text-[11px] text-white/55">{r.description}</p>}
                   <p className="text-[11px]" title={bodymap?.rating_caveat}>
                     {r.coach_rating != null
-                      ? <span className="font-semibold text-emerald-200">Thorough {r.coach_rating}/10</span>
-                      : <span className="text-white/50">Thorough: not rated yet</span>}
+                      ? <span className="font-semibold text-emerald-200">Brolic {r.coach_rating}/10</span>
+                      : <span className="text-white/50">Brolic: not rated yet</span>}
+                    {r.coach_title
+                      ? <span className="ml-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 font-semibold text-emerald-200" title="Thorough is the title you earn at 6.9 or higher.">{r.coach_title.emoji} {r.coach_title.name}</span>
+                      : r.coach_exact != null && <span className="ml-1 text-white/45" title="Thorough is the title you earn at 6.9 or higher.">· Thorough 💯 starts at 6.9</span>}
                     {r.coach_why && <span className="text-white/55"> — {r.coach_why}</span>}
                   </p>
                   {asList(r.coach_exercises).length > 0 && (
@@ -2861,6 +2865,8 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                       {asList(r.coach_exercises).map((e) => `${nameOf(e.exercise_id)} ${e.rating ?? "–"}`).join(" · ")}
                     </p>
                   )}
+                  <AddLifts key={`al:${r.id}:${r.updated_at}`} routineId={r.id} disabled={items.length === 0}
+                            onApply={(list) => onSaveExercises(r.id, list)} />
                   <ThoroughForecast routineId={r.id} disabled={items.length === 0} />
                   <PlanRating key={`${r.id}:${r.updated_at}`} routine={r} caveat={planCaveat} autoOpen={landed === r.id}
                               onApply={(list) => onSaveExercises(r.id, list)} />
@@ -3194,7 +3200,7 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
                 )}
                 {routine?.coach_rating != null && (
                   <span className="inline-flex items-center gap-1.5" title="How completely this routine is trained over the last 28 days — its rating now, not this one session's.">
-                    Routine Thorough <RatingNumber value={routine.coach_rating} size="sm" outOf />
+                    Routine Brolic <RatingNumber value={routine.coach_rating} size="sm" outOf />
                   </span>
                 )}
               </div>
@@ -3539,12 +3545,12 @@ function BodyMapView({ bodymap, exercises, onBuildForMuscle }) {
                       {m.coach_rating != null ? (
                         <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 ring-1 ring-emerald-400/30"
                               title={m.coach_why}>
-                          Thorough {m.coach_rating}/10
+                          Brolic {m.coach_rating}/10
                         </span>
                       ) : (
                         <span className="rounded-full bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/50 ring-1 ring-white/10"
                               title={m.coach_why}>
-                          Thorough: not rated yet
+                          Brolic: not rated yet
                         </span>
                       )}
                     </p>
@@ -3564,12 +3570,12 @@ function BodyMapView({ bodymap, exercises, onBuildForMuscle }) {
                 <div className="space-y-2 border-t border-white/10 pt-2">
                   <div className="space-y-1 rounded-lg bg-white/[0.03] p-2">
                     <p className="text-xs font-semibold text-white/70">
-                      Thorough{m.coach_rating != null ? `: ${m.coach_rating}/10` : ": not rated yet"}
+                      Brolic{m.coach_rating != null ? `: ${m.coach_rating}/10` : ": not rated yet"}
                     </p>
                     <p className="text-[11px] text-white/50">{m.coach_why}</p>
                     {asList(m.coach_exercises).map((e) => (
                       <p key={`${e.exercise_id}-${e.one_sided || ""}`} className="text-[11px] text-white/60">
-                        <span className="font-semibold text-emerald-200">Thorough {e.rating}/10</span>{" "}
+                        <span className="font-semibold text-emerald-200">Brolic {e.rating}/10</span>{" "}
                         {e.exercise_name}: {e.days_trained} day{e.days_trained === 1 ? "" : "s"}, {e.sets_per_week} sets/wk
                         {e.trend && (
                           <>

@@ -1,4 +1,4 @@
-// "What would raise Thorough?" — the routine's Thorough rating after N more sessions of it. Adding lifts cannot raise
+// "What would raise Brolic if I train it more?" — the routine's Brolic rating after N more sessions of it. A lift never logged counts as 1, so a new lift cannot raise
 // it (a lift you have not logged counts as 1), so this answers the real question instead: how many more times.
 // The server does the arithmetic with the rating's own formula (GET bodiez/routines/<id>/thorough/); this renders it,
 // one row per option, and decides nothing. Free, read-only, fetched only when opened.
@@ -26,14 +26,14 @@ export default function ThoroughForecast({ routineId, disabled = false }) {
   return (
     <details className="text-[11px] text-white/55" onToggle={(e) => { if (e.currentTarget.open) load(); }}
              data-testid="thorough-forecast">
-      <summary className="cursor-pointer text-mcz-cyan/80">What would raise Thorough? <span className="text-white/45">· free</span></summary>
+      <summary className="cursor-pointer text-mcz-cyan/80">What would raise Brolic if I train it more? <span className="text-white/45">· free</span></summary>
       <div className="mt-1 space-y-1.5">
         {busy && <p className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Working it out…</p>}
         {err && <p className="text-amber-200">{err}</p>}
         {data && (
           <>
             <p>
-              Adding lifts won't do it: a lift you haven't logged counts as 1. Training this routine more will. Now:{" "}
+              A lift you haven't logged counts as 1, so training the routine more is what raises it. Now:{" "}
               <b className={`font-semibold ${ratingTone(data.now)}`}>{data.now ?? "not rated yet"}{data.now != null && "/10"}</b>
             </p>
             <div className="overflow-x-auto">

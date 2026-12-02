@@ -2,9 +2,9 @@
 //
 // A LOG READ (AskAI, on a workout, a routine or a muscle) reads what was logged and
 // says what's working, what to change and the next session. It has no score of its
-// own: the number on it is the Thorough rating the server already works out. A FORM
+// own: the number on it is the Brolic rating the server already works out. A FORM
 // CHECK (FormCheck) watches one video of one set and is scored — Setup, Range,
-// Control, Path, Bracing — labelled "Form", never "Thorough".
+// Control, Path, Bracing — labelled "Form", never "Brolic".
 //
 // Decides nothing: the price, the parts, what each means, the caveats and the
 // results are all /api/economy/bodiez/ai/. The price sits beside every control that
@@ -95,7 +95,7 @@ export function ReadResult({ row }) {
       {r.thorough?.rating != null && (
         <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
           <RatingNumber value={r.thorough.rating} size="md" outOf />
-          <span className="text-[11px] text-white/60"><span className="block text-[12px] font-semibold text-white/90">Thorough</span>{r.thorough.why}</span>
+          <span className="text-[11px] text-white/60"><span className="block text-[12px] font-semibold text-white/90">Brolic</span>{r.thorough.why}</span>
         </div>
       )}
       {r.verdict && <p className="text-sm text-white/85">{r.verdict}</p>}

@@ -3025,3 +3025,17 @@ so it shows the routine's rating after 1, 2, 3, 4, 6, 8, 12 more sessions, with 
 the change from now, the pace (twice a week) and what reaches 10. The server does the arithmetic
 (`bodiez/routines/<id>/thorough/`); `thoroughForecast.js` only words it. Free, fetched on open, nothing saved. Needs the backend
 merged first. Built and tested under node; not yet driven in a browser.
+
+## BodieZ's rating is called Brolic; Thorough is the title you earn at 6.9 (Corey)
+
+The 1-10 rating on a lift, a routine and a muscle is **Brolic** on every BodieZ screen now (card, BodyMap, session list, AI
+read). **Thorough 💯 is only the title** (`coach_title`, from `thoroughz.TIERS`, read off the exact mean): it appears beside the
+number from 6.9 up, and below that the card says "Thorough 💯 starts at 6.9" so the word is never worn by a 4. The badge,
+group, marks and score card keep the name Thorough. Only the label moved; keys and endpoints (`coach_rating`, `thorough`) did not.
+
+`components/AddLifts.jsx` ("Add exercises with the Coach"): options of 1, 2, 3, 4 and 6 lifts, each with the lifts it adds, the
+Brolic and Plan score it gives and how far each moves, before anything is saved (`bodiez/routines/<id>/add-lifts/`).
+Add saves the option's own list through the ordinary routine save, so what is previewed is what is saved. A never-logged lift
+counts as 1 in Brolic, so it can lower it; the Coach picks lifts you already train first (they carry their own rating), within
+the muscles the routine already works, fewest-covered first. `ThoroughForecast.jsx` (more sessions) stays beside it.
+Not driven in a browser; merge the backend first.
