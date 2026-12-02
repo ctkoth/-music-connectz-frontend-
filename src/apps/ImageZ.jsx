@@ -34,7 +34,7 @@ import { handOff } from "../handoff.js";
 import { IconImg } from "../App.jsx";
 import Doors from "../components/Doors.jsx";
 import {
-  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, TEXT_STYLE_KEYS, canAdd, copyTextStyle, pasteTextStyle, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
+  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, TEXT_STYLE_KEYS, canAdd, centredText, copyTextStyle, pasteTextStyle, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
   duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas,
   shapeFromDrag, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
@@ -1322,6 +1322,7 @@ export default function ImageZ() {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" className="re-btn !w-auto px-2 text-xs" title="Centre this line across the picture — its words and style stay" onClick={() => patch(centredText(layer, doc))}>Centre</button>
                     <button type="button" className="re-btn !w-auto px-2 text-xs" onClick={() => setStyleClip(copyTextStyle(layer))}>Copy style</button>
                     <button type="button" className="re-btn !w-auto px-2 text-xs" disabled={!styleClip}
                             title={styleClip ? "Paste the copied look onto this line — its words and position stay" : "Copy a line's style first"}

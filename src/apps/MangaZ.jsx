@@ -1,4 +1,5 @@
 import PlansLink from "../components/PlansLink.jsx";
+import { lineText } from "../imageedit/layers.js";
 import InspirationRef from "../components/InspirationRef.jsx";
 import MangaPageDesigner from "../components/MangaPageDesigner.jsx";
 // MangaZ — AI pages from your CharacterZ and your idea.
@@ -71,7 +72,7 @@ function PageEditor({ s, page, chars, onChange }) {
               onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}` })}>Edit panel {q.n} in ImageZ</button>
             {q.dialogue.some((dl) => dl.line) && <button className="re-link text-[11px]"
               title="The lines of this panel, as editable text with a shadow, placed by you in ImageZ — free. Nothing is added to the picture here."
-              onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}`, texts: q.dialogue.map((dl) => dl.line).filter(Boolean) })}>
+              onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}`, texts: q.dialogue.filter((dl) => dl.line).map((dl) => lineText(dl.who, dl.line)) })}>
               Add its lines as shadowed text in ImageZ</button>}
           </div>}
           <button className="re-btn !w-auto px-3 py-1 text-xs" disabled={!!busy} onClick={() => draw(q.n)}>

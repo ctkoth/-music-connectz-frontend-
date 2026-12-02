@@ -341,3 +341,18 @@ test("a pasted style changes only the style, and is cleaned like any other text"
   assert.equal(out.name, "Kai");
   assert.equal(pasteTextStyle(makeLayer({ kind: "paint" }), { color: "#000" }).kind, "paint", "a paint layer is left alone");
 });
+
+// ── Speaker names on handed-over lines, and centring a text layer ─────────────
+import { lineText, centredText } from "./layers.js";
+
+test("a line of dialogue carries its speaker in capitals, and a line with no speaker stands alone", () => {
+  assert.equal(lineText("Ruby", "  Let's go.  "), "RUBY: Let's go.");
+  assert.equal(lineText("", "Wait!"), "Wait!");
+  assert.equal(lineText("Kai", ""), "", "an empty line makes no lettering");
+});
+
+test("centring a text layer moves its anchor to the middle of the picture and changes nothing else", () => {
+  const layer = makeLayer({ kind: "text", text: "Hi", x: 10, size: 50 });
+  assert.deepEqual(centredText(layer, { w: 1080, h: 1920 }), { align: "center", x: 540 });
+  assert.deepEqual(centredText(makeLayer({ kind: "paint" }), { w: 10, h: 10 }), {}, "only text is centred");
+});

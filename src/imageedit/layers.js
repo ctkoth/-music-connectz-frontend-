@@ -574,3 +574,18 @@ export function pasteTextStyle(layer, style) {
   for (const k of TEXT_STYLE_KEYS) if (k in style) picked[k] = style[k];
   return makeLayer({ ...layer, ...picked });
 }
+
+/** One line of lettering with its speaker in front ("RUBY: Let's go."), so a page with two speakers still says who said what.
+ *  No speaker means the line alone. Used wherever a MangaZ panel's dialogue is handed to ImageZ. */
+export function lineText(who, line) {
+  const text = String(line || "").replace(/\s+/g, " ").trim();
+  const name = String(who || "").replace(/\s+/g, " ").trim().toUpperCase();
+  return name && text ? `${name}: ${text}` : text;
+}
+
+/** A text layer's changes to sit centred across the picture: centre-aligned, anchored on the middle of the canvas.
+ *  Its words, size and style are the member's and are not touched. */
+export function centredText(layer, doc) {
+  if (!layer || layer.kind !== "text" || !doc) return {};
+  return { align: "center", x: Math.round(doc.w / 2) };
+}
