@@ -30,6 +30,7 @@ import { loopById, renderLoop, loopFileName } from "./loopRender.js";
 import { STARTERS, chainNeedsStatz, chainToInserts } from "./tonePresets.js";
 import { PLUGINS } from "./plugins.js";
 import CoachMix from "../components/CoachMix.jsx";
+import SendToCoach from "../components/SendToCoach.jsx";
 import { registerTemp } from "./synth/userPatches.js";
 import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
@@ -1799,7 +1800,7 @@ export default function Workspace({ workflow }) {
       const buf = await daw.bounce(sRef.current);
       const blob = daw.toWav(buf, 24);
       if (bounced?.url) URL.revokeObjectURL(bounced.url);
-      setBounced({ blob, url: URL.createObjectURL(blob), seconds: buf.duration });
+      setBounced({ blob, url: URL.createObjectURL(blob), seconds: buf.duration, session: sRef.current });
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   const fileName = () => `${(projectTitle(session) || workflow.app).replace(/[^\w-]+/g, "_").slice(0, 40)}.wav`;
@@ -1815,6 +1816,36 @@ export default function Workspace({ workflow }) {
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   const bounceMb = bounced ? bounced.blob.size / 1048576 : 0;
+  // A bounce still matches when nothing was edited since: sessions are replaced, never changed in place, so the object is the test.
+  const bounceCurrent = !!bounced && bounced.session === sRef.current;
+  // "Send to the coach": bounce (unless the bounce on screen still matches), save to FileZ (the coach reads a take by its upload
+  // id), then open the coach with it loaded. Each step's failure stops the rest and says which step it was; nothing is charged here.
+  const sendToCoach = async (app) => {
+    setErr(""); setMsg("");
+    try {
+      let b = bounceCurrent ? bounced : null;
+      let up = b ? upload : null;
+      if (!b) {
+        setBusy("Bouncing the mix…"); setUpload(null);
+        const buf = await daw.bounce(sRef.current);
+        const blob = daw.toWav(buf, 24);
+        if (bounced?.url) URL.revokeObjectURL(bounced.url);
+        b = { blob, url: URL.createObjectURL(blob), seconds: buf.duration, session: sRef.current };
+        setBounced(b);
+      }
+      if (!up) {
+        setBusy("Saving to FileZ…");
+        const form = new FormData();
+        form.append("file", b.blob, fileName());
+        const res = await api("/api/economy/uploads/", { method: "POST", body: form });
+        up = res?.upload || null;
+        setUpload(up); setStorage(res);
+        if (!up) throw new Error("The mix wasn't saved to FileZ.");
+      }
+      handOff(app, "", { kind: "upload", upload_id: up.id, title: session.name, coach_kind: "audio", audio_url: up.url });
+    } catch (e) { setErr(`${e.message} Nothing was sent to the coach and nothing was charged.`); } finally { setBusy(""); }
+  };
+  const sendMb = bounceCurrent ? bounceMb : wavBytes(Math.ceil((lengthOf(session) + 2) * 48000), 2, 24) / 1048576;
 
   const mixEl = (
     <MixWindow
@@ -2469,6 +2500,7 @@ export default function Workspace({ workflow }) {
           <button type="button" className="neon-btn-primary !w-auto px-4" disabled={!len || !!busy || recording} onClick={bounce}><Wand2 size={14} /> Bounce the mix</button>
           <span className="text-white/55"><span className="text-emerald-300">Free</span> · a 24-bit WAV of everything you can hear, made on your device ({minSec(len, false)} plus a 2-second tail for reverb and delay).</span>
         </div>
+        <SendToCoach onSend={sendToCoach} disabled={!len || !!busy || recording} reuse={bounceCurrent} savedAlready={bounceCurrent && !!upload} mb={sendMb} />
         {stemTracks.length > 1 && (
           <TimingPanel tracks={stemTracks.filter((t) => !copyIds.has(t.id))} measure={measureTrackAudio} busy={!!busy || recording}
             apply={(fixes) => commit((s) => fixes.reduce((acc, f) => {

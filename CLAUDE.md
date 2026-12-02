@@ -3103,3 +3103,13 @@ we are not affiliated with any of them). It shows counts and never a percentage:
   (named "Step Sequencer" there, as in Logic), and **FormulaWon** has Loops (GarageBand has Apple Loops).
 - Found while checking: the window tab row clipped on a phone (Intuition's tabs were 587px in a 356px row, so the last few could not be
   reached). It wraps now.
+
+## Send to the coach sits beside Bounce the mix
+
+`components/SendToCoach.jsx`, under "Bounce the mix" in every DAW (`data-tour="daw-send-coach"`). One press bounces the mix (or reuses
+the bounce on screen if nothing was edited since: sessions are replaced on every edit, so `bounced.session === sRef.current` is the
+test), saves it to FileZ (the coach reads a take by its upload id), and opens the chosen coach with it loaded. ProduceZ, which rates
+the mix, is first; the others come from `/trialdoorz/`. Before the press it states the storage (`≈` while it is an estimate at
+48 kHz, the real size once bounced, nothing if already saved) and the coach's own price (`Cost` + `AiEnergy`), charged only on
+Send in the coach. A failed step stops the rest and says nothing was sent or charged. `sendToCoach.js` is the tested pure half.
+The older "Get the coach's rating" (CoachMix) still appears after a manual Save to FileZ.
