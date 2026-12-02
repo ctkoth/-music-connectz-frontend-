@@ -24,6 +24,7 @@ import CoachReadCard from "../components/CoachReadCard.jsx";
 import MentionText from "../MentionParser.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
 import { ratingTone } from "../rating.js";
+import { LOGO } from "../logo.js";
 
 export default function PublicPost() {
   const { id } = useParams();
@@ -62,7 +63,7 @@ export default function PublicPost() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <div className="flex items-center gap-4">

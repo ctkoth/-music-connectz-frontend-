@@ -9,6 +9,10 @@ import { X } from "lucide-react";
 const OAuthButtons = lazy(() => import("../auth/OAuthButtons.jsx"));
 
 const AUTH_PATHS = ["/login", "/register", "/forgot", "/reset-password", "/oauth/callback"];
+// The trial door is the other place it never shows. A visitor there has one job — get a take scored — and on a phone
+// this bar sat on top of the trial's own Send button. The trial offers the account itself, after the score
+// (TrialToUpgradePrompt), which is when an account is worth something to them.
+const TRIAL_PATHS = ["/try"];
 const KEY = "mcz_joinbar_closed";
 
 export default function JoinBar() {
@@ -17,7 +21,7 @@ export default function JoinBar() {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; } });
-  if (import.meta.env.VITE_STANDALONE || closed || AUTH_PATHS.some((p) => pathname.startsWith(p))) return null;
+  if (import.meta.env.VITE_STANDALONE || closed || AUTH_PATHS.some((p) => pathname.startsWith(p)) || TRIAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
   const close = () => { setClosed(true); try { sessionStorage.setItem(KEY, "1"); } catch { /* this view only */ } };
   return (
     <>

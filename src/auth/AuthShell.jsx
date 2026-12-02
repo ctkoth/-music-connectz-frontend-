@@ -3,6 +3,7 @@
 import { Download } from "lucide-react";
 import DownloadTile, { AabLink } from "../components/DownloadTile.jsx";
 import { recommendedBuild, alternateBuild } from "../downloadBuilds.js";
+import { LOGO } from "../logo.js";
 
 export const STANDALONE_NAME = { bodiez: "BodieZ", sentencez: "Sentence ConnectZ", intelligencez: "IntelligenceZ", skillz: "SkillZ" };
 
@@ -11,7 +12,7 @@ export function AuthShell({ title, subtitle, children }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
       <div className="mb-6 flex items-center gap-3">
-        <img src="/logo.png?v=2" alt={import.meta.env.VITE_STANDALONE ? (STANDALONE_NAME[import.meta.env.VITE_STANDALONE] || "") : "Music ConnectZ"} className="h-12 w-12 rounded-xl shadow-neon" />
+        <img src={LOGO} alt={import.meta.env.VITE_STANDALONE ? (STANDALONE_NAME[import.meta.env.VITE_STANDALONE] || "") : "Music ConnectZ"} className="h-12 w-12 rounded-xl shadow-neon" />
         <div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
           {subtitle && <p className="text-sm text-white/55">{subtitle}</p>}

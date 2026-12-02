@@ -22,6 +22,7 @@ import JoinLink from "../components/JoinLink.jsx";
 import { Loader2, RotateCcw } from "lucide-react";
 import { api } from "../api.js";
 import { track } from "../track.js";
+import { LOGO } from "../logo.js";
 
 const LABEL = { basic: "the short one", advanced: "the long one" };
 
@@ -82,7 +83,7 @@ export default function PersonalityTest() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>

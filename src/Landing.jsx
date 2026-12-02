@@ -7,6 +7,7 @@ import { track } from "./track.js";
 import DownloadTile, { AabLink } from "./components/DownloadTile.jsx";
 import { recommendedBuild, alternateBuild } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
+import { LOGO } from "./logo.js";
 
 // One mark per glossary word, kept HERE and not in glossary.js: that list also
 // feeds the <Term> tooltips, which print a definition inside a sentence, and an
@@ -254,7 +255,7 @@ export default function Landing() {
   return (
     <div className="mx-auto min-h-screen max-w-3xl px-5 py-10">
       <header className="mb-8 flex items-center gap-3">
-        <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-11 w-11 shrink-0 rounded-xl shadow-neon" />
+        <img src={LOGO} alt="Music ConnectZ" className="h-11 w-11 shrink-0 rounded-xl shadow-neon" />
         <span className="min-w-0 font-display text-lg font-extrabold tracking-tight [overflow-wrap:anywhere]">MusicConnectZ.Net</span>
         <Link to="/login" className="ml-auto shrink-0 text-sm text-white/60 hover:text-white">Log in</Link>
       </header>

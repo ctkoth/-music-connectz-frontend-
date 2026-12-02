@@ -11,6 +11,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import { usePageTitle } from "../pageTitle.js";
 import { RatingRow } from "../components/Rating.jsx";
 import { FeelzTips, MixTips } from "../components/FeelTips.jsx";
+import { LOGO } from "../logo.js";
 
 export default function ScoreCard() {
   const { token } = useParams();
@@ -40,7 +41,7 @@ export default function ScoreCard() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>

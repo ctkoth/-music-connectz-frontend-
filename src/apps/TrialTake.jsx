@@ -24,6 +24,7 @@ import RetakeRemind from "../components/RetakeRemind.jsx";
 import { beatVerdict } from "../challenge.js";
 
 import { TRIAL_APP_KEY, TRIAL_TOKEN_KEY } from "../trialToken.js";
+import { LOGO } from "../logo.js";
 
 // The doors the front door offers come from GET /api/economy/trialdoorz/,
 // which reads them off the mounted routes.
@@ -233,7 +234,7 @@ export default function TrialTake() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
@@ -412,9 +413,10 @@ export default function TrialTake() {
               }`}>
                 <div className="flex items-start justify-between mb-2">
                   <img
-                    src={`/icons/tier_${tier.key}.${tier.key === "free" ? "svg" : "png"}`}
+                    src={tier.key === "free" ? "/icons/tier_free.svg" : `/icons/tier_${tier.key}-64.png`}
                     alt={tier.label}
                     className="h-8 w-8"
+                    width={32} height={32} loading="lazy" decoding="async"
                   />
                   {tier.key === "statz" && tier.founding && (
                     <span className="text-[10px] font-bold text-mcz-gold bg-mcz-gold/20 px-2 py-1 rounded">

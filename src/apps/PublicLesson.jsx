@@ -9,6 +9,7 @@ import JoinLink from "../components/JoinLink.jsx";
 import TryLink from "../components/TryLink.jsx";
 import { AlertCircle, GraduationCap, Loader2, MapPin } from "lucide-react";
 import { api } from "../api.js";
+import { LOGO } from "../logo.js";
 
 const PER = { per_hour: "an hour", per_lesson: "a lesson" };
 
@@ -32,7 +33,7 @@ export default function PublicLesson() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <div className="flex items-center gap-4">

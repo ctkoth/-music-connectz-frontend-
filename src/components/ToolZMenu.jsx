@@ -13,6 +13,7 @@ import { planWords } from '../tierCount.js';
 import { loadLimits } from '../limits.js';
 import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SUPPORT, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
 import './ToolZMenu.css';
+import { LOGO } from "../logo.js";
 
 // Each tile draws through the SAME registry key the tab strip uses (App.jsx
 // TABS), via IconImg — Corey's own artwork first, the generated glyph only as
@@ -624,7 +625,7 @@ export default function ToolZMenu() {
   return (
     <div className="toolz-menu-container">
       <div className="toolz-header">
-        <img src="/logo.png?v=2" alt="Music ConnectZ" className="toolz-mcz-logo" />
+        <img src={LOGO} alt="Music ConnectZ" className="toolz-mcz-logo" />
         <h1>MusicConnectZ.Net</h1>
         <p className="toolz-subtitle">
           {FOCUS_MODE ? '🎤 Score a take. Send it again. Watch the number move.' : '🧰 Every app, one place'}

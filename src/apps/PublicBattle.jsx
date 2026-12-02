@@ -12,6 +12,7 @@ import JoinLink from "../components/JoinLink.jsx";
 import TryLink from "../components/TryLink.jsx";
 import { AlertCircle, Loader2, Swords, Trophy } from "lucide-react";
 import { api } from "../api.js";
+import { LOGO } from "../logo.js";
 
 const KIND = { "1v1": "1v1 battle", freestyle: "Freestyle battle", cypher: "Cypher" };
 const STATUS = { pending: "Waiting on the challenge to be accepted", open: "Live — entries and ratings open",
@@ -42,7 +43,7 @@ export default function PublicBattle() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <div className="flex items-center gap-4">

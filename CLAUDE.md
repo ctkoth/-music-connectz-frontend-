@@ -3113,3 +3113,24 @@ the mix, is first; the others come from `/trialdoorz/`. Before the press it stat
 48 kHz, the real size once bounced, nothing if already saved) and the coach's own price (`Cost` + `AiEnergy`), charged only on
 Send in the coach. A failed step stops the rest and says nothing was sent or charged. `sendToCoach.js` is the tested pure half.
 The older "Get the coach's rating" (CoachMix) still appears after a manual Save to FileZ.
+
+## The all-apps sweep (Dec 2026): every screen holds up; the front door was where the loss was
+
+`.claude/skills/run/` has no crash sweep, so one was run by hand: all 101 tabs as `corey` at 412px, recording page errors,
+console errors, failed requests and near-empty screens. **No tab crashed, hit the error card or threw.** The failed requests were
+all expected (a plan-gated 403, a 404 for "no saved draft yet") or local-only: `StorageNotice` fetches `${API_ORIGIN}/`, which
+locally is the Vite server (404) and live is the API (200). The five near-empty screens (BeatZ, StatsZ, Explore, CallZ, BugZ) are
+honest empty states that each carry the next step.
+
+The live trial, read on a 390px phone over throttled 4G, is where the fixes were:
+
+- **The Join bar covered the trial's Send button.** `JoinBar` (every logged-out page) sat over the bottom of the trial's first screen,
+  on top of Send. It no longer shows on `/try` or `/try/*`: a visitor there has one job, and the trial offers the account after the
+  score (`TrialToUpgradePrompt`), when it is worth something to them. Every other public page keeps the bar.
+- **The logo was 296 KB of a 784 KB first visit**, drawn at 36-72px. `src/logo.js` serves `/logo-160.png` (36 KB) on the main site.
+  Each standalone overlays its OWN `/logo.png`, so a shell keeps that file; `/logo.png` stays 512px for the structured data. Use
+  `LOGO`, never a typed `/logo.png`, in a new screen.
+- **The trial's plan badges were 85 KB each, drawn at 32px**; they are 64px copies now (`tier_<key>-64.png`, ~9 KB). `loading="lazy"`
+  alone did not help: Chrome fetches lazy images within about a screen and a half, which on a phone is the whole trial.
+- Not code: `musicconnectz.net` answers every shared link with a 307 to `www.`, one extra round trip on the visit that matters most.
+  Making `www` redirect to the bare domain (or serving both) is a host setting.

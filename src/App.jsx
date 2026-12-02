@@ -65,6 +65,7 @@ import { checkBadges } from "./milestones.js";
 import { useViewTracker } from "./viewz.js";
 import { HoroscopeLayer } from "./components/Horoscope.jsx";
 import TierPanel from "./components/TierPanel.jsx";
+import { LOGO } from "./logo.js";
 
 const Login = lazy(lazyRoute(() => import("./auth/Login.jsx")));
 const Register = lazy(lazyRoute(() => import("./auth/Register.jsx")));
@@ -1380,7 +1381,7 @@ function Home() {
 
           <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex items-center gap-2"
              title="Music ConnectZ — every app">
-            <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
+            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
               Music ConnectZ
             </span>
@@ -1724,7 +1725,7 @@ function PublicTool({ title, heading, blurb, el, pitch, cta }) {
     <div className="mx-auto min-h-screen max-w-3xl px-4 py-8">
       <header className="mb-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/logo.png?v=2" alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
+          <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
