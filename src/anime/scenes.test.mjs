@@ -50,3 +50,43 @@ test("storage junk is repaired, and the hand-off carries timing, move and subtit
   assert.deepEqual(moveScene([1, 2, 3], 0, 1), [2, 1, 3]);
   assert.deepEqual(moveScene([1, 2, 3], 0, -1), [1, 2, 3]);
 });
+
+// ── AnimeZ: copy, stills and the DirectZ format fit ────────────────────────────
+import { SECONDS, duplicateScene, formatFit, setStills } from "./scenes.js";
+
+test("a copied scene sits straight after the original and has its own id", () => {
+  const a = { id: "a", kind: "image", url: "u", name: "n", seconds: 3, motion: "in", caption: "" };
+  const b = { ...a, id: "b" };
+  const out = duplicateScene([a, b], 0);
+  assert.equal(out.length, 3);
+  assert.equal(out[1].url, a.url);
+  assert.notEqual(out[1].id, a.id);
+  assert.equal(out[2].id, "b");
+  assert.equal(duplicateScene([a], 5).length, 1, "a copy of a scene that is not there is no copy");
+});
+
+test("setStills changes pictures only, clamped to the still range, and leaves videos their own length", () => {
+  const still = { id: "s", kind: "image", url: "u", seconds: 3 };
+  const clip = { id: "v", kind: "video", url: "v", seconds: 12.5 };
+  const out = setStills([still, clip], 99);
+  assert.equal(out[0].seconds, SECONDS.max);
+  assert.equal(out[1].seconds, 12.5);
+  assert.equal(setStills([still], 0)[0].seconds, SECONDS.min);
+});
+
+test("formatFit reads the episode's length against the server's formats, in shots times one shot's seconds", () => {
+  const formats = [
+    { key: "promptz", label: "PromptZ", max: 1 },
+    { key: "reelz", label: "ReelZ", max: 8 },
+    { key: "episodez", label: "EpisodeZ", max: 24 },
+    { key: "moviez", label: "MovieZ", max: 60 },
+  ];
+  assert.equal(formatFit(30, formats, 8).fits.key, "reelz", "30 s is the shortest format that holds it");
+  assert.equal(formatFit(8, formats, 8).fits.key, "promptz");
+  assert.equal(formatFit(400, formats, 8).fits.key, "moviez");
+  const over = formatFit(600, formats, 8);
+  assert.equal(over.fits, null);
+  assert.equal(over.longest, 480);
+  assert.equal(over.over, 120);
+  assert.deepEqual(formatFit(10, [], 8), { fits: null, over: 0, longest: 0 }, "no formats served means no claim");
+});

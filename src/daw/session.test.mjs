@@ -4,6 +4,7 @@ import {
   addRegion, addSource, addTrack, armTrack, armedTrack, audible, barsBeats, cleanSession, deletePlaylist, duplicateRegion,
   endOf, findRegion, recordInto, lengthOf, moveRegion, newPlaylist, newSession, nudgeRegion, regionsOf, removeRegion, removeTrack,
   setSession, setTrack, snapTime, splitRegion, switchPlaylist, trimRegion, updateRegion,
+  healRegions, crossfadeRegions, rippleDelete, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, playlistOf,
 } from "./session.js";
 import { PLUGINS, cleanInsert, cleanInserts, delaySeconds, makeImpulse, newInsert } from "./plugins.js";
 
@@ -496,4 +497,284 @@ test("stripping a clip leaves the pieces where they were on the timeline", async
   const rs = regionsOf(out.tracks.find((t) => t.id === tid)).sort((a, b) => a.at - b.at);
   assert.deepEqual(rs.map((q) => [q.at, q.in, q.out]), [[3, 1, 3], [8, 6, 8]]);   // timeline = 2 + (source - 0)
   assert.equal(stripRegion(x, r.id, []), x);
+});
+
+test("a track's pitch survives a reload to a hundredth, stays in range, and a track with none carries no key", () => {
+  const base = newSession("p");
+  const raw = JSON.parse(JSON.stringify(base));
+  raw.tracks[0].semis = 0.9;
+  assert.equal(cleanSession(raw).tracks[0].semis, 0.9);
+  raw.tracks[0].semis = 0.123456;
+  assert.equal(cleanSession(raw).tracks[0].semis, 0.12);
+  raw.tracks[0].semis = 99;
+  assert.equal(cleanSession(raw).tracks[0].semis, 12);
+  raw.tracks[0].semis = "junk";
+  assert.equal("semis" in cleanSession(raw).tracks[0], false);
+  delete raw.tracks[0].semis;
+  assert.equal("semis" in cleanSession(raw).tracks[0], false);
+});
+
+test("setTrack keeps a track's pitch to a hundredth and inside ±12", () => {
+  const s = newSession("p");
+  const id = s.tracks[0].id;
+  assert.equal(setTrack(s, id, { semis: 0.9 }).tracks[0].semis, 0.9);
+  assert.equal(setTrack(s, id, { semis: 7.777 }).tracks[0].semis, 7.78);
+  assert.equal(setTrack(s, id, { semis: -40 }).tracks[0].semis, -12);
+});
+
+// ---- Pro Tools edit essentials: Heal Separation, Separate at times, Rec Safe, Solo Safe ----
+const oneClip = () => {
+  let s = withSource(newSession("p"), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 2, name: "take" });
+  return s;
+};
+
+test("Heal Separation rejoins a clip with the pieces it was split from, exactly", () => {
+  let s = oneClip();
+  const id = regionsOf(first(s))[0].id;
+  const whole = { ...regionsOf(first(s))[0] };
+  s = splitRegion(s, id, 5);
+  s = splitRegion(s, regionsOf(first(s))[1].id, 8);
+  assert.equal(regionsOf(first(s)).length, 3);
+  const mid = regionsOf(first(s))[1].id;
+  const { session, joined, id: healed } = healRegions(s, mid);
+  assert.equal(joined, 2);
+  const rs = regionsOf(first(session));
+  assert.equal(rs.length, 1);
+  assert.equal(rs[0].id, healed);
+  assert.equal(rs[0].at, whole.at);
+  assert.equal(rs[0].in, whole.in);
+  assert.equal(rs[0].out, whole.out);
+});
+
+test("Heal does not join clips that merely sit side by side, or whose gain differs", () => {
+  let s = withSource(withSource(newSession("p"), "a", 4), "b", 4);
+  s = addRegion(s, first(s).id, { src: "a", at: 0, name: "a" });
+  s = addRegion(s, first(s).id, { src: "b", at: 4, name: "b" });        // next in time, a different recording
+  assert.equal(healRegions(s, regionsOf(first(s))[0].id).joined, 0);
+  let t = oneClip();
+  t = splitRegion(t, regionsOf(first(t))[0].id, 5);
+  t = updateRegion(t, regionsOf(first(t))[1].id, { gain: 3 });          // the second half was turned up
+  const r = healRegions(t, regionsOf(first(t))[0].id);
+  assert.equal(r.joined, 0);
+  assert.equal(r.session, t);
+});
+
+test("Heal gives back the first piece's fade-in and the last piece's fade-out", () => {
+  let s = oneClip();
+  s = updateRegion(s, regionsOf(first(s))[0].id, { fadeIn: 0.5, fadeOut: 0.7 });
+  s = splitRegion(s, regionsOf(first(s))[0].id, 5);
+  const { session } = healRegions(s, regionsOf(first(s))[1].id);
+  const r = regionsOf(first(session))[0];
+  assert.equal(r.fadeIn, 0.5);
+  assert.equal(r.fadeOut, 0.7);
+});
+
+test("Separate at times cuts a clip at every time inside it and skips the rest", () => {
+  const s = oneClip();                              // plays 2..12
+  const { session, count } = splitAtTimes(s, regionsOf(first(s))[0].id, [6, 4, 9, 40, 2.001, 12]);
+  assert.equal(count, 3);                           // 4, 6, 9; 40 is outside, 2.001 and 12 are within a click of the edges
+  assert.deepEqual(regionsOf(first(session)).map((r) => r.at).sort((a, b) => a - b), [2, 4, 6, 9]);
+  assert.equal(splitAtTimes(s, "nope", [5]).count, 0);
+});
+
+test("a Rec Safe track cannot be armed, and marking it safe disarms it", () => {
+  let s = newSession("p");
+  const id = first(s).id;
+  s = armTrack(s, id);
+  assert.equal(first(s).armed, true);
+  s = setTrack(s, id, { recSafe: true });
+  assert.equal(first(s).armed, false);
+  assert.equal(first(armTrack(s, id)).armed, false);
+  s = setTrack(s, id, { recSafe: false });
+  assert.equal(first(armTrack(s, id)).armed, true);
+});
+
+test("a Solo Safe track stays in when another track is soloed, unless it is muted", () => {
+  let s = addTrack(addTrack(newSession("p"), "Vox"), "Reverb");
+  const [a, b, c] = s.tracks.map((t) => t.id);
+  s = setTrack(s, c, { soloSafe: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a, b, c]);          // nobody soloed: everything not muted
+  s = setTrack(s, a, { solo: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a, c]);              // b is silenced by the solo, the safe one is not
+  s = setTrack(s, c, { mute: true });
+  assert.deepEqual(audible(s).map((t) => t.id), [a]);                 // muting it still wins
+});
+
+test("the safety flags survive a reload, and a track without them carries no key", () => {
+  let s = newSession("p");
+  s = setTrack(s, first(s).id, { recSafe: true, soloSafe: true });
+  const back = cleanSession(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.tracks[0].recSafe, true);
+  assert.equal(back.tracks[0].soloSafe, true);
+  const plain = cleanSession(JSON.parse(JSON.stringify(newSession("p"))));
+  assert.equal("recSafe" in plain.tracks[0], false);
+  assert.equal("soloSafe" in plain.tracks[0], false);
+});
+
+// ---- Consolidate and Freeze / Commit ----
+const rendered = (id = "r1", at = 2, duration = 8) => ({ id, name: "Vox (frozen)", duration, channels: 2, rate: 48000, at });
+const withFx = () => {
+  let s = oneClip();
+  s = setTrack(s, first(s).id, { inserts: [{ id: "i1", type: "eq", on: true }, { id: "i2", type: "reverb", on: true }] });
+  return s;
+};
+
+test("a Consolidate covers the clips that touch the range, and how far they reach", () => {
+  let s = withSource(newSession("p"), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0, name: "a" });
+  s = addRegion(s, first(s).id, { src: "s1", at: 20, name: "b" });
+  const id = first(s).id;
+  assert.deepEqual(consolidateSpan(s, id), { ids: regionsOf(first(s)).map((r) => r.id), start: 0, end: 30 });
+  const part = consolidateSpan(s, id, { from: 15, to: 25 });
+  assert.equal(part.ids.length, 1);
+  assert.equal(part.start, 20);
+  assert.equal(consolidateSpan(s, id, { from: 12, to: 18 }), null);
+  assert.equal(consolidateSpan(s, "nope"), null);
+});
+
+test("Consolidate replaces the clips with one made from the render, in the take that was playing", () => {
+  let s = withSource(newSession("p"), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0, name: "a" });
+  s = addRegion(s, first(s).id, { src: "s1", at: 12, name: "b" });
+  const id = first(s).id, span = consolidateSpan(s, id);
+  const out = consolidateRegions(s, id, span.ids, { id: "c1", name: "Audio 1 (consolidated)", duration: 22, channels: 2, rate: 48000, at: span.start });
+  const rs = regionsOf(first(out));
+  assert.equal(rs.length, 1);
+  assert.deepEqual([rs[0].src, rs[0].at, rs[0].in, rs[0].out, rs[0].gain], ["c1", 0, 0, 22, 0]);
+  assert.equal("s1" in out.sources, false);                 // the recording nothing points at any more is dropped
+  assert.equal(consolidateRegions(s, id, ["nope"], { id: "c2", name: "x", duration: 1, at: 0 }), s);
+});
+
+test("Freeze prints to a new take, sets the effects aside, and Unfreeze puts everything back exactly", () => {
+  const s = withFx();
+  const id = first(s).id, before = JSON.parse(JSON.stringify(first(s)));
+  const frozen = freezeTrack(s, id, rendered());
+  const t = first(frozen);
+  assert.equal(t.playlists.length, 2);
+  assert.equal(playlistOf(t).name, "Frozen");
+  assert.equal(regionsOf(t).length, 1);
+  assert.equal(regionsOf(t)[0].src, "r1");
+  assert.deepEqual(t.inserts, []);                           // nothing is processed twice
+  assert.equal(t.frozen.inserts.length, 2);
+  const thawed = first(unfreezeTrack(frozen, id));
+  assert.deepEqual(thawed.inserts, before.inserts);
+  assert.deepEqual(thawed.playlists, before.playlists);
+  assert.equal(thawed.active, before.active);
+  assert.equal("frozen" in thawed, false);
+  assert.equal("r1" in unfreezeTrack(frozen, id).sources, false);   // the printed copy goes with it
+});
+
+test("a frozen track cannot be armed or frozen again, and an empty one cannot be frozen", () => {
+  let s = withFx();
+  const id = first(s).id;
+  s = freezeTrack(s, id, rendered());
+  assert.equal(first(armTrack(s, id)).armed, false);
+  assert.equal(first(setTrack(s, id, { armed: true })).armed, false);
+  assert.equal(freezeTrack(s, id, rendered("r2")), s);
+  const empty = newSession("p");
+  assert.equal(freezeTrack(empty, first(empty).id, rendered()), empty);
+});
+
+test("Unfreeze keeps an effect added while frozen, after the originals", () => {
+  const base = withFx();
+  const id = first(base).id;
+  let s = freezeTrack(base, id, rendered());
+  s = setTrack(s, id, { inserts: [{ id: "i9", type: "comp", on: true }] });
+  assert.deepEqual(first(unfreezeTrack(s, id)).inserts.map((i) => i.id), ["i1", "i2", "i9"]);
+});
+
+test("Commit keeps the print for good: not frozen, effects gone from the track, the old take kept as Before commit", () => {
+  let s = withFx();
+  const id = first(s).id;
+  s = commitTrack(freezeTrack(s, id, rendered()), id);
+  const t = first(s);
+  assert.equal("frozen" in t, false);
+  assert.equal(playlistOf(t).name, "Frozen");
+  assert.deepEqual(t.inserts, []);
+  assert.ok(t.playlists.some((p) => p.name === "Before commit"));
+  assert.equal(commitTrack(s, id), s);                       // nothing frozen, nothing to commit
+  assert.equal(unfreezeTrack(s, id), s);
+});
+
+test("a freeze survives a reload only while both takes it names exist", () => {
+  const base = withFx();
+  const s = freezeTrack(base, first(base).id, rendered());
+  const back = cleanSession(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.tracks[0].frozen.inserts.length, 2);
+  const broken = JSON.parse(JSON.stringify(s));
+  broken.tracks[0].playlists = broken.tracks[0].playlists.filter((p) => p.name !== "Frozen");
+  assert.equal("frozen" in cleanSession(broken).tracks[0], false);
+});
+
+test("crossfade: a cut is opened out on both sides by the length asked and both clips fade over it", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 4);
+  const [a, b] = regions(s);
+  const out = crossfadeRegions(s, a.id, { length: 0.1 });
+  assert.equal(out.made, true);
+  assert.ok(Math.abs(out.length - 0.1) < 1e-9);
+  const [A, B] = regions(out.session);
+  assert.ok(Math.abs(A.out - 4.05) < 1e-9 && Math.abs(B.at - 3.95) < 1e-9 && Math.abs(B.in - 3.95) < 1e-9);
+  assert.ok(Math.abs(endOf(A) - B.at - 0.1) < 1e-9);
+  assert.equal(A.curve, "power"); assert.equal(B.curve, "power");
+  assert.ok(Math.abs(A.fadeOut - 0.1) < 1e-9 && Math.abs(B.fadeIn - 0.1) < 1e-9);
+  // the same from either clip, and linear leaves no curve mark
+  const lin = crossfadeRegions(s, b.id, { length: 0.1, curve: "linear" });
+  assert.equal(lin.made, true); assert.equal(regions(lin.session)[0].curve, undefined);
+});
+
+test("crossfade only reaches as far as the recording goes, and says why when it cannot", () => {
+  let s = withSource(newSession(), "s1", 4);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 2);
+  const [a] = regions(s);
+  const out = crossfadeRegions(s, a.id, { length: 1 });
+  assert.equal(out.made, true);
+  assert.ok(out.length <= 1 + 1e-9 && out.length > 0);
+  assert.ok(regions(out.session).every((r) => r.in >= 0 && r.out <= 4 + 1e-9));
+  let lone = withSource(newSession());
+  lone = addRegion(lone, first(lone).id, { src: "s1", at: 0 });
+  assert.equal(crossfadeRegions(lone, regions(lone)[0].id).why, "alone");
+  assert.equal(crossfadeRegions(lone, "nope").why, "gone");
+  assert.equal(crossfadeRegions(setSession(s, { editMode: "shuffle" }), a.id).why, "shuffle");
+});
+
+test("a crossfade survives a save and reopen", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addRegion(s, first(s).id, { src: "s1", at: 0 });
+  s = splitRegion(s, regions(s)[0].id, 4);
+  const out = crossfadeRegions(s, regions(s)[0].id, { length: 0.1 }).session;
+  assert.deepEqual(cleanSession(JSON.parse(JSON.stringify(out))).tracks[0].playlists[0].regions.map((r) => r.curve), ["power", "power"]);
+});
+
+test("ripple delete takes the stretch out, trims what crosses it and closes the gap on every track", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addTrack(s, "Two");
+  s = addRegion(s, s.tracks[0].id, { src: "s1", at: 0 });      // 0..10
+  s = addRegion(s, s.tracks[1].id, { src: "s1", at: 6 });      // 6..16
+  const out = rippleDelete(s, { from: 2, to: 5 });
+  assert.ok(Math.abs(out.length - 3) < 1e-9);
+  const t0 = regionsOf(out.session.tracks[0]);
+  assert.equal(t0.length, 2);
+  assert.deepEqual([t0[0].at, t0[0].in, t0[0].out], [0, 0, 2]);
+  assert.deepEqual([t0[1].at, t0[1].in, t0[1].out], [2, 5, 10]);          // the rest, moved up to meet it
+  assert.deepEqual(regionsOf(out.session.tracks[1]).map((r) => r.at), [3]);   // after the stretch: 3 s earlier
+});
+
+test("ripple delete can be limited to one track and moves markers, sections and automation with it", () => {
+  let s = withSource(newSession(), "s1", 10);
+  s = addTrack(s, "Two");
+  s = addRegion(s, s.tracks[0].id, { src: "s1", at: 8 });
+  s = addRegion(s, s.tracks[1].id, { src: "s1", at: 8 });
+  s = { ...s, markers: [{ id: "m1", t: 9, name: "x" }, { id: "m2", t: 3, name: "in" }], sections: [{ id: "a", name: "A", start: 6, end: 12 }],
+    tracks: s.tracks.map((t, i) => (i ? t : { ...t, auto: { volume: { on: true, points: [{ t: 3, v: 0 }, { t: 7, v: -6 }] } } })) };
+  const out = rippleDelete(s, { from: 2, to: 5, trackIds: [s.tracks[0].id] });
+  assert.equal(regionsOf(out.session.tracks[0])[0].at, 5);
+  assert.equal(regionsOf(out.session.tracks[1])[0].at, 8);                 // the other track did not move
+  assert.deepEqual(out.session.markers.map((m) => m.t), [6, 2]);
+  assert.deepEqual([out.session.sections[0].start, out.session.sections[0].end], [3, 9]);
+  assert.deepEqual(out.session.tracks[0].auto.volume.points.map((p) => p.t), [4]);   // the point inside the stretch went
+  assert.equal(rippleDelete(s, { from: 3, to: 3 }).made, false);
 });

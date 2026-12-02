@@ -12,6 +12,9 @@ import { PARAMS, laneOf } from "./automation.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
+import InsertEditor from "./InsertEditor.jsx";
+import TrackPitch from "./TrackPitch.jsx";
+import { moveItem, stepItem } from "./reorder.js";
 import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
 import FxChainBrowser from "./FxChainBrowser.jsx";
@@ -20,7 +23,7 @@ import { MarkerHeader, MarkerStrip } from "./Markers.jsx";
 import { ArrangerHeader, ArrangerStrip } from "./ArrangerStrip.jsx";
 import { compIndex, compSpans } from "./comp.js";
 import { DRAG_MIME, decode, hasFiles, isOurs, mediaFiles } from "./dragPayload.js";
-import { trackSize } from "./view.js";
+import { cloneTitle, trackSize } from "./view.js";
 import Popover from "./Popover.jsx";
 import { PLUGINS, newInsert } from "./plugins.js";
 import { levelAdvice, meterPos } from "./audioIO.js";
@@ -31,7 +34,7 @@ const HEADER_W = 190;
 const EDGE_PX = 10;
 
 /** One region's waveform, drawn from the engine's peaks for the window of the source it plays. */
-const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color, height }) {
+const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color, height, gain = 1 }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current;
@@ -47,12 +50,13 @@ const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color,
     for (let x = 0; x < w; x++) {
       const t = inSec + ((outSec - inSec) * x) / w;
       const b = Math.min(n - 1, Math.max(0, Math.floor((t / sourceDur) * n)));
-      const lo = peaks[b * 2]; const hi = peaks[b * 2 + 1];
+      // The clip's own level scales the picture, so Normalize (or a lower gain) shows: past full height it is drawn clipped.
+      const lo = Math.max(-1, Math.min(1, peaks[b * 2] * gain)); const hi = Math.max(-1, Math.min(1, peaks[b * 2 + 1] * gain));
       const y1 = h / 2 - hi * (h / 2);
       const y2 = h / 2 - lo * (h / 2);
       g.fillRect(x, y1, 1, Math.max(1, y2 - y1));
     }
-  }, [peaks, sourceDur, inSec, outSec, width, color, height]);
+  }, [peaks, sourceDur, inSec, outSec, width, color, height, gain]);
   return <canvas ref={ref} className="pointer-events-none block w-full" style={{ height }} />;
 });
 
@@ -139,16 +143,11 @@ export function Playhead({ position, zoom, height }) {
   return <div className="pointer-events-none absolute top-0 z-20 w-px bg-mcz-ember" style={{ left: position * zoom, height }} />;
 }
 
-// The Clone button's title, from the one rule session.js gives (cloneBlockedBy): why it cannot be made now, or what it does and what it uses.
-const cloneTitle = (why) => (why === "cap" ? "At your plan's track limit: a copy would be one more track."
-  : why ? "No room in this session for another copy of these clips."
-    : "Clone this track: a copy of the take that plays, placed after it. It uses one track of your plan's count.");
-
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, onTranspose,
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy,
-  onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null,
+  onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -161,6 +160,35 @@ export default function EditWindow({
   const [beatsRow, setBeatsRow] = useBeatsRow();
   const size = trackSize(trackSizeKey);
   const dense = !size.full;
+  // The FX list: a click on an effect opens its editor under the list, the way a plugin window opens. A handle dragged onto another
+  // row (or the ↑ ↓ buttons, for touch and keyboard) puts the chain, or the buses, in order.
+  const [editFx, setEditFx] = useState(null);     // { owner, id } of the effect whose editor is open
+  const [reDrag, setReDrag] = useState(null);     // { group, id } while a handle is being dragged
+  const [reDrop, setReDrop] = useState(null);     // { group, id, after } the row a drop would land beside
+  const dropAfter = (e) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+  const handleProps = (group, id) => ({
+    draggable: true,
+    onDragStart: (e) => { setReDrag({ group, id }); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); },
+    onDragEnd: () => { setReDrag(null); setReDrop(null); },
+  });
+  const rowProps = (group, list, commit, id) => ({
+    onDragOver: (e) => {
+      if (reDrag?.group !== group) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const after = dropAfter(e);
+      if (reDrop?.id !== id || reDrop.after !== after) setReDrop({ group, id, after });
+    },
+    onDragLeave: () => setReDrop((d) => (d?.id === id ? null : d)),
+    onDrop: (e) => {
+      e.preventDefault();
+      const from = reDrag, after = dropAfter(e);
+      setReDrag(null); setReDrop(null);
+      if (!from || from.group !== group || from.id === id) return;
+      const next = moveItem(list, list.findIndex((x) => x.id === from.id), list.findIndex((x) => x.id === id), after);
+      if (next !== list) commit(next);
+    },
+    style: reDrop?.id === id && reDrop.group === group ? { boxShadow: reDrop.after ? "inset 0 -2px 0 #22d3ee" : "inset 0 2px 0 #22d3ee" } : undefined,
+  });
   const LANE_H = size.h;
   const BUS_H = 30;
   const MASTER_H = 64 + BUS_H * (session.buses || []).length + ((session.buses || []).length < 4 && onAddBus ? 0 : 0);     // the master track's rows (master + one per send bus), drawn above the tracks on both sides
@@ -185,9 +213,14 @@ export default function EditWindow({
                     {(t.inserts || []).length === 0 && <p className="text-white/60">No effects yet. Pick a preset chain below, or add one effect at a time.</p>}
                     <ul className="space-y-1">
                       {(t.inserts || []).map((i, n) => (
-                        <li key={i.id || n} className="flex items-center gap-1 text-white/80">
+                        <Fragment key={i.id || n}>
+                        <li {...rowProps(`fx:${t.id}`, t.inserts || [], (next) => onInserts(t.id, next), i.id)} className="flex items-center gap-1 text-white/80">
                           <input type="checkbox" checked={!!i.on} aria-label={`${PLUGINS[i.type]?.label} on`} onChange={() => onInserts(t.id, t.inserts.map((x, k) => (k === n ? { ...x, on: !x.on } : x)))} />
-                          <span className="min-w-0 flex-1 truncate">{PLUGINS[i.type]?.emoji} {PLUGINS[i.type]?.label || i.type}</span>
+                          <span {...handleProps(`fx:${t.id}`, i.id)} className="cursor-grab px-0.5 text-white/40" title="Drag to change the order of the chain" aria-hidden="true">⋮⋮</span>
+                          <button type="button" className="min-w-0 flex-1 truncate text-left hover:text-mcz-cyan" aria-expanded={editFx?.owner === t.id && editFx?.id === i.id}
+                                  title="Open this effect: its controls and presets" onClick={() => setEditFx(editFx?.owner === t.id && editFx?.id === i.id ? null : { owner: t.id, id: i.id })}>
+                            {PLUGINS[i.type]?.emoji} {PLUGINS[i.type]?.label || i.type}
+                          </button>
                           {i.type === "duck" && (
                             <select className="max-w-[7rem] rounded bg-white/10 px-1 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} ducker is triggered by`}
                                     title="The track whose level turns this one down" value={i.source || ""}
@@ -208,8 +241,14 @@ export default function EditWindow({
                               </label>
                             );
                           })()}
+                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} up in the chain`} disabled={n === 0} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, -1))}>↑</button>
+                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} down in the chain`} disabled={n >= (t.inserts || []).length - 1} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, 1))}>↓</button>
                           <button type="button" className="rounded border border-white/20 px-1.5 text-[10px] text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[i.type]?.label}`} onClick={() => onInserts(t.id, t.inserts.filter((_, k) => k !== n))}>Remove</button>
                         </li>
+                        {editFx?.owner === t.id && editFx?.id === i.id && (
+                          <li className="list-none"><InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} /></li>
+                        )}
+                        </Fragment>
                       ))}
                     </ul>
                     {(t.inserts || []).length > 1 && (
@@ -301,6 +340,31 @@ export default function EditWindow({
     if (el && p) { el.scrollLeft = Math.max(0, p.t * zoom - p.x); pending.current = null; }
   }, [zoom]);
   const [drag, setDrag] = useState(null);          // { id, mode, startX, startAt, region, track, dx, overTrack }
+  const [menu, setMenu] = useState(null);          // the clip menu opened by a click: { region, at, rect }
+  // A press on empty lane space: a plain click seeks on release; a drag past a few pixels draws a rectangle that selects every clip it touches.
+  const [marq, setMarq] = useState(null);          // { x0, y0, x1, y1, active, seek } in client pixels
+  const marqRef = useRef(null);
+  useEffect(() => { marqRef.current = marq; });
+  const armed = !!marq;
+  useEffect(() => {
+    if (!armed) return undefined;
+    const move = (ev) => setMarq((m) => (m ? { ...m, x1: ev.clientX, y1: ev.clientY, active: m.active || Math.hypot(ev.clientX - m.x0, ev.clientY - m.y0) > 4 } : m));
+    const up = () => {
+      const m = marqRef.current;
+      setMarq(null);
+      if (!m) return;
+      if (!m.active) { onMulti && onMulti([]); onSelect(null); onSeek(m.seek); return; }
+      const l = Math.min(m.x0, m.x1), rr = Math.max(m.x0, m.x1), t = Math.min(m.y0, m.y1), b = Math.max(m.y0, m.y1);
+      const ids = [...document.querySelectorAll("[data-region-id]")].filter((el) => { const q = el.getBoundingClientRect(); return q.right > l && q.left < rr && q.bottom > t && q.top < b; }).map((el) => el.dataset.regionId);
+      onSelect(null); onMulti && onMulti(ids);
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, [armed]);
+  // The selection, without any clip that has since been deleted.
+  const multiLive = multi.filter((id) => session.tracks.some((t) => regionsOf(t).some((x) => x.id === id)));
+  // How many of the selected clips the playhead is inside, so Split at playhead says what it will cut before it is pressed.
+  const underHeadSel = multiLive.filter((id) => { const x = session.tracks.flatMap((t) => regionsOf(t)).find((q) => q.id === id); return x && playhead > x.at + 0.001 && playhead < endOf(x) - 0.001; });
   const total = Math.max(60, endOfSession(session) + 30);
   const width = total * zoom;
 
@@ -310,8 +374,12 @@ export default function EditWindow({
     const box = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - box.left;
     const mode = x < EDGE_PX ? "start" : box.width - x < EDGE_PX ? "end" : "move";
+    // Dragging one of several selected clips moves the whole selection together, in time. Pressing any other clip drops the selection.
+    const group = mode === "move" && multiLive.length > 1 && multiLive.includes(r.id) ? multiLive : null;
+    if (!group && multiLive.length && onMulti) onMulti([]);
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id });
+    // clickAt: where on the timeline the press landed, so a click (no drag) can offer Split here at that point.
+    setDrag({ id: r.id, mode, startX: e.clientX, region: r, track: track.id, dx: 0, overTrack: track.id, box, clickAt: r.at + x / zoom, group });
   };
   const moving = (e) => {
     if (!drag) return;
@@ -329,9 +397,14 @@ export default function EditWindow({
     const dt = drag.dx / zoom;
     const r = drag.region;
     if (Math.abs(drag.dx) >= 2 || drag.overTrack !== drag.track) {
-      if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
+      if (drag.mode === "move" && drag.group) onMoveMany && onMoveMany(drag.group, dt);
+      else if (drag.mode === "move") onCommit({ type: "move", id: r.id, at: r.at + dt, track: drag.overTrack });
       else if (drag.mode === "start") onCommit({ type: "trim", id: r.id, edge: "start", t: r.at + dt });
       else onCommit({ type: "trim", id: r.id, edge: "end", t: endOf(r) + dt });
+    } else if (drag.mode === "move") {
+      // A click, not a drag: the playhead goes to where it landed (as a click on an empty lane does) and the clip's menu opens.
+      onSeek && onSeek(drag.clickAt);
+      setMenu({ region: r, at: drag.clickAt, rect: drag.box });
     }
     setDrag(null);
     onDraft?.(false);
@@ -339,8 +412,11 @@ export default function EditWindow({
 
   // What a region looks like WHILE it is being dragged; the model decides where it lands on release.
   const shown = (r) => {
-    if (!drag || drag.id !== r.id) return r;
+    if (!drag) return r;
+    const inGroup = !!drag.group && drag.group.includes(r.id);
+    if (drag.id !== r.id && !inGroup) return r;
     const dt = drag.dx / zoom;
+    if (inGroup) return { ...r, at: Math.max(0, r.at + dt) };
     if (drag.mode === "move") return { ...r, at: Math.max(0, r.at + dt) };
     if (drag.mode === "start") {
       const shift = Math.min(Math.max(dt, -r.in), lenOf(r) - 0.02);
@@ -350,14 +426,76 @@ export default function EditWindow({
   };
 
   const showingLane = onAuto && session.tracks.some((t) => views[t.id]);
+  // The clip menu (click a clip): split here, mute, normalize. Every item is free and on this device.
+  const menuHit = menu ? session.tracks.flatMap((t) => regionsOf(t).map((x) => ({ x, t }))).find((h) => h.x.id === menu.region.id) : null;
+  const menuDo = (fn) => () => { fn(); setMenu(null); };
   return (
     <>
+    {menu && menuHit && (
+      <Popover rect={menu.rect} label={`Clip ${menuHit.x.name}`} onClose={() => setMenu(null)} width={250} room={440}>
+        <p className="truncate font-semibold text-white">{menuHit.x.name}</p>
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onSplitAt && onSplitAt(menu.region.id, menu.at))}>
+          ✂ Split here <span className="text-white/50">· free · cuts where you clicked (on the grid while Snap is on)</span>
+        </button>
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onClipPatch && onClipPatch(menu.region.id, { mute: !menuHit.x.mute }))}>
+          {menuHit.x.mute ? "🔈 Unmute this clip" : "🔇 Mute this clip"} <span className="text-white/50">· free · a muted clip plays nothing; Undo brings it back</span>
+        </button>
+        {onMergeMany && (() => {
+          const mates = regionsOf(menuHit.t).slice().sort((a, b) => a.at - b.at);
+          const i = mates.findIndex((r) => r.id === menuHit.x.id);
+          const before = i > 0 ? mates[i - 1] : null, after = i >= 0 && i < mates.length - 1 ? mates[i + 1] : null;
+          return (
+            <div className="rounded bg-white/10 px-2 py-1.5">
+              <p>🔗 Merge <span className="text-white/50">· joins two clips into one new clip (a gap between them becomes silence) · counts as a Pro Tools edit{mergeLeft}</span></p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {before && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={menuDo(() => onMergeMany([before.id, menuHit.x.id]))}>with the clip before</button>}
+                {after && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={menuDo(() => onMergeMany([menuHit.x.id, after.id]))}>with the clip after</button>}
+              </div>
+              <p className="mt-1 text-[10px] text-white/45">{before || after ? "To merge more than two, drag a rectangle round them and press Merge." : "Merge needs a second clip on this track. To merge several, drag a rectangle round them and press Merge."}</p>
+            </div>
+          );
+        })()}
+        <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
+          📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
+        </button>
+        {onTransposeClip && (() => {
+          const cur = menuHit.x.semis || 0;
+          const go = (next) => menuDo(() => onTransposeClip(menu.region.id, next));
+          const blocked = (next) => Math.abs(next) > keyRange;
+          return (
+            <div className="rounded bg-white/10 px-2 py-1.5">
+              <p>🎵 Transpose this clip <span className="text-white/50">· {cur ? `now ${cur > 0 ? "+" : ""}${cur} semitones · ` : ""}length kept{pitchLeft ? ` · a pitch change${pitchLeft}` : " · counted in your daily pitch changes"}</span></p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <button type="button" aria-label="Transpose this clip down a semitone" disabled={blocked(cur - 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur - 1)}>−1</button>
+                <button type="button" aria-label="Transpose this clip up a semitone" disabled={blocked(cur + 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur + 1)}>+1</button>
+                {cur !== 0 && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={go(0)}>Back to original</button>}
+              </div>
+              <p className="mt-1 text-[10px] text-white/45">Your plan moves a clip up to ±{keyRange} semitones.</p>
+            </div>
+          );
+        })()}
+      </Popover>
+    )}
     {showingLane && !autoAllowed && (
       <div className="mb-2 rounded-xl border border-white/10 bg-black/40 p-2 text-xs">
         <StatzSample what="Drawing automation" />
         <p className="mt-1 text-white/50">Lines already drawn keep playing and bouncing; drawing and writing new ones is StatZ's.</p>
       </div>
     )}
+    {multiLive.length > 0 && (
+      <div role="toolbar" aria-label="Selected clips" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-mcz-cyan/50 bg-black/60 px-3 py-2 text-xs">
+        <span className="font-semibold text-white">{multiLive.length} clip{multiLive.length === 1 ? "" : "s"} selected</span>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onDeleteMany && onDeleteMany(multiLive)}>🗑 Delete <span className="text-white/50">· free · Undo brings them back</span></button>
+        {onSplitHead && <button type="button" disabled={underHeadSel.length === 0} title={underHeadSel.length ? "" : "The playhead isn't inside any selected clip: pause where you want the cut."} className="rounded bg-white/10 px-2 py-1 hover:bg-white/20 disabled:opacity-40" onClick={() => onSplitHead(multiLive)}>✂ Split at playhead <span className="text-white/50">· free · {underHeadSel.length} of {multiLive.length} under it</span></button>}
+        {onMergeMany && <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onMergeMany(multiLive)}>🔗 Merge <span className="text-white/50">· joins the selected clips on each track into one new clip (gaps become silence) · counts as a Pro Tools edit per track{mergeLeft}</span></button>}
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onNormalizeMany && onNormalizeMany(multiLive)}>📏 Normalize each <span className="text-white/50">· free · loudest moment to −1 dBFS</span></button>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, -1)}>🎵 −1</button>
+        <button type="button" className="rounded bg-white/10 px-2 py-1 hover:bg-white/20" onClick={() => onTransposeMany && onTransposeMany(multiLive, 1)}>🎵 +1 <span className="text-white/50">· each clip counts as a pitch change{pitchLeft ? pitchLeft : ""}</span></button>
+        <span className="text-white/55">Drag one selected clip to move them all together.</span>
+        <button type="button" className="ml-auto text-white/60 hover:text-white" onClick={() => onMulti && onMulti([])}>Clear selection</button>
+      </div>
+    )}
+    {marq?.active && <div aria-hidden className="pointer-events-none fixed z-[60] border border-mcz-cyan bg-mcz-cyan/10" style={{ left: Math.min(marq.x0, marq.x1), top: Math.min(marq.y0, marq.y1), width: Math.abs(marq.x1 - marq.x0), height: Math.abs(marq.y1 - marq.y0) }} />}
     <div className="flex overflow-hidden rounded-xl border border-white/10 bg-black/30">
       {/* Track headers */}
       <div className="shrink-0 border-r border-white/10" style={{ width: HEADER_W }}>
@@ -402,21 +540,26 @@ export default function EditWindow({
             )}
           </div>
         )}
-        {onInserts && (session.buses || []).map((b) => (
-          <div key={b.id} className="relative flex items-center gap-1 border-b border-white/10 bg-sky-500/10 px-2 text-[10px] text-white/85" style={{ height: BUS_H }} data-bus={b.id}>
-            <span className="font-semibold">↪ {b.name}</span>
-            {fxControls({ id: `__bus:${b.id}`, name: b.name, emoji: "↪", inserts: b.inserts || [], armed: false })}
-            <span className="ml-auto flex items-center gap-0.5">
-              <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return down`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) - 1))}>▼</button>
-              <span className="min-w-[3rem] text-center font-mono tabular-nums" title="How loud this bus comes back into the mix">{(b.level || 0) > 0 ? "+" : ""}{(b.level || 0).toFixed(0)} dB</span>
-              <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return up`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) + 1))}>▲</button>
-              <button type="button" className="ml-1 rounded border border-white/20 px-1 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${b.name}`} onClick={() => { if (window.confirm(`Remove the ${b.name} send bus? Every track's send to it is cleared; Undo brings it back.`)) onRemoveBus && onRemoveBus(b.id); }}>✕</button>
-            </span>
-          </div>
-        ))}
+        {onInserts && (session.buses || []).map((b, bi, all) => {
+          const bd = rowProps("buses", all, (next) => onBusOrder && onBusOrder(next.map((x) => x.id)), b.id);
+          return (
+            <div key={b.id} {...bd} className="relative flex items-center gap-1 border-b border-white/10 bg-sky-500/10 px-2 text-[10px] text-white/85" style={{ height: BUS_H, ...bd.style }} data-bus={b.id}>
+              <span {...handleProps("buses", b.id)} className="cursor-grab font-semibold" title="Drag to change the order of the buses">⋮⋮ ↪ {b.name}</span>
+              <button type="button" className="rounded bg-white/10 px-1 disabled:opacity-30" aria-label={`Move ${b.name} up`} disabled={bi === 0} onClick={() => onBusOrder && onBusOrder(stepItem(all, bi, -1).map((x) => x.id))}>↑</button>
+              <button type="button" className="rounded bg-white/10 px-1 disabled:opacity-30" aria-label={`Move ${b.name} down`} disabled={bi === all.length - 1} onClick={() => onBusOrder && onBusOrder(stepItem(all, bi, 1).map((x) => x.id))}>↓</button>
+              {fxControls({ id: `__bus:${b.id}`, name: b.name, emoji: "↪", inserts: b.inserts || [], armed: false })}
+              <span className="ml-auto flex items-center gap-0.5">
+                <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return down`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) - 1))}>▼</button>
+                <span className="min-w-[3rem] text-center font-mono tabular-nums" title="How loud this bus comes back into the mix">{(b.level || 0) > 0 ? "+" : ""}{(b.level || 0).toFixed(0)} dB</span>
+                <button type="button" className="rounded bg-white/10 px-1" aria-label={`${b.name} return up`} onClick={() => onBusLevel && onBusLevel(b.id, Math.round((b.level || 0) + 1))}>▲</button>
+                <button type="button" className="ml-1 rounded border border-white/20 px-1 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${b.name}`} onClick={() => { if (window.confirm(`Remove the ${b.name} send bus? Every track's send to it is cleared; Undo brings it back.`)) onRemoveBus && onRemoveBus(b.id); }}>✕</button>
+              </span>
+            </div>
+          );
+        })}
         {session.tracks.map((t) => (
           <Fragment key={t.id}>
-          <div {...dropOn(t, false)} className={`relative flex flex-col justify-between gap-1 border-b border-white/10 px-2 py-1.5 ${dropTrack === t.id ? "bg-mcz-cyan/15 ring-1 ring-inset ring-mcz-cyan" : recording && t.armed ? "bg-red-600/20 ring-2 ring-inset ring-red-500" : ""}`} style={{ height: LANE_H }}>
+          <div {...dropOn(t, false)} className={`relative flex flex-col justify-between gap-1 overflow-hidden border-b border-white/10 px-2 py-1.5 ${dropTrack === t.id ? "bg-mcz-cyan/15 ring-1 ring-inset ring-mcz-cyan" : recording && t.armed ? "bg-red-600/20 ring-2 ring-inset ring-red-500" : ""}`} style={{ height: LANE_H }}>
             <div className="flex items-center gap-1">
               {onPick && <input type="checkbox" className="shrink-0" aria-label={`Select ${t.name}`} checked={picked.includes(t.id)}
                                 onChange={(e) => onPick(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} />}
@@ -435,7 +578,7 @@ export default function EditWindow({
                       onClick={() => onRemoveTrack(t.id)} disabled={session.tracks.length <= 1 || recording}><Trash2 size={12} /></button>
             </div>
             <div className="flex items-center gap-1 text-[10px] font-bold">
-              <button type="button" aria-pressed={t.armed} title="Record-arm" disabled={recording}
+              <button type="button" aria-pressed={t.armed} title={t.frozen ? "This track is frozen: unfreeze it to record on it." : t.recSafe ? "Rec Safe is on: this track can't be armed. Turn it off (🔒 Rec) to record on it." : "Record-arm"} disabled={recording || !!t.recSafe || !!t.frozen}
                       className={`rounded px-1.5 py-0.5 ${t.armed ? "bg-red-600 text-white" : "bg-white/10 text-white/60"}`} onClick={() => onArm(t.id)}>
                 <Circle size={9} className="inline" fill={t.armed ? "currentColor" : "none"} /> R
               </button>
@@ -491,16 +634,6 @@ export default function EditWindow({
               )}
             </div>
             {!dense && <div className="flex items-center gap-1">
-              {onTranspose && (
-                // Stem transposition: the track's key, its tempo kept. The range is the tier's.
-                <select className="w-12 shrink-0 rounded bg-white/10 px-0.5 py-0.5 text-[10px] text-white/80" data-nomemo="true"
-                        aria-label={`${t.name} key`} title={`Transpose ${t.name} — up to ±${keyRange} semitones on your tier`} disabled={recording}
-                        value={t.semis || 0} onChange={(e) => onTranspose(t.id, Number(e.target.value))}>
-                  {Array.from({ length: 25 }, (_, i) => i - 12).map((n) => (
-                    <option key={n} value={n} disabled={Math.abs(n) > keyRange}>{n > 0 ? `+${n}` : n === 0 ? "♮ 0" : n}</option>
-                  ))}
-                </select>
-              )}
               <select className="min-w-0 flex-1 rounded bg-white/10 px-1 py-0.5 text-[10px] text-white/80" data-nomemo="true"
                       aria-label={`${t.name} playlist`} value={t.active} disabled={recording}
                       onChange={(e) => onPlaylist(t.id, { type: "switch", index: Number(e.target.value) })}>
@@ -516,7 +649,7 @@ export default function EditWindow({
               )}
             </div>}
             {/* Volume and pan on EVERY track, at every height: arrows to nudge, the amount in the middle, double-click it to reset. */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-white/80">
+            <div className="min-h-0 flex-1 overflow-y-auto flex flex-wrap content-start items-center gap-x-3 gap-y-0.5 text-[10px] text-white/80">
               <span className="flex items-center gap-0.5" title="Track volume. Arrows move it 1 dB; Shift+click 3 dB. Double-click the number to reset to 0 dB.">
                 <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label={`Turn ${t.name} down`} onClick={(e) => onTrack(t.id, { gain: Math.max(-60, Math.round((t.gain || 0) - (e.shiftKey ? 3 : 1))) })}>▼</button>
                 <button type="button" className="min-w-[3.6rem] rounded bg-black/40 px-1 text-center font-mono tabular-nums" aria-label={`${t.name} volume ${(t.gain || 0).toFixed(1)} dB, double-click to reset`} onDoubleClick={() => onTrack(t.id, { gain: 0 })}>
@@ -524,6 +657,36 @@ export default function EditWindow({
                 </button>
                 <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label={`Turn ${t.name} up`} onClick={(e) => onTrack(t.id, { gain: Math.min(12, Math.round((t.gain || 0) + (e.shiftKey ? 3 : 1))) })}>▲</button>
               </span>
+              {onTranspose && (
+                // Pitch beside volume, on EVERY track at every height (it used to be a small dropdown in a row the compact
+                // heights hide). Same engine as before: the stem's key moves, its tempo kept.
+                <TrackPitch name={t.name} left={pitchLeft} semis={t.semis || 0} range={keyRange} fine={fine} disabled={recording || !!t.frozen} disabledWhy={t.frozen ? "This track is frozen: unfreeze it to change its pitch." : ""} onApply={(v) => onTranspose(t.id, v)} />
+              )}
+              <span className="flex items-center gap-1" title="Safe switches (Pro Tools): Rec Safe stops this track being armed, so a finished take can't be recorded over by a stray R. Solo Safe keeps it audible when you solo something else — a reverb return, a click. Free.">
+                <button type="button" aria-pressed={!!t.recSafe} aria-label={`${t.name} Rec Safe`} disabled={recording}
+                        className={`rounded px-1 py-0.5 ${t.recSafe ? "bg-red-600/80 text-white" : "bg-white/10 text-white/60 hover:bg-white/20"}`}
+                        onClick={() => onTrack(t.id, { recSafe: !t.recSafe })}>🔒 Rec</button>
+                <button type="button" aria-pressed={!!t.soloSafe} aria-label={`${t.name} Solo Safe`}
+                        className={`rounded px-1 py-0.5 ${t.soloSafe ? "bg-yellow-400/80 text-black" : "bg-white/10 text-white/60 hover:bg-white/20"}`}
+                        onClick={() => onTrack(t.id, { soloSafe: !t.soloSafe })}>🔒 Solo</button>
+              </span>
+              {onFreeze && (t.frozen ? (
+                <span className="flex flex-wrap items-center gap-1 rounded bg-sky-500/15 px-1 py-0.5 text-sky-200" title="Frozen (Pro Tools): this track plays its printed sound, so its effects use no CPU. Fader, pan and automation still work.">
+                  ❄ Frozen
+                  <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Unfreeze ${t.name}`} disabled={recording} onClick={() => onUnfreeze(t.id)}>Unfreeze</button>
+                  <button type="button" className="rounded bg-white/10 px-1 text-white hover:bg-white/20" aria-label={`Commit ${t.name}`} disabled={recording} onClick={() => onCommitTrack(t.id)}
+                          title="Make the freeze permanent: the effects come off the track and Unfreeze goes. The take it came from is kept as Before commit. Undo reverses it. Counts toward the same daily number as Freeze.">Commit</button>
+                </span>
+              ) : (
+                <span className="flex flex-wrap items-center gap-1">
+                  <button type="button" className="whitespace-nowrap rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Freeze ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onFreeze(t.id)}
+                          title="Freeze (Pro Tools): print this track's sound, effects included, to one clip so its effects use no CPU. Fader, pan and automation stay live; Unfreeze brings everything back exactly. Free, on this device.">
+                    ❄ Freeze{freezeMb?.(t) != null ? ` · ≈ ${freezeMb(t).toFixed(1)} MB` : ""}{freezeLeft}
+                  </button>
+                  <button type="button" className="whitespace-nowrap rounded bg-white/10 px-1 py-0.5 text-white/70 hover:bg-white/20 disabled:opacity-30" aria-label={`Commit ${t.name}`} disabled={recording || freezeMb?.(t) == null} onClick={() => onCommitTrack(t.id)}
+                          title="Commit (Pro Tools): freeze and keep it for good — the effects come off the track and the take it came from is kept as Before commit. Undo reverses it.">Commit</button>
+                </span>
+              ))}
               <label className="flex items-center gap-1" title="Group tracks (Pro Tools style): moving the volume of one moves the others by the same dB, and mute and solo go together. Free.">
                 Grp
                 <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} group`} value={t.group || ""}
@@ -588,7 +751,7 @@ export default function EditWindow({
       </div>
 
       {/* Timeline */}
-      <div className="min-w-0 flex-1 overflow-x-auto" data-timeline ref={scroller}>
+      <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain" data-timeline ref={scroller}>
         <div className="relative" style={{ width }}>
           {arranger && <ArrangerStrip session={session} zoom={zoom} width={width} arranger={arranger} onSeek={onJump || onSeek} />}
           {onAddMarker && <MarkerStrip session={session} zoom={zoom} width={width} onSeek={onJump || onSeek} onAdd={onAddMarker} onChange={onMarker} onRemove={onRemoveMarker} />}
@@ -604,7 +767,7 @@ export default function EditWindow({
               <div data-lane={t.id} {...dropOn(t, true)}
                    className={`relative border-b border-white/10 ${dropTrack === t.id ? "bg-mcz-cyan/10" : drag?.overTrack === t.id && drag.track !== t.id ? "bg-white/5" : ""}`}
                    style={{ height: LANE_H }}
-                   onPointerDown={(e) => { if (e.target === e.currentTarget) { onSelect(null); onSeek((e.clientX - e.currentTarget.getBoundingClientRect().left) / zoom); } }}>
+                   onPointerDown={(e) => { if (e.target === e.currentTarget) { const box = e.currentTarget.getBoundingClientRect(); setMarq({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, active: false, seek: (e.clientX - box.left) / zoom }); } }}>
                 {onAuto && views[t.id] && (
                   <AutoLane param={views[t.id]} lane={laneOf(t, views[t.id])} fallback={views[t.id] === "volume" ? t.gain : t.pan}
                             zoom={zoom} width={width} height={LANE_H - 1} color={t.color}
@@ -616,13 +779,13 @@ export default function EditWindow({
                   const src = session.sources[r.src];
                   const sel = selected === r.id;
                   return (
-                    <div key={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
+                    <div key={r.id} data-region-id={r.id} role="button" tabIndex={0} aria-label={`Region ${r.name}`} aria-pressed={sel}
                          onPointerDown={(e) => begin(e, t, r0)}
-                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"}`}
+                         className={`absolute top-1 cursor-grab touch-none select-none overflow-hidden rounded-md border ${sel ? "border-white" : "border-white/20"} ${multiLive.includes(r.id) ? "ring-2 ring-mcz-cyan" : ""}`}
                          style={{ left: r.at * zoom, width: Math.max(4, lenOf(r) * zoom), height: LANE_H - 8, background: `${t.color}26`,
-                                  opacity: drag?.id === r.id ? 0.85 : 1 }}>
+                                  opacity: drag?.id === r.id ? 0.85 : r.mute ? 0.4 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>
-                      <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} />
+                      <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} gain={Number.isFinite(r.gain) ? 10 ** (r.gain / 20) : 1} />
                       {r.fadeIn > 0 && <div className="pointer-events-none absolute bottom-0 left-0 top-4 bg-gradient-to-r from-black/70 to-transparent" style={{ width: r.fadeIn * zoom }} />}
                       {r.fadeOut > 0 && <div className="pointer-events-none absolute bottom-0 right-0 top-4 bg-gradient-to-l from-black/70 to-transparent" style={{ width: r.fadeOut * zoom }} />}
                     </div>

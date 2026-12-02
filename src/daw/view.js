@@ -20,3 +20,9 @@ export const TRACK_SIZES = [
   { key: "huge", label: "Huge", h: 280, full: true },
 ];
 export const trackSize = (key) => TRACK_SIZES.find((s) => s.key === key) || TRACK_SIZES[1];
+
+// The Clone button's tooltip, from the one rule session.js gives (cloneBlockedBy): why a copy cannot be made now, or what it does.
+// Shared by the track header (EditWindow) and the Mix window's strips, so the two say the same thing.
+export const cloneTitle = (why) => (why === "cap" ? "At your plan's track limit: a copy would be one more track."
+  : why ? "No room in this session for another copy of these clips."
+    : "Clone this track: a copy of the take that plays, placed after it. It uses one track of your plan's count.");

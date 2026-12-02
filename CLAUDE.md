@@ -2880,3 +2880,120 @@ rule that nothing goes above them) but the only way out was "copy the link". On 
 **Open in Chrome** (`openInBrowser.js`: an `intent://` address with the original https address as its fallback, so a
 phone without Chrome lands where it was). iOS has no equivalent a page can rely on, so it keeps the sentence and the copy
 button — a button that sometimes does nothing is worse than none. Not checked inside a real Instagram or TikTok browser.
+
+## A track's pitch sits beside its volume, covers what is recorded later, and allows parts of a semitone
+
+`daw/TrackPitch.jsx` is on EVERY track at every height, in the same row as the volume: 🎵 ▼ [number] ▲ and a step mode (Semitones, Major, Minor). It used to be a small "♮ 0" dropdown in the playlist row, which the compact heights hide, so a member who wanted to change a stem's key never saw it. It is only the control: the engine is the existing `transposeTrack` / `pitch.js` (key moved, tempo kept, made from the original each time, so 0 gives it back).
+
+- **It is the TRACK's pitch, not a one-off.** The clips already on the track are shifted, and so is anything recorded or dropped on it afterwards (`keepPitch` in the Workspace, run after a take is kept and after an import lands). A voice track set once to +0.9 comes out shifted every take, with no stem-by-stem work. Setting it on an EMPTY track is allowed for exactly that reason. The unshifted recording is kept, so 0 gives it back.
+- **Parts of a semitone are allowed** (0.9, to a hundredth). Arrows move 1; Shift+arrow moves 0.1. Scale modes only step whole notes, because a scale has no notes between its notes. `session.js` keeps a track's `semis` to a hundredth and inside ±12 through a reload; a track with none carries no key at all.
+- **Major and Minor step from note to note of a scale built on the track's OWN key** (`pitchSteps.js`: 0, +2, +4, +5, +7, +9, +11, +12 / 0, +2, +3, +5, +7, +8, +10, +12). Nothing there knows the project key. A scale step that would pass the range stays put instead of clamping onto a note outside the scale.
+- **Arrows and typing settle for 0.7 s and then ask for the final number once**, so going 0 → +5 is one pass over the audio, and the control disables while it runs so two renders can never overlap on a track. Clips already at the track's pitch are skipped, so a new take never re-shifts the old ones.
+- **The range is the tier's and is stated before it is hit** (the box's min/max and the tooltip); a typed number past it is clamped and says "Your tier moves ±N". Free, on this device, said on the control.
+- Driven in a browser with a generated tone: +0.9 set on an empty track, a file dropped on it came out shifted, two ▲ presses applied once, Major stepped +2 → +4, Shift+▲ moved 0.1, 40 clamped to the tier's 12.
+- Still one pitch for the whole track; a single clip has its own pitch edit in the clip editor (semitones and cents). Not in the Mix window's channel strips yet.
+
+## Arsenal ⚔️ and Pro Tools: the audit, and the first batch of what was missing
+
+Arsenal is the Pro Tools workflow on the shared DAW engine. The audit against Pro Tools' core set found these ALREADY there: Slip / Grid / Shuffle, split, trim, nudge, Repeat, Strip Silence, playlists and comping, mix groups, buses and sends, markers, loop and punch, automation (Latch / Touch), normalize, tempo match, input monitoring and delay compensation. **Missing, and built in the first batch** (`session.js`, `transients.js`, all pure and tested):
+
+- **Heal Separation** (`healRegions`, 🩹 Heal, Ctrl+Shift+H): rejoin a clip with the pieces it was cut from. It joins two clips only when nothing changes by doing so (same recording and key, the second picking up exactly where the first stops in the source AND on the timeline, same gain), so it is the exact undo of a split and never merges two takes that merely sit side by side. The first piece's fade-in and the last piece's fade-out survive.
+- **Separate at hits** (`findTransients` + `splitAtTimes`, ✂ Cut at hits) and **hit-to-hit navigation** (⇤ Hit / Hit ⇥, Alt+← / Alt+→): the detector is the plain loudness-rise kind (finds drums, plucks, the start of a word; does not pretend to find the beat of a pad), with Few / Normal / Many. It reads the clip's own audio each time, so it is never stale after an edit. Pro Tools uses Tab for this; Tab stays focus navigation here.
+- **Rec Safe and Solo Safe** (🔒 Rec / 🔒 Solo on each track): Rec Safe cannot be armed (and marking a track safe disarms it); a Solo Safe track stays audible when something else is soloed unless it is muted itself. They are per track and do not ride along with a mix group; a track without them carries no key at all.
+- **Spot** by bars|beats, minutes:seconds or seconds (`parseSpot`): type where a clip starts. A bad entry says what is accepted.
+
+Not yet, in the order I would do them: **crossfades** at overlaps (only the comp lane has them), **Beat Detective** (the hit detector is the first half of it), **ripple edit**, a **tempo and meter map**, **VCA masters**, and Pro Tools' other Solo modes (AFL / PFL).
+
+## StatZ members get the Android file on a desktop, and it says it is free
+
+Landing and Register show a visitor ONE download chosen by their device, so a computer sees only the Windows installer. `MembershipZ` now shows a StatZ member the Android `.apk` link too (read from `downloadBuilds.js`, hidden on iOS where it cannot install), so the file can be downloaded on the machine they are sitting at and moved to a phone. It is deliberately NOT worded as a paid perk: the same file is free in SpecZ for every member, and presenting a public download as a StatZ benefit would be a claim the code does not back. If StatZ-only access is ever wanted, the release asset itself would have to be gated; this is a convenience, not a lock.
+
+## Consolidate and Freeze / Commit: one offline render, the same graph the bounce uses
+
+`Workspace.printTrack` renders ONE track through `daw.bounce`, so what is printed is exactly what was heard. Both features are free and on the device, and the size is on the button before it is pressed (`≈ 1.9 MB`, estimated at 48 kHz, 24-bit stereo; the message afterwards gives the real figure).
+
+- **▣ Consolidate** (clip panel, `consolidateSpan` + `consolidateRegions`): the take's clips become ONE new clip, with their gain, fades and pitch in it and no effects. With a loop set it merges the clips that touch the loop; otherwise the whole take. The clips it replaces leave the take (the recordings nothing points at are pruned); Undo brings them back.
+- **❄ Freeze** (`freezeTrack`): the track, effects included, is printed to a new **"Frozen" take**, and its effects are set aside in `track.frozen` so nothing is processed twice. **Fader, pan and automation are NOT printed and stay live**, and so does polarity (`invert`), because the track still carries it. **Unfreeze** (`unfreezeTrack`) is exact: the original take and effects come back untouched and the printed copy is dropped; an effect added while frozen is kept after them. It uses a take slot, so a track already at the take limit is told to delete one first.
+- **Commit** (`commitTrack`): the freeze made permanent. Effects are off the track, Unfreeze is gone, and the take it was printed from is kept as **"Before commit"**, so the notes survive. It asks first and says what changes. On a live track it is freeze-and-commit in one press.
+- **A frozen track cannot be armed** (a take recorded onto the printed copy would not come back with Unfreeze), and its pitch control is disabled with the reason. `cleanSession` keeps the frozen marker only while BOTH takes it names still exist, so deleting a take by hand never leaves a track that claims to be frozen with nothing to thaw.
+- Driven in a browser with a generated clip cut into five pieces: Consolidate gave one clip (1.0 MB) and Undo restored the pieces; Freeze, Unfreeze and Commit each did what they say, and "Before commit" appeared in the take menu.
+- Not yet: Pro Tools' Freeze/Commit of a whole selection of tracks at once, and printing the fader and automation (Commit with automation).
+
+## Arsenal's Pro Tools edits are a few times a day, and pitch has its own count (Corey, Nov 2026)
+
+Consolidate, Freeze, Commit, Crossfade and Cut at hits share one daily number (Free 3 / Premium 6 / StatZ 12, rolling 24 h);
+member-initiated pitch changes have their own. Both come from `/api/economy/dawz/pro/` and are stated ON the button ("1 of 3 left
+today") before it is pressed. The Workspace asks first (`proOk`) and records AFTER the edit finished (`proRecord`), so a failed edit costs
+nothing. If the numbers can't be fetched nothing is blocked. **Never counted:** Unfreeze, Heal, Undo, Rec/Solo Safe, Spot, hit navigation,
+setting a pitch back to 0, and the automatic shift of a take recorded onto a track that already has a pitch (`keepPitch`).
+Parts of a semitone are capped separately by tier (`daw_pitch_tenths`: ±0.3 / ±0.6 / ±1.2; `pitchSteps.fineOk`); whole semitones never are.
+
+## Crossfade: the join is opened out, and the curve keeps the level
+
+`crossfadeRegions` (session.js) takes a clip and the one it touches and fades across the join (Pro Tools' Crossfade). Where the two only
+touch, each is extended past the cut by half the length wanted, as far as its own recording goes, so there is real audio to fade across;
+where they already overlap the whole overlap is used. **Equal power** (`fades.js`, a quarter sine in and its mirror out) keeps the level
+steady between two different sounds; straight lines dip about 3 dB. **Linear** is for two copies of one sound. The clips carry `curve:
+"power"` and the engine schedules it as short ramps on the audio clock, so the preview and the bounce are the same. Slip or Grid only
+(Shuffle packs clips end to end). Counts toward the daily Pro Tools edits like the others; Undo reverses it.
+
+## Ripple delete: take a stretch out and close the gap
+
+`rippleDelete` (session.js): the loop (if set) or the selected clip's span is removed on every track or only the selected one, on every take
+so takes stay lined up; clips across an edge are trimmed, later clips move earlier, and markers, song sections, the loop and the affected
+tracks' automation points go with it. Works in any edit mode (Shuffle already closes gaps within a track; this does it across tracks and
+for a range). Counted with the daily Pro Tools edits (`ripple`); Undo reverses it all.
+
+## The DAW's reliability audit (Nov 2026): what was lost, and what still can be
+
+Read from the code, then one fix driven in a browser. Found and fixed:
+- **An edit in the last 800 ms was dropped when the member left the screen** (the autosave timer's own cleanup cancelled it). The save
+  now also runs at once on `pagehide`, when the tab is hidden, and when the workspace unmounts (`flushNow`, `dirty`). Driven: an edit
+  and a `pagehide` 150 ms apart reached IndexedDB.
+- **Closing a tab mid-take or before the device had the last edit left without a word.** `beforeunload` now asks in both cases (it only
+  asked for an unsent account copy before).
+- **Nothing ever asked the browser to keep a session** (`askToKeep` was only called for stems), so a phone short on space could clear it.
+  It is asked once after the first save, and if the browser declines the screen says so and points at Bounce / Save to FileZ.
+
+Still true, and worth knowing (not fixed):
+- **A take is now written to the device as it records** (`takeJournal.js`, IndexedDB `takeMeta` / `takeChunks`, about a second a row). Stop removes
+  it once the take is kept; what a crash leaves is offered back on the next open ("A take was interrupted": Recover / Discard, 7 days),
+  rebuilt with the device's own delay taken off like a finished take. It recovers the whole capture, not a punch window or cycle passes,
+  and stops at the last second written. Driven in a browser with a fake mic: tab killed at 4.5 s, 3.96 s recovered; a normal Stop left no rows.
+  A failed journal write is swallowed (a journal must never break a recording), so recovery is a safety net, not a promise.
+- **Audio is written to the device AFTER the edit that uses it** (`putSource` follows `commit`), so a tab killed in between reopens with
+  that sound reported missing (`missing`, said on screen as silence). Writing first would close it.
+- **Two tabs on one session overwrite each other** (last save wins); there is no check.
+- Latency, Safari, Firefox and phones remain unverified on a real device.
+
+## The plan can include Opus takes, and the price line says so
+
+`/api/<key>/coach/` and the posts' `coach_price` carry `opus_included` ({limit, used, left, unlimited, window_days}) when the member's own engine is
+Opus, and `free_today` is true while some are left. `CoachCost.jsx` states it beside the price before the press ("Free — no PromptZ (your plan
+includes it)", "N of M left · rolling 30 days") and, once they are used, that the take is paid. The numbers (Premium 5, StatZ 12) are the
+server's; nothing here types them. It covers the PromptZ price only — the run's ⚡ is still taken.
+
+## Keep this take starts ticked on Premium and StatZ (Corey, Nov 2026)
+
+`BossTake` reads `keeps_by_default` from the coach GET (never the plan name): Premium and StatZ open with Keep this take ticked, Free opens unticked, and a
+choice made on this device (`mcz_keep_take`, `keepChoice`) always wins over the plan. The line under the box says which it is. Shells, the trial and
+reference listens never keep. This CHANGED what the privacy policy promised, so `public/privacy.html`, `play/apple-review-notes.md`, `ReportTake.jsx`'s
+comment and `RecentTakes.jsx`'s sentence changed with it; the two standalone Play documents stay true (a shell never keeps a take). Driven in a browser:
+Premium ticked, Free unticked, unticking remembered across a reload.
+
+## "Your last 30 days on this plan" (MembershipZ, `PlanMonth.jsx`)
+
+States, before a member hits a wall, what the plan did for them: takes scored, included Opus takes used, Pro Tools edits and pitch changes, storage in use
+— all counts the server read off existing rows (`/api/economy/planmonth/`), none estimated. It points at the per-coach month card (`CoachingBoard`'s
+`Recap`, which already existed) for the coaches that have the three takes it needs, rather than rebuilding it. Renders nothing for a member with no
+activity, and nothing on a failed or partial answer. **Built and compiled, not driven in a browser:** the MembershipZ screen needs several other endpoints
+mocked and the mock kept breaking on them, so this one card is untested on screen.
+
+## ImageZ text & shadow, and lines handed in from MangaZ and Image ConnectZ
+
+- **The text colour and the shadow colour are picked separately**, in one "Text & shadow" block. A preset (None, Soft, Hard, Long, Glow) sets only the shape of the shadow — how far, how soft, how strong — never its colour, so a chosen red survives a switch to a soft shadow.
+- **`shadowAlpha` is the shadow's strength**, separate from its colour. `rgbaOf` (layers.js) turns the colour and strength into the canvas colour; both the editor and the export use `drawText`.
+- **An outline casts the shadow**; without one, the fill does. Arc text now keeps its shadow when it has an outline (it lost it before, and the straight outline was also drawn under the arc).
+- **`textLinesLayers` (layers.js)** turns handed-over lines into text layers in the lower third, white with a soft shadow. MangaZ's "Add its lines as shadowed text in ImageZ" and Image ConnectZ's "Set the words in ImageZ" send them through the ImageZ handoff as `texts`. Lines that do not fit the tier's layer room are said, not cut silently.
+- **Nothing is placed for the member**: handed-over lines are editable text they position and retype. AI-drawn lettering is often misspelt, so the words are set by the member in ImageZ, not trusted from the picture.
+- **Hooks in `ImageScore` must come before its early return** (it crashed ImageZ whenever a picture was selected).

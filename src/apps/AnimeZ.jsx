@@ -5,12 +5,14 @@
 // file. Full-length EpisodeZ and MovieZ are made here, by joining pieces; a single AI render cannot be
 // that long, and Anime ConnectZ says so.
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Film, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Film, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../App.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
-import { MAX_SCENES, SECONDS, cleanScenes, moveScene, sceneFromVideo, scenesFromPage, toVideoItems, totalSeconds } from "../anime/scenes.js";
+import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, sceneFromVideo, scenesFromPage, setStills, toVideoItems, totalSeconds } from "../anime/scenes.js";
+import { useWorkSave } from "../workSave.js";
+import WorkSaveBar from "../components/WorkSaveBar.jsx";
 
 const KEY = "mcz_animez_episode";
 const mmss = (s) => `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(Math.floor(s / 3600) ? 2 : 1, "0")}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -20,14 +22,24 @@ export default function AnimeZ() {
   const [ep, setEp] = useState(load);
   const [pages, setPages] = useState(null);
   const [pieces, setPieces] = useState(null);
+  // DirectZ's formats and the length of one shot, from the server — the episode's length is read against them.
+  const [formats, setFormats] = useState({ list: [], clip: 0 });
+  const [stillSec, setStillSec] = useState(SECONDS.still);
   const [msg, setMsg] = useState("");
   const [stored, setStored] = useState(true);
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(ep)); setStored(true); } catch { setStored(false); }
   }, [ep]);
+  // StatZ keeps the episode on the account too (src/workSave.js). A restored copy puts its scenes back on this screen.
+  const blank = ep.scenes.length === 0 && ep.title === "My episode";
+  const work = useWorkSave({ app: "animez", wid: "episode", data: blank ? null : ep, name: ep.title,
+    apply: (d) => setEp({ title: String(d.title || "My episode"), scenes: cleanScenes(d.scenes) }) });
   useEffect(() => {
     api("/api/economy/mangaz/").then((d) => setPages(d.pages || [])).catch(() => setPages([]));
-    api("/api/economy/animez/").then((d) => setPieces((d.works || []).filter((w) => w.status === "done" && w.video_url))).catch(() => setPieces([]));
+    api("/api/economy/animez/").then((d) => {
+      setPieces((d.works || []).filter((w) => w.status === "done" && w.video_url));
+      setFormats({ list: d.formats || [], clip: Number(d.clip_seconds) || 0 });
+    }).catch(() => setPieces([]));
   }, []);
   const add = (scenes, what) => {
     if (!scenes.length) { setMsg(`${what} has nothing drawn yet — draw it in MangaZ first.`); return; }
@@ -42,6 +54,8 @@ export default function AnimeZ() {
 
   const set = (i, patch) => setEp((e) => ({ ...e, scenes: cleanScenes(e.scenes.map((s, k) => (k === i ? { ...s, ...patch } : s))) }));
   const total = totalSeconds(ep.scenes);
+  const fit = formatFit(total, formats.list, formats.clip);
+  const stills = ep.scenes.filter((s) => s.kind === "image").length;
   const over = ep.scenes.length > MAX_SCENES;
   const make = () => {
     handOff("videoz", "", { items: toVideoItems(ep.scenes) });
@@ -58,6 +72,7 @@ export default function AnimeZ() {
           <span className="text-emerald-300"> Free</span>, on your device.
         </p>
         {!stored && <p className="text-[11px] text-mcz-gold">This browser isn't keeping it (private window or blocked site data) — it lasts until the tab closes.</p>}
+        <WorkSaveBar work={work} what="episode" />
       </div>
 
       <div className="re-card space-y-2" data-tour="animez-add">
@@ -91,6 +106,22 @@ export default function AnimeZ() {
                  onChange={(e) => setEp({ ...ep, title: e.target.value })} />
           <span className="text-[11px] text-white/50">{ep.scenes.length} scenes · {mmss(total)}</span>
         </div>
+        {ep.scenes.length > 0 && (
+          <p className="text-[11px] text-white/70" data-testid="format-fit">
+            {fit.fits ? <>Fits <span className="text-mcz-cyan">{fit.fits.label}</span> — up to {mmss(fit.fits.limit)} as a DirectZ piece.</>
+              : fit.longest ? <span className="text-mcz-gold">Runs {mmss(fit.over)} past the longest DirectZ piece ({mmss(fit.longest)}). Cut it into parts.</span> : null}
+          </p>
+        )}
+        {stills > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/65">
+            <span>Every picture, held for</span>
+            <input type="number" className="neon-input !w-16 !py-0.5 text-xs" min={SECONDS.min} max={SECONDS.max} step={0.5} value={stillSec}
+                   onChange={(e) => setStillSec(Number(e.target.value))} aria-label="Seconds for every picture" />
+            <span>s</span>
+            <button className="re-btn !w-auto px-2 py-0.5 text-xs" onClick={() => setEp((e) => ({ ...e, scenes: setStills(e.scenes, stillSec) }))}>Set {stills} picture{stills === 1 ? "" : "s"}</button>
+            <span className="text-emerald-300">Free</span>
+          </div>
+        )}
         {ep.scenes.length === 0 && <p className="text-sm text-white/60">No scenes yet — add a manga page or an anime piece above.</p>}
         {ep.scenes.map((s, i) => (
           <div key={s.id} className="flex gap-2 rounded-lg bg-white/5 p-2">
@@ -117,6 +148,7 @@ export default function AnimeZ() {
             <div className="flex shrink-0 flex-col gap-1">
               <button aria-label="Move up" className="text-white/50 hover:text-white" onClick={() => setEp({ ...ep, scenes: moveScene(ep.scenes, i, -1) })}><ArrowUp size={13} /></button>
               <button aria-label="Move down" className="text-white/50 hover:text-white" onClick={() => setEp({ ...ep, scenes: moveScene(ep.scenes, i, 1) })}><ArrowDown size={13} /></button>
+              <button aria-label="Copy scene" title="Copy this scene — the copy goes straight after it" className="text-white/50 hover:text-white" onClick={() => setEp({ ...ep, scenes: duplicateScene(ep.scenes, i) })}><Copy size={13} /></button>
               <button aria-label="Remove" className="text-white/55 hover:text-mcz-ember" onClick={() => setEp({ ...ep, scenes: ep.scenes.filter((_, k) => k !== i) })}><Trash2 size={13} /></button>
             </div>
           </div>

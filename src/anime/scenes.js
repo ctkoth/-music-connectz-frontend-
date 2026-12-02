@@ -81,3 +81,31 @@ export function toVideoItems(scenes) {
     ...(s.kind === "image" ? { seconds: s.seconds, motion: s.motion === "none" ? undefined : s.motion } : {}),
     ...(s.caption ? { text: s.caption } : {}) }));
 }
+
+/** A copy of scene `i`, placed straight after it, with its own id so the two can be edited apart. */
+export function duplicateScene(scenes, i) {
+  if (i < 0 || i >= scenes.length) return scenes;
+  const copy = { ...scenes[i], id: uid() };
+  return [...scenes.slice(0, i + 1), copy, ...scenes.slice(i + 1)];
+}
+
+/** Every still (a picture, not a video) held for `seconds`, clamped to the range a still may be. Videos keep their length. */
+export function setStills(scenes, seconds) {
+  const n = Number(seconds);
+  const v = Number.isFinite(n) ? clamp(n, SECONDS.min, SECONDS.max) : SECONDS.still;
+  return scenes.map((s) => (s.kind === "image" ? { ...s, seconds: v } : s));
+}
+
+/** Which DirectZ format the episode's length fits, from the server's own formats (`max` in shots, one shot = `clipSeconds`).
+ *  `fits` is the SHORTEST format whose longest piece holds the whole episode; `over` says how far past the longest it runs.
+ *  Only the longest bound is used: an episode put together from finished pages is not AI shots, so no shortest bound applies. */
+export function formatFit(total, formats, clipSeconds) {
+  const rows = (Array.isArray(formats) ? formats : [])
+    .filter((f) => f && Number.isFinite(+f.max) && +f.max > 0 && Number.isFinite(+clipSeconds) && +clipSeconds > 0)
+    .map((f) => ({ key: String(f.key || ""), label: String(f.label || ""), emoji: String(f.emoji || ""), limit: +f.max * +clipSeconds }))
+    .sort((a, b) => a.limit - b.limit);
+  if (!rows.length) return { fits: null, over: 0, longest: 0 };
+  const longest = rows[rows.length - 1].limit;
+  const fits = rows.find((r) => total <= r.limit) || null;
+  return { fits, over: fits ? 0 : Math.round(total - longest), longest };
+}

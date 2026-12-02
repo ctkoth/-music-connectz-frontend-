@@ -5,11 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Power, X } from "lucide-react";
 import { GAIN_DB } from "./session.js";
+import { cloneTitle } from "./view.js";
 import { EQ_GAIN, MAX_INSERTS, PLUGINS, newInsert } from "./plugins.js";
 import EqBands from "../components/EqBands.jsx";
 import { reads } from "./automation.js";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
+import InsertEditor from "./InsertEditor.jsx";
 
 const fmtDb = (v) => (v <= GAIN_DB.min ? "−∞" : `${v > 0 ? "+" : ""}${v.toFixed(1)}`);
 
@@ -39,31 +41,9 @@ function Meter({ db }) {
   );
 }
 
-function InsertEditor({ insert, onChange, onClose, bands }) {
-  const spec = PLUGINS[insert.type];
-  return (
-    <div className="mt-1 space-y-1 rounded-xl border border-white/15 bg-black/60 p-2 text-[10px]">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-white">{spec.emoji} {spec.label}</span>
-        <button type="button" onClick={onClose} aria-label="Close"><X size={12} /></button>
-      </div>
-      <p className="text-white/50">{spec.what}</p>
-      {insert.type === "eq" && (
-        <EqBands compact bands={insert.bands || []} gainMax={EQ_GAIN} cap={bands?.cap} above={bands?.above} name="EQ"
-          onChange={(list) => onChange({ ...insert, bands: list })} />
-      )}
-      {Object.entries(spec.params).map(([k, p]) => (
-        <label key={k} className="block">
-          <span className="flex justify-between text-white/70"><span>{p.label}</span><span className="tabular-nums">{insert.params[k]}{p.unit && ` ${p.unit}`}</span></span>
-          <input type="range" min={p.min} max={p.max} step={p.step} value={insert.params[k]} className="w-full"
-                 onChange={(e) => onChange({ ...insert, params: { ...insert.params, [k]: Number(e.target.value) } })} />
-        </label>
-      ))}
-    </div>
-  );
-}
+// The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -136,11 +116,15 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
           <button type="button" aria-pressed={mute} className={`rounded px-2 py-0.5 ${mute ? "bg-sky-500 text-black" : "bg-white/10 text-white/60"}`} onClick={() => onTrack({ mute: !mute })}>M</button>
         </div>
       )}
+      {!master && onClone && (
+        <button type="button" aria-label={`Clone ${name}`} onClick={onClone} title={cloneTitle(cloneWhy ? cloneWhy() : "")}
+                className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60 hover:text-white">⧉ Clone</button>
+      )}
     </div>
   );
 }
 
-export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands }) {
+export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy }) {
   const meters = useMeters(daw, playing);
   const tones = useTonePresets();
   return (
@@ -177,7 +161,8 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
         {session.tracks.map((t) => (
           <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
                  auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands}
-                 meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)} />
+                 meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
+                 onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
         ))}
         <Strip master name="Master" color="#ffffff" gain={session.master} pan={0} inserts={[]} meter={meters.master}
                onTrack={(patch) => onMaster(patch.gain)} onInserts={() => {}} />

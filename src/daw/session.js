@@ -205,10 +205,11 @@ export function findRegion(s, id) {
   return null;
 }
 
-/** Tracks that are heard: solo wins, otherwise everything not muted. */
+/** Tracks that are heard: solo wins, otherwise everything not muted. A Solo Safe track (Pro Tools) is not silenced by
+ *  somebody else's solo — the reverb return or the click stays in while you solo a vocal — unless it is muted itself. */
 export function audible(s) {
   const soloed = s.tracks.some((t) => t.solo);
-  return s.tracks.filter((t) => (soloed ? t.solo : !t.mute));
+  return s.tracks.filter((t) => (soloed ? t.solo || (t.soloSafe && !t.mute) : !t.mute));
 }
 
 /** "5|3|240" — bar | beat | tick (960 to a beat), 1-based like every DAW counter. */
@@ -427,6 +428,10 @@ export function setTrack(s, id, patch) {
     out.input = cleanInput(out.input);
     out.sends = cleanSends(out.sends);
     out.group = GROUPS.includes(out.group) ? out.group : "";
+    if ("recSafe" in out) { out.recSafe = !!out.recSafe; if (out.recSafe) out.armed = false; }
+    if (out.frozen) out.armed = false;
+    if ("soloSafe" in out) out.soloSafe = !!out.soloSafe;
+    if ("semis" in out) out.semis = clamp(Math.round(num(out.semis, 0) * 100) / 100, -12, 12);   // pitch, to a hundredth of a semitone
     return out;
   });
 }
@@ -434,7 +439,9 @@ export function setTrack(s, id, patch) {
 /** Arm or disarm one track. Several may be armed at once — a band, or an interface's channels — as
  *  long as each records its own input (`inputClash` says when two would record the same sound). */
 export function armTrack(s, id) {
-  return { ...s, tracks: s.tracks.map((t) => (t.id === id ? { ...t, armed: !t.armed } : t)) };
+  // Rec Safe (Pro Tools): a track marked safe cannot be armed, so a finished take cannot be recorded over by a stray R.
+  // A frozen track cannot be armed either: a take recorded onto the printed copy would not come back with Unfreeze.
+  return { ...s, tracks: s.tracks.map((t) => (t.id === id && !t.recSafe && !t.frozen ? { ...t, armed: !t.armed } : t)) };
 }
 
 export const armedTrack = (s) => s.tracks.find((t) => t.armed) || null;
@@ -557,6 +564,186 @@ export function repeatRegion(s, id, times) {
   const copies = Array.from({ length: Math.min(n, room) }, (_, k) => ({ ...hit.region, id: uid("r"), at: hit.region.at + len * (k + 1) }));
   if (!copies.length) return s;
   return mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(s, [...p.regions, ...copies]) })));
+}
+
+/** Heal Separation (Pro Tools): rejoin a clip with the neighbours it was split from. Two clips heal only when nothing
+ *  would change by joining them — the same recording (and the same key), the second picking up exactly where the first
+ *  stops in the source AND on the timeline, at the same gain. So it never joins two takes that merely sit side by side, and
+ *  healing is the exact undo of splitting. Returns the new session, how many joins were made and the id of the whole clip. */
+export function healRegions(s, id) {
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, joined: 0, id };
+  const list = hit.playlist.regions.slice().sort((a, b) => a.at - b.at);
+  const joins = (a, b) => a.src === b.src && (a.orig || null) === (b.orig || null) && (a.semis || 0) === (b.semis || 0)
+    && a.gain === b.gain && Math.abs(b.in - a.out) < 0.002 && Math.abs(b.at - endOf(a)) < 0.002;
+  let i = list.findIndex((x) => x.id === id);
+  while (i > 0 && joins(list[i - 1], list[i])) i--;          // start from the first piece of the chain
+  let head = list[i], joined = 0;
+  while (i + 1 < list.length && joins(head, list[i + 1])) {
+    const next = list[i + 1];
+    head = { ...head, out: next.out, fadeOut: next.fadeOut };
+    list.splice(i, 2, head);
+    joined++;
+  }
+  if (!joined) return { session: s, joined: 0, id };
+  return { session: mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(s, list) }))), joined, id: head.id };
+}
+
+/** Cut one clip at every time in `times` (timeline seconds) — Separate at transients, bar lines, whatever the caller found.
+ *  Times outside the clip, or so close to an edge or each other that they would leave a click, are skipped. */
+export function splitAtTimes(s, id, times) {
+  let cur = s, made = 0;
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, count: 0 };
+  const track = hit.track.id;
+  for (const t of [...times].sort((a, b) => a - b)) {
+    const piece = findTrackRegionAt(cur, track, t);
+    if (!piece) continue;
+    const next = splitRegion(cur, piece.id, t);
+    if (next !== cur) { cur = next; made++; }
+  }
+  return { session: cur, count: made };
+}
+const findTrackRegionAt = (s, trackId, t) => {
+  const tr = s.tracks.find((x) => x.id === trackId);
+  return tr ? playlistOf(tr).regions.find((r) => t > r.at && t < endOf(r)) : null;
+};
+
+/** Crossfade (Pro Tools) the selected clip into the one it meets — the next one if it touches or overlaps it, else the previous. A
+ *  crossfade needs audio from BOTH sides, so where the clips only butt together (a cut) it borrows from each clip's own recording
+ *  beyond its edge, centred on the cut, as far as that recording goes. Where they already overlap, the whole overlap is crossfaded.
+ *  `length` is the length wanted, in seconds; `curve` "power" suits two different sounds, "linear" two copies of one.
+ *  Returns { session, made, length } or { session, made: false, why }. Needs Slip or Grid: Shuffle packs clips end to end. */
+export function crossfadeRegions(s, id, { length = 0.05, curve = "power" } = {}) {
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, made: false, why: "gone" };
+  if (s.editMode === "shuffle") return { session: s, made: false, why: "shuffle" };
+  const list = hit.playlist.regions.slice().sort((a, b) => a.at - b.at);
+  const i = list.findIndex((r) => r.id === id);
+  const TOUCH = 0.005;
+  let A, B;
+  if (list[i + 1] && list[i + 1].at <= endOf(list[i]) + TOUCH) { A = list[i]; B = list[i + 1]; }
+  else if (list[i - 1] && endOf(list[i - 1]) >= list[i].at - TOUCH) { A = list[i - 1]; B = list[i]; }
+  else return { session: s, made: false, why: "alone" };
+  const want = clamp(num(length, 0.05), 0.002, FADE_MAX);
+  const overlap = Math.max(0, endOf(A) - B.at);
+  let a = A, b = B;
+  if (overlap < want) {
+    const need = want - overlap;
+    const room = Math.max(0, (s.sources[A.src]?.duration ?? A.out) - A.out);   // recording left after A's end
+    let eB = Math.min(B.in, need / 2);
+    const eA = Math.min(room, need - eB);
+    eB = Math.min(B.in, need - eA);
+    a = { ...A, out: A.out + eA };
+    b = { ...B, at: B.at - eB, in: B.in - eB };
+  }
+  const xf = Math.min(endOf(a) - b.at, lenOf(a) - a.fadeIn, lenOf(b) - b.fadeOut);
+  if (!(xf > 0.001)) return { session: s, made: false, why: "no-audio" };
+  const A2 = { ...a, fadeOut: xf, ...(curve === "power" ? { curve: "power" } : { curve: undefined }) };
+  const B2 = { ...b, fadeIn: xf, ...(curve === "power" ? { curve: "power" } : { curve: undefined }) };
+  if (curve !== "power") { delete A2.curve; delete B2.curve; }
+  const next = list.map((r) => (r.id === A.id ? A2 : r.id === B.id ? B2 : r));
+  return { session: mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: next }))), made: true, length: xf };
+}
+
+/** Ripple delete: take the stretch [from, to) out of the song and close the gap. On every track in `trackIds` (null = all), on EVERY take
+ *  (so a track's takes stay lined up), a clip inside the stretch goes, a clip across an edge is trimmed to what is outside it, and
+ *  everything after moves earlier by the length removed. Markers, song sections, automation points on those tracks and the loop go
+ *  with it: a point inside the stretch is moved to its start, one after it is shifted. Nothing is touched outside `trackIds`, so a
+ *  ripple on one track alone leaves the others where they were. Returns { session, removed, shifted, length } or { session, made: false }. */
+export function rippleDelete(s, { from, to, trackIds = null } = {}) {
+  const a = Math.max(0, num(from, NaN)), b = num(to, NaN);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b - a < 0.005) return { session: s, made: false };
+  const d = b - a;
+  const pull = (t) => (t <= a ? t : t >= b ? t - d : a);
+  const scoped = (t) => !trackIds || trackIds.includes(t.id);
+  let removed = 0, shifted = 0;
+  const tracks = s.tracks.map((t) => {
+    if (!scoped(t)) return t;
+    const playlists = t.playlists.map((p) => {
+      const out = [];
+      for (const r of p.regions) {
+        const e = endOf(r);
+        if (e <= a) { out.push(r); continue; }
+        if (r.at >= b) { out.push({ ...r, at: r.at - d }); shifted++; continue; }
+        if (r.at >= a && e <= b) { removed++; continue; }
+        const left = r.at < a ? { ...r, out: r.in + (a - r.at), fadeOut: 0 } : null;
+        const right = e > b ? { ...r, id: left ? uid("r") : r.id, at: a, in: r.in + (b - r.at), fadeIn: 0 } : null;
+        if (left) out.push(left);
+        if (right) out.push(right);
+      }
+      return { ...p, regions: out.filter((r) => lenOf(r) > MIN_LEN) };
+    });
+    const auto = {};
+    for (const [k, lane] of Object.entries(t.auto || {})) {
+      const pts = (lane.points || []).filter((q) => !(q.t > a && q.t < b)).map((q) => ({ ...q, t: q.t >= b ? q.t - d : q.t }));
+      auto[k] = { ...lane, points: pts };
+    }
+    return { ...t, playlists, auto };
+  });
+  const sections = (s.sections || []).map((x) => ({ ...x, start: pull(x.start), end: pull(x.end) })).filter((x) => x.end - x.start >= 0.1);
+  const markers = (s.markers || []).map((m) => ({ ...m, t: pull(m.t) }));
+  const loop = s.loop && s.loop.end > s.loop.start ? { ...s.loop, start: pull(s.loop.start), end: pull(s.loop.end) } : s.loop;
+  const next = pruneSources({ ...s, tracks, sections, markers, ...(loop ? { loop } : {}) });
+  return { session: next, made: true, removed, shifted, length: d };
+}
+
+/** Which clips a Consolidate covers on a track's playing take: the ones that touch [from, to] (no range = all of them), and how
+ *  far they reach. Null when there is nothing to consolidate. */
+export function consolidateSpan(s, trackId, { from = null, to = null } = {}) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t) return null;
+  const lo = from == null ? -Infinity : from, hi = to == null ? Infinity : to;
+  const hit = playlistOf(t).regions.filter((r) => endOf(r) > lo && r.at < hi);
+  if (!hit.length) return null;
+  return { ids: hit.map((r) => r.id), start: Math.min(...hit.map((r) => r.at)), end: Math.max(...hit.map(endOf)) };
+}
+
+/** Consolidate (Pro Tools): `ids` become ONE clip made from `meta`, a recording the caller rendered from them (their gain, fades
+ *  and pitch, no effects). It sits where the first of them began and the clips it replaces leave the take; Undo brings them back. */
+export function consolidateRegions(s, trackId, ids, meta) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  const gone = new Set(ids);
+  if (!t || !playlistOf(t).regions.some((r) => gone.has(r.id))) return s;
+  const cur = addSource(s, { id: meta.id, name: meta.name, duration: meta.duration, channels: meta.channels, rate: meta.rate });
+  if (!cur.sources[meta.id]) return s;
+  const clip = { id: uid("r"), src: meta.id, name: String(meta.name).slice(0, 80), at: Math.max(0, meta.at), in: 0, out: meta.duration, gain: 0, fadeIn: 0, fadeOut: 0 };
+  return pruneSources(mapTrack(cur, trackId, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(cur, [...p.regions.filter((r) => !gone.has(r.id)), clip]) }))));
+}
+
+/** Freeze (Pro Tools): the track's sound, effects included, printed to one clip on a new "Frozen" take, and the effects set aside so
+ *  nothing is processed twice. The fader, pan and automation stay live. The original take and effects are kept, so Unfreeze is exact.
+ *  `meta` is the rendered recording: {id, name, duration, channels, rate, at}. */
+export function freezeTrack(s, trackId, meta) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || t.frozen || t.playlists.length >= MAX_PLAYLISTS || !playlistOf(t).regions.length) return s;
+  const cur = addSource(s, { id: meta.id, name: meta.name, duration: meta.duration, channels: meta.channels, rate: meta.rate });
+  if (!cur.sources[meta.id]) return s;
+  const to = uid("p"), from = playlistOf(t).id;
+  const pl = { id: to, name: "Frozen", regions: [{ id: uid("r"), src: meta.id, name: `${t.name} (frozen)`.slice(0, 80), at: Math.max(0, meta.at), in: 0, out: meta.duration, gain: 0, fadeIn: 0, fadeOut: 0 }] };
+  return mapTrack(cur, trackId, (tr) => ({ ...tr, playlists: [...tr.playlists, pl], active: tr.playlists.length, frozen: { from, to, inserts: tr.inserts || [] }, inserts: [], armed: false }));
+}
+
+/** Unfreeze: the original take and effects come back exactly, and the printed copy goes. Effects added while it was frozen are kept after them. */
+export function unfreezeTrack(s, trackId) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || !t.frozen) return s;
+  const { from, to, inserts } = t.frozen;
+  const playlists = t.playlists.filter((p) => p.id !== to);
+  const { frozen, ...rest } = t;
+  void frozen;
+  return pruneSources(mapTrack(s, trackId, () => ({ ...rest, playlists, active: Math.max(0, playlists.findIndex((p) => p.id === from)), inserts: [...inserts, ...(t.inserts || [])].slice(0, 8) })));
+}
+
+/** Commit (Pro Tools): keep the printed sound for good. The track is no longer frozen — there is nothing to thaw — and the effects it
+ *  was printed through are gone from it. The take it was printed from stays as "Before commit", so the notes are never lost. */
+export function commitTrack(s, trackId) {
+  const t = s.tracks.find((x) => x.id === trackId);
+  if (!t || !t.frozen) return s;
+  const { from } = t.frozen;
+  const { frozen, ...rest } = t;
+  void frozen;
+  return mapTrack(s, trackId, () => ({ ...rest, playlists: t.playlists.map((p) => (p.id === from ? { ...p, name: "Before commit" } : p)) }));
 }
 
 /** Replace one clip with the pieces of it worth keeping (Strip Silence). `segments` are {from, to} in seconds of the SOURCE;
@@ -689,13 +876,15 @@ export function cleanSession(raw) {
         id: String(r.id || uid("r")), src: r.src, name: String(r.name || "").slice(0, 80),
         at: Math.max(0, num(r.at, 0)), in: Math.max(0, num(r.in, 0)), out: Math.max(num(r.in, 0) + MIN_LEN, num(r.out, MIN_LEN)),
         gain: clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max), fadeIn: clamp(num(r.fadeIn, 0), 0, FADE_MAX), fadeOut: clamp(num(r.fadeOut, 0), 0, FADE_MAX),
+        ...(r.curve === "power" ? { curve: "power" } : {}),
+        ...(r.mute ? { mute: true } : {}),
         // A transposed region plays a shifted copy; `orig` is the recording it was made from, so a
         // new key is always made from the original and 0 gives the original back exactly.
         ...(r.from ? { from: String(r.from).slice(0, 60) } : {}),
         ...(r.orig && base.sources[r.orig] ? { orig: String(r.orig), semis: clamp(Math.round(num(r.semis, 0) * 100) / 100, -12, 12) } : {}),
       })),
     }));
-    return {
+    const cleaned = {
       ...d, ...t, id: String(t?.id || d.id), name: String(t?.name || d.name).slice(0, 40),
       color: cleanColor(t?.color, d.color), emoji: cleanEmoji(t?.emoji), recMode: cleanRecMode(t?.recMode),
       gain: clamp(num(t?.gain, 0), GAIN_DB.min, GAIN_DB.max), pan: clamp(num(t?.pan, 0), -1, 1),
@@ -703,6 +892,17 @@ export function cleanSession(raw) {
       input: cleanInput(t?.input), auto: cleanAuto(t?.auto),
       playlists, active: clamp(num(t?.active, 0) | 0, 0, playlists.length - 1),
     };
+    // A track's pitch (semitones, to a hundredth) survives a reload and stays in range; a track with none carries no key at all.
+    // A frozen marker is kept only while BOTH takes it names still exist, so a take deleted by hand never leaves a track
+    // that claims to be frozen with nothing to thaw.
+    const fz = t?.frozen;
+    if (fz && typeof fz === "object" && playlists.some((p) => p.id === fz.from) && playlists.some((p) => p.id === fz.to)) {
+      cleaned.frozen = { from: String(fz.from), to: String(fz.to), inserts: Array.isArray(fz.inserts) ? fz.inserts.slice(0, 8) : [] };
+    } else delete cleaned.frozen;
+    if (t?.recSafe) cleaned.recSafe = true; else delete cleaned.recSafe;
+    if (t?.soloSafe) cleaned.soloSafe = true; else delete cleaned.soloSafe;
+    if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
+    return cleaned;
   });
   return { ...base, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop) };
 }

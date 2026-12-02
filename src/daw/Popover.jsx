@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-export default function Popover({ rect, onClose, label, width = 288, children }) {
+export default function Popover({ rect, onClose, label, width = 288, room = 260, children }) {
   const box = useRef(null);
   useEffect(() => {
     const key = (e) => { if (e.key === "Escape") onClose(); };
@@ -17,7 +17,7 @@ export default function Popover({ rect, onClose, label, width = 288, children })
   const vw = window.innerWidth, vh = window.innerHeight;
   const w = Math.min(width, vw - 16);
   const left = Math.max(8, Math.min(rect.left, vw - w - 8));
-  const top = Math.max(8, Math.min(rect.bottom + 4, vh - 260));
+  const top = Math.max(8, Math.min(rect.bottom + 4, vh - room));
   return createPortal(
     <div ref={box} role="dialog" aria-label={label} className="fixed z-[70] space-y-2 overflow-y-auto rounded-lg border border-white/20 bg-[#12121c] p-3 text-xs text-white shadow-2xl"
          style={{ left, top, width: w, maxHeight: vh - top - 8 }}>

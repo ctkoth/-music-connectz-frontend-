@@ -73,20 +73,51 @@ function Measures({ before, after }) {
   );
 }
 
+// Result of matching the Inspiration: measured on the finished master, with the
+// band-by-band gap left over. `pct` is the average gap in dB turned into a score
+// (0 dB = 100%, each dB costs 10 points), and the dB figure always sits beside it.
+function MatchResult({ match }) {
+  if (!match) return null;
+  const { before, after, requested, applied } = match;
+  const worst = [...after.bands].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 3)
+    .filter((b) => Math.abs(b.gap) >= 0.5);
+  const hz = (f) => (f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
+  return (
+    <div className="space-y-2 rounded-lg border border-pink-400/30 bg-pink-400/5 p-3" role="status" data-tour="mixz-match-result">
+      <h3 className="text-sm font-semibold text-pink-300">✨ Match to your Inspiration</h3>
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <span><span className="text-3xl font-bold text-pink-300">{after.pct}%</span> <span className="text-xs text-white/60">match now</span></span>
+        <span className="text-xs text-white/70">was {before.pct}% · average gap {fmt(before.avgGapDb, " dB")} → {fmt(after.avgGapDb, " dB")}</span>
+      </div>
+      <p className="text-[11px] text-white/60">
+        {applied != null
+          ? `The EQ was set to close ${requested}% of the gap. `
+          : "EQ matching was off, so only the rest of the chain moved the balance. "}
+        Measured on the finished master: the average distance in dB across the third-octave bands, both tracks level-matched. 0 dB is 100%, every dB of gap costs 10 points.
+      </p>
+      {worst.length > 0
+        ? <p className="text-xs text-white/70">Still furthest from it: {worst.map((b) => `${hz(b.f)} ${b.gap > 0 ? "+" : "−"}${Math.abs(b.gap).toFixed(1)} dB`).join(" · ")}. A ± is yours against the Inspiration.</p>
+        : <p className="text-xs text-emerald-300">Every band is within half a dB of your Inspiration.</p>}
+    </div>
+  );
+}
+
 // Tonal balance per third-octave, both normalised at 1 kHz so the lines show
 // the SHAPE that changed rather than the overall level.
 function BalanceChart({ chart }) {
   const pts = chart.filter((b) => b.before != null || b.after != null);
   if (pts.length < 3) return null;
-  const vals = pts.flatMap((b) => [b.before, b.after]).filter((v) => v != null);
+  const hasInspo = pts.some((b) => b.inspiration != null);
+  const vals = pts.flatMap((b) => [b.before, b.after, b.inspiration]).filter((v) => v != null);
   const lo = Math.min(-18, ...vals), hi = Math.max(12, ...vals);
   const W = 560, H = 160, x = (i) => 20 + (i * (W - 40)) / (pts.length - 1), y = (v) => 10 + ((hi - v) * (H - 30)) / (hi - lo);
   const line = (k) => pts.map((b, i) => (b[k] == null ? null : `${x(i)},${y(b[k])}`)).filter(Boolean).join(" ");
   const ticks = [63, 250, 1000, 4000, 16000];
   return (
     <figure className="space-y-1">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Tonal balance before and after, third-octave bands">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Tonal balance before and after, and the Inspiration when one is loaded, third-octave bands">
         <line x1="20" x2={W - 20} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.15)" strokeDasharray="4 4" />
+        {hasInspo && <polyline points={line("inspiration")} fill="none" stroke="#f472b6" strokeWidth="2" strokeDasharray="5 3" />}
         <polyline points={line("before")} fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="2" />
         <polyline points={line("after")} fill="none" stroke="#22d3ee" strokeWidth="2.5" />
         {pts.map((b, i) => ticks.includes(b.f) && (
@@ -96,7 +127,7 @@ function BalanceChart({ chart }) {
         ))}
       </svg>
       <figcaption className="text-[11px] text-white/60">
-        <span className="text-white/70">Grey</span> is your mix, <span className="text-mcz-cyan">cyan</span> is the master — level per third-octave band, both set to 0 at 1 kHz.
+        <span className="text-white/70">Grey</span> is your mix, <span className="text-mcz-cyan">cyan</span> is the master{hasInspo && <>, <span className="text-pink-400">dashed pink</span> is your Inspiration</>} — level per third-octave band, all set to 0 at 1 kHz.
       </figcaption>
     </figure>
   );
@@ -803,6 +834,13 @@ export default function MixConnectZ() {
                 options={[{ key: "auto", label: "Auto" }, { key: "on", label: "On" }, { key: "off", label: "Off" }]} />
               <p className="text-[11px] text-white/60">Auto folds the low end to the centre when it measures wide — stereo bass sums unevenly on mono systems.</p>
             </div>
+            {ref && (
+              <Slider label="Match to Inspiration" value={settings.match} min={0} max={100} step={5} suffix="%"
+                onChange={(v) => set("match", v)}
+                note={settings.eq
+                  ? "How much of the gap between your mix and the Inspiration the EQ closes, band by band. 100% is the full match; lower keeps more of your own sound. 0% ignores its balance (its loudness still applies when Match reference is the target)."
+                  : "Switch on Corrective EQ above — the match is made with the EQ."} />
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <button className="re-btn !w-auto px-3" disabled={!!busy} onClick={() => refInput.current?.click()}>
                 {ref ? "Change Inspiration" : "✨ Inspiration: add a song to sound like"}
@@ -866,6 +904,7 @@ export default function MixConnectZ() {
           {result.plan.warnings.map((w) => <p key={w} className="text-xs text-mcz-gold">{w}</p>)}
 
           <Measures before={result.before} after={result.after} />
+          <MatchResult match={result.match} />
           <BalanceChart chart={result.chart} />
 
           <div className="space-y-1">

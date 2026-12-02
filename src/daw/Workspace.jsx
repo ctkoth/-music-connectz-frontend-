@@ -38,6 +38,7 @@ import LoopLibrary from "./LoopLibrary.jsx";
 import KeyActions from "./KeyActions.jsx";
 import VstRack from "./VstRack.jsx";
 import { pitchShift, rangeFor } from "./pitch.js";
+import { findTransients, nextMark, parseSpot, transientsInRegion } from "./transients.js";
 import { loadLimits } from "../limits.js";
 import { normalizeGain, NORMALIZE_TARGET_DB } from "./normalize.js";
 import { actionFor, loadKeymap, loadSkin, saveKeymap, saveSkin, skinFilter } from "./keymap.js";
@@ -45,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   cloneBlockedBy, cloneTrack,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
@@ -56,6 +57,7 @@ import { laneOf, writePass } from "./automation.js";
 import { useStatzTrial } from "../components/StatzSample.jsx";
 import { goToSpot } from "../goto.js";
 import { isLimitMessage } from "../limitHint.js";
+import { fineCap, fineNote, fineOk } from "./pitchSteps.js";
 const DAW_NAMES = { arsenal: "⚔️ Arsenal", azrael: "☠️ Azrael", intuition: "💭 Intuition", formulawon: "🚦 FormulaWon", fruitymobius: "Fruity Möbius", witchcraft: "🔮 Witchcraft", trumptoupee: "🤵🏼‍♂️ Trump Toupee", studiodragon: "🐉 Studio Dragon" };
 import { guessRole } from "../mastering/multitrack.js";
 import StagePanel from "./StagePanel.jsx";
@@ -76,7 +78,8 @@ import AudioSettings from "./AudioSettings.jsx";
 import OutputPick from "./OutputPick.jsx";
 import { holdPeak, latencyMs, levelFromSamples, meterPos } from "./audioIO.js";
 import { GENRES, GENRE_GROUPS } from "../genres.js";
-import { askToKeep, getSource, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
+import { askToKeep, getSource, journalDiscard, journalPending, journalRead, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
+import { assembleJournal, createJournal } from "./takeJournal.js";
 import { listCloud, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
 import { mb, mergeLists, originNote } from "./cloudList.js";
 
@@ -124,6 +127,11 @@ export default function Workspace({ workflow }) {
   const sRef = useRef(session);
   const past = useRef([]);
   const future = useRef([]);
+  // How many edits back Undo reaches. The plan decides (server `daw_undo_steps`); a ref because `commit` is memoised and must read the
+  // current number, not the one from the render it was made in.
+  const undoCapRef = useRef(100);
+  const HIST_KEEP = 25;      // steps kept on the device for after a crash: each is a whole session snapshot, written at every autosave
+  const histOf = () => ({ past: past.current.slice(-Math.min(undoCapRef.current, HIST_KEEP)), future: future.current.slice(0, HIST_KEEP) });
   const [, bump] = useState(0);
   const [sessionId, setSessionId] = useState(() => uid("ses"));
   const stemIn = useRef(null);
@@ -180,6 +188,12 @@ export default function Workspace({ workflow }) {
   });
   const removeBus = (id) => commit((s) => ({ ...setSession(s, { buses: (s.buses || []).filter((b) => b.id !== id) }), tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; return { ...t, sends: rest }; }) }));
   const busLevel = (id, db) => commit((s) => setSession(s, { buses: (s.buses || []).map((b) => (b.id === id ? { ...b, level: Math.max(-60, Math.min(12, db)) } : b)) }));
+  // The buses in the order the member puts them. The bus rows and every track's send sliders follow this array.
+  const busOrder = (ids) => commit((s) => {
+    const by = new Map((s.buses || []).map((b) => [b.id, b]));
+    const next = ids.map((id) => by.get(id)).filter(Boolean);
+    return next.length === (s.buses || []).length ? setSession(s, { buses: next }) : s;
+  });
   const [stripDb, setStripDb] = useState(-40);
   // Strip Silence: split the selected clip where it is quiet for long enough and drop the dead air. Free, on this device;
   // the sound itself is untouched (the pieces point into it), so Undo and trimming back out both work.
@@ -293,7 +307,7 @@ export default function Workspace({ workflow }) {
   const commit = useCallback((fn) => {
     const next = fn(sRef.current);
     if (next === sRef.current) return;
-    past.current = [...past.current.slice(-99), sRef.current];
+    past.current = [...past.current, sRef.current].slice(-undoCapRef.current);
     future.current = [];
     put(next);
     bump((n) => n + 1);
@@ -341,7 +355,12 @@ export default function Workspace({ workflow }) {
         } catch { lost += 1; }
       }
       setMissing(lost);
-      past.current = []; future.current = [];
+      // The steps that were there when it was last saved (a crash or a reload keeps Undo), cleaned like the session itself.
+      const again = (x) => { const y = cleanSession(x); y.tracks = y.tracks.map((t) => ({ ...t, inserts: cleanInserts(t.inserts) })); y.masterInserts = cleanInserts(y.masterInserts); y.buses = (y.buses || []).map((b) => ({ ...b, inserts: cleanInserts(b.inserts) })); return y; };
+      try {
+        past.current = asCopy ? [] : (row.history?.past || []).slice(-undoCapRef.current).map(again);
+        future.current = asCopy ? [] : (row.history?.future || []).map(again);
+      } catch { past.current = []; future.current = []; }
       setCloudOn(!asCopy && !!row.cloud?.on); setOptedOut(!asCopy && !!row.cloud?.optedOut); setCloudMsg("");
       put(s); setSessionId(asCopy ? uid("ses") : id); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null);
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
@@ -357,15 +376,45 @@ export default function Workspace({ workflow }) {
     return () => daw.destroy();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Autosave, a moment after the last edit.
+  // Autosave, a moment after the last edit. `dirty` is true from an edit until the device has it, so leaving in that moment can say so,
+  // and the same save is run at once when the tab is hidden or closed and when this screen is left — an edit made in the last 800 ms
+  // used to be dropped by the timer's own cleanup when the member switched app.
+  const dirty = useRef(false);
+  const sidRef = useRef(sessionId);
+  sidRef.current = sessionId;
+  const isBlank = (x) => !lengthOf(x) && !Object.keys(x.sources).length && x.tracks.length === 1;
+  const flushNow = useCallback(() => {
+    if (!dirty.current || isBlank(sRef.current)) return Promise.resolve();
+    return saveSession(sidRef.current, workflow.app, sRef.current, undefined, histOf()).then(() => { dirty.current = false; }).catch(() => {});
+  }, [workflow.app]);
   useEffect(() => {
+    dirty.current = true;
     const t = setTimeout(() => {
-      if (!lengthOf(session) && !Object.keys(session.sources).length && session.tracks.length === 1) return;
-      saveSession(sessionId, workflow.app, session).then(() => { setStoreErr(""); setSavedAt(Date.now()); refreshList(); })
-        .catch((e) => setStoreErr(`Couldn't keep this session on the device: ${e.message}`));
+      if (isBlank(session)) { dirty.current = false; return; }
+      saveSession(sessionId, workflow.app, session, undefined, histOf()).then(() => {
+        if (sRef.current === session) dirty.current = false;
+        setStoreErr(""); setSavedAt(Date.now()); refreshList();
+        // Ask once for storage the browser will not clear to make room: without it, a phone short on space may drop a session.
+        if (!askedKeep.current) { askedKeep.current = true; askToKeep().then((ok) => { if (!ok) setKeepNote(true); }); }
+      }).catch((e) => setStoreErr(`Couldn't keep this session on the device: ${e.message}`));
     }, 800);
     return () => clearTimeout(t);
   }, [session, sessionId, workflow.app, refreshList]);
+  const askedKeep = useRef(false);
+  const [keepNote, setKeepNote] = useState(false);
+  useEffect(() => {
+    const out = () => { if (document.visibilityState === "hidden") flushNow(); };
+    document.addEventListener("visibilitychange", out);
+    window.addEventListener("pagehide", flushNow);
+    return () => { document.removeEventListener("visibilitychange", out); window.removeEventListener("pagehide", flushNow); flushNow(); };
+  }, [flushNow]);
+  // Closing or reloading in the middle of a take loses it (the take is held in memory until Stop), and closing in the moment before the
+  // device has the last edit loses that: both ask first.
+  useEffect(() => {
+    const ask = (e) => { if (recording || dirty.current) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [recording]);
 
   // Kept on the account: shortly after the last edit (after the device's own save has landed), send it up. A send that fails is
   // tried again — after 30 seconds, when the connection returns, or when the tab is hidden — so a dropped connection delays the
@@ -421,6 +470,15 @@ export default function Workspace({ workflow }) {
   // and then the pass is written into the lane (automation.js writePass). ----
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
+  // Undo reaches back as far as the plan says: Free 3, Premium 6, StatZ unlimited. "Unlimited" runs to the engine's own bound, so a long
+  // session cannot grow without end. If the number cannot be read (limits not loaded, or an older server without the key) it stays at the
+  // old 100: a limit that fails closed would cut Undo down for everybody on one failed request. Redo is never counted against it.
+  const HISTORY_MAX = 1000;
+  const undoSteps = lim && "daw_undo_steps" in lim ? lim.daw_undo_steps : 100;     // a number, or null = unlimited
+  undoCapRef.current = undoSteps == null ? HISTORY_MAX : undoSteps;
+  const undoTitle = undoSteps == null
+    ? "Undo: your plan goes back as far as you like"
+    : `Undo: your plan goes back ${undoSteps} edit${undoSteps === 1 ? "" : "s"} (${past.current.length} available now).${lim?.tier === "free" ? ` Premium goes back ${lim?.tiers?.premium?.daw_undo_steps ?? 6}, StatZ as far as you like.` : lim?.tier === "premium" ? " StatZ goes back as far as you like." : ""}`;
   // Tracks per session are the tier's (Corey: Free 3, Premium 6, StatZ unlimited — the shared count).
   // A session already over it keeps every track; only adding is refused, and the screen says so.
   const trackCapLine = (lead = "") => `${lead ? `${lead} ` : ""}${tierCap} tracks is your plan's limit${lim?.tier === "free" ? ` — Premium has ${lim?.tiers?.premium?.imagez_layers ?? 6}, StatZ unlimited` : " — StatZ is unlimited"}.`;
@@ -444,15 +502,15 @@ export default function Workspace({ workflow }) {
   // allowed keeps playing and bouncing after; only drawing and writing lock.
   const { s: statz } = useStatzTrial();
   const autoAllowed = !!(statz?.is_statz || statz?.active);
-  // StatZ: a session with sound in it goes on the account by itself, unless the member took that session off the account
-  // (optedOut) or switched automatic keeping off. A new session stays off until it has something in it.
-  const isStatz = !!statz?.is_statz;
+  // A session with sound in it goes on the account by itself, on every plan, unless the member took that session off the
+  // account (optedOut) or switched automatic keeping off. A new session stays off until it has something in it. The plan
+  // sets how much storage the sounds may take, never whether they are kept.
   const hasContent = lengthOf(session) > 0 || Object.keys(session.sources || {}).length > 0 || session.tracks.length > 1;
   useEffect(() => {
-    if (!isStatz || !autoAccount || cloudOn || optedOut || !hasContent) return;
+    if (!autoAccount || cloudOn || optedOut || !hasContent) return;
     setCloudOn(true);
     setCloudMsg("Kept on your account automatically: each change is saved there within a few seconds.");
-  }, [isStatz, autoAccount, cloudOn, optedOut, hasContent]);
+  }, [autoAccount, cloudOn, optedOut, hasContent]);
   const [writeAuto, setWriteAuto] = useState(false);
   const writeBuf = useRef({});                    // "trackId|param" -> [{ t, v }]
   // Latch keeps writing from your first move until Stop; Touch writes only while you hold the control and goes back to the
@@ -547,6 +605,7 @@ export default function Workspace({ workflow }) {
     commit((s) => setLoop(s, r.at, endOf(r)));
     setMsg(`Looping ${minSec(r.at)} to ${minSec(endOf(r))}. Press L to turn it off, Space to hear it.`);
   };
+  const lockLoop = useRef(false);
   // The playhead while playing.
   useEffect(() => {
     if (!playing) return undefined;
@@ -556,6 +615,11 @@ export default function Workspace({ workflow }) {
       if (p != null && punchRef.current && p >= punchRef.current.out) { punchRef.current = null; recordRef.current?.(); return; }       // punch out: the take stops itself
       if (cycleInfo.current) { const c = cycleInfo.current; setCyclePass(Math.floor((performance.now() - c.t0) / 1000 / c.len) + 1); }
       if (p != null) { headRef.current = p; if (now - last > 50) { setPlayhead(p); last = now; } }
+      const sp = !recording && p != null ? lockSpan() : null;
+      if (sp && p >= sp.end && !lockLoop.current) {
+        if (lockLoopOn) { lockLoop.current = true; startPlay(sp.start).finally(() => { lockLoop.current = false; }); }       // held to the selection: round again
+        else { stopPlay(); setPlayhead(sp.start); headRef.current = sp.start; return; }                                          // loop off: stop at the end, ready to play it again
+      }
       if (!recording && p != null && !(sRef.current.loop?.on && p <= sRef.current.loop.end + 0.05) && p > lengthOf(sRef.current) + 2 && lengthOf(sRef.current) > 0) { stopPlay(); return; }
       raf = requestAnimationFrame(tick);
     };
@@ -567,7 +631,7 @@ export default function Workspace({ workflow }) {
   const startPlay = async (from = playhead) => {
     setErr("");
     flushWrites();
-    try { daw.resetPeak(); setClipDb(null); await daw.play(sRef.current, from, { click }); setPlaying(true); } catch (e) { setErr(e.message); }
+    try { daw.resetPeak(); setClipDb(null); await daw.play(sRef.current, clampHead(from), { click }); setPlaying(true); } catch (e) { setErr(e.message); }
   };
   // Copies of the same audio on several tracks. Stacked copies of one recording comb and partly cancel, which
   // sounds like static — and a folder of exports often holds several. Each track's envelope is worked out once
@@ -641,24 +705,101 @@ export default function Workspace({ workflow }) {
     flushWrites();
     if (p != null) setPlayhead(p);
   };
+  // Lock the playhead to the selected clips: while on, the playhead stays inside the span of what is selected (the rectangle's clips, or the
+  // clicked clip). Selecting jumps it to the start, clicks outside land on the nearest edge, and playing loops that span. Off, nothing is held.
+  const [lockHead, setLockHeadRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_lockhead") === "1"; } catch { return false; } });
+  const setLockHead = (on) => { setLockHeadRaw(on); try { localStorage.setItem("mcz_daw_lockhead", on ? "1" : "0"); } catch { /* this session only */ } };
+  const [lockLoopOn, setLockLoopRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_lockloop") !== "0"; } catch { return true; } });
+  const setLockLoop = (on) => { setLockLoopRaw(on); try { localStorage.setItem("mcz_daw_lockloop", on ? "1" : "0"); } catch { /* this session only */ } };
+  const lockSpan = () => {
+    if (!lockHead) return null;
+    const ids = multi.length ? multi : selected ? [selected] : [];
+    const rs = ids.map((id) => findRegion(sRef.current, id)?.region).filter(Boolean);
+    return rs.length ? { start: Math.min(...rs.map((r) => r.at)), end: Math.max(...rs.map((r) => endOf(r))) } : null;
+  };
+  const clampHead = (t) => { const sp = lockSpan(); return sp ? Math.min(sp.end, Math.max(sp.start, t)) : t; };
   const seek = (t) => {
-    const at = Math.max(0, t);
+    const at = clampHead(Math.max(0, t));
     setPlayhead(at); headRef.current = at;
     if (playing && !recording) startPlay(at);
   };
   // A click on the timeline lands on the grid while Snap is on; a jump to a marker never does (it goes exactly there).
   const seekClick = (t) => seek(snapIf(sRef.current || session, t));
+  // Clips selected by a rectangle on the timeline (EditWindow). Ids; the actions below act on every one.
+  const [multi, setMulti] = useState([]);
+  // Clicking a clip opens its menu (EditWindow): split here, mute, normalize. Shared by every DAW, since they all draw this window.
+  const onSplitAt = (id, t) => {
+    const s0 = sRef.current;
+    const at = snapIf(s0, t);
+    if (splitRegion(s0, id, at) === s0) { setMsg("Can't cut there: too close to the edge of the clip, or the session is at its clip limit."); return; }
+    commit((s) => splitRegion(s, id, at));
+    restartIfPlaying();
+    setMsg("Cut. Undo joins the pieces back.");
+  };
+  const onClipPatch = (id, patch) => { commit((s) => updateRegion(s, id, patch)); restartIfPlaying(); };
+  // Normalize one clip: measure it alone (every other track silenced, its own level at 0), then set its level so the loudest
+  // moment sits at the target. Peak, not loudness, like the track version.
+  const normalizeClip = async (id) => {
+    setErr("");
+    const cur = sRef.current;
+    const owner = cur.tracks.find((t) => playlistOf(t).regions.some((r) => r.id === id));
+    if (!owner) { setMsg("That clip isn't in this session."); return; }
+    const clip = playlistOf(owner).regions.find((r) => r.id === id);
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === owner.id
+      ? { ...x, solo: true, mute: false, gain: 0, playlists: x.playlists.map((p, i) => (i === x.active ? { ...p, regions: [{ ...clip, gain: 0, mute: false }] } : p)) }
+      : { ...x, solo: false, mute: true, soloSafe: false })) };
+    const buf = await daw.bounce(solo, { tail: 0 });
+    const channels = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+    const res = normalizeGain(channels);
+    if (!res) { setMsg("That clip is silent, so there's nothing to normalize."); return; }
+    commit((s) => updateRegion(s, id, { gain: res.gain }));
+    restartIfPlaying();
+    setMsg(`Normalized the clip: its loudest moment was ${res.peakDb} dB and is now ${NORMALIZE_TARGET_DB} dBFS${res.clamped ? " (the fader's limit, so not quite there)" : ""}. Undo puts the old level back.`);
+  };
+  // Choosing clips (or turning the lock on) takes the playhead to the start of them when it is outside.
+  useEffect(() => {
+    const sp = lockSpan();
+    if (!sp || recording) return;
+    const at = headRef.current ?? playhead;
+    if (at < sp.start - 0.001 || at > sp.end + 0.001) seek(sp.start);
+  }, [lockHead, selected, multi.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const restartIfPlaying = () => { if (playing && !recording) startPlay(headRef.current); };
 
   // ---- stem transposition: a track up or down in key, its tempo kept (pitch.js) ----
   // The range is the tier's (Corey's numbers: Free ±3, Premium ±6, StatZ ±12), read from the server.
   const keyRange = rangeFor(lim && "imagez_layers" in lim ? lim.imagez_layers : 12);
-  const transposeTrack = async (trackId, semis) => {
+  // Arsenal's Pro Tools edits are a few times a day (server `dawpro.py`: Free 3, Premium 6, StatZ 12; pitch has its own count).
+  // Asked BEFORE the press so the button says what is left; recorded AFTER the edit finished, so a failed one costs nothing.
+  // If the numbers can't be read nothing is blocked — a limit that fails closed would be a door out.
+  const [pro, setPro] = useState(null);
+  useEffect(() => { api("/api/economy/dawz/pro/").then(setPro).catch(() => {}); }, []);
+  const proFor = (kind) => (pro ? (kind === "pitch" ? pro.pitch : pro) : null);
+  // `compact` is for the track header, which is narrow: "· 12 left" there, the full "12 of 12 left today" in the wide clip panel.
+  const proLeft = (kind, compact = false) => { const st = proFor(kind); return st ? (st.unlimited ? "" : compact ? ` · ${st.left} left` : ` · ${st.left} of ${st.limit} left today`) : ""; };
+  const proOk = (kind) => {
+    const st = proFor(kind);
+    if (!st || st.can !== false) return true;
+    const nxt = st.next_limit;
+    setErr(`You've used ${st.used} of ${st.limit} ${kind === "pitch" ? "pitch changes" : "Pro Tools edits"} in the last ${st.window_hours} hours — your plan's number.${nxt === false ? "" : ` The next plan up allows ${nxt === null ? "any number" : nxt} a day.`} Nothing was changed.`);
+    return false;
+  };
+  const proRecord = (kind) => api("/api/economy/dawz/pro/", { method: "POST", body: { kind } })
+    .then((d) => setPro((p) => (kind === "pitch" ? { ...(p || {}), pitch: d.pro } : { ...d.pro, pitch: p?.pitch })))
+    .catch(() => {});
+  const fineLimit = fineCap(lim ? lim.daw_pitch_tenths : undefined);
+  const transposeTrack = async (trackId, semis, { counted = false } = {}) => {
     const tr = sRef.current.tracks.find((t) => t.id === trackId);
     if (!tr) return;
+    if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a stem up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const regions = tr.playlists[tr.active]?.regions || [];
-    if (!regions.length) { setErr("There's nothing on that track to transpose yet."); return; }
+    if (!regions.length) {
+      // Nothing to shift yet: the pitch is the track's, and the next take or file that lands on it is shifted to match (keepPitch).
+      commit((s) => setTrack(s, trackId, { semis }));
+      setErr(""); setMsg(semis ? `${tr.name} is set to ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}. Whatever you record or drop on it next is shifted by that; set it to 0 for the original.` : `${tr.name} is back in its original key.`);
+      return;
+    }
+    if (counted && semis && !proOk("pitch")) return;
     setErr(""); setBusy(`Moving ${tr.name} ${semis > 0 ? "up" : "down"} ${Math.abs(semis)} semitone${Math.abs(semis) === 1 ? "" : "s"}…`);
     try {
       const made = new Map();   // original source -> shifted source, so a source shared by regions is shifted once
@@ -666,6 +807,7 @@ export default function Workspace({ workflow }) {
       for (const r of regions) {
         const base = r.orig || r.src;
         if (!semis) { patches.push([r.id, { src: base, orig: undefined, semis: 0 }]); continue; }
+        if (r.orig && r.semis === semis) continue;   // already made at this pitch: a new take on the track must not re-shift the old ones
         if (!made.has(base)) {
           const buf = daw.buffer(base);
           if (!buf) throw new Error("A recording on that track isn't loaded — reopen the session and try again.");
@@ -673,7 +815,7 @@ export default function Workspace({ workflow }) {
           const chans = pitchShift(Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)), buf.sampleRate, semis);
           const out = new AudioBuffer({ numberOfChannels: chans.length, length: chans[0].length, sampleRate: buf.sampleRate });
           chans.forEach((c, i) => out.copyToChannel(c, i));
-          const id = `${base}k${semis < 0 ? "m" : "p"}${Math.abs(semis)}`;
+          const id = `${base}k${semis < 0 ? "m" : "p"}${String(Math.abs(semis)).replace(".", "d")}`;
           daw.adopt(id, out);
           made.set(base, { id, out, name: `${sRef.current.sources[base]?.name || "Audio"} (${semis > 0 ? "+" : ""}${semis})` });
         }
@@ -686,20 +828,62 @@ export default function Workspace({ workflow }) {
         return setTrack(cur, trackId, { semis });
       });
       for (const { id, out } of made.values()) { try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The new key is in this session but couldn't be kept on the device — bounce or save before closing the tab."); } }
+      if (counted && semis && made.size) proRecord("pitch");
       setMsg(semis ? `${tr.name} is now ${semis > 0 ? "+" : ""}${semis} semitone${Math.abs(semis) === 1 ? "" : "s"}, same tempo. Set it back to 0 for the original.` : `${tr.name} is back in its original key.`);
     } catch (e) { setErr(e.message || "Couldn't transpose that track."); } finally { setBusy(""); }
+  };
+
+  // A track's pitch covers everything that lands on it afterwards, not only what was there when it was set: record a take or
+  // drop a file on a track at +0.9 and it is shifted for you, from the recording, which is kept (0 gives it back).
+  const keepPitch = async (trackIds) => {
+    for (const id of trackIds) {
+      const tr = sRef.current.tracks.find((t) => t.id === id);
+      if (!tr || !tr.semis) continue;
+      const waiting = (tr.playlists[tr.active]?.regions || []).some((r) => !(r.orig && r.semis === tr.semis));
+      if (waiting) await transposeTrack(id, tr.semis);
+    }
+  };
+
+  // Several clips at once. Each action is one edit (Undo reverses it); normalize and transpose are per clip, as the single-clip ones are.
+  const deleteMany = (ids) => {
+    const live = ids.filter((id) => findRegion(sRef.current, id));
+    if (!live.length) return;
+    commit((s) => live.reduce((a, id) => removeRegion(a, id), s));
+    setMulti([]); restartIfPlaying();
+    setMsg(`Deleted ${live.length} clip${live.length === 1 ? "" : "s"}. Undo brings ${live.length === 1 ? "it" : "them"} back.`);
+  };
+  // Dragging a selected clip moves every selected clip by the same amount of time, keeping their spacing.
+  const moveMany = (ids, dt) => {
+    const cur = sRef.current;
+    const moves = ids.map((id) => ({ id, at: Math.max(0, (findRegion(cur, id)?.region.at ?? 0) + dt) })).filter((m) => findRegion(cur, m.id));
+    if (!moves.length) return;
+    commit((s) => moves.reduce((a, m) => moveRegion(a, m.id, m.at), s));
+    restartIfPlaying();
+  };
+  const normalizeMany = async (ids) => {
+    for (const id of ids.filter((x) => findRegion(sRef.current, x))) await normalizeClip(id);
+  };
+  const transposeMany = async (ids, delta) => {
+    for (const id of ids) {
+      const h = findRegion(sRef.current, id);
+      if (h) await transposeClip(id, (h.region.semis || 0) + delta);
+    }
   };
 
   // ---- clip pitch edit: one region up or down (semitones + cents), its length kept. Same engine and tier range as
   // the track transpose; always made from the original recording, so 0 / 0 gives it back exactly. Free, on the device.
   const [clipSemi, setClipSemi] = useState(0);
   const [clipCents, setClipCents] = useState(0);
-  const pitchClip = async () => {
-    const hit = selected && findRegion(sRef.current, selected);
+  // One clip to a pitch (semitones, from its original recording). Used by the clip editor and the clip menu alike, so both obey
+  // the same tier range, the same daily pitch count and the same "0 gives the original back".
+  const transposeClip = async (regionId, want) => {
+    const hit = regionId && findRegion(sRef.current, regionId);
     if (!hit) return;
-    const r = hit.region, semis = Math.round((clipSemi + clipCents / 100) * 100) / 100;
+    const r = hit.region, semis = Math.round(want * 100) / 100;
+    if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a clip up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const base = r.orig || r.src;
+    if (semis && !proOk("pitch")) return;
     setErr(""); setMsg("");
     if (!semis) { commit((s) => updateRegion(s, r.id, { src: base, orig: undefined, semis: 0 })); setMsg(`“${r.name}” is back at its original pitch.`); return; }
     const buf = daw.buffer(base);
@@ -715,9 +899,11 @@ export default function Workspace({ workflow }) {
       const label = `${semis > 0 ? "+" : ""}${semis}`;
       commit((s) => updateRegion(addSource(s, { id, name: `${sRef.current.sources[base]?.name || "Audio"} (${label})`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate }), r.id, { src: id, orig: base, semis }));
       try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The new pitch is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      proRecord("pitch");                       // counted once the shift has finished, so a failed one costs nothing
       setMsg(`“${r.name}” is now ${label} semitones, same length. Set 0 and 0 to get the original back; Undo works too.`);
     } catch (e) { setErr(e.message || "Couldn't shift that clip."); } finally { setBusy(""); }
   };
+  const pitchClip = () => transposeClip(selected, clipSemi + clipCents / 100);
 
   // The inputs this device offers (labels appear once the browser has allowed a mic once).
   const [devices, setDevices] = useState([]);
@@ -820,6 +1006,33 @@ export default function Workspace({ workflow }) {
   useEffect(() => { if (monitorTrack && !session.tracks.some((t) => t.id === monitorTrack && t.armed)) stopMonitor(); }, [session, monitorTrack, stopMonitor]);
   useEffect(() => stopMonitor, [stopMonitor]);
 
+  // The take being recorded is also written to this device as it arrives (takeJournal.js), so a crash mid-take costs the last second, not
+  // the take. It is removed once the finished take is kept, and what a crash leaves behind is offered back here.
+  const journalRef = useRef(null);
+  const endJournal = () => { const j = journalRef.current; journalRef.current = null; return j ? j.discard() : Promise.resolve(); };
+  const [lost, setLost] = useState([]);
+  useEffect(() => { journalPending().then((rows) => setLost(rows.filter((r) => Date.now() - r.startedAt < 7 * 864e5))).catch(() => {}); }, []);
+  const recoverTake = async (id, keep = true) => {
+    setErr(""); setMsg("");
+    try {
+      if (keep) {
+        setBusy("Rebuilding the interrupted take…");
+        const row = await journalRead(id);
+        const parts = row ? assembleJournal(row) : [];
+        if (!parts.length) throw new Error("There was nothing usable in that take.");
+        for (const part of parts) {
+          const buf = new AudioBuffer({ numberOfChannels: part.ch.length, length: part.ch[0].length, sampleRate: part.rate });
+          part.ch.forEach((c, i) => buf.copyToChannel(c, i));
+          const trackId = sRef.current.tracks.some((t) => t.id === part.key) ? part.key : null;
+          await bring([{ name: "Recovered take", blob: daw.toWav(buf, 24) }], { at: row.meta.from || 0, trackId, own: true });
+        }
+        setMsg(`Recovered ${minSec(parts[0].seconds)} of the interrupted take${parts.length > 1 ? "s" : ""}. It stops where the recording was last written, a second or so before the interruption.`);
+      }
+      await journalDiscard(id);
+      setLost((l) => l.filter((r) => r.id !== id));
+    } catch (e) { setErr(e.message || "Couldn't recover that take."); } finally { setBusy(""); }
+  };
+
   const record = async () => {
     setErr(""); setMsg("");
     if (recording) {
@@ -831,7 +1044,7 @@ export default function Workspace({ workflow }) {
         const good = takes.filter((t) => !t.empty && !t.silent);
         const byId = Object.fromEntries(sRef.current.tracks.map((t) => [t.id, t]));
         const silent = takes.filter((t) => t.silent).map((t) => byId[t.key]?.name).filter(Boolean);
-        if (!good.length) { setErr(takes.some((t) => t.silent) ? "That take is silent — check the microphone isn't muted, then record again. It was not added." : "Nothing was captured — the microphone sent no sound."); return; }
+        if (!good.length) { endJournal(); setErr(takes.some((t) => t.silent) ? "That take is silent — check the microphone isn't muted, then record again. It was not added." : "Nothing was captured — the microphone sent no sound."); return; }
         let kept = 0, longest = 0;
         commit((s) => {
           let cur = s;
@@ -864,9 +1077,12 @@ export default function Workspace({ workflow }) {
           if (db < -24) setErr(`That take is very quiet — the loudest moment is ${db < -90 ? "silence" : `${Math.round(db)} dB`}. That's the microphone level, not you: raise it in Windows (Settings → Sound → Input → your mic) or your interface's gain, record again, or press 📏 Normalize on the track to bring it up (free).`);
         } catch { /* the check is a courtesy; the take is already kept */ }
         if (postRoll > 0) { startPlay(longest || headRef.current); setTimeout(() => stopPlay(), postRoll * 1000); }        // keep hearing the song for a moment after the take
+        let storeFailed = false;
         for (const take of good) {
-          try { await putSource(take.id, daw.toWav(daw.buffer(take.id), 24)); } catch { setStoreErr("The take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+          try { await putSource(take.id, daw.toWav(daw.buffer(take.id), 24)); } catch { storeFailed = true; setStoreErr("The take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
         }
+        if (!storeFailed) endJournal();   // the take is kept on the device: the journal that protected it is no longer needed
+        await keepPitch([...new Set(good.map((t) => t.key))]);   // a track with a pitch set shifts its new take
       } catch (e) { setErr(e.message); } finally { setBusy(""); setTimeout(() => setUnsaved(false), 1500); }
       return;
     }
@@ -910,7 +1126,8 @@ export default function Workspace({ workflow }) {
       punchRef.current = plan;
       const startAt = plan ? plan.from : cyc ? cyc.start : selR ? selR.at : playhead;
       if (plan || cyc || selR) setPlayhead(startAt);
-      await daw.startRecording(sRef.current, startAt, { click, boostDb: recBoost, cycle: cyc, punch: plan ? { in: plan.in, out: plan.out } : null,
+      journalRef.current = createJournal({ sessionId: sidRef.current, app: workflow.app });
+      await daw.startRecording(sRef.current, startAt, { journal: journalRef.current, click, boostDb: recBoost, cycle: cyc, punch: plan ? { in: plan.in, out: plan.out } : null,
         inputs: armed.map((t) => ({ key: t.id, stream: streams.get(t.input?.device || ""), channel: t.input?.channel || "both" })) });
       if (cyc) { cycleInfo.current = { t0: performance.now(), len: cyc.end - cyc.start }; setCyclePass(1); }
       setRecFrom(plan?.preroll ? plan.in : startAt);
@@ -920,7 +1137,7 @@ export default function Workspace({ workflow }) {
       // browser still showing the mic as open (the red dot on the tab).
       try { daw.stop(); } catch { /* nothing was playing */ }
       streams.forEach((st) => st.getTracks().forEach((t) => t.stop()));
-      setPlaying(false); setRecording(false);
+      setPlaying(false); setRecording(false); endJournal();
       setErr(`Recording did not start: ${e.message}`);
     } finally { clearTimeout(slow); setBusy(""); }
   };
@@ -948,6 +1165,7 @@ export default function Workspace({ workflow }) {
         const meta = await daw.decode(await it.blob.arrayBuffer(), it.name);
         try { await putSource(meta.id, it.blob); } catch { setStoreErr("This audio couldn't be kept on the device — it plays now but won't be here after the tab closes."); }
         const at = stems ? 0 : atGiven ?? playhead;   // stems line up from the top of the song; a take recorded alongside goes where it started
+        let landed = null;
         commit((s) => {
           let next = addSource(s, meta);
           let track = trackId && next.tracks.some((t) => t.id === trackId) ? trackId : items.length === 1 && !own && !stems ? targetTrack(next) : null;
@@ -961,8 +1179,10 @@ export default function Workspace({ workflow }) {
               setTimeout(() => setMsg(trackCapLine(`"${it.name}" went onto ${tn} instead of a new track.`)), 0);
             }
           }
+          landed = track;
           return addRegion(next, track, { src: meta.id, at, name: it.name });
         });
+        if (landed) await keepPitch([landed]);   // dropped onto a track with a pitch set: it is shifted like the rest of that track
       } catch {
         setErr(`"${it.name}" couldn't be read as audio. WAV, MP3, M4A, OGG, FLAC and most videos work.`);
       }
@@ -1105,6 +1325,207 @@ export default function Workspace({ workflow }) {
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   const split = () => sel && commit((s) => splitRegion(s, sel.region.id, headRef.current || playhead));
+  // Pause where you want the cut, then split: every clip the playhead is inside (on every track), or only the ones you pass.
+  const clipsUnder = (at) => session.tracks.flatMap((t) => playlistOf(t).regions.filter((r) => at > r.at + 0.001 && at < endOf(r) - 0.001).map((r) => r.id));
+  const underHead = clipsUnder(headRef.current || playhead);
+  const splitAtPlayhead = (ids = null) => {
+    const at = headRef.current || playhead;
+    const cur = sRef.current;
+    const pool = ids ? ids.filter((id) => findRegion(cur, id)) : cur.tracks.flatMap((t) => playlistOf(t).regions.map((r) => r.id));
+    let probe = cur, n = 0;
+    for (const id of pool) { const after = splitRegion(probe, id, at); if (after !== probe) { probe = after; n += 1; } }
+    if (!n) { setMsg("The playhead isn't inside any of those clips, or it's too close to an edge. Pause where you want the cut, then split."); return; }
+    commit((s) => pool.reduce((a, id) => splitRegion(a, id, at), s));
+    restartIfPlaying();
+    setMsg(`Cut ${n} clip${n === 1 ? "" : "s"} at the playhead (${minSec(at)}). Undo joins ${n === 1 ? "it" : "them"} back.`);
+  };
+
+  // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
+  const [hitSens, setHitSens] = useState(0.5);
+  const [rippleScope, setRippleScope] = useState("all");
+  const rippleNow = () => {
+    if (!sel) return;
+    const lp = sRef.current.loop;
+    const range = lp && lp.end > lp.start ? { from: lp.start, to: lp.end, what: "the loop" } : { from: sel.region.at, to: endOf(sel.region), what: "the selected clip" };
+    if (!proOk("ripple")) return;
+    const out = rippleDelete(sRef.current, { from: range.from, to: range.to, trackIds: rippleScope === "all" ? null : [sel.track.id] });
+    if (!out.made) { setMsg("Nothing to take out: that stretch is empty."); return; }
+    commit(() => out.session); proRecord("ripple"); setSelected(null); restartIfPlaying();
+    setMsg(`Took ${minSec(out.length)} out (${range.what}) and closed the gap on ${rippleScope === "all" ? "every track" : sel.track.name}. Markers, sections and automation moved with it. Undo puts it all back.`);
+  };
+  const [xfLen, setXfLen] = useState(0.05);
+  const [xfCurve, setXfCurve] = useState("power");
+  const crossfadeClip = () => {
+    if (!sel) return;
+    const out = crossfadeRegions(sRef.current, sel.region.id, { length: xfLen, curve: xfCurve });
+    if (!out.made) {
+      setMsg(out.why === "shuffle" ? "Crossfades need Slip or Grid mode — Shuffle packs clips end to end, so there is nothing to overlap. Switch the edit mode and try again."
+        : out.why === "no-audio" ? "There isn't enough recording either side of that cut to fade across. Try a shorter crossfade."
+        : "Pick a clip that touches another one: a crossfade is across the join between two clips.");
+      return;
+    }
+    if (!proOk("crossfade")) return;
+    commit(() => out.session); proRecord("crossfade"); restartIfPlaying();
+    setMsg(`Crossfaded the join over ${Math.round(out.length * 1000)} ms (${xfCurve === "power" ? "equal power — no dip in level" : "linear"}). Undo puts it back.`);
+  };
+  // Where the hits in the selected clip are, on the timeline. Found from the clip's own audio each time it is asked (a few
+  // milliseconds a second of audio), so it is never stale after an edit.
+  const hitsOfClip = () => {
+    if (!sel) return null;
+    const r = sel.region, buf = daw.buffer(r.src);
+    if (!buf) return null;
+    const rate = buf.sampleRate, i0 = Math.max(0, Math.floor(r.in * rate)), i1 = Math.min(buf.length, Math.ceil(r.out * rate));
+    const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).subarray(i0, i1));
+    return transientsInRegion(findTransients(chans, rate, { sensitivity: hitSens }).map((t) => t + r.in), r);
+  };
+  const jumpHit = (dir) => {
+    const hits = hitsOfClip();
+    if (!hits) { setErr("That clip's audio isn't loaded — reopen the session and try again."); return; }
+    const t = nextMark(hits, headRef.current ?? playhead, dir);
+    if (t == null) { setMsg(`No ${dir > 0 ? "more" : "earlier"} hits in this clip${hits.length ? "" : " — try Many hits"}.`); return; }
+    seek(t); setMsg(`Hit at ${barsBeats(sRef.current, t)} (${minSec(t)}).`);
+  };
+  const splitAtHits = () => {
+    const hits = hitsOfClip();
+    if (!hits) { setErr("That clip's audio isn't loaded — reopen the session and try again."); return; }
+    if (!hits.length) { setMsg("No hits found in this clip. Try Many hits, or it may be a sustained sound with nothing to cut on."); return; }
+    const out = splitAtTimes(sRef.current, sel.region.id, hits);
+    if (!out.count) { setMsg("The hits are too close to the clip's edges to cut on."); return; }
+    if (!proOk("cuthits")) return;
+    commit(() => out.session); proRecord("cuthits");
+    setMsg(`Cut the clip into ${out.count + 1} pieces at its ${out.count} hit${out.count === 1 ? "" : "s"}. Undo puts it back; Heal rejoins them.`);
+  };
+  const healClip = () => {
+    if (!sel) return;
+    const out = healRegions(sRef.current, sel.region.id);
+    if (!out.joined) { setMsg("Nothing to rejoin: the clips either side aren't pieces of this same recording, cut from it, at the same gain."); return; }
+    commit(() => out.session); setSelected(out.id);
+    setMsg(`Healed: ${out.joined + 1} pieces are one clip again, exactly as before they were cut. Undo splits them back.`);
+  };
+
+  // ---- Consolidate and Freeze / Commit: one track rendered offline by the SAME graph the bounce uses, so what is printed is
+  // what was heard. Free, on this device; the result is a 24-bit recording kept like any other, and the size is said first. ----
+  const PRINT_TAIL = 3;   // seconds of reverb and delay a frozen track keeps past its last clip
+  const printTrack = async (trackId, { fx, start, end, only = null }) => {
+    const cur = sRef.current;
+    // Fader, pan and automation are NOT printed (they stay live on the track), nor is polarity: the track still carries it.
+    // `only` (clip ids) prints just those clips, so a Merge of selected clips never bakes in an unselected one between them.
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === trackId
+      ? { ...x, solo: true, mute: false, gain: 0, pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }),
+          ...(only ? { playlists: x.playlists.map((p, i) => (i === x.active ? { ...p, regions: p.regions.filter((r) => only.includes(r.id)) } : p)) } : {}) }
+      : { ...x, solo: false })) };
+    const buf = await daw.bounce(solo, { tail: fx ? PRINT_TAIL : 0 });
+    const chans = sliceChannels(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate, start, end + (fx ? PRINT_TAIL : 0));
+    if (!chans) throw new Error("There was nothing on that track to print.");
+    const out = new AudioBuffer({ numberOfChannels: chans.length, length: chans[0].length, sampleRate: buf.sampleRate });
+    chans.forEach((c, i) => out.copyToChannel(c, i));
+    return out;
+  };
+  const mbOf = (frames, ch = 2) => wavBytes(frames, ch, 24) / 1048576;
+  /** What a freeze will add to the device, before it is pressed (null when the track is empty or already frozen). */
+  const freezeMb = (t) => {
+    const span = !t.frozen && consolidateSpan(session, t.id);
+    return span ? mbOf(Math.ceil((span.end - span.start + PRINT_TAIL) * 48000)) : null;
+  };
+  const loopRange = () => { const lp = sRef.current.loop; return lp && lp.end > lp.start ? { from: lp.start, to: lp.end } : {}; };
+  const consolidateMb = () => {
+    const span = sel && consolidateSpan(session, sel.track.id, session.loop && session.loop.end > session.loop.start ? { from: session.loop.start, to: session.loop.end } : {});
+    return span && span.ids.length > 1 ? mbOf(Math.ceil((span.end - span.start) * 48000)) : null;
+  };
+  const consolidateNow = async () => {
+    if (!sel) return;
+    const trackId = sel.track.id, name = sel.track.name;
+    const span = consolidateSpan(sRef.current, trackId, loopRange());
+    if (!span || span.ids.length < 2) { setMsg("Consolidate merges two or more clips into one, and this take has only one there. (With a loop set it merges the clips inside the loop.)"); return; }
+    if (!proOk("consolidate")) return;
+    setErr(""); setBusy(`Consolidating ${span.ids.length} clips…`);
+    try {
+      await new Promise((res) => setTimeout(res, 0));
+      const out = await printTrack(trackId, { fx: false, start: span.start, end: span.end });
+      const id = `${trackId}c${Date.now().toString(36)}`;
+      daw.adopt(id, out);
+      commit((x) => consolidateRegions(x, trackId, span.ids, { id, name: `${name} (consolidated)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start }));
+      setSelected(null); proRecord("consolidate");
+      try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The consolidated clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      setMsg(`Consolidated ${span.ids.length} clips into one (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device). Their gain, fades and pitch are in it; effects are not. Undo puts the originals back.`);
+    } catch (e) { setErr(e.message || "Couldn't consolidate those clips."); } finally { setBusy(""); }
+  };
+  // Merge the clips picked by the rectangle: per track, two or more of them become ONE clip. It is Consolidate's render of just those
+  // clips, so it counts as one Pro Tools edit per track merged. A clip alone on its track is left as it is; gaps between merged clips
+  // become silence inside the new one.
+  const mergeMany = async (ids) => {
+    const cur = sRef.current;
+    const groups = [];
+    for (const t of cur.tracks) {
+      const mine = playlistOf(t).regions.filter((r) => ids.includes(r.id));
+      if (mine.length >= 2) groups.push({ trackId: t.id, name: t.name, ids: mine.map((r) => r.id), start: Math.min(...mine.map((r) => r.at)), end: Math.max(...mine.map(endOf)) });
+    }
+    if (!groups.length) { setMsg("Merge joins two or more selected clips on the same track into one. Select at least two on one track."); return; }
+    if (!proOk("consolidate")) return;
+    const st = proFor("consolidate");
+    let room = st && !st.unlimited && typeof st.left === "number" ? st.left : Infinity;
+    setErr("");
+    let merged = 0, clips = 0, skipped = 0;
+    try {
+      for (const g of groups) {
+        if (room <= 0) { skipped += 1; continue; }
+        setBusy(`Merging ${g.ids.length} clips…`);
+        await new Promise((res) => setTimeout(res, 0));
+        const out = await printTrack(g.trackId, { fx: false, start: g.start, end: g.end, only: g.ids });
+        const id = `${g.trackId}m${Date.now().toString(36)}${merged}`;
+        daw.adopt(id, out);
+        commit((x) => consolidateRegions(x, g.trackId, g.ids, { id, name: `${g.name} (merged)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: g.start }));
+        proRecord("consolidate");
+        room -= 1; merged += 1; clips += g.ids.length;
+        try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The merged clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      }
+      if (merged) { setMulti([]); setSelected(null); restartIfPlaying(); }
+      setMsg(`${merged ? `Merged ${clips} clips into ${merged} (their gain, fades and pitch are in it; effects are not). Undo puts the originals back.` : "Nothing was merged."}${skipped ? ` ${skipped} track${skipped === 1 ? "" : "s"} left as they were: you're out of Pro Tools edits for today.` : ""}`);
+    } catch (e) { setErr(e.message || "Couldn't merge those clips."); } finally { setBusy(""); }
+  };
+  const freezeNow = async (trackId, { commitToo = false } = {}) => {
+    const cur = sRef.current, tr = cur.tracks.find((t) => t.id === trackId);
+    if (!tr || tr.frozen) return;
+    const span = consolidateSpan(cur, trackId);
+    if (!span) { setMsg(`There's nothing on ${tr.name} to ${commitToo ? "commit" : "freeze"} yet.`); return; }
+    if (tr.playlists.length >= MAX_PLAYLISTS) { setErr(`${tr.name} already holds the most takes it can. Delete one from its take menu, then ${commitToo ? "commit" : "freeze"} it.`); return; }
+    if (!proOk(commitToo ? "commit" : "freeze")) return;
+    setErr(""); setBusy(`${commitToo ? "Committing" : "Freezing"} ${tr.name}…`);
+    try {
+      await new Promise((res) => setTimeout(res, 0));
+      const out = await printTrack(trackId, { fx: true, start: span.start, end: span.end });
+      const id = `${trackId}f${Date.now().toString(36)}`;
+      daw.adopt(id, out);
+      const meta = { id, name: `${tr.name} (frozen)`, duration: out.duration, channels: out.numberOfChannels, rate: out.sampleRate, at: span.start };
+      commit((x) => (commitToo ? commitTrack(freezeTrack(x, trackId, meta), trackId) : freezeTrack(x, trackId, meta)));
+      restartIfPlaying(); proRecord(commitToo ? "commit" : "freeze");
+      try { await putSource(id, daw.toWav(out, 24)); } catch { setStoreErr("The printed sound is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      setMsg(commitToo
+        ? `${tr.name} is committed: its sound, effects included, is printed for good (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB). The effects are off the track and the take it came from is kept as "Before commit". Undo reverses all of it.`
+        : `${tr.name} is frozen (${mbOf(out.length, out.numberOfChannels).toFixed(1)} MB on this device): it plays its printed sound, so its effects use no CPU. Fader, pan and automation still work. Unfreeze brings the clips and effects back exactly.`);
+    } catch (e) { setErr(e.message || "Couldn't print that track."); } finally { setBusy(""); }
+  };
+  const unfreezeNow = (trackId) => {
+    const tr = sRef.current.tracks.find((t) => t.id === trackId);
+    if (!tr?.frozen) return;
+    commit((x) => unfreezeTrack(x, trackId)); restartIfPlaying();
+    setMsg(`${tr.name} is live again: its own clips and effects are back exactly as they were. Undo freezes it again.`);
+  };
+  // Commit from the track header: on a frozen track it makes the freeze permanent, on a live one it freezes and commits in one go.
+  const commitNow = (trackId) => {
+    const tr = sRef.current.tracks.find((t) => t.id === trackId);
+    if (!tr) return;
+    if (!window.confirm(`Commit ${tr.name}? Its sound, effects included, is printed for good: the effects come off the track and Unfreeze is no longer there. The take it came from stays as "Before commit". Undo (Ctrl+Z) reverses it.`)) return;
+    if (tr.frozen) { if (!proOk("commit")) return; commit((x) => commitTrack(x, trackId)); proRecord("commit"); setMsg(`${tr.name} is committed. Its effects are off the track and the take it came from is kept as "Before commit". Undo reverses it.`); }
+    else freezeNow(trackId, { commitToo: true });
+  };
+  const spotClip = (text) => {
+    if (!sel) return;
+    const at = parseSpot(text, { bpm: sRef.current.bpm, meter: sRef.current.meter });
+    if (at == null) { setErr("Spot: type seconds (12.5), minutes (1:23.4) or bar|beat (3|2, or 3|2|480)."); return; }
+    setErr(""); commit((x) => updateRegion(x, sel.region.id, { at }));
+    setMsg(`Spotted at ${barsBeats(sRef.current, at)} (${minSec(at)}).`);
+  };
   // StatZ (or the sample): deleting the last region of a take lane removes that lane too — only the lane just emptied,
   // never one that is merely new. Everyone else keeps the free "Remove empty takes" button.
   const del = () => {
@@ -1128,9 +1549,51 @@ export default function Workspace({ workflow }) {
     const onKey = (e) => {
       // Mounted but hidden behind another app: its keys are that app's keys.
       if (!onScreen) return;
-      if (e.target.closest?.("input, select, textarea")) return;
+      const inField = !!e.target.closest?.("input, select, textarea");
+      // Alt+Left / Alt+Right (Cmd+Left / Right / [ ] on a Mac) are the browser's Back and Forward, and Alt+Left / Right are also this
+      // DAW's previous / next hit. They must never fall through to the browser while the DAW is open: with no clip selected they did, so
+      // one click on empty space (which deselects) made the next press leave the DAW for the page before it, the home screen.
+      const goesBack = (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight"))
+        || (e.metaKey && !e.altKey && !inField && ["ArrowLeft", "ArrowRight", "[", "]"].includes(e.key));
+      if (goesBack) e.preventDefault();
+      if (inField) return;
       // Arrow keys move the SELECTED clip: left/right by a beat (Shift: a bar), up/down to the track above/below.
       // Down from the last track asks before making a new one. Free; Undo puts it back.
+      // Clips picked with the rectangle move together: left/right by a beat (Shift: a bar) with their spacing kept, up/down one track each.
+      if (multi.length && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !recording) {
+        const cur = sRef.current;
+        const live = multi.filter((id) => findRegion(cur, id));
+        if (live.length) {
+          e.preventDefault();
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            const earliest = Math.min(...live.map((id) => findRegion(cur, id).region.at));
+            const step = Math.max(-earliest, beatSeconds(cur) * (e.shiftKey ? cur.meter : 1) * (e.key === "ArrowLeft" ? -1 : 1));
+            if (step) { moveMany(live, step); }
+            else setMsg("These clips are already at the start.");
+          } else {
+            const dir = e.key === "ArrowDown" ? 1 : -1;
+            const from = live.map((id) => ({ id, i: cur.tracks.findIndex((t) => t.id === findRegion(cur, id).track.id) }));
+            const lowest = Math.max(...from.map((f) => f.i)) + dir;
+            const highest = Math.min(...from.map((f) => f.i)) + dir;
+            if (highest < 0) { setMsg("These clips are already on the top track."); return; }
+            const extra = Math.max(0, lowest - (cur.tracks.length - 1));
+            const room = tierCap == null ? Infinity : tierCap - cur.tracks.length;
+            if (extra > room) { setMsg(trackCapLine("Couldn't add a track:")); return; }
+            if (extra && !window.confirm(`There ${extra === 1 ? "isn't a track" : "aren't enough tracks"} below. Create ${extra === 1 ? "a new track" : `${extra} new tracks`} and move the clips onto ${extra === 1 ? "it" : "them"}?`)) return;
+            commit((x) => {
+              let a = x;
+              for (let k = 0; k < extra; k += 1) a = addTrack(a, undefined, tierCap);
+              return from.reduce((o, f) => {
+                const dest = a.tracks[f.i + dir];
+                const at = findRegion(o, f.id)?.region.at ?? 0;
+                return dest ? moveRegion(o, f.id, at, dest.id) : o;
+              }, a);
+            });
+            restartIfPlaying();
+          }
+          return;
+        }
+      }
       if (selected && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !recording) {
         const cur = sRef.current;
         const hit = findRegion(cur, selected);
@@ -1158,8 +1621,16 @@ export default function Workspace({ workflow }) {
       else if (act === "record") { e.preventDefault(); record(); }
       else if (act === "undo") { e.preventDefault(); undo(); }
       else if (act === "redo") { e.preventDefault(); redo(); }
+      // Clips picked with the rectangle: Delete / Backspace removes all of them (Undo brings them back), as the Delete button in the bar does.
+      else if (act === "delete" && multi.length && !recording) { e.preventDefault(); deleteMany(multi); }
       else if (act === "delete" && selected) { e.preventDefault(); del(); }
-      else if (act === "split" && selected) split();
+      else if (act === "split") { if (multi.length) splitAtPlayhead(multi); else if (selected) split(); else splitAtPlayhead(null); }
+      else if (act === "heal" && selected) { e.preventDefault(); healClip(); }
+      else if (act === "nexthit" || act === "prevhit") {
+        e.preventDefault();
+        if (selected) jumpHit(act === "nexthit" ? 1 : -1);
+        else setMsg("Select a clip first: Alt+→ and Alt+← jump between hits in the selected clip.");
+      }
       else if (act === "home") seek(0);
       else if (act === "addtrack") addOneTrack();
       else if (act === "bounce") { e.preventDefault(); bounce(); }
@@ -1183,10 +1654,8 @@ export default function Workspace({ workflow }) {
   // panels measure, so their answers are about the audio itself rather than the current settings.
   // ---- name & save: the session is kept on this device as it changes; this makes that visible and lets a member name it on purpose ----
   const [savedAt, setSavedAt] = useState(0);
-  // A saved session is kept on the member's account (FileZ) by default, so it opens on any device they sign in on.
-  // The sounds count against their storage, which the line beside Save says BEFORE it is pressed; they can turn it off.
-  const [keepOnAccount, setKeepOnAccountRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_keep_account") !== "0"; } catch { return true; } });
-  const setKeepOnAccount = (v) => { setKeepOnAccountRaw(v); try { localStorage.setItem("mcz_daw_keep_account", v ? "1" : "0"); } catch { /* per-visit */ } };
+  // A saved session is also kept on the member's account (FileZ) by the one automatic-keeping switch, on every plan. The
+  // sounds count against their storage, which the line beside Save says BEFORE it is pressed; the switch turns it off.
   const nameAndSave = async () => {
     let name = session.name;
     if (!name || name === "Untitled session") {
@@ -1198,7 +1667,7 @@ export default function Workspace({ workflow }) {
     commit((x) => ({ ...x, name }));
     try { await saveSession(sessionId, workflow.app, next); setStoreErr(""); setSavedAt(Date.now()); refreshList(); }
     catch (e) { setStoreErr(`Couldn't keep this session on the device: ${e.message}`); return; }
-    if (keepOnAccount && !cloudOn && !(isStatz && optedOut)) {
+    if (autoAccount && !cloudOn && !optedOut) {
       setCloudBusy(true); setCloudMsg("Saving to your account…");
       try {
         await syncSession(sessionId);
@@ -1336,6 +1805,7 @@ export default function Workspace({ workflow }) {
           autoAllowed={autoAllowed} bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
           onInserts={setInserts}
           onMaster={(g) => commit((s) => setSession(s, { master: g }))}
+          onClone={cloneOne} cloneWhy={cloneWhy}
         />
   );
 
@@ -1415,6 +1885,19 @@ export default function Workspace({ workflow }) {
       {note && <p className="text-[11px] text-white/60">🔌 {note}</p>}
       {storeErr && <p className="text-xs text-amber-200">{storeErr}</p>}
       {cloudMsg && <p className="text-xs text-white/70" role="status">☁️ {cloudMsg}</p>}
+      {lost.length > 0 && !recording && (
+        <div className="re-card space-y-1 text-xs">
+          <p className="font-semibold text-amber-200">A take was interrupted — {lost.length === 1 ? "it is" : `${lost.length} are`} still on this device</p>
+          {lost.map((r) => (
+            <p key={r.id} className="flex flex-wrap items-center gap-2 text-white/70">
+              Recorded {new Date(r.startedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={!!busy} onClick={() => recoverTake(r.id)}>Recover it · free</button>
+              <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={!!busy} onClick={() => recoverTake(r.id, false)}>Discard</button>
+            </p>
+          ))}
+        </div>
+      )}
+      {keepNote && <p className="text-xs text-amber-200">This browser didn't promise to keep your sessions if the device runs short of space. Bounce or Save to FileZ for a copy you can't lose.</p>}
       {missing > 0 && <p className="text-xs text-amber-200">{missing} recording{missing === 1 ? "" : "s"} in this session couldn't be found on this device, so {missing === 1 ? "it plays" : "they play"} as silence.</p>}
 
       {/* Session bar */}
@@ -1424,18 +1907,12 @@ export default function Workspace({ workflow }) {
         <button type="button" className="re-btn !w-auto px-3" onClick={nameAndSave}
                 title="Kept on this device as you work. This names it and saves it right now. To keep a copy of the sound itself, bounce it and Save to FileZ.">
           💾 {session.name === "Untitled session" ? "Name & save" : "Save"}
-          {keepOnAccount && !cloudOn && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
-          {keepOnAccount && !cloudOn && <span className="ml-1 text-emerald-300">+ on any device</span>}
+          {autoAccount && !cloudOn && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
+          {autoAccount && !cloudOn && <span className="ml-1 text-emerald-300">+ on any device</span>}
         </button>
-        {isStatz ? (
-          <label className="flex items-center gap-1 text-emerald-200" title="StatZ: every change to a session that has sound in it is saved to your account a few seconds after you make it, so nothing is lost if this device is lost or its storage is cleared. Its sounds count against your storage. Take a session off the account with 'On my other devices ✓' and automatic keeping leaves it alone.">
-            <input type="checkbox" checked={autoAccount} onChange={(e) => setAutoAccount(e.target.checked)} /> Keep everything on my account automatically · StatZ
-          </label>
-        ) : (
-          <label className="flex items-center gap-1 text-white/70" title="When on, Save also keeps this session on your account (FileZ) so it opens on your other devices. Its sounds count against your storage, shown on the button. Turn it off to keep saves on this device only.">
-            <input type="checkbox" checked={keepOnAccount} onChange={(e) => setKeepOnAccount(e.target.checked)} /> Also keep on my account
-          </label>
-        )}
+        <label className="flex items-center gap-1 text-emerald-200" title="Every change to a session that has sound in it is saved to your account a few seconds after you make it, so nothing is lost if this device is lost or its storage is cleared, and it opens on your other devices. Its sounds count against your storage. Take a session off the account with 'On my other devices ✓' and automatic keeping leaves it alone.">
+          <input type="checkbox" checked={autoAccount} onChange={(e) => setAutoAccount(e.target.checked)} /> Keep everything on my account automatically
+        </label>
         <button type="button" className="re-btn !w-auto px-3" disabled={cloudBusy} onClick={toggleCloud} data-tour="daw-cloud"
                 title={cloudOn ? "Stops keeping this session on your account and frees the storage its sounds used." : "Keeps this session on your account so it opens on your other devices."}>
           ☁️ {cloudBusy ? "Working…" : cloudOn ? "On my other devices ✓" : "Open on my other devices"}
@@ -1531,6 +2008,9 @@ export default function Workspace({ workflow }) {
             : <>
                 {playing ? "▶ PLAYING — not recording" : "⏺ Armed — not recording yet"}
                 <span className="block text-[11px] font-semibold text-white/70">{armedAll.length ? `${armedAll.map((t) => t.name).join(" + ")} armed. Space records when a track is armed.` : "nothing is being captured"}</span>
+                <button type="button" onClick={() => seek(0)} className="mt-1 block w-full rounded-full border border-cyan-300/60 px-3 py-1 text-xs font-bold text-cyan-100 hover:bg-white/10 active:scale-95" title="Move the playhead back to 0:00 (Enter)">
+                  ⏮ Rewind to start <span className="font-semibold opacity-70">{minSec(playhead)}</span>
+                </button>
                 {armedAll.length > 0 && (
                   <button type="button" onClick={record} disabled={!!busy}
                           className="mt-1 w-full rounded-full bg-red-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-[0_0_14px_rgba(239,68,68,0.6)] active:scale-95">
@@ -1539,6 +2019,14 @@ export default function Workspace({ workflow }) {
                 )}
               </>}
         </div>
+      )}
+      {/* Idle (nothing playing or armed): the status panel above is not showing, so rewind stands alone in its corner. It is always there
+          while this DAW is on screen, because getting back to 0:00 is what you reach for after every listen. */}
+      {onScreen && !(recording || playing || busy || err || armedAll.length > 0) && (
+        <button type="button" onClick={() => seek(0)} title="Move the playhead back to 0:00 (Enter)" aria-label="Rewind to the start"
+                className="fixed bottom-24 right-3 z-50 rounded-full border-2 border-cyan-400/70 bg-slate-900/95 px-4 py-2 text-sm font-bold text-cyan-200 shadow-xl hover:text-white active:scale-95">
+          ⏮ Start <span className="font-semibold text-white/60">{minSec(playhead)}</span>
+        </button>
       )}
       {/* The recording path, while a take runs: where the sound is coming from, where it is going, how long, and what
           stopping does. A red button alone does not say which track is taking it or that nothing has left the device. */}
@@ -1566,7 +2054,7 @@ export default function Workspace({ workflow }) {
                 }} />
       {/* Transport */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-2 text-xs">
-        <button type="button" className="re-btn !w-auto px-2" aria-label="Back to the start" onClick={() => seek(0)} disabled={recording}><SkipBack size={14} /></button>
+        <button type="button" className="re-btn !w-auto px-2" aria-label="Back to the start" title="Rewind: move the playhead back to 0:00 (Enter)" onClick={() => seek(0)} disabled={recording}><SkipBack size={14} /> Start</button>
         {playing && !recording
           ? <button type="button" className="neon-btn-primary !w-auto px-3" onClick={stopPlay}><Square size={14} /> Stop</button>
           : <button type="button" className="neon-btn-primary !w-auto px-3" onClick={() => startPlay()} disabled={recording}><Play size={14} /> Play</button>}
@@ -1679,12 +2167,24 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
+              <button type="button" aria-pressed={lockHead} onClick={() => setLockHead(!lockHead)}
+                      title="Hold the playhead to the clips you have selected: it jumps to their start, stays inside them and loops them while they play. Free."
+                      className={`rounded-lg border px-2 py-1 ${lockHead ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}>🔒 Playhead {lockHead ? "locked to selection" : "free"}</button>
+              {lockHead && (
+                <button type="button" aria-pressed={lockLoopOn} onClick={() => setLockLoop(!lockLoopOn)}
+                        title={lockLoopOn ? "The selection plays round and round. Turn off to play it once and stop at its end." : "The selection plays once and stops at its end, ready to play again. Turn on to loop it."}
+                        className={`rounded-lg border px-2 py-1 ${lockLoopOn ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}>🔁 Loop {lockLoopOn ? "on" : "off"}</button>
+              )}
+              <button type="button" disabled={underHead.length === 0 || recording} onClick={() => splitAtPlayhead(multi.length ? multi : null)}
+                      title={underHead.length ? "Cut every clip the playhead is inside at the playhead (B). Pause where you want the cut first. Free; Undo joins them back." : "The playhead isn't inside any clip: pause where you want to cut."}
+                      className="rounded-lg border border-white/15 px-2 py-1 text-white/70 hover:text-white disabled:opacity-40">✂ Split at playhead · {underHead.length} clip{underHead.length === 1 ? "" : "s"}</button>
               <select className="neon-input !w-auto !py-1" data-nomemo="true" value={session.grid} onChange={(e) => commit((s) => setSession(s, { grid: e.target.value }))}>
                 {Object.keys(GRIDS).map((g) => <option key={g} value={g}>{g === "1" ? "1 bar" : `${g} note`}</option>)}
               </select>
             </label>
-            <button type="button" className="re-btn !w-auto px-2" aria-label="Undo" onClick={undo} disabled={!past.current.length}><Undo2 size={13} /></button>
+            <button type="button" className="re-btn !w-auto px-2" aria-label="Undo" title={undoTitle} onClick={undo} disabled={!past.current.length}><Undo2 size={13} /></button>
             <button type="button" className="re-btn !w-auto px-2" aria-label="Redo" onClick={redo} disabled={!future.current.length}><Redo2 size={13} /></button>
+            {undoSteps != null && <span className="text-[10px] text-white/50" title={undoTitle}>Undo {past.current.length}/{undoSteps}</span>}
             <span className="text-white/55">{MODE_LABEL[session.editMode].what}</span>
           </>
         )}
@@ -1791,11 +2291,12 @@ export default function Workspace({ workflow }) {
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
           session={session} daw={daw} zoom={zoom} onZoom={(f) => setZoom((z) => clampZoom(z * f))} trackSizeKey={trackSizeKey} punchArmed={punchOn && !!session.loop} selected={selected} onSelect={setSelected} onSeek={seekClick} onJump={seek} playhead={playhead}
-          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel}
+          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
-          keyRange={keyRange} onTranspose={transposeTrack}
+          keyRange={keyRange} fine={fineLimit} onTranspose={(id, v) => transposeTrack(id, v, { counted: true })} pitchLeft={proLeft("pitch", true)}
+          freezeLeft={proLeft("freeze", true)} onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}
           onAddTrack={addOneTrack}
           onComp={(id, lane, a, b) => { const before = sRef.current; commit((s) => swipeComp(s, id, lane, snapIf(s, a), snapIf(s, b))); restartIfPlaying(); const t = before.tracks.find((x) => x.id === id); if (t && t.playlists.length >= MAX_PLAYLISTS && !t.playlists.some((p) => p.comp)) setErr("This track already holds the most takes it can, so there is no room for a comp lane. Delete a take first."); else setMsg("That stretch is in the comp. Swipe more, or press Undo."); }}
@@ -1812,7 +2313,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy}
+          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
@@ -1850,6 +2351,39 @@ export default function Workspace({ workflow }) {
           <button type="button" className="re-btn !w-auto px-2" onClick={saveTakeToFileZ} disabled={!!busy} title="Keep this clip in FileZ">Save to FileZ · {(takeBytes() / 1048576).toFixed(1)} MB of your storage</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={split} title="Split at the playhead (B)"><Scissors size={13} /> Split</button>
           <button type="button" className="re-btn !w-auto px-2" onClick={() => commit((s) => duplicateRegion(s, sel.region.id))}><Copy size={13} /> Duplicate</button>
+          <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording || consolidateMb() == null} onClick={consolidateNow}
+                  title="Consolidate (Pro Tools): merge this take's clips into ONE new clip — with their gain, fades and pitch, without effects. With a loop set it merges the clips inside the loop. Free, on this device; Undo puts the originals back.">
+            ▣ Consolidate{consolidateMb() != null ? ` · ≈ ${consolidateMb().toFixed(1)} MB` : ""}{proLeft("consolidate")}
+          </button>
+          <button type="button" className="re-btn !w-auto px-2" onClick={healClip} title="Heal Separation (Ctrl+Shift+H): rejoin this clip with the pieces it was cut from — only where nothing would change by joining them. Free; Undo splits them again."> 🩹 Heal</button>
+          <span className="flex items-center gap-1" title="Ripple delete: take out the loop (if one is set) or this clip's stretch and close the gap — everything after it moves earlier, on every track or just this one. Markers, sections and automation go with it. Undo puts it all back.">
+            <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={rippleNow}>⌫ Ripple delete{proLeft("ripple")}</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={rippleScope} aria-label="Ripple scope" onChange={(e) => setRippleScope(e.target.value)}>
+              <option value="all">All tracks</option><option value="one">This track</option>
+            </select>
+          </span>
+          <span className="flex items-center gap-1" title="Crossfade (Pro Tools): fade this clip into the one it touches — the join is opened out on both sides, as far as the recording goes, and both clips fade across it. Equal power suits two different sounds (no dip in level); Linear suits two copies of one sound. Slip or Grid mode.">
+            <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={crossfadeClip}>⤫ Crossfade{proLeft("crossfade")}</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfLen} aria-label="Crossfade length" onChange={(e) => setXfLen(Number(e.target.value))}>
+              <option value={0.01}>10 ms</option><option value={0.05}>50 ms</option><option value={0.2}>200 ms</option><option value={0.5}>500 ms</option>
+            </select>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfCurve} aria-label="Crossfade curve" onChange={(e) => setXfCurve(e.target.value)}>
+              <option value="power">Equal power</option><option value="linear">Linear</option>
+            </select>
+          </span>
+          <span className="flex items-center gap-1" title="Find the hits in this clip (drums, plucks, the start of a word) and jump the playhead from one to the next (Alt+→ / Alt+←), or cut the clip on every hit. Free, on this device; Undo puts it back.">
+            <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(-1)} aria-label="Previous hit">⇤ Hit</button>
+            <button type="button" className="re-btn !w-auto px-2" onClick={() => jumpHit(1)} aria-label="Next hit">Hit ⇥</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={hitSens} aria-label="How many hits to find" onChange={(e) => setHitSens(Number(e.target.value))}>
+              <option value={0.2}>Few hits</option><option value={0.5}>Normal</option><option value={0.85}>Many hits</option>
+            </select>
+            <button type="button" className="re-btn !w-auto px-2" onClick={splitAtHits}>✂ Cut at hits{proLeft("cuthits")}</button>
+          </span>
+          <label className="text-white/60" title="Spot: type where this clip starts — seconds (12.5), minutes (1:23.4) or bar|beat (3|2, 3|2|480). Press Enter.">Spot
+            <input key={`${sel.region.id}-${sel.region.at}`} className="neon-input !w-28 !py-1" defaultValue={barsBeats(session, sel.region.at)} aria-label="Spot: where this clip starts"
+                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); spotClip(e.currentTarget.value); } }}
+                   onBlur={(e) => { if (e.currentTarget.value !== barsBeats(session, sel.region.at)) spotClip(e.currentTarget.value); }} />
+          </label>
           <span className="flex items-center gap-1" title="Stretches this clip so its tempo matches the project's (pitch kept). Leave the box blank to detect the clip's tempo, or type it. Free, on this device; Undo puts the original back.">
             <input type="number" min={30} max={300} placeholder="clip BPM" value={clipBpm} className="neon-input !w-20 !py-0.5" aria-label="The clip's BPM (blank to detect)" onChange={(e) => setClipBpm(e.target.value)} />
             <button type="button" className="re-btn !w-auto px-2" disabled={stretching || recording || !!busy} onClick={matchClipTempo}>⏱ Match project tempo ({session.bpm})</button>
@@ -1861,7 +2395,7 @@ export default function Workspace({ workflow }) {
             </select>
             <input type="number" min={-50} max={50} step={1} value={clipCents} className="neon-input !w-16 !py-0.5" aria-label="Cents (fine tune)" onChange={(e) => setClipCents(Math.max(-50, Math.min(50, Math.round(Number(e.target.value) || 0))))} />
             <span className="text-white/60">¢</span>
-            <button type="button" className="re-btn !w-auto px-2" disabled={recording || !!busy} onClick={pitchClip}>Apply pitch · free</button>
+            <button type="button" className="re-btn !w-auto px-2" disabled={recording || !!busy} onClick={pitchClip}>Apply pitch · free{proLeft("pitch")}</button>
             {sel.region.semis ? <span className="text-xs text-white/60">now {sel.region.semis > 0 ? "+" : ""}{sel.region.semis}</span> : null}
           </span>
           <span className="flex items-center gap-1" title="Splits this clip wherever it is quieter than the threshold for 0.4 s or more and removes the dead air — a long take becomes clean phrases. Free; Undo puts it back.">

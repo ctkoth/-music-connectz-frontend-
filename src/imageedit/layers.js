@@ -142,6 +142,8 @@ export function makeLayer(spec = {}) {
     outline: spec.outline || "#000000", outlineW: clamp(spec.outlineW ?? 0, 0, 100),
     shadow: spec.shadow || "#000000", shadowBlur: clamp(spec.shadowBlur ?? 0, 0, 100),
     shadowX: clamp(spec.shadowX ?? 0, -200, 200), shadowY: clamp(spec.shadowY ?? 0, -200, 200),
+    // How strong the shadow is, separate from its colour: 0 is invisible, 100 is the colour as picked.
+    shadowAlpha: clamp(spec.shadowAlpha ?? 100, 0, 100),
     arc: clamp(spec.arc ?? 0, -100, 100),
   };
   if (kind === "fill") return { ...base, color: spec.color || "#ffffff" };
@@ -178,6 +180,49 @@ export function cleanStyle(st) {
   return out.shadow.on || out.glow.on || out.stroke.on ? out : { ...out, none: true };
 }
 export const hasStyle = (l) => !!(l.style && !l.style.none);
+
+// ── Text & shadow ─────────────────────────────────────────────────────────────
+// The text colour and the shadow colour are each picked on their own. A preset only
+// sets the SHAPE of the shadow (how far, how soft, how strong) — never its colour, so a
+// member who picked a red shadow keeps it when they try a soft one.
+export const SHADOW_PRESETS = {
+  None: { shadowBlur: 0, shadowX: 0, shadowY: 0, shadowAlpha: 100 },
+  Soft: { shadowBlur: 12, shadowX: 4, shadowY: 4, shadowAlpha: 70 },
+  Hard: { shadowBlur: 0, shadowX: 4, shadowY: 4, shadowAlpha: 100 },
+  Long: { shadowBlur: 0, shadowX: 12, shadowY: 12, shadowAlpha: 100 },
+  Glow: { shadowBlur: 28, shadowX: 0, shadowY: 0, shadowAlpha: 90 },
+};
+
+/** A #rgb or #rrggbb colour at an alpha of 0–100%, as a CSS rgba() string. Anything else is black. */
+export function rgbaOf(hex, alphaPct = 100) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  const full = m ? (m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]) : "000000";
+  const n = parseInt(full, 16);
+  const a = clamp(alphaPct, 0, 100) / 100;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.round(a * 1000) / 1000})`;
+}
+
+/** Lines of text handed over (a MangaZ panel's dialogue, the words asked for in Image ConnectZ) as
+ *  text layers, centred across the lower part of the picture so they can be read and moved. White
+ *  with a soft black shadow, because a line of dialogue has to read over any picture. Empty lines are
+ *  skipped; no more than `max` lines are made. Positions are the member's to change afterwards. */
+export function textLinesLayers(lines, doc, max = 12) {
+  const items = (Array.isArray(lines) ? lines : [String(lines || "")])
+    .flatMap((t) => String(t || "").split("\n")).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, max);
+  if (!items.length) return [];
+  const longest = Math.max(...items.map((t) => t.length));
+  // Size by the longest line so it fits across ~90% of the width, and by the height so a stack of
+  // lines fits in the lower third; then clamped to something a member can read.
+  const bySide = Math.min(doc.w * 0.9 / Math.max(1, longest * 0.55), doc.h / (items.length * 1.6 + 2));
+  const size = Math.round(clamp(bySide, 20, 160));
+  const step = Math.round(size * 1.25);
+  const top = Math.round(doc.h - step * items.length - doc.h * 0.06);
+  return items.map((text, i) => ({
+    kind: "text", name: text.slice(0, 40), text: text.slice(0, 500), color: "#ffffff", size,
+    font: FONTS[0][0], bold: true, align: "center", x: Math.round(doc.w / 2), y: top + i * step,
+    outline: "#000000", outlineW: 0, lineHeight: 1.2, ...SHADOW_PRESETS.Soft, shadow: "#000000",
+  }));
+}
 
 export function cleanAdj(a) {
   const out = { ...ADJ0 };

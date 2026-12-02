@@ -39,7 +39,7 @@ also cancels any active subscription first. Web page for the same: https://music
 
 PRIVACY
 Policy: https://musicconnectz.net/privacy.html. A take is sent to Google for scoring and the written advice
-to Anthropic; the recording is not stored unless the member ticks "Keep this take".
+to Anthropic; the recording is stored only when "Keep this take" is ticked (opt-in on Free, ticked by default on Premium and StatZ, and the member can untick it for any take; never in the standalone shells).
 
 SIGN-IN
 Email and password only. There is no Google, Facebook or other third-party sign-in in this build.
