@@ -48,7 +48,7 @@ function Chips({ items, value, onPick, label }) {
   );
 }
 
-function UseIt({ work, kinds, src }) {
+function UseIt({ work, kinds, src, words = "" }) {
   const [msg, setMsg] = useState("");
   const kind = kinds.find((k) => k.key === work?.kind);
   async function setAvatar() {
@@ -68,6 +68,12 @@ function UseIt({ work, kinds, src }) {
            download={`${work?.kind || "image"}-${work?.id || "new"}.png`}>
           <Download size={13} /> Download <span className="text-emerald-300">Free</span>
         </a>
+        {words.trim() && work?.url && (
+          <button className="neon-btn-ghost !w-auto px-3 py-1.5 inline-flex items-center gap-1" title="Image ConnectZ draws letters, and they are often misspelt or hard to read. This sets the words you asked for as editable text in ImageZ, with a shadow you can colour."
+                  onClick={() => handOff("imagez", "", { url: work.url, name: `${kind?.label || "Image"} · words`, texts: words.split("\n") })}>
+            ✏️ Set the words in ImageZ — shadowed text, you fix the spelling <span className="text-emerald-300">Free</span>
+          </button>
+        )}
         {msg && <span className="text-white/70">{msg}</span>}
       </div>
       {work?.url && <Doors item={{ title: kind?.label || "Image", url: work.url, kind: "image" }} />}
@@ -245,7 +251,7 @@ export default function ImageConnectZ() {
           <div className="space-y-2">
             <img src={made.image} alt={k?.label || "Generated"} className="w-full max-w-md rounded-xl" />
             <p className="text-[11px] text-white/60">AI-generated. Kept in Your pictures below and in FileZ.</p>
-            <UseIt work={made.work || {}} kinds={kinds} src={made.image} />
+            <UseIt work={made.work || {}} kinds={kinds} src={made.image} words={text} />
             <div className="flex flex-wrap gap-2 text-xs">
               <button className="re-btn !w-auto px-3" title="Open it in ImageZ to edit in layers — free"
                 onClick={() => handOff("imagez", "", { url: made.work?.url || made.image, name: k?.label || "Image ConnectZ" })}>Edit in ImageZ</button>

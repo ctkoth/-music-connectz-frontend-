@@ -270,3 +270,51 @@ test("a quarter turn swaps the sides and moves a layer's centre to its turned pl
   assert.deepEqual([b2.x + b2.w / 2, b2.y + b2.h / 2], [50, 50]);
   assert.equal(back.layers[0].rotate, 0);
 });
+
+// ── Text & shadow ──────────────────────────────────────────────────────────────
+import { SHADOW_PRESETS, makeLayer, rgbaOf, textLinesLayers } from "./layers.js";
+
+test("a text layer's shadow has its own opacity, defaulting to the colour as picked and held to 0–100", () => {
+  const base = { kind: "text", text: "Hi" };
+  assert.equal(makeLayer(base).shadowAlpha, 100);
+  assert.equal(makeLayer({ ...base, shadowAlpha: 150 }).shadowAlpha, 100);
+  assert.equal(makeLayer({ ...base, shadowAlpha: -5 }).shadowAlpha, 0);
+  assert.equal(makeLayer({ ...base, shadowAlpha: 40 }).shadowAlpha, 40);
+});
+
+test("a shadow preset sets the shape of the shadow and never its colour", () => {
+  for (const [name, p] of Object.entries(SHADOW_PRESETS)) {
+    assert.ok(!("shadow" in p), `${name} must not set the shadow colour`);
+    assert.ok(p.shadowAlpha >= 0 && p.shadowAlpha <= 100);
+  }
+  assert.equal(SHADOW_PRESETS.None.shadowBlur + Math.abs(SHADOW_PRESETS.None.shadowX) + Math.abs(SHADOW_PRESETS.None.shadowY), 0);
+});
+
+test("rgbaOf turns a picked colour and a strength into a CSS colour, and junk becomes black", () => {
+  assert.equal(rgbaOf("#ff0000", 50), "rgba(255, 0, 0, 0.5)");
+  assert.equal(rgbaOf("#abc", 100), "rgba(170, 187, 204, 1)");
+  assert.equal(rgbaOf("not a colour", 100), "rgba(0, 0, 0, 1)");
+  assert.equal(rgbaOf("#ffffff", 250), "rgba(255, 255, 255, 1)", "strength is clamped to 100");
+});
+
+test("handed-over lines become centred text layers in the lower part of the picture, shadowed to read", () => {
+  const doc = { w: 1000, h: 1500 };
+  const specs = textLinesLayers(["Ruby: Let's go.", "", "  Kai: Wait!  "], doc);
+  assert.equal(specs.length, 2, "empty lines are skipped");
+  for (const s of specs) {
+    assert.equal(s.kind, "text");
+    assert.equal(s.align, "center");
+    assert.equal(s.x, 500);
+    assert.ok(s.y >= doc.h * 0.5, "lines sit in the lower half");
+    assert.ok(s.size >= 20 && s.size <= 160);
+    assert.equal(s.shadowBlur, SHADOW_PRESETS.Soft.shadowBlur, "the default shadow is the soft preset");
+  }
+  assert.equal(specs[0].text, "Ruby: Let's go.");
+});
+
+test("a newline inside a line splits it, and no more than twelve lines are made", () => {
+  const many = Array.from({ length: 30 }, (_, i) => `line ${i}`);
+  assert.equal(textLinesLayers(many, { w: 1080, h: 1080 }).length, 12);
+  assert.equal(textLinesLayers(["one\ntwo"], { w: 1080, h: 1080 }).length, 2);
+  assert.deepEqual(textLinesLayers([], { w: 1080, h: 1080 }), []);
+});

@@ -1,6 +1,6 @@
 // Draws an ImageZ document onto a 2D canvas. The preview and the export call
 // the same function, so what was approved on screen is what the file holds.
-import { clipBase, effective, filterOf, hasStyle } from "./layers.js";
+import { clipBase, effective, filterOf, hasStyle, rgbaOf } from "./layers.js";
 
 /** Load an image from a URL into an <img>, resolved once it can be drawn. */
 export function loadImage(src) {
@@ -108,7 +108,11 @@ const maskStyle = (ctx, s) => {
   ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff";
 };
 
-/** Text with its options: font, bold/italic, alignment, letter spacing, line height, outline, shadow, underline. */
+/** Text with its options: font, bold/italic, alignment, letter spacing, line height, outline, shadow, underline.
+ *
+ * The shadow has its own colour and opacity (shadow / shadowAlpha) and its own offset and blur. It is cast by the
+ * OUTLINE when there is one (so the shadow follows the outline's edge), otherwise by the fill; the fill never
+ * casts a second shadow over an outline. Arc text casts the same shadow, glyph by glyph. */
 function drawText(ctx, l) {
   ctx.textBaseline = "top";
   ctx.textAlign = l.align;
@@ -116,15 +120,26 @@ function drawText(ctx, l) {
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${l.spacing}px`;
   const lines = l.text.split("\n");
   const step = l.size * l.lineHeight;
-  if (l.shadowBlur || l.shadowX || l.shadowY) {
-    ctx.shadowColor = l.shadow; ctx.shadowBlur = l.shadowBlur; ctx.shadowOffsetX = l.shadowX; ctx.shadowOffsetY = l.shadowY;
-  }
-  if (l.outlineW) {
-    // Outline drawn under the fill, so a thick outline grows outward instead of eating the letters.
+  const hasShadow = !!(l.shadowBlur || l.shadowX || l.shadowY) && (l.shadowAlpha ?? 100) > 0;
+  const shadowOn = () => {
+    ctx.shadowColor = rgbaOf(l.shadow, l.shadowAlpha ?? 100);
+    ctx.shadowBlur = l.shadowBlur; ctx.shadowOffsetX = l.shadowX; ctx.shadowOffsetY = l.shadowY;
+  };
+  const shadowOff = () => { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
+  // The outline is drawn under the fill, so a thick outline grows outward instead of eating the letters.
+  const outlined = !!l.outlineW;
+  const stroke = (text, x, y) => {
+    if (!outlined) return;
+    if (hasShadow) shadowOn(); else shadowOff();
     ctx.strokeStyle = l.outline; ctx.lineWidth = l.outlineW * 2; ctx.lineJoin = "round";
-    lines.forEach((line, i) => ctx.strokeText(line, 0, i * step));
-    ctx.shadowColor = "transparent";
-  }
+    ctx.strokeText(text, x, y);
+  };
+  const fill = (text, x, y) => {
+    // The fill casts the shadow only when there is no outline to cast it.
+    if (hasShadow && !outlined) shadowOn(); else shadowOff();
+    ctx.fillStyle = l.color;
+    ctx.fillText(text, x, y);
+  };
   if (l.arc && lines.length === 1 && lines[0]) {
     // Text on a curve: each letter placed round a circle whose bend is `arc` (−100 sags, +100 arches).
     const text = lines[0];
@@ -141,21 +156,22 @@ function drawText(ctx, l) {
       ctx.save();
       ctx.translate(cx + Math.sin(mid) * radius * Math.sign(span), cy - Math.cos(mid) * radius * Math.sign(span));
       ctx.rotate(mid);
-      if (l.outlineW) { ctx.strokeStyle = l.outline; ctx.lineWidth = l.outlineW * 2; ctx.strokeText(ch, 0, 0); }
-      ctx.fillStyle = l.color; ctx.fillText(ch, 0, 0);
+      stroke(ch, 0, 0);
+      fill(ch, 0, 0);
       ctx.restore();
       a += (widths[i] / total) * span;
     });
+    shadowOff();
     return;
   }
-  ctx.fillStyle = l.color;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, 0, i * step);
-    if (l.underline && line) {
-      const w = ctx.measureText(line).width;
-      const x0 = l.align === "center" ? -w / 2 : l.align === "right" ? -w : 0;
-      ctx.fillRect(x0, i * step + l.size * 1.02, w, Math.max(1, l.size / 14));
-    }
+  lines.forEach((line, i) => stroke(line, 0, i * step));
+  lines.forEach((line, i) => fill(line, 0, i * step));
+  shadowOff();
+  if (l.underline) lines.forEach((line, i) => {
+    if (!line) return;
+    const w = ctx.measureText(line).width;
+    const x0 = l.align === "center" ? -w / 2 : l.align === "right" ? -w : 0;
+    ctx.fillRect(x0, i * step + l.size * 1.02, w, Math.max(1, l.size / 14));
   });
 }
 

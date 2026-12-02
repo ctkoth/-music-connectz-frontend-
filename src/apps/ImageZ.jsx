@@ -34,7 +34,7 @@ import { handOff } from "../handoff.js";
 import { IconImg } from "../App.jsx";
 import Doors from "../components/Doors.jsx";
 import {
-  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, TIPS, canAdd, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
+  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
   duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas,
   shapeFromDrag, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
@@ -290,11 +290,16 @@ export default function ImageZ() {
     for (const l of doc.layers) if (l.kind === "text") document.fonts?.load?.(`${l.size}px ${l.font}`).then(() => draw()).catch(() => {});
   }, [doc, draw]);
 
-  const addImageFrom = useCallback(async (src, name) => {
+  const addImageFrom = useCallback(async (src, name, texts = []) => {
     setErr("");
     if (!roomFor()) return;
     const img = await loadImage(src);
     images.current.set(src, img);
+    // Handed-over lines (MangaZ dialogue, Image ConnectZ's words) become text layers above the picture.
+    // They take the tier's layer room after the picture; any that do not fit are said, not silently cut.
+    const wanted = textLinesLayers(texts, docRef.current).length;
+    const room = cap === undefined ? wanted : Math.max(0, cap - docRef.current.layers.length - 1);
+    const kept = Math.min(wanted, room);
     commit((d) => {
       // The first picture on an untouched canvas sets the canvas to its size.
       let base = d;
@@ -303,8 +308,11 @@ export default function ImageZ() {
       const fit = fitImage(base, img.naturalWidth, img.naturalHeight);
       const id = uid();
       setSel(id);
-      return addLayer(base, { kind: "image", id, name: (name || "Image").slice(0, 60), src, w: img.naturalWidth, h: img.naturalHeight, ...fit }, sel);
+      let next = addLayer(base, { kind: "image", id, name: (name || "Image").slice(0, 60), src, w: img.naturalWidth, h: img.naturalHeight, ...fit }, sel);
+      for (const spec of textLinesLayers(texts, base).slice(0, kept)) next = addLayer(next, spec, id);
+      return next;
     });
+    if (wanted > kept) setErr(`${wanted - kept} of ${wanted} lines didn't fit — ${TIER_LABEL[lim?.tier] || "your tier"} holds ${cap} layers in a picture. Merge some down and add the rest by hand.`);
   }, [commit, past.length, sel, cap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openFiles = async (list) => {
@@ -313,17 +321,17 @@ export default function ImageZ() {
       try { await addImageFrom(URL.createObjectURL(f), f.name); } catch (e) { setErr(e.message); }
     }
   };
-  const fromLibrary = async (u) => {
+  const fromLibrary = async (u, texts = []) => {
     setLib(false); setBusy("Opening…");
     try {
       // Fetched into the tab: a canvas that draws a cross-origin picture can't be exported.
       const r = await fetch(u.url);
       if (!r.ok) throw new Error(r.status === 404 || r.status === 410 ? "That file isn't on the server any more." : `Couldn't fetch it (${r.status}).`);
-      await addImageFrom(URL.createObjectURL(await r.blob()), u.name);
+      await addImageFrom(URL.createObjectURL(await r.blob()), u.name, texts);
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
   };
   useEffect(() => onHandoff("imagez", (p) => {
-    if (p?.url) fromLibrary({ url: p.url, name: p.name || p.title || "Image" });
+    if (p?.url) fromLibrary({ url: p.url, name: p.name || p.title || "Image" }, Array.isArray(p.texts) ? p.texts : []);
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every path that makes a layer asks this first, and a refusal says the ceiling and what lifts it.
@@ -1264,7 +1272,7 @@ export default function ImageZ() {
                 <label className="flex items-center gap-2">Scale <input type="range" min="1" max="400" value={Math.round(layer.scale * 100)} onChange={(e) => patch({ scale: +e.target.value / 100 })} className="flex-1" /> {Math.round(layer.scale * 100)}%</label>
                 <label className="flex items-center gap-2">Rotate <input type="range" min="-180" max="180" value={layer.rotate} onChange={(e) => patch({ rotate: +e.target.value })} className="flex-1" /> {layer.rotate}°</label>
               </>}
-              {(layer.kind === "fill" || layer.kind === "text") && <label className="flex items-center gap-2">Colour <input type="color" value={layer.color} onChange={(e) => patch({ color: e.target.value })} /></label>}
+              {layer.kind === "fill" && <label className="flex items-center gap-2">Colour <input type="color" value={layer.color} onChange={(e) => patch({ color: e.target.value })} /></label>}
               {layer.kind === "text" && <>
                 <textarea className="neon-input" rows={2} value={layer.text} onChange={(e) => patch({ text: e.target.value })} />
                 <select className="neon-input" data-nomemo="true" value={layer.font} onChange={(e) => patch({ font: e.target.value })}>
@@ -1299,13 +1307,29 @@ export default function ImageZ() {
                 <label className="flex items-center gap-2">Line height <input type="range" min="60" max="300" value={Math.round(layer.lineHeight * 100)} onChange={(e) => patch({ lineHeight: +e.target.value / 100 })} className="flex-1" /> {layer.lineHeight.toFixed(2)}</label>
                 <label className="flex items-center gap-2">Outline <input type="color" value={layer.outline} onChange={(e) => patch({ outline: e.target.value })} />
                   <input type="range" min="0" max="40" value={layer.outlineW} onChange={(e) => patch({ outlineW: +e.target.value })} className="flex-1" /> {layer.outlineW}px</label>
-                <label className="flex items-center gap-2">Shadow <input type="color" value={layer.shadow} onChange={(e) => patch({ shadow: e.target.value })} />
-                  <input type="range" min="0" max="60" value={layer.shadowBlur} onChange={(e) => patch({ shadowBlur: +e.target.value })} className="flex-1" title="Blur" /> blur {layer.shadowBlur}</label>
                 <label className="flex items-center gap-2">Curve {premiumOn ? "" : <span className="text-mcz-gold">Premium</span>}
                   <input type="range" min="-100" max="100" value={layer.arc} disabled={!premiumOn} onChange={(e) => patch({ arc: +e.target.value })} className="flex-1" /> {layer.arc}</label>
-                <label className="flex items-center gap-2">Shadow offset
-                  <input type="range" min="-60" max="60" value={layer.shadowX} onChange={(e) => patch({ shadowX: +e.target.value })} className="flex-1" title="Across" />
-                  <input type="range" min="-60" max="60" value={layer.shadowY} onChange={(e) => patch({ shadowY: +e.target.value })} className="flex-1" title="Down" /></label>
+                <fieldset className="space-y-2 rounded-lg border border-white/10 p-2.5">
+                  <legend className="px-1 text-[11px] font-semibold uppercase tracking-widest text-white/60">Text &amp; shadow</legend>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <label className="flex items-center gap-2">Text colour <input type="color" aria-label="Text colour" value={layer.color} onChange={(e) => patch({ color: e.target.value })} /></label>
+                    <label className="flex items-center gap-2">Shadow colour <input type="color" aria-label="Shadow colour" value={layer.shadow} onChange={(e) => patch({ shadow: e.target.value })} /></label>
+                    <span className="flex items-center gap-2 rounded-md bg-black/60 px-2 py-1" aria-hidden="true">
+                      <span className="text-base font-extrabold" style={{ color: layer.color, textShadow: `${layer.shadowX / 4}px ${layer.shadowY / 4}px ${layer.shadowBlur / 4}px ${rgbaOf(layer.shadow, layer.shadowAlpha)}` }}>Aa</span>
+                      <span className="text-[10px] text-white/55">preview</span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="Shadow presets">
+                    {Object.keys(SHADOW_PRESETS).map((k) => (
+                      <button key={k} type="button" className="re-btn !w-auto px-2 text-xs" title="Sets how far, how soft and how strong the shadow is — not its colour" onClick={() => patch({ ...SHADOW_PRESETS[k] })}>{k}</button>
+                    ))}
+                  </div>
+                  <label className="flex items-center gap-2">Shadow strength <input type="range" min="0" max="100" value={layer.shadowAlpha} onChange={(e) => patch({ shadowAlpha: +e.target.value })} className="flex-1" /> {layer.shadowAlpha}%</label>
+                  <label className="flex items-center gap-2">Blur <input type="range" min="0" max="100" value={layer.shadowBlur} onChange={(e) => patch({ shadowBlur: +e.target.value })} className="flex-1" /> {layer.shadowBlur}</label>
+                  <label className="flex items-center gap-2">Across <input type="range" min="-120" max="120" value={layer.shadowX} onChange={(e) => patch({ shadowX: +e.target.value })} className="flex-1" /> {layer.shadowX}</label>
+                  <label className="flex items-center gap-2">Down <input type="range" min="-120" max="120" value={layer.shadowY} onChange={(e) => patch({ shadowY: +e.target.value })} className="flex-1" /> {layer.shadowY}</label>
+                  <p className="text-[11px] text-white/50">With an outline, the shadow falls from the outline's edge. Blur 0 is a hard edge.</p>
+                </fieldset>
               </>}
               <details>
                 <summary className="cursor-pointer text-white/70">Adjustments</summary>

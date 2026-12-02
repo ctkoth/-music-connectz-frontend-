@@ -13,10 +13,12 @@ export default function ImageScore({ getImage, busy }) {
   const [res, setRes] = useState(null);
   const [working, setWorking] = useState(false);
   const [err, setErr] = useState("");
+  // Declared before the early return below: a hook after `if (!info) return null` runs one time more
+  // once the price has loaded, and React throws "Rendered more hooks than during the previous render".
+  const [mode, setMode] = useState("");        // "" = the picture; "profile" = a profile photo, judged as a photo
   useEffect(() => { api("/api/economy/imagez/rate/").then(setInfo).catch(() => setInfo(null)); }, []);
   if (!info) return null;
   const p = info.price || {};
-  const [mode, setMode] = useState("");        // "" = the picture; "profile" = a profile photo, judged as a photo
   const run = async (purpose = "") => {
     setErr(""); setRes(null); setWorking(true); setMode(purpose);
     try { setRes(await api("/api/economy/imagez/rate/", { method: "POST", body: { image: getImage(), ...(purpose ? { purpose } : {}) }, timeoutMs: 120_000 })); }

@@ -2988,3 +2988,12 @@ States, before a member hits a wall, what the plan did for them: takes scored, i
 `Recap`, which already existed) for the coaches that have the three takes it needs, rather than rebuilding it. Renders nothing for a member with no
 activity, and nothing on a failed or partial answer. **Built and compiled, not driven in a browser:** the MembershipZ screen needs several other endpoints
 mocked and the mock kept breaking on them, so this one card is untested on screen.
+
+## ImageZ text & shadow, and lines handed in from MangaZ and Image ConnectZ
+
+- **The text colour and the shadow colour are picked separately**, in one "Text & shadow" block. A preset (None, Soft, Hard, Long, Glow) sets only the shape of the shadow — how far, how soft, how strong — never its colour, so a chosen red survives a switch to a soft shadow.
+- **`shadowAlpha` is the shadow's strength**, separate from its colour. `rgbaOf` (layers.js) turns the colour and strength into the canvas colour; both the editor and the export use `drawText`.
+- **An outline casts the shadow**; without one, the fill does. Arc text now keeps its shadow when it has an outline (it lost it before, and the straight outline was also drawn under the arc).
+- **`textLinesLayers` (layers.js)** turns handed-over lines into text layers in the lower third, white with a soft shadow. MangaZ's "Add its lines as shadowed text in ImageZ" and Image ConnectZ's "Set the words in ImageZ" send them through the ImageZ handoff as `texts`. Lines that do not fit the tier's layer room are said, not cut silently.
+- **Nothing is placed for the member**: handed-over lines are editable text they position and retype. AI-drawn lettering is often misspelt, so the words are set by the member in ImageZ, not trusted from the picture.
+- **Hooks in `ImageScore` must come before its early return** (it crashed ImageZ whenever a picture was selected).

@@ -66,8 +66,14 @@ function PageEditor({ s, page, chars, onChange }) {
             </div>
           ))}
           {q.image && <img src={q.image} alt={`Panel ${q.n}`} className="w-full rounded-lg" />}
-          {q.image && <button className="re-link text-[11px]" title="Touch this panel up in ImageZ — free"
-            onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}` })}>Edit panel {q.n} in ImageZ</button>}
+          {q.image && <div className="flex flex-wrap gap-x-3 gap-y-1">
+            <button className="re-link text-[11px]" title="Touch this panel up in ImageZ — free"
+              onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}` })}>Edit panel {q.n} in ImageZ</button>
+            {q.dialogue.some((dl) => dl.line) && <button className="re-link text-[11px]"
+              title="The lines of this panel, as editable text with a shadow, placed by you in ImageZ — free. Nothing is added to the picture here."
+              onClick={() => handOff("imagez", "", { url: q.image, name: `${p.title} · panel ${q.n}`, texts: q.dialogue.map((dl) => dl.line).filter(Boolean) })}>
+              Add its lines as shadowed text in ImageZ</button>}
+          </div>}
           <button className="re-btn !w-auto px-3 py-1 text-xs" disabled={!!busy} onClick={() => draw(q.n)}>
             {busy === `d${q.n}` ? <Loader2 size={12} className="animate-spin" /> : <Brush size={12} />} {q.image ? "Redraw" : "Draw"} panel {q.n}{" "}
             <Price amount={s.panel_cost_cents ?? s.cost_cents} emoji={PROMPTZ} /> <AiEnergy />
