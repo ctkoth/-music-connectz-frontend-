@@ -46,7 +46,7 @@ import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
-  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
+  beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, conformRegion, setVca, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   cloneBlockedBy, cloneTrack,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
@@ -221,7 +221,7 @@ export default function Workspace({ workflow }) {
     if (!playlistOf(t).regions.length) { setMsg("That track has no audio yet — there is nothing to commit."); return; }
     setErr(""); setMsg(""); setBusy(`Committing ${t.name}'s effects…`);
     try {
-      const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, pan: 0, auto: {}, sends: {} } : {}) })) };
+      const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, group: "", pan: 0, auto: {}, sends: {} } : {}) })) };
       const buf = await daw.bounce(solo, { tail: 2 });
       const name = `${t.name} (effects committed)`.slice(0, 80);
       const wav = daw.toWav(buf, 24);
@@ -1395,6 +1395,24 @@ export default function Workspace({ workflow }) {
     commit(() => out.session); proRecord("cuthits");
     setMsg(`Cut the clip into ${out.count + 1} pieces at its ${out.count} hit${out.count === 1 ? "" : "s"}. Undo puts it back; Heal rejoins them.`);
   };
+  // Beat Detective's Conform: cut at the hits and pull each one toward the grid. Strength keeps some of the feel.
+  const [conformStrength, setConformStrength] = useState(1);
+  const conformClip = () => {
+    const hits = hitsOfClip();
+    if (!hits) { setErr("That clip's audio isn't loaded — reopen the session and try again."); return; }
+    const out = conformRegion(sRef.current, sel.region.id, hits, { strength: conformStrength });
+    if (!out.made) {
+      setMsg(out.why === "shuffle" ? "Conform needs Slip or Grid mode — Shuffle would pack the pieces back together. Switch the edit mode and try again."
+        : out.why === "no-hits" ? "No hits found in this clip. Try Many hits, or it may be a sustained sound with no beat to line up."
+        : out.why === "on-grid" ? `Every hit in this clip is already on the ${session.grid} grid. Nothing was moved and nothing was counted.`
+        : out.why === "full" ? "This session holds as many clips as it can. Merge or delete some, then try again."
+        : "The hits are too close together to cut on. Try Few hits.");
+      return;
+    }
+    if (!proOk("conform")) return;
+    commit(() => out.session); proRecord("conform"); restartIfPlaying();
+    setMsg(`Conformed ${out.moved} hit${out.moved === 1 ? "" : "s"} to the ${session.grid} grid at ${Math.round(conformStrength * 100)}% (the biggest move ${Math.round(out.maxShift * 1000)} ms)${out.kept ? `; ${out.kept} already on it stayed put` : ""}. The clip's start stays where it was. Each cut has a 5 ms crossfade before the hit, so the attack isn't faded. Undo puts it back; Heal won't rejoin moved pieces.`);
+  };
   const healClip = () => {
     if (!sel) return;
     const out = healRegions(sRef.current, sel.region.id);
@@ -1411,7 +1429,7 @@ export default function Workspace({ workflow }) {
     // Fader, pan and automation are NOT printed (they stay live on the track), nor is polarity: the track still carries it.
     // `only` (clip ids) prints just those clips, so a Merge of selected clips never bakes in an unselected one between them.
     const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => (x.id === trackId
-      ? { ...x, solo: true, mute: false, gain: 0, pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }),
+      ? { ...x, solo: true, mute: false, gain: 0, group: "", pan: 0, auto: {}, sends: {}, invert: false, ...(fx ? {} : { inserts: [] }),
           ...(only ? { playlists: x.playlists.map((p, i) => (i === x.active ? { ...p, regions: p.regions.filter((r) => only.includes(r.id)) } : p)) } : {}) }
       : { ...x, solo: false })) };
     const buf = await daw.bounce(solo, { tail: fx ? PRINT_TAIL : 0 });
@@ -1685,7 +1703,7 @@ export default function Workspace({ workflow }) {
   const channelsOf = (buf) => ({ channels: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), rate: buf.sampleRate });
   const renderOnly = (cur, picked) => {
     const ids = new Set(picked.map((t) => t.id));
-    return daw.bounce({ ...cur, tracks: cur.tracks.map((x) => ({ ...x, solo: ids.has(x.id), mute: ids.has(x.id) ? false : x.mute, ...(ids.has(x.id) ? { gain: 0, pan: 0, auto: {} } : {}) })) }, { tail: 0 });
+    return daw.bounce({ ...cur, tracks: cur.tracks.map((x) => ({ ...x, solo: ids.has(x.id), mute: ids.has(x.id) ? false : x.mute, ...(ids.has(x.id) ? { gain: 0, group: "", pan: 0, auto: {} } : {}) })) }, { tail: 0 });
   };
   // ChordZ beside the DAW in the project's key: the same key handoff KeyBadge uses, without leaving the DAW. Already open, it
   // changes key in place; closed, it opens and takes the key as it mounts. Free.
@@ -1723,7 +1741,7 @@ export default function Workspace({ workflow }) {
   };
   const measureTrackAudio = async (t) => {
     const cur = sRef.current;
-    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, pan: 0, auto: {}, sends: {} } : {}) })) };
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, group: "", pan: 0, auto: {}, sends: {} } : {}) })) };
     const buf = await daw.bounce(solo, { tail: 0 });
     return { channels: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), rate: buf.sampleRate };
   };
@@ -1805,6 +1823,8 @@ export default function Workspace({ workflow }) {
           autoAllowed={autoAllowed} bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
           onInserts={setInserts}
           onMaster={(g) => commit((s) => setSession(s, { master: g }))}
+          onVca={(g, db) => commit((s) => setVca(s, g, db))}
+          onSoloMode={(m) => commit((s) => setSession(s, { soloMode: m }))}
           onClone={cloneOne} cloneWhy={cloneWhy}
         />
   );
@@ -2378,6 +2398,13 @@ export default function Workspace({ workflow }) {
               <option value={0.2}>Few hits</option><option value={0.5}>Normal</option><option value={0.85}>Many hits</option>
             </select>
             <button type="button" className="re-btn !w-auto px-2" onClick={splitAtHits}>✂ Cut at hits{proLeft("cuthits")}</button>
+          </span>
+          <span className="flex items-center gap-1" data-tour="daw-conform" title={`Beat Detective: cut this clip at its hits and pull each one toward the nearest ${session.grid} grid line. 100% puts them on the line; 50% halfway, so some feel stays. The clip's start doesn't move. A short crossfade sits just before each hit so the attack isn't touched, and a widened gap is never filled with the next hit. Slip or Grid mode. Free, on this device; Undo puts it back.`}>
+            <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={conformClip}>🎯 Conform to grid{proLeft("conform")}</button>
+            <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={conformStrength} aria-label="Conform strength" onChange={(e) => setConformStrength(Number(e.target.value))}>
+              <option value={1}>100%</option><option value={0.75}>75%</option><option value={0.5}>50%</option><option value={0.25}>25%</option>
+            </select>
+            <span className="text-white/50">to {session.grid}</span>
           </span>
           <label className="text-white/60" title="Spot: type where this clip starts — seconds (12.5), minutes (1:23.4) or bar|beat (3|2, 3|2|480). Press Enter.">Spot
             <input key={`${sel.region.id}-${sel.region.at}`} className="neon-input !w-28 !py-1" defaultValue={barsBeats(session, sel.region.at)} aria-label="Spot: where this clip starts"

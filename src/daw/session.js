@@ -301,6 +301,8 @@ export function setSession(s, patch) {
   out.key = SESSION_KEYS.includes(out.key) ? out.key : "";
   out.snap = out.snap !== false;
   out.genre = String(out.genre || "").trim().slice(0, 60);
+  out.vca = cleanVca(out.vca);
+  out.soloMode = out.soloMode in SOLO_MODES ? out.soloMode : "sip";
   out.skills = [...new Set((Array.isArray(out.skills) ? out.skills : []).map((k) => String(k).slice(0, 60)).filter(Boolean))].slice(0, MAX_PROJECT_SKILLS);
   return out;
 }
@@ -399,6 +401,47 @@ export function setTrackGrouped(s, id, patch) {
     if (Object.keys(p2).length) out = setTrack(out, m.id, p2);
   }
   return out;
+}
+
+// ---- VCA masters (Pro Tools): one fader per group that moves every track in it by the same dB, carrying no sound itself ----
+// A VCA is not a bus: nothing is summed through it, so each track keeps its own effects, sends and meter, and the balance
+// between them is untouched. It also scales a track's volume automation, as Pro Tools' VCA does, so a ride written on a track
+// rides on top of the group's level. A group with no VCA move stores nothing.
+export const VCA_DB = { min: GAIN_DB.min, max: GAIN_DB.max };
+export const FADER_SUM = { min: -120, max: 24 };     // a track fader plus its VCA: +12 and +12 is the loudest a track can be pushed
+export function cleanVca(raw) {
+  const out = {};
+  if (raw && typeof raw === "object") for (const g of GROUPS) {
+    const n = clamp(Math.round(num(raw[g], 0) * 10) / 10, VCA_DB.min, VCA_DB.max);
+    if (n) out[g] = n;
+  }
+  return out;
+}
+export const vcaDb = (s, t) => (t && GROUPS.includes(t.group) ? num(s.vca?.[t.group], 0) : 0);
+/** What a track's fader actually plays at: its own dB plus its group's VCA. */
+export const faderDb = (s, t) => clamp(num(t.gain, 0) + vcaDb(s, t), FADER_SUM.min, FADER_SUM.max);
+export function setVca(s, group, db) {
+  if (!GROUPS.includes(group)) return s;
+  return { ...s, vca: cleanVca({ ...(s.vca || {}), [group]: db }) };
+}
+/** The groups that have tracks in them — the VCA faders worth drawing. */
+export const vcaGroups = (s) => GROUPS.filter((g) => s.tracks.some((t) => t.group === g));
+
+// ---- Solo modes: Solo In Place, AFL, PFL ----
+// In Place is the mix with the others muted (buses, master effects and master fader still in). AFL (after-fader listen) and PFL
+// (pre-fader listen) take the soloed tracks OUT of the mix to the speakers alone: AFL as they leave their fader and pan, PFL as they
+// leave their effects, before the fader, centred. They are for LISTENING only — a bounce, a freeze and stems are always the mix.
+export const SOLO_MODES = {
+  sip: { label: "In place", why: "Solo mutes everything else; you hear the soloed tracks through the buses and the master, as in the mix." },
+  afl: { label: "AFL", why: "After-fader listen: the soloed tracks alone, after their fader and pan, with no buses or master effects." },
+  pfl: { label: "PFL", why: "Pre-fader listen: the soloed tracks alone, after their effects but before the fader, centred — the level the fader is working with." },
+};
+/** Null when the speakers carry the mix; otherwise { mode, ids } — the tracks heard on their own. */
+export function listening(s) {
+  const mode = s.soloMode in SOLO_MODES ? s.soloMode : "sip";
+  if (mode === "sip") return null;
+  const ids = s.tracks.filter((t) => t.solo).map((t) => t.id);
+  return ids.length ? { mode, ids: new Set(ids) } : null;
 }
 
 export const MAX_BUSES = 4;
@@ -604,6 +647,63 @@ export function splitAtTimes(s, id, times) {
   }
   return { session: cur, count: made };
 }
+/** Beat Detective's Conform (Pro Tools): cut one clip at its hits and move each hit toward the nearest grid line. `hits` are
+ *  timeline seconds inside the clip (transients.js finds them). `strength` 0..1 is how far each hit moves (1 = onto the line,
+ *  0.5 = half way, so some feel is kept); a hit already within `exclude` of a grid step (a fraction, 0..0.5) is left alone.
+ *  The clip's own start stays where it is — conform moves the hits inside it.
+ *  Edit smoothing, so the cuts are not heard: each piece starts `xf` before its hit with a fade-in that ends ON the hit (the attack
+ *  is never faded), and the piece before runs on to meet it with a fade-out over the same stretch. A piece never plays past the
+ *  start of the next hit in the recording, so widening a gap can never bring a hit in twice (a flam): a gap wider than the sound
+ *  before the next hit is left as a short silence. Needs Slip or Grid (Shuffle would pack the pieces back together).
+ *  Returns { session, made, moved, kept, pieces, maxShift } or { session, made: false, why }. */
+export const CONFORM_XF = 0.005;
+export function conformRegion(s, id, hits, { strength = 1, exclude = 0, xf = CONFORM_XF } = {}) {
+  const hit = findRegion(s, id);
+  if (!hit) return { session: s, made: false, why: "gone" };
+  if (s.editMode === "shuffle") return { session: s, made: false, why: "shuffle" };
+  const r = hit.region;
+  const end = endOf(r);
+  const minGap = Math.max(MIN_LEN, 2 * xf);
+  const times = [...new Set((hits || []).map(Number).filter(Number.isFinite))].sort((a, b) => a - b)
+    .filter((t) => t - r.at >= minGap && end - t >= minGap);
+  if (!times.length) return { session: s, made: false, why: "no-hits" };
+  if (regionCount(s) + times.length > MAX_REGIONS) return { session: s, made: false, why: "full" };
+  const g = gridSeconds(s), k = clamp(num(strength, 1), 0, 1), ex = clamp(num(exclude, 0), 0, 0.5) * g;
+  // Where each hit goes. A move that would cross the hit before it (or crowd it) is not made.
+  const plan = [];
+  let prev = r.at, moved = 0, kept = 0, maxShift = 0;
+  for (const h of times) {
+    const line = Math.round(h / g) * g;
+    let to = Math.abs(line - h) <= ex ? h : h + k * (line - h);
+    if (!(to - prev >= minGap)) to = h;
+    if (!(to - prev >= minGap)) continue;                      // too close to the hit before it even unmoved: no cut here
+    if (Math.abs(to - h) > 1e-6) { moved++; maxShift = Math.max(maxShift, Math.abs(to - h)); } else kept++;
+    plan.push({ src: r.in + (h - r.at), to: Math.round(to * 1e6) / 1e6 });
+    prev = to;
+  }
+  if (!moved) return { session: s, made: false, why: "on-grid", kept };
+  const pieces = [];
+  const starts = [{ src: r.in, to: r.at }, ...plan];
+  for (let i = 0; i < starts.length; i++) {
+    const cur = starts[i], next = starts[i + 1];
+    const first = i === 0, last = !next;
+    const pre = first ? 0 : Math.min(xf, cur.src - r.in);           // a little of the recording before the hit, for the fade-in
+    const inn = cur.src - pre, at = cur.to - pre;
+    let out;
+    if (last) out = r.out;
+    else out = Math.min(next.src, inn + (next.to - at));             // run on to meet the next piece, never past the next hit
+    if (!(out - inn >= MIN_LEN)) return { session: s, made: false, why: "crowded" };
+    const reaches = !last && Math.abs(at + (out - inn) - next.to) < 1e-6;
+    pieces.push({
+      ...r, id: first ? r.id : uid("r"), at: Math.max(0, at), in: inn, out,
+      fadeIn: first ? r.fadeIn : pre, fadeOut: last ? r.fadeOut : (reaches ? Math.min(xf, out - inn) : Math.min(xf, (out - inn) / 2)),
+    });
+  }
+  const others = hit.playlist.regions.filter((x) => x.id !== r.id);
+  const session = mapTrack(s, hit.track.id, (tr) => mapPlaylist(tr, (p) => ({ ...p, regions: settle(s, [...others, ...pieces]) })));
+  return { session, made: true, moved, kept, pieces: pieces.length, maxShift };
+}
+
 const findTrackRegionAt = (s, trackId, t) => {
   const tr = s.tracks.find((x) => x.id === trackId);
   return tr ? playlistOf(tr).regions.find((r) => t > r.at && t < endOf(r)) : null;

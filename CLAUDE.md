@@ -2936,7 +2936,7 @@ Arsenal is the Pro Tools workflow on the shared DAW engine. The audit against Pr
 - **Rec Safe and Solo Safe** (🔒 Rec / 🔒 Solo on each track): Rec Safe cannot be armed (and marking a track safe disarms it); a Solo Safe track stays audible when something else is soloed unless it is muted itself. They are per track and do not ride along with a mix group; a track without them carries no key at all.
 - **Spot** by bars|beats, minutes:seconds or seconds (`parseSpot`): type where a clip starts. A bad entry says what is accepted.
 
-Not yet, in the order I would do them: **crossfades** at overlaps (only the comp lane has them), **Beat Detective** (the hit detector is the first half of it), **ripple edit**, a **tempo and meter map**, **VCA masters**, and Pro Tools' other Solo modes (AFL / PFL).
+Since built: crossfades, ripple delete, and the wave below (Beat Detective's Conform, VCA masters, AFL / PFL). Still not: a **tempo and meter map**, Beat Detective's groove templates and multi-track (one clip at a time today), and a clip on top silencing the one under it.
 
 ## StatZ members get the Android file on a desktop, and it says it is free
 
@@ -3070,3 +3070,21 @@ unidentified device) on the landing and signup pages, saying "Want it on your ph
 over" (`downloadBuilds.alternateFor` / `alternateLine`, pure and tested). An Android visitor already has it as their one tile and an
 iPhone cannot install an `.apk`, so neither is shown it. MembershipZ offers it to every member on every plan, no longer only StatZ.
 It is the same file SpecZ lists, free, and not a paid perk. Not clicked through in a browser.
+
+## Arsenal's next wave: Conform to grid, VCA masters, AFL / PFL (Dec 2026)
+
+Three Pro Tools features, all on the shared engine so every DAW has them. Model in `session.js`, tested in `src/daw/conform.test.mjs`.
+
+- **🎯 Conform to grid** (Beat Detective, clip panel beside Cut at hits; `conformRegion`): cut the clip at its hits and pull each toward the
+  nearest grid line at a Strength (100 / 75 / 50 / 25%). The clip's own start stays put. Edit smoothing: each piece starts 5 ms (`CONFORM_XF`)
+  BEFORE its hit and fades in over exactly that, so the attack is never faded; the piece before runs on to meet it. A piece never plays past the
+  next hit in its recording, so a widened gap is left as a short silence rather than filled with a flam. A hit is never moved across the one
+  before it. Hits already on the grid are "nothing to do" and not counted. Slip or Grid only. Counts as a Pro Tools edit (`conform`, backend
+  `dawpro.KINDS`). Rendered offline: hits at 0.512 / 1.024 / 1.461 s came out at 0.501 / 1.003 / 1.504 (detector resolution ~10 ms).
+- **VCA masters** (`vca`, `setVca`, `faderDb`): one amber fader per track group that has tracks (A-D) in the Mix window. It carries no sound
+  and has no meter; it adds its dB to every track in the group and scales their volume automation by the same amount. A track strip shows
+  "VCA A +4.0 → plays at". Measurement renders (print, mix check, timing) drop the group so they stay at unity.
+- **Solo modes** (`soloMode`, `listening`): In place (the old behaviour), **AFL** (soloed tracks alone after fader and pan, no buses or master
+  effects) and **PFL** (after their effects, before the fader, centred). Live only: `buildGraph` adds the listen taps only when `live`, so a
+  bounce, freeze or stems are always the mix — measured: PFL −9.0 dB at the speakers while the bounce of the same session stayed −21.0.
+  While AFL/PFL is on with something soloed the Mix window says the mix is off the speakers.

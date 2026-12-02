@@ -13,7 +13,7 @@
 // adds — the time playback takes to reach the speaker and the mic to reach the page — is measured
 // where the browser reports it and taken off, and the screen says by how much.
 import { FADE_STEPS, fadeShape } from "./fades.js";
-import { audible, beatSeconds, countInPlan, lengthOf, playlistOf } from "./session.js";
+import { audible, beatSeconds, countInPlan, faderDb, lengthOf, listening, playlistOf, vcaDb } from "./session.js";
 import { buildInsert, dbToGain } from "./plugins.js";
 import { encodeWav } from "../mastering/wav.js";
 import { laneOf, reads, schedule } from "./automation.js";
@@ -97,7 +97,16 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     if (node.dispose) disposers.push(node.dispose);
     out.connect(node.input); out = node.output; masterNodes.push(node.input, node.output);
   }
-  out.connect(ctx.destination);
+  // The speakers hear `final`: the mix through `mainGate`, and — live only — the AFL/PFL listen bus. A bounce has no listen bus
+  // and its gate is always open, so a solo mode can never change a file.
+  const final = ctx.createGain();
+  const mainGate = ctx.createGain();
+  out.connect(mainGate); mainGate.connect(final); final.connect(ctx.destination);
+  masterNodes.push(mainGate, final);
+  const listenBus = live ? ctx.createGain() : null;
+  if (listenBus) { listenBus.connect(final); masterNodes.push(listenBus); }
+  const lis = live ? listening(session) : null;
+  mainGate.gain.value = lis ? 0 : 1;
   // Send buses: a shared effect (a reverb, a delay) that tracks feed by an amount, then back into the master fader.
   const buses = {};
   for (const b of session.buses || []) {
@@ -130,8 +139,9 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     const fader = ctx.createGain();
     const pan = ctx.createStereoPanner();
     // A lane that is on and has points IS the fader / pan knob; otherwise the static value.
-    if (reads(t, "volume")) schedule(fader.gain, "volume", laneOf(t, "volume"), from, t0, heard.has(t.id) ? 1 : 0);
-    else fader.gain.value = heard.has(t.id) ? dbToGain(t.gain) : 0;
+    // A VCA moves the fader by its group's dB, and scales a volume lane by the same amount.
+    if (reads(t, "volume")) schedule(fader.gain, "volume", laneOf(t, "volume"), from, t0, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
+    else fader.gain.value = heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0;
     if (reads(t, "pan")) schedule(pan.pan, "pan", laneOf(t, "pan"), from, t0);
     else pan.pan.value = t.pan;
     tail.connect(fader).connect(pan);
@@ -142,12 +152,21 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       pan.connect(meter);
     }
     pan.connect(master);
+    // AFL / PFL taps (live only): after the pan, and after the effects before the fader. Open only for a soloed track in that mode.
+    let afl = null, pfl = null;
+    if (listenBus) {
+      afl = ctx.createGain(); pfl = ctx.createGain();
+      afl.gain.value = lis && lis.mode === "afl" && lis.ids.has(t.id) ? 1 : 0;
+      pfl.gain.value = lis && lis.mode === "pfl" && lis.ids.has(t.id) ? 1 : 0;
+      pan.connect(afl); afl.connect(listenBus);
+      tail.connect(pfl); pfl.connect(listenBus);
+    }
     for (const [bid, amt] of Object.entries(t.sends || {})) {          // post-fader sends: the fader and mute move them too
       if (!buses[bid] || !(amt > 0)) continue;
       const sg = ctx.createGain(); sg.gain.value = amt / 100;
       pan.connect(sg); sg.connect(buses[bid]); masterNodes.push(sg);
     }
-    tracks[t.id] = { fader, pan, meter, sum };
+    tracks[t.id] = { fader, pan, meter, sum, afl, pfl };
     for (const r of playlistOf(t).regions) {
       if (r.mute) continue;                 // a muted clip stays on the track and plays nothing (the bounce is this same graph)
       const buf = buffers.get(r.src);
@@ -193,7 +212,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       sources.push(s);
     }
   }
-  return { master, out, masterNodes, tracks, sources, disposers };
+  return { master, out: final, mainGate, masterNodes, tracks, sources, disposers };
 }
 
 /** Stop whatever a param was scheduled to do and keep it where it is now (no jump when a lane is switched off). */
@@ -379,15 +398,19 @@ export function createDaw() {
     if (loopCtl) { loopCtl.session = session; loopCtl.loop = session.loop; }       // a loop edge dragged while it plays is the next pass's
     if (!graph) return;
     const heard = new Set(audible(session).map((t) => t.id));
+    const lis = listening(session);
     graph.master.gain.setTargetAtTime(dbToGain(session.master + recBoost), ctx.currentTime, 0.01);
+    if (graph.mainGate) graph.mainGate.gain.setTargetAtTime(lis ? 0 : 1, ctx.currentTime, 0.01);
     for (const t of session.tracks) {
       const n = graph.tracks[t.id];
       if (!n) continue;
       // An automated param is re-laid from where playback is now, so a point drawn or a lane
       // switched off while it plays is heard at once; the rest glide to their static value.
       const now = ctx.currentTime, pos = position() ?? 0;
-      if (reads(t, "volume")) schedule(n.fader.gain, "volume", laneOf(t, "volume"), pos, now, heard.has(t.id) ? 1 : 0);
-      else { hold(n.fader.gain, now); n.fader.gain.setTargetAtTime(heard.has(t.id) ? dbToGain(t.gain) : 0, now, 0.01); }
+      if (reads(t, "volume")) schedule(n.fader.gain, "volume", laneOf(t, "volume"), pos, now, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
+      else { hold(n.fader.gain, now); n.fader.gain.setTargetAtTime(heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0, now, 0.01); }
+      if (n.afl) n.afl.gain.setTargetAtTime(lis && lis.mode === "afl" && lis.ids.has(t.id) ? 1 : 0, now, 0.01);
+      if (n.pfl) n.pfl.gain.setTargetAtTime(lis && lis.mode === "pfl" && lis.ids.has(t.id) ? 1 : 0, now, 0.01);
       if (n.sum) n.sum.gain.setValueAtTime(t.invert ? -1 : 1, now);
       if (reads(t, "pan")) schedule(n.pan.pan, "pan", laneOf(t, "pan"), pos, now);
       else { hold(n.pan.pan, now); n.pan.pan.setTargetAtTime(t.pan, now, 0.01); }

@@ -4,7 +4,7 @@
 // was because a chain is wired when playback starts.
 import { useEffect, useRef, useState } from "react";
 import { Power, X } from "lucide-react";
-import { GAIN_DB } from "./session.js";
+import { GAIN_DB, SOLO_MODES, VCA_DB, listening, vcaDb, vcaGroups } from "./session.js";
 import { cloneTitle } from "./view.js";
 import { EQ_GAIN, MAX_INSERTS, PLUGINS, newInsert } from "./plugins.js";
 import EqBands from "../components/EqBands.jsx";
@@ -43,7 +43,7 @@ function Meter({ db }) {
 
 // The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "" }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -107,6 +107,7 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
         <Meter db={meter} />
       </div>
       <p className="text-center tabular-nums text-white/80">{fmtDb(gain)} dB</p>
+      {vca ? <p className="text-center text-amber-200" title={`VCA ${group} adds ${fmtDb(vca)} dB to this fader`}>VCA {group} {fmtDb(vca)} → {fmtDb(Math.max(GAIN_DB.min, gain + vca))} dB</p> : null}
       {auto.volume && <p className="text-center text-emerald-300" title="While it plays, the level follows the track's volume lane; the fader is used when the lane is off">follows its lane</p>}
       {!master && (
         <div className="flex justify-center gap-1 font-bold">
@@ -124,7 +125,25 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
   );
 }
 
-export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy }) {
+/** A VCA master (Pro Tools): one fader for a track group. It carries no sound and has no meter — it moves every track in the group
+ *  by the same dB, and their volume automation with them. */
+function VcaStrip({ group, db, members, onVca }) {
+  return (
+    <div className="flex w-24 shrink-0 flex-col gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/5 p-2 text-[10px]" data-tour="daw-vca">
+      <p className="font-semibold text-amber-200">VCA {group}</p>
+      <p className="truncate text-white/55" title={members.join(", ")}>{members.length} track{members.length === 1 ? "" : "s"}</p>
+      <div className="flex justify-center">
+        <input type="range" min={VCA_DB.min} max={VCA_DB.max} step={0.1} value={db} aria-label={`VCA ${group} fader`}
+               className="h-32 [writing-mode:vertical-lr] [direction:rtl]" onDoubleClick={() => onVca(group, 0)}
+               onChange={(e) => onVca(group, Number(e.target.value))} />
+      </div>
+      <p className="text-center tabular-nums text-white/80">{fmtDb(db)} dB</p>
+      <p className="text-white/45">Moves group {group}'s faders together; no sound passes through it.</p>
+    </div>
+  );
+}
+
+export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, onVca, onSoloMode, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy }) {
   const meters = useMeters(daw, playing);
   const tones = useTonePresets();
   return (
@@ -157,12 +176,28 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
         </div>
       )}
       <p className="text-[11px] text-white/50">Faders and pans move while it plays. Double-tap a fader or pan to reset it. Every effect is built in and free.</p>
+      {onSoloMode && (
+        <div className="flex flex-wrap items-center gap-2 text-[11px]" data-tour="daw-solomode">
+          <span className="text-white/60">Solo</span>
+          <span className="flex items-center gap-1" role="radiogroup" aria-label="Solo mode">
+            {Object.entries(SOLO_MODES).map(([k, m]) => (
+              <button key={k} type="button" role="radio" aria-checked={(session.soloMode || "sip") === k} title={m.why} onClick={() => onSoloMode(k)}
+                      className={`rounded px-2 py-0.5 ${(session.soloMode || "sip") === k ? "bg-yellow-400 text-black" : "bg-white/10 text-white/70"}`}>{m.label}</button>
+            ))}
+          </span>
+          <span className="text-white/55">{SOLO_MODES[session.soloMode || "sip"].why}{(session.soloMode || "sip") !== "sip" ? " Listening only — a bounce, freeze or stems are always the mix." : ""}</span>
+          {listening(session) && <span className="rounded bg-yellow-400/20 px-1.5 py-0.5 font-semibold text-yellow-200">{SOLO_MODES[session.soloMode].label} on — the mix is off the speakers</span>}
+        </div>
+      )}
       <div className="flex gap-2 overflow-x-auto pb-2">
         {session.tracks.map((t) => (
-          <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
+          <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} vca={vcaDb(session, t)} group={t.group} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
                  auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands}
                  meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
                  onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
+        ))}
+        {onVca && vcaGroups(session).map((g) => (
+          <VcaStrip key={`vca-${g}`} group={g} db={session.vca?.[g] || 0} members={session.tracks.filter((t) => t.group === g).map((t) => t.name)} onVca={onVca} />
         ))}
         <Strip master name="Master" color="#ffffff" gain={session.master} pan={0} inserts={[]} meter={meters.master}
                onTrack={(patch) => onMaster(patch.gain)} onInserts={() => {}} />
