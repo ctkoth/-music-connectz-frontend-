@@ -3051,7 +3051,7 @@ Backend first. Not driven in a browser.
 
 ## Anyone on a computer can download the Android file (Corey)
 
-The Android `.apk` link now rides beside the main download tile for every visitor on a computer (Windows, Mac, Linux or an
+The Android `.apk` now rides beside the main download tile, drawn as a full tile like the .exe (`components/DownloadTile.jsx`), for every visitor on a computer (Windows, Mac, Linux or an
 unidentified device) on the landing and signup pages, saying "Want it on your phone? Download the Android (.apk) here and move it
 over" (`downloadBuilds.alternateFor` / `alternateLine`, pure and tested). An Android visitor already has it as their one tile and an
 iPhone cannot install an `.apk`, so neither is shown it. MembershipZ offers it to every member on every plan, no longer only StatZ.

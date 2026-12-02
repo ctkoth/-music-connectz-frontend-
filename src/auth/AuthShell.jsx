@@ -1,7 +1,8 @@
 // The frame every sign-in screen sits in. Its own file so the screens that only need the frame (OAuth callback,
 // forgot / reset password, log in) do not pull the whole sign-up screen into the first download.
 import { Download } from "lucide-react";
-import { recommendedBuild, alternateBuild, alternateLine } from "../downloadBuilds.js";
+import DownloadTile from "../components/DownloadTile.jsx";
+import { recommendedBuild, alternateBuild } from "../downloadBuilds.js";
 
 export const STANDALONE_NAME = { bodiez: "BodieZ", sentencez: "Sentence ConnectZ", intelligencez: "IntelligenceZ", skillz: "SkillZ" };
 
@@ -43,12 +44,7 @@ export function AuthShell({ title, subtitle, children }) {
         </div>
       </a>
       )}
-      {!import.meta.env.VITE_STANDALONE && alternateBuild() && (
-        <a href={alternateBuild().href} target="_blank" rel="noreferrer"
-           className="mt-1.5 block text-center text-[11px] text-mcz-cyan hover:underline">
-          {alternateBuild().emoji} {alternateLine()}
-        </a>
-      )}
+      {!import.meta.env.VITE_STANDALONE && alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote />}
     </main>
   );
 }

@@ -27,3 +27,12 @@ test("on a computer the link says it is for moving to a phone", () => {
   assert.match(alternateLine("win"), /Want it on your phone/);
   assert.match(alternateLine("android"), /On Android/);
 });
+
+test("the logged-out pages draw the Android file as a tile like the .exe, not a small link", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["src/Landing.jsx", "src/auth/AuthShell.jsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(src.includes("<DownloadTile build={alternateBuild()}"), f);
+    assert.ok(!src.includes("alternateLine"), `${f} no longer uses the small link`);
+  }
+});

@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { Compass, Download, Mic2, Music4, Sparkles, Star, Timer, Users2 } from "lucide-react";
 import { api } from "./api.js";
 import { track } from "./track.js";
-import { recommendedBuild, alternateBuild, alternateLine } from "./downloadBuilds.js";
+import DownloadTile from "./components/DownloadTile.jsx";
+import { recommendedBuild, alternateBuild } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 
 // One mark per glossary word, kept HERE and not in glossary.js: that list also
@@ -354,12 +355,7 @@ export default function Landing() {
         </div>
       </a>
       )}
-      {alternateBuild() && (
-        <a href={alternateBuild().href} target="_blank" rel="noreferrer"
-           className="mt-1.5 block text-center text-[11px] text-mcz-cyan hover:underline">
-          {alternateBuild().emoji} {alternateLine()}
-        </a>
-      )}
+      {alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote />}
     </div>
   );
 }
