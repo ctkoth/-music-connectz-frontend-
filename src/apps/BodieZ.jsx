@@ -56,6 +56,7 @@ import { getUnit, saveUnit, fromKg, toKg, fmtWeight } from "../weightUnit.js";
 import EquipmentFit from "./EquipmentFit.jsx";
 import PairMode from "../components/PairMode.jsx";
 import PlanRating from "./PlanRating.jsx";
+import ThoroughForecast from "../components/ThoroughForecast.jsx";
 import { RatingNumber } from "../components/Rating.jsx";
 import { equipmentOf } from "../equipmentFit.js";
 import { PAGE as LOG_PAGE, durationText, filterKey, filtersActive, logQuery, mergeRows, refreshLimit, totalsLine } from "../sessionLog.js";
@@ -2860,6 +2861,7 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                       {asList(r.coach_exercises).map((e) => `${nameOf(e.exercise_id)} ${e.rating ?? "–"}`).join(" · ")}
                     </p>
                   )}
+                  <ThoroughForecast routineId={r.id} disabled={items.length === 0} />
                   <PlanRating key={`${r.id}:${r.updated_at}`} routine={r} caveat={planCaveat} autoOpen={landed === r.id}
                               onApply={(list) => onSaveExercises(r.id, list)} />
                   <RoutineTime items={items} restSeconds={goals?.[r.goal]?.rest_seconds} />

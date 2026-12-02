@@ -3017,3 +3017,11 @@ mocked and the mock kept breaking on them, so this one card is untested on scree
 - **`textLinesLayers` (layers.js)** turns handed-over lines into text layers in the lower third, white with a soft shadow. MangaZ's "Add its lines as shadowed text in ImageZ" and Image ConnectZ's "Set the words in ImageZ" send them through the ImageZ handoff as `texts`. Lines that do not fit the tier's layer room are said, not cut silently.
 - **Nothing is placed for the member**: handed-over lines are editable text they position and retype. AI-drawn lettering is often misspelt, so the words are set by the member in ImageZ, not trusted from the picture.
 - **Hooks in `ImageScore` must come before its early return** (it crashed ImageZ whenever a picture was selected).
+
+## "What would raise Thorough?" on a routine card
+
+`components/ThoroughForecast.jsx`, under the Thorough line. Adding lifts can't raise Thorough (an unlogged lift counts as 1),
+so it shows the routine's rating after 1, 2, 3, 4, 6, 8, 12 more sessions, with the same weights and with every lift going up,
+the change from now, the pace (twice a week) and what reaches 10. The server does the arithmetic
+(`bodiez/routines/<id>/thorough/`); `thoroughForecast.js` only words it. Free, fetched on open, nothing saved. Needs the backend
+merged first. Built and tested under node; not yet driven in a browser.
