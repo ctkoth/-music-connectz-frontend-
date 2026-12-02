@@ -54,6 +54,23 @@ function drawProduct(ctx, key, color) {
   } else if (key === "beanie") {
     ctx.ellipse(s * .5, s * .55, s * .26, s * .32, 0, Math.PI, 0); ctx.lineTo(s * .76, s * .74); ctx.lineTo(s * .24, s * .74); ctx.closePath();
     ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(s * .24, s * .56); ctx.lineTo(s * .76, s * .56);
+  } else if (key === "tanktop") {
+    // A shirt with no sleeves: narrow straps and deep armholes.
+    ctx.moveTo(s * .38, s * .1); ctx.lineTo(s * .43, s * .1); ctx.quadraticCurveTo(s * .5, s * .2, s * .57, s * .1);
+    ctx.lineTo(s * .62, s * .1); ctx.quadraticCurveTo(s * .64, s * .26, s * .74, s * .3);
+    ctx.lineTo(s * .74, s * .9); ctx.lineTo(s * .26, s * .9); ctx.lineTo(s * .26, s * .3);
+    ctx.quadraticCurveTo(s * .36, s * .26, s * .38, s * .1); ctx.closePath();
+  } else if (key === "skirt") {
+    // Waistband, then a flared skater skirt.
+    ctx.rect(s * .34, s * .2, s * .32, s * .07); ctx.fill(); ctx.stroke(); ctx.beginPath();
+    ctx.moveTo(s * .34, s * .27); ctx.lineTo(s * .66, s * .27); ctx.lineTo(s * .86, s * .78);
+    ctx.quadraticCurveTo(s * .5, s * .86, s * .14, s * .78); ctx.closePath();
+  } else if (key === "dress") {
+    // Sleeveless bodice and a flared skirt from the waist.
+    ctx.moveTo(s * .4, s * .08); ctx.lineTo(s * .44, s * .08); ctx.quadraticCurveTo(s * .5, s * .16, s * .56, s * .08);
+    ctx.lineTo(s * .6, s * .08); ctx.quadraticCurveTo(s * .62, s * .2, s * .68, s * .24);
+    ctx.lineTo(s * .64, s * .52); ctx.lineTo(s * .86, s * .9); ctx.quadraticCurveTo(s * .5, s * .97, s * .14, s * .9);
+    ctx.lineTo(s * .36, s * .52); ctx.lineTo(s * .32, s * .24); ctx.quadraticCurveTo(s * .38, s * .2, s * .4, s * .08); ctx.closePath();
   } else if (key === "baseballcap") {
     ctx.ellipse(s * .5, s * .52, s * .26, s * .28, 0, Math.PI, 0); ctx.lineTo(s * .24, s * .52); ctx.closePath();
     ctx.fill(); ctx.stroke(); ctx.beginPath();
@@ -142,7 +159,7 @@ export default function MerchDesigner({ onListed }) {
     <div className="re-card space-y-3" data-tour="merchz-designer">
       <div>
         <h2 className="text-lg font-semibold">👕 Design your own <span className="text-xs font-normal text-emerald-300">Free</span></h2>
-        <p className="text-sm text-white/70">A towel, T-shirt, hoodie, bandana, wave cap, durag, baseball cap, mug, phone case, sticker, poster, tote bag, bucket hat or beanie. Free, on this device. <span className="text-mcz-gold">Ordering isn't open yet</span> — no printer is connected, so nothing here can be bought. Save your designs and they'll be ready when it is.</p>
+        <p className="text-sm text-white/70">A towel, T-shirt, hoodie, bandana, wave cap, durag, baseball cap, mug, phone case, sticker, poster, tote bag, bucket hat, beanie, tank top, skirt or dress. Free, on this device. <span className="text-mcz-gold">Ordering isn't open yet</span> — no printer is connected, so nothing here can be bought. Save your designs and they'll be ready when it is.</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {PRODUCTS.map((p) => (
