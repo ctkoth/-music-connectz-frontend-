@@ -58,18 +58,22 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, left = 
   const downPressed = stepPitch(shown, -1, scale, range, true) === shown;   // fine step: the last tenth before the edge still counts
   const upPressed = stepPitch(shown, 1, scale, range, true) === shown;
 
+  // A fragment, not one wrapping row: the arrows and the number are one tight group that sits right beside the volume's arrows,
+  // and the scale choice and the status words are separate items that may wrap beneath, in a header only 190px wide.
   return (
-    <span className="flex flex-wrap items-center gap-0.5" title={disabled && disabledWhy ? disabledWhy : why} aria-busy={working}>
-      <span aria-hidden="true">🎵</span>
+    <>
+    <span className="flex flex-nowrap items-center gap-0.5" title={disabled && disabledWhy ? disabledWhy : why} aria-busy={working}>
+      <span aria-hidden="true">🎶</span>
       <button type="button" className={arrow} disabled={blocked || downPressed} aria-label={`Lower ${name} pitch`} onClick={(e) => press(-1, e.shiftKey)}>▼</button>
       <input type="number" min={-range} max={range} step={0.1} inputMode="decimal" data-nomemo="true"
-             className="w-14 rounded bg-black/40 px-1 text-center font-mono tabular-nums outline-none disabled:opacity-50"
+             className="w-9 rounded bg-black/40 px-0.5 text-center font-mono tabular-nums outline-none disabled:opacity-50"
              aria-label={`${name} pitch in semitones, from ${-range} to ${range}, parts allowed`}
              disabled={blocked} value={text ?? shown}
              onChange={(e) => setText(e.target.value)} onBlur={typed}
              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } if (e.key === "Escape") setText(null); }}
              onDoubleClick={() => { if (shown !== 0) { setText(null); settle(0); clearTimeout(timer.current); commit(0); } }} />
       <button type="button" className={arrow} disabled={blocked || upPressed} aria-label={`Raise ${name} pitch`} onClick={(e) => press(1, e.shiftKey)}>▲</button>
+    </span>
       <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true"
               aria-label={`${name} pitch step`} title="What an arrow moves: one semitone, or to the next note of a major or minor scale built on the track's own key"
               value={scale} disabled={blocked} onChange={(e) => setScale(e.target.value)}>
@@ -79,6 +83,6 @@ export default function TrackPitch({ name, semis = 0, range, fine = 0.3, left = 
       {working && <span className="text-white/55">shifting…</span>}
       {!working && draft != null && draft !== semis && <span className="text-white/55" title="Applies in a moment">{pitchText(draft)}…</span>}
       {limit && <span role="status" className="text-amber-300">{limit}</span>}
-    </span>
+    </>
   );
 }
