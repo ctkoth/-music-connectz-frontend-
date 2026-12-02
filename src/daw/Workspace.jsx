@@ -616,7 +616,10 @@ export default function Workspace({ workflow }) {
       if (cycleInfo.current) { const c = cycleInfo.current; setCyclePass(Math.floor((performance.now() - c.t0) / 1000 / c.len) + 1); }
       if (p != null) { headRef.current = p; if (now - last > 50) { setPlayhead(p); last = now; } }
       const sp = !recording && p != null ? lockSpan() : null;
-      if (sp && p >= sp.end && !lockLoop.current) { lockLoop.current = true; startPlay(sp.start).finally(() => { lockLoop.current = false; }); }       // held to the selection: round again
+      if (sp && p >= sp.end && !lockLoop.current) {
+        if (lockLoopOn) { lockLoop.current = true; startPlay(sp.start).finally(() => { lockLoop.current = false; }); }       // held to the selection: round again
+        else { stopPlay(); setPlayhead(sp.start); headRef.current = sp.start; return; }                                          // loop off: stop at the end, ready to play it again
+      }
       if (!recording && p != null && !(sRef.current.loop?.on && p <= sRef.current.loop.end + 0.05) && p > lengthOf(sRef.current) + 2 && lengthOf(sRef.current) > 0) { stopPlay(); return; }
       raf = requestAnimationFrame(tick);
     };
@@ -706,6 +709,8 @@ export default function Workspace({ workflow }) {
   // clicked clip). Selecting jumps it to the start, clicks outside land on the nearest edge, and playing loops that span. Off, nothing is held.
   const [lockHead, setLockHeadRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_lockhead") === "1"; } catch { return false; } });
   const setLockHead = (on) => { setLockHeadRaw(on); try { localStorage.setItem("mcz_daw_lockhead", on ? "1" : "0"); } catch { /* this session only */ } };
+  const [lockLoopOn, setLockLoopRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_lockloop") !== "0"; } catch { return true; } });
+  const setLockLoop = (on) => { setLockLoopRaw(on); try { localStorage.setItem("mcz_daw_lockloop", on ? "1" : "0"); } catch { /* this session only */ } };
   const lockSpan = () => {
     if (!lockHead) return null;
     const ids = multi.length ? multi : selected ? [selected] : [];
@@ -2165,6 +2170,11 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={lockHead} onClick={() => setLockHead(!lockHead)}
                       title="Hold the playhead to the clips you have selected: it jumps to their start, stays inside them and loops them while they play. Free."
                       className={`rounded-lg border px-2 py-1 ${lockHead ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}>🔒 Playhead {lockHead ? "locked to selection" : "free"}</button>
+              {lockHead && (
+                <button type="button" aria-pressed={lockLoopOn} onClick={() => setLockLoop(!lockLoopOn)}
+                        title={lockLoopOn ? "The selection plays round and round. Turn off to play it once and stop at its end." : "The selection plays once and stops at its end, ready to play again. Turn on to loop it."}
+                        className={`rounded-lg border px-2 py-1 ${lockLoopOn ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}>🔁 Loop {lockLoopOn ? "on" : "off"}</button>
+              )}
               <button type="button" disabled={underHead.length === 0 || recording} onClick={() => splitAtPlayhead(multi.length ? multi : null)}
                       title={underHead.length ? "Cut every clip the playhead is inside at the playhead (B). Pause where you want the cut first. Free; Undo joins them back." : "The playhead isn't inside any clip: pause where you want to cut."}
                       className="rounded-lg border border-white/15 px-2 py-1 text-white/70 hover:text-white disabled:opacity-40">✂ Split at playhead · {underHead.length} clip{underHead.length === 1 ? "" : "s"}</button>
