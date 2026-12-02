@@ -9,7 +9,9 @@ import { api } from "../api.js";
 import { ratingTone } from "../rating.js";
 import { applyLine, optionRows } from "../addLifts.js";
 
-export default function AddLifts({ routineId, disabled = false, onApply }) {
+// `sessionId` previews a LOGGED session's lifts instead of a routine's (SessionZ); then `applyLabel(adds)` words what Add does
+// (a session has no routine to edit, so Add keeps the workout and saves the longer list as a routine).
+export default function AddLifts({ routineId, sessionId, disabled = false, onApply, applyLabel }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,7 +21,7 @@ export default function AddLifts({ routineId, disabled = false, onApply }) {
   const load = async () => {
     if (data || busy) return;
     setBusy(true); setErr("");
-    try { setData(await api(`/api/economy/bodiez/routines/${routineId}/add-lifts/`)); }
+    try { setData(await api(sessionId != null ? `/api/economy/bodiez/sessions/${sessionId}/add-lifts/` : `/api/economy/bodiez/routines/${routineId}/add-lifts/`)); }
     catch (e) { setErr(e.message || "Couldn't work that out. Nothing was changed."); }
     finally { setBusy(false); }
   };
@@ -37,7 +39,7 @@ export default function AddLifts({ routineId, disabled = false, onApply }) {
   const now = data?.now;
   return (
     <details className="text-[11px] text-white/55" onToggle={(e) => { if (e.currentTarget.open) load(); }} data-testid="add-lifts">
-      <summary className="cursor-pointer text-mcz-cyan/80">Add exercises with the Coach <span className="text-white/45">· free · see every score first</span></summary>
+      <summary className="cursor-pointer text-mcz-cyan/80">Add exercises with the Coach <span className="text-white/45">· free · see every score first, by how many new</span></summary>
       <div className="mt-1 space-y-1.5">
         {busy && <p className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Picking lifts…</p>}
         {err && <p className="text-amber-200">{err}</p>}
@@ -68,7 +70,7 @@ export default function AddLifts({ routineId, disabled = false, onApply }) {
                   <p className="text-[10px] text-white/45">The Planner also: {r.changes.slice(0, 3).join(" ")}{r.changes.length > 3 ? ` (+${r.changes.length - 3} more)` : ""}</p>
                 )}
                 <button className="neon-btn-ghost !w-auto mt-1 px-3 py-1 text-[11px]" disabled={!!saving} onClick={() => apply(r)}>
-                  {saving === r.adds ? "Saving…" : `Add ${r.adds} to this routine`} <span className="text-white/45">· free</span>
+                  {saving === r.adds ? "Saving…" : (applyLabel ? applyLabel(r.adds) : `Add ${r.adds} to this routine`)} <span className="text-white/45">· free</span>
                 </button>
               </div>
             ))}

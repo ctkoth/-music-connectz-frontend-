@@ -714,7 +714,8 @@ export default function BodieZ() {
                              onSaveRoutine={(name) => routineFromSession(summary.session_id, name)}
                              onOpenRoutineZ={() => { setTab("routinez"); }}
                              routinePlan={routines.find((r) => r.id === summary.routine_id)?.plan} onImprove={jumpToImprove}
-                             onUpdateRoutine={(rid) => updateRoutineFromSession(summary.session_id, rid)} />
+                             onUpdateRoutine={(rid) => updateRoutineFromSession(summary.session_id, rid)}
+                             onSaveExercises={saveRoutineExercises} onSaveNew={saveNewRoutine} />
             )}
             </>
           )}
@@ -966,7 +967,7 @@ function AICoachRead({ sessionId }) {
   );
 }
 
-function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine }) {
+function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine, onSaveExercises, onSaveNew }) {
   const unit = useUnit();
   const [note, setNote] = useState("");
   // A custom session has no routine behind it. Ending it is the moment to keep it: the server turns each lift into a
@@ -1127,6 +1128,18 @@ function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRou
           )}
           {updateErr && <p role="alert" className="text-mcz-ember">{updateErr}</p>}
         </div>
+      )}
+      {/* The Coach adds exercises, with the scores for each count of new lifts shown first. A session from a routine adds to
+          that routine (its own preview); a custom session previews its own lifts and saves the longer list as a routine. */}
+      {sm.sets > 0 && sm.routine_id != null && onSaveExercises && (
+        <AddLifts key={`sal:${sm.session_id}:r${sm.routine_id}`} routineId={sm.routine_id}
+                  onApply={(list) => onSaveExercises(sm.routine_id, list)}
+                  applyLabel={(n) => `Add ${n} to “${sm.routine_title || "the routine"}”`} />
+      )}
+      {sm.sets > 0 && sm.routine_id == null && !sm.routine_title && onSaveNew && (
+        <AddLifts key={`sal:${sm.session_id}`} sessionId={sm.session_id}
+                  onApply={async (list) => { await onSaveNew(routineName.trim().slice(0, 80) || "Custom workout", list); return true; }}
+                  applyLabel={(n) => `Save as a routine with ${n} more`} />
       )}
       {canSaveRoutine && (
         <div className="space-y-1.5 rounded-lg bg-white/5 p-2.5 text-xs" data-testid="save-routine">
@@ -3256,7 +3269,8 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
               ? <SessionSummary summary={sm} onClose={() => setOpenId(null)} onEdit={() => setEditingId(h.id)}
                                 onSaveRoutine={(name) => onRoutineFromSession(h.id, name)} onOpenRoutineZ={onOpenRoutineZ}
                                 routinePlan={routines.find((r) => r.id === sm.routine_id)?.plan} onImprove={onImprove}
-                                onUpdateRoutine={(rid) => onUpdateRoutine(h.id, rid)} />
+                                onUpdateRoutine={(rid) => onUpdateRoutine(h.id, rid)}
+                                onSaveExercises={onSaveExercises} onSaveNew={onSaveNew} />
               : <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 className="animate-spin" size={13} /> Reading it…</p>)}
             {writingId === h.id && <WorkoutWrite key={h.id} sessionId={h.id} onClose={() => setWritingId(null)} />}
           </div>
