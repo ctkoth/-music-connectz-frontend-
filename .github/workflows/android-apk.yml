@@ -49,6 +49,18 @@ jobs:
       - name: Add Android platform
         run: npx --yes cap add android
 
+      # `cap add android` makes a FRESH project every run, so versionCode was always 1. Google Play refuses an upload whose version
+      # code is not higher than the last one it accepted, and Android will not install an update over a higher one. The run number
+      # only goes up, so it is the code (and names the build: 1.0.<run>). Fails the build rather than shipping a bundle still at 1.
+      - name: Number the build
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $RUN/; s/versionName \"[^\"]*\"/versionName \"1.0.$RUN\"/" "$G"
+          grep -n "versionCode\|versionName" "$G"
+          grep -q "versionCode $RUN\$" "$G" || grep -q "versionCode $RUN[^0-9]" "$G" || { echo "::error::versionCode was not set to $RUN"; exit 1; }
+
       # Facebook refuses WebView logins, so Facebook and Spotify sign-in run in
       # a Chrome tab and come back on net.musicconnectz.app://oauth/... — see
       # src/externalAuth.js. Capacitor's template declares the scheme string
