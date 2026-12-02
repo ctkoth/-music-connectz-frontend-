@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Compass, Download, Mic2, Music4, Sparkles, Star, Timer, Users2 } from "lucide-react";
 import { api } from "./api.js";
 import { track } from "./track.js";
-import DownloadTile from "./components/DownloadTile.jsx";
+import DownloadTile, { AabLink } from "./components/DownloadTile.jsx";
 import { recommendedBuild, alternateBuild } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 
@@ -355,7 +355,8 @@ export default function Landing() {
         </div>
       </a>
       )}
-      {alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote />}
+      {build?.key === "android" && <AabLink />}
+      {alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote aab />}
     </div>
   );
 }
