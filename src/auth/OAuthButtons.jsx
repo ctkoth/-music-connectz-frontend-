@@ -239,7 +239,10 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
   // the grid like the rest. All provider logos are always visible so the
   // login/register screen presents the full set of social options.
   const hasGoogle = !!clientId("google") && !viaBrowser && !oldApp && shell !== "inapp";
-  const googleViaBrowser = !!clientId("google") && viaBrowser;
+  // The same full-page redirect the apps use, offered on a desktop browser when
+  // Google's button would not draw (privacy settings, an ad blocker or blocked
+  // third-party cookies stop the script). It needs no script or cookies.
+  const googleViaBrowser = !!clientId("google") && (viaBrowser || (gsi === "failed" && !oldApp && shell !== "inapp"));
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   // Only hide the generic Google button once GSI has actually put one on the
   // screen. Hiding it on `hasGoogle` alone meant configuring Google could
@@ -336,7 +339,7 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
         <div className="rounded-lg border border-mcz-ember/30 bg-mcz-ember/10 px-3 py-2 text-[11px] leading-relaxed text-mcz-ember">
           <p className="font-semibold">Google sign-in didn't load.</p>
           <p className="mt-1 text-mcz-ember/80">
-            Use email, or another provider below. If you run this site: add{" "}
+            Use the Continue with Google button above, email, or another provider. If you run this site: add{" "}
             <code className="rounded bg-black/40 px-1 text-white/80">{origin}</code> to the OAuth
             client's <span className="font-semibold">Authorized JavaScript origins</span> in the
             Google Console. An ad blocker or blocked third-party cookies will also do this.
