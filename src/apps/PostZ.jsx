@@ -66,6 +66,7 @@ import { handOff, onHandoff } from "../handoff.js";
 import ShareSheet from "../components/ShareSheet.jsx";
 import CoachReadCard, { CoachReadSetting } from "../components/CoachReadCard.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
+import PostParts from "../components/PostParts.jsx";
 import { OpenIn, usePostDoors } from "../components/PostDoors.jsx";
 import RangeGates from "../RangeGates.jsx";
 import { ChallengeButton } from "../ChallengeZ.jsx";
@@ -1023,6 +1024,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
       })()}
 
       <PostEmbeds post={post} canEdit={canEdit} />
+      <PostParts post={post} />
       <BuyBar post={post} onChanged={onChanged} onFlash={onFlash} />
 
       <div className="mt-3 flex items-center gap-3 border-t border-white/[0.06] pt-3 text-xs">

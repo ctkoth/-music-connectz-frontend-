@@ -3039,3 +3039,12 @@ Add saves the option's own list through the ordinary routine save, so what is pr
 counts as 1 in Brolic, so it can lower it; the Coach picks lifts you already train first (they carry their own rating), within
 the muscles the routine already works, fewest-covered first. `ThoroughForecast.jsx` (more sessions) stays beside it.
 Not driven in a browser; merge the backend first.
+
+## Rate a track by part, and be paid for your part
+
+`components/PostParts.jsx` on every PostZ card (`post.parts_n`; the author also sees "Split into parts"). The author names parts
+(Verse, Chorus...), gives optional start/end seconds and ticks who made each; listeners rate each part 1-10 through the ordinary
+rating path as `part:<id>`. Before anything is pressed it says what the part is worth (its share of the track, who is credited,
+what its rating does to its pay: `payLine`) and the rating gain (`+N ⚡`, the server's `rating_reward`). The server decides who may
+rate (not anyone credited), the pay and the lock (parts freeze once one is rated); `postParts.js` only builds the rows and words.
+Backend first. Not driven in a browser.
