@@ -1926,6 +1926,9 @@ export default function Workspace({ workflow }) {
             : <>
                 {playing ? "▶ PLAYING — not recording" : "⏺ Armed — not recording yet"}
                 <span className="block text-[11px] font-semibold text-white/70">{armedAll.length ? `${armedAll.map((t) => t.name).join(" + ")} armed. Space records when a track is armed.` : "nothing is being captured"}</span>
+                <button type="button" onClick={() => seek(0)} className="mt-1 block w-full rounded-full border border-cyan-300/60 px-3 py-1 text-xs font-bold text-cyan-100 hover:bg-white/10 active:scale-95" title="Move the playhead back to 0:00 (Enter)">
+                  ⏮ Rewind to start <span className="font-semibold opacity-70">{minSec(playhead)}</span>
+                </button>
                 {armedAll.length > 0 && (
                   <button type="button" onClick={record} disabled={!!busy}
                           className="mt-1 w-full rounded-full bg-red-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-[0_0_14px_rgba(239,68,68,0.6)] active:scale-95">
@@ -1934,6 +1937,14 @@ export default function Workspace({ workflow }) {
                 )}
               </>}
         </div>
+      )}
+      {/* Idle (nothing playing or armed): the status panel above is not showing, so rewind stands alone in its corner. It is always there
+          while this DAW is on screen, because getting back to 0:00 is what you reach for after every listen. */}
+      {onScreen && !(recording || playing || busy || err || armedAll.length > 0) && (
+        <button type="button" onClick={() => seek(0)} title="Move the playhead back to 0:00 (Enter)" aria-label="Rewind to the start"
+                className="fixed bottom-24 right-3 z-50 rounded-full border-2 border-cyan-400/70 bg-slate-900/95 px-4 py-2 text-sm font-bold text-cyan-200 shadow-xl hover:text-white active:scale-95">
+          ⏮ Start <span className="font-semibold text-white/60">{minSec(playhead)}</span>
+        </button>
       )}
       {/* The recording path, while a take runs: where the sound is coming from, where it is going, how long, and what
           stopping does. A red button alone does not say which track is taking it or that nothing has left the device. */}
@@ -1961,7 +1972,7 @@ export default function Workspace({ workflow }) {
                 }} />
       {/* Transport */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-2 text-xs">
-        <button type="button" className="re-btn !w-auto px-2" aria-label="Back to the start" onClick={() => seek(0)} disabled={recording}><SkipBack size={14} /></button>
+        <button type="button" className="re-btn !w-auto px-2" aria-label="Back to the start" title="Rewind: move the playhead back to 0:00 (Enter)" onClick={() => seek(0)} disabled={recording}><SkipBack size={14} /> Start</button>
         {playing && !recording
           ? <button type="button" className="neon-btn-primary !w-auto px-3" onClick={stopPlay}><Square size={14} /> Stop</button>
           : <button type="button" className="neon-btn-primary !w-auto px-3" onClick={() => startPlay()} disabled={recording}><Play size={14} /> Play</button>}
