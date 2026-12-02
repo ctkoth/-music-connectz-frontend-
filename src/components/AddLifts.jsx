@@ -28,7 +28,7 @@ export default function AddLifts({ routineId, sessionId, disabled = false, onApp
   const apply = async (row) => {
     setSaving(row.adds); setErr("");
     try {
-      if (await onApply(row.exercises)) setDone(`Saved: ${applyLine(row)}.`);
+      if (await onApply(row.exercises, row)) setDone(`Saved: ${applyLine(row)}.`);
       else setErr("Couldn't save that. Nothing was changed.");
     } catch (e) { setErr(e.message || "Couldn't save that. Nothing was changed."); }
     finally { setSaving(0); }

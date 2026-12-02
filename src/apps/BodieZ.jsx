@@ -1607,6 +1607,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
             {tag && <span className="mr-1.5 rounded bg-fuchsia-500/20 px-1 py-0.5 text-[10px] font-bold text-fuchsia-300">{tag}</span>}
             {planned.name}
             {isNext && <span className="ml-1.5 text-[11px] font-normal text-emerald-300">next</span>}
+            {planned.coach && <span className="ml-1.5 text-[11px] font-normal text-mcz-cyan">added by the Coach</span>}
           </p>
           <p className="text-xs text-white/60">
             {MUSCLE_LABEL[planned.muscle_group] || planned.muscle_group}
@@ -1753,7 +1754,7 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
   // as it was left. This device keeps a copy too, for a session saved before the plan moved to the account. None of it
   // changes the saved routine, the same as a swap.
   const sessionPlan = (sess) => (sess?.plan_state && typeof sess.plan_state === "object" ? sess.plan_state : {});
-  const planNow = useRef({ order: [], sets: {}, trimmed: [] });
+  const planNow = useRef({ order: [], sets: {}, trimmed: [], added: [] });
   const planTimer = useRef(0);
   const savePlan = (part) => {
     if (!session?.id) return;
@@ -1815,6 +1816,25 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
   const setTargetSets = (origId, n) => {
     saveOver({ ...setsOver, [origId]: Math.max(1, Math.min(20, n)) });
     if (trimmedIds.includes(origId)) saveTrimmed(trimmedIds.filter((x) => x !== origId));   // now the member's
+  };
+  // Lifts the Coach added to the END of today's session ("Add exercises with the Coach"): kept on the session like the order and
+  // the set targets, so they survive a reload and open on another device. Today only; the routine is untouched.
+  const [added, setAddedState] = useState([]);
+  useEffect(() => {
+    const kept = sessionPlan(session).added;
+    const list = Array.isArray(kept) ? kept : [];
+    setAddedState(list);
+    planNow.current = { ...planNow.current, added: list };
+  }, [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addCoachLifts = (list, row) => {
+    const ids = new Set(asList(row?.lifts).map((l) => l.id));
+    const fresh = asList(list).filter((e) => ids.has(e.exercise_id) && !added.some((a) => a.exercise_id === e.exercise_id))
+      .map((e) => ({ exercise_id: e.exercise_id, sets: e.sets || 3, reps: e.reps || 10 }));
+    if (!fresh.length) return false;
+    const next = [...added, ...fresh];
+    setAddedState(next);
+    savePlan({ added: next });
+    return true;
   };
   const autoTrim = useAutoTrimPref();
   const [trimNote, setTrimNote] = useState("");
@@ -1898,8 +1918,14 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
     return { exercise_id: id, orig_id: id, name: ex?.name || `Exercise #${id}`, muscle_group: ex?.muscle_group,
              equipment: ex?.equipment, demo_url: ex?.demo_url, sets: setsByExercise[id].length, extra: true };
   });
+  // Coach-added lifts not yet logged sit after everything else; once a set is logged they are ordinary off-plan rows above.
+  const addedRows = added.filter((a) => !loggedExerciseIds.has(a.exercise_id) && !routinePlanned.some((p) => p.exercise_id === a.exercise_id)).map((a) => {
+    const ex = exercises.find((x) => x.id === a.exercise_id);
+    return { exercise_id: a.exercise_id, orig_id: a.exercise_id, name: ex?.name || `Exercise #${a.exercise_id}`, muscle_group: ex?.muscle_group,
+             equipment: ex?.equipment, demo_url: ex?.demo_url, sets: a.sets, reps: a.reps, extra: true, coach: true };
+  });
   const planned = applySessionPairs([...routinePlanned, ...extraRows], pairs).filter((r) => !r.extra || inPair.has(r.exercise_id));
-  const trailingExtras = extraRows.filter((r) => !inPair.has(r.exercise_id));
+  const trailingExtras = [...extraRows.filter((r) => !inPair.has(r.exercise_id)), ...addedRows];
   // Logging a set on one lift is moving on from the others: on StatZ (or the sample) a lift left part-done is
   // trimmed to the sets done. Done in the handler, from the counts before this set, never in an effect.
   const logAndTrim = async (exId, ...rest) => {
@@ -2051,6 +2077,14 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
                    doneSets={setsByExercise[r.exercise_id]} onLogSet={logAndTrim} onUndoSet={onUndoSet}
                    onReorder={(f, t) => reorderWithin(r.exercise_id, f, t)} pair={pairFor(r.exercise_id)} />
       ))}
+
+      {asList(session.sets).length > 0 && (
+        <div className="re-card space-y-1">
+          <AddLifts key={`live:${session.id}:${added.length}:${loggedExerciseIds.size}`} sessionId={session.id}
+                    onApply={addCoachLifts} applyLabel={(n) => `Add ${n} to the end of this session`} />
+          <p className="text-[10px] text-white/45">New lifts go at the end, below what you have planned. Today only — the routine is not changed.</p>
+        </div>
+      )}
 
       <div className="re-card space-y-2">
         <p className="re-label">{routine ? "Add an unplanned exercise" : "Pick a lift to log"}</p>
