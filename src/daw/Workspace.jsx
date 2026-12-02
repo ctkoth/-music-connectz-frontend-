@@ -1541,6 +1541,8 @@ export default function Workspace({ workflow }) {
       else if (act === "record") { e.preventDefault(); record(); }
       else if (act === "undo") { e.preventDefault(); undo(); }
       else if (act === "redo") { e.preventDefault(); redo(); }
+      // Clips picked with the rectangle: Delete / Backspace removes all of them (Undo brings them back), as the Delete button in the bar does.
+      else if (act === "delete" && multi.length && !recording) { e.preventDefault(); deleteMany(multi); }
       else if (act === "delete" && selected) { e.preventDefault(); del(); }
       else if (act === "split") { if (multi.length) splitAtPlayhead(multi); else if (selected) split(); else splitAtPlayhead(null); }
       else if (act === "heal" && selected) { e.preventDefault(); healClip(); }
