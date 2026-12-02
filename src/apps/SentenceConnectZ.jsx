@@ -23,7 +23,7 @@ import HashtagCount, { hashtagBody } from "../components/HashtagCount.jsx";
 import { useRemembered } from "../useRemembered.js";
 import RunClock from "../components/RunClock.jsx";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { briefCut, cutNote, nextTierBrief, pickKind, visibleKinds } from "../sentencez.js";
+import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, visibleKinds } from "../sentencez.js";
 
 // Sentence ConnectZ — the IntelligenceZ writer. Everything it shows about
 // price, kinds, whose voice a kind is written in, how much a brief may hold, and
@@ -195,6 +195,40 @@ function RevisionChanges({ r, note }) {
   );
 }
 
+// A coach result written up here: the facts the writer is given (the server's, shown before Write is pressed), the
+// member's own angle on it, and the way back to the take. Nothing in it is typed by the screen: the facts came from
+// the hand-off the server built, and the server reads them again when Write is pressed.
+function TakeFacts({ take, angle, cut, angleMax, onAngle, onOpen, onClear, disabled }) {
+  return (
+    <div className="space-y-3" data-take-facts>
+      <div className="space-y-2 rounded-xl border border-mcz-cyan/35 bg-mcz-cyan/[0.06] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan">Written from this take</p>
+          <div className="flex items-center gap-3 text-xs">
+            {take.takeApp && <button type="button" className="text-white/75 underline" onClick={onOpen}>Open the take</button>}
+            <button type="button" className="text-white/55 underline" onClick={onClear}>Clear</button>
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-white/55">The writer is given exactly these facts, from what the coach stored.</p>
+        {take.facts.length > 0
+          ? <ul className="space-y-1 text-sm text-white/85">{take.facts.map((f, i) => <li key={i}>· {f}</li>)}</ul>
+          : <p className="text-sm text-white/65">The coach's record of this take is read when you press Write.</p>}
+      </div>
+      <textarea className="neon-input min-h-20 w-full" aria-label="Your angle on this take (optional)" disabled={disabled}
+                placeholder="Optional: the point you want to make, in your words"
+                value={angle} onChange={(e) => onAngle(e.target.value)} />
+      <p className="text-[11px] text-white/50">
+        {angleMax ? `${angle.length} of ${angleMax} characters · ` : ""}Numbers in the piece come from the facts above or from your angle.
+      </p>
+      {cut > 0 && (
+        <p role="status" className="text-[11px] text-mcz-gold">
+          {cut.toLocaleString()} character{cut === 1 ? "" : "s"} didn't fit and {cut === 1 ? "was" : "were"} left off the end — the angle holds {Number(angleMax).toLocaleString()}.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SentenceConnectZ() {
   const cl = useCharLimit();
   const [s, setS] = useState(null);
@@ -219,6 +253,9 @@ export default function SentenceConnectZ() {
   const [fixFactors, setFixFactors] = useState(() => (Array.isArray(keptForm.fixFactors) ? keptForm.fixFactors.map(String) : []));   // Fix my lyrics: only these change
   const [goal, setGoal] = useState(() => String(keptForm.goal || ""));                 // the inspiration's principles, applied to the member's own lyrics
   const [fixNotes, setFixNotes] = useState({});       // what Inspiration said about each, if it came from there
+  const [fromTake, setFromTake] = useState(null);     // a coach result written up here: { takeId, takeApp, facts } — the server's
+  const [angle, setAngle] = useState("");             // the member's own angle on that take: the only words they add
+  const [angleCut, setAngleCut] = useState(0);        // how many characters of the angle were left off the end
   const timer = useRef(null);
 
   // The coach hands a weak score here with the writer for it already chosen, and
@@ -232,6 +269,9 @@ export default function SentenceConnectZ() {
     if (p.text) setTopic(String(p.text));
     const g = p.style || p.genre;
     if (g) setGenre(String(g).slice(0, 60));
+    // A coach result written up here: the request will name the take by its id and carry only the member's angle.
+    const take = takeFrom(p);
+    if (take) { setFromTake(take); setAngle(""); setAngleCut(0); }
   })), []);
 
   const load = () => api("/api/economy/sentencez/").then(setS).catch((e) => setErr(e.message));
@@ -244,6 +284,10 @@ export default function SentenceConnectZ() {
   useEffect(() => {
     if (kinds.length && !kinds.some((k) => k.key === kind)) setKind(pickKind(kinds, kind));
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Take mode writes only the kinds a take can be written as, once the server has said which those are.
+  useEffect(() => {
+    if (fromTake) setKind((k) => takeKindFor(k, s?.take_kinds));
+  }, [s, fromTake]);
 
   // The royalty is the server's number — on the piece when it sends one, else the
   // screen's GET. Never a figure typed here: with neither, no share is stated.
@@ -292,11 +336,17 @@ export default function SentenceConnectZ() {
 
   async function write() {
     setErr(""); setBusy(true);
-    const body = { kind, topic, genre };
-    if (dialsHere && Object.keys(prio).length) body.priorities = prio;
-    if (inspHere && insp) body.reference = insp.url;
-    if (kind === "lyrics") Object.assign(body, { majority, minority });
-    if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}) });
+    // A coach result is written from the server's record of the take: the request names it and carries the member's
+    // angle, and nothing else about the take. Priorities and inspiration are not read on that path, so they are not sent.
+    const body = fromTake
+      ? takeBody({ takeId: fromTake.takeId, kind, angle, takeKinds: s?.take_kinds, angleMax: s?.take_angle_max })
+      : { kind, topic, genre };
+    if (!fromTake) {
+      if (dialsHere && Object.keys(prio).length) body.priorities = prio;
+      if (inspHere && insp) body.reference = insp.url;
+      if (kind === "lyrics") Object.assign(body, { majority, minority });
+      if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}) });
+    }
     if (current?.hashtags) Object.assign(body, hashtagBody(tags));
     let w;
     try {
@@ -338,6 +388,12 @@ export default function SentenceConnectZ() {
   }
 
   const current = kinds.find((k) => k.key === kind);
+  // Take mode offers only the kinds a take can be written as.
+  const chipKinds = fromTake ? kinds.filter((k) => (s?.take_kinds || []).includes(k.key)) : kinds;
+  // The angle is kept as the member types it, cut to the server's limit with the cut said (never a silent truncation).
+  const takeAngle = (v) => { const { kept, cut } = briefCut(v, s?.take_angle_max); setAngle(kept); setAngleCut(cut); };
+  const clearTake = () => { setFromTake(null); setAngle(""); setAngleCut(0); };
+  const openTake = () => { if (fromTake?.takeApp) goToSpot(fromTake.takeApp, `${fromTake.takeApp}-progress`); };
   const locked = current && current.allowed === false;
   const max = s?.rhyme_max ?? 4;
   const limited = s && s.brief_limit != null && !s.brief_unlimited;
@@ -373,7 +429,7 @@ export default function SentenceConnectZ() {
       <div className="neon-frame space-y-4 p-4" data-tour="sentencez-write">
         <WorkSaveBar work={keeping} what="writing" />
         <div className="flex flex-wrap gap-2" role="group" aria-label="What to write">
-          {kinds.map((k) => (
+          {chipKinds.map((k) => (
             <button
               key={k.key}
               aria-pressed={kind === k.key}
@@ -415,17 +471,24 @@ export default function SentenceConnectZ() {
               <FixPicker factors={current?.factors || []} picked={fixFactors} notes={fixNotes}
                          onChange={setFixFactors} disabled={busy} />
             )}
-            <textarea
-              className="neon-input min-h-28 w-full"
-              aria-label={kind === "revise" ? "Your lyrics" : "What to write about"}
-              placeholder={current?.hint || "What should it say?"}
-              value={topic}
-              onChange={(e) => takeBrief(e.target.value)}
-            />
-            <BriefCount s={s} value={topic} cut={cutBy} />
-            <input className="neon-input w-full" maxLength={60} aria-label={current?.style_label || "Genre / style (optional)"}
-              placeholder={current?.style_label || "Genre / style (optional)"}
-              value={genre} onChange={(e) => setGenre(e.target.value)} />
+            {fromTake ? (
+              <TakeFacts take={fromTake} angle={angle} cut={angleCut} angleMax={s?.take_angle_max} disabled={busy}
+                         onAngle={takeAngle} onOpen={openTake} onClear={clearTake} />
+            ) : (
+              <>
+                <textarea
+                  className="neon-input min-h-28 w-full"
+                  aria-label={kind === "revise" ? "Your lyrics" : "What to write about"}
+                  placeholder={current?.hint || "What should it say?"}
+                  value={topic}
+                  onChange={(e) => takeBrief(e.target.value)}
+                />
+                <BriefCount s={s} value={topic} cut={cutBy} />
+                <input className="neon-input w-full" maxLength={60} aria-label={current?.style_label || "Genre / style (optional)"}
+                  placeholder={current?.style_label || "Genre / style (optional)"}
+                  value={genre} onChange={(e) => setGenre(e.target.value)} />
+              </>
+            )}
             {current?.hashtags && <HashtagCount value={tags} onChange={setTags} max={s?.hashtag_max || 30} />}
 
             {kind === "lyrics" && (
@@ -443,14 +506,14 @@ export default function SentenceConnectZ() {
               </div>
             )}
 
-            {dialsHere && <PriorityDials medium="writing" value={prio} onChange={setPrio} disabled={busy} />}
-            {inspHere && <InspirationRef value={insp} onChange={setInsp} disabled={busy} />}
+            {dialsHere && !fromTake && <PriorityDials medium="writing" value={prio} onChange={setPrio} disabled={busy} />}
+            {inspHere && !fromTake && <InspirationRef value={insp} onChange={setInsp} disabled={busy} />}
 
             <div className="flex flex-wrap items-center gap-3">
               {/* Live only once the price is known and the run can be paid for: with
                   no answer from the server there is no price to have stated. */}
               <button className="neon-btn-primary !w-auto px-5"
-                      disabled={busy || !topic.trim() || !s || !s.configured || !s.can_run || (kind === "revise" && !fixFactors.length && !goal)} onClick={write}>
+                      disabled={busy || (!fromTake && !topic.trim()) || !s || !s.configured || !s.can_run || (kind === "revise" && !fixFactors.length && !goal)} onClick={write}>
                 {busy ? <Loader2 className="animate-spin" size={16} /> : <PenLine size={16} />} Write it
               </button>
               <RunPrice s={s} noun="writes" inShell={IN_SHELL} failed={!s && !!err} onRetry={load} />
@@ -475,6 +538,11 @@ export default function SentenceConnectZ() {
             )}
           </div>
           <p className="text-[11px] text-white/60">Written by AI. Check it before you use it.</p>
+          {work.open_in && (
+            <button type="button" className="re-link w-fit text-xs" onClick={() => goToSpot(work.open_in.tab, work.open_in.target)}>
+              Open the take it was written from →
+            </button>
+          )}
           {work.legal_note && <p className="rounded-lg bg-mcz-gold/10 px-3 py-2 text-xs text-mcz-gold">{work.legal_note}</p>}
           {work.note && <p className="rounded-lg bg-mcz-gold/10 px-3 py-2 text-xs text-mcz-gold">{work.note}</p>}
           {work.revision && <RevisionChanges r={work.revision} note={work.revise_note} />}

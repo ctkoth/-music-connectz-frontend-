@@ -60,6 +60,48 @@ export function briefCut(full, limit) {
   return { kept: text.slice(0, limit), cut: text.length - limit };
 }
 
+/**
+ * A coach result written up here. The facts are the server's: the hand-off carries them so the screen can show what
+ * the writer will be given before Write is pressed, and the server reads them again from the stored take when it is.
+ * The member adds an angle and nothing else about the take, so the request names the take by its id.
+ */
+
+/** Lines of text from a list the server sent. Anything that is not a string is dropped, never shown as "[object Object]". */
+export function textList(v) {
+  return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim()) : [];
+}
+
+/** The take a hand-off brings, or null when it is not one. A take id that is not a whole number above zero is refused,
+ *  so a broken hand-off cannot send a request for some other take. */
+export function takeFrom(p) {
+  const raw = p?.take_id;
+  if (typeof raw !== "number" && typeof raw !== "string") return null;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return {
+    takeId: id,
+    kind: typeof p.kind === "string" ? p.kind : "",
+    takeApp: typeof p.take_app === "string" ? p.take_app : "",
+    facts: textList(p.facts),
+  };
+}
+
+/** The kind a take is written as. Until the server has said which kinds take a take (`takeKinds` not loaded yet), the
+ *  hand-off's own kind stands; once it has, a kind it does not list is replaced by the first it does. */
+export function takeKindFor(kind, takeKinds) {
+  if (!Array.isArray(takeKinds)) return kind || "post";
+  return takeKinds.includes(kind) ? kind : takeKinds[0] || "post";
+}
+
+/** The request a take write sends: the take's id, the kind, and the member's angle, trimmed, its whitespace collapsed the
+ *  way the server collapses it, and cut to the server's limit (`angleMax`, when it sent one). Nothing about the take's
+ *  score, verdict or strengths is in it: the server reads those from what the coach stored. */
+export function takeBody({ takeId, kind, angle = "", takeKinds, angleMax }) {
+  const words = String(angle ?? "").split(/\s+/).filter(Boolean).join(" ");
+  const { kept } = briefCut(words, angleMax);
+  return { kind: takeKindFor(kind, takeKinds), take_id: takeId, angle: kept.trim() };
+}
+
 /** The sentence for a cut brief, or "" when nothing was. */
 export function cutNote(cut, limit) {
   if (!cut) return "";

@@ -87,7 +87,7 @@ export default function BreathZ() {
             <RatingRow size="lg" value={d.streak} label="Day streak"
                        detail={`${d.counted_today} of ${d.counted_per_day} sessions counted today · ${d.xp} XP`} />
           </div>
-          <button className="re-link text-[12px]" onClick={() => goToSpot("rapz", "rapz:progress")}>See my Breath history in the coach</button>
+          <button className="re-link text-[12px]" onClick={() => goToSpot("rapz", "rapz-progress")}>See my Breath history in the coach</button>
 
           <div className="neon-frame space-y-4 p-4" data-tour="breathz-pacer">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Pick a breathing pattern">

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { briefCut, cutNote, nextTierBrief, pickKind, visibleKinds } from "./sentencez.js";
+import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, textList, visibleKinds } from "./sentencez.js";
 
 const KINDS = [
   { key: "resume", allowed: true },
@@ -68,4 +68,43 @@ test("the standalone writer never offers a fixer", () => {
   const kinds = [{ key: "resume", allowed: true }, { key: "punchlines", allowed: true, fixer: true }];
   assert.deepEqual(visibleKinds(kinds, true).map((k) => k.key), ["resume"]);
   assert.deepEqual(visibleKinds(kinds, false).map((k) => k.key), ["resume", "punchlines"]);
+});
+
+test("textList keeps only the strings a server list carries, trimmed", () => {
+  assert.deepEqual(textList([" Score 7/10 ", 3, null, {}, "", "  ", "Verdict"]), ["Score 7/10", "Verdict"]);
+  assert.deepEqual(textList("not a list"), []);
+  assert.deepEqual(textList(undefined), []);
+});
+
+test("a take hand-off names the take by a whole-number id, and refuses anything else", () => {
+  assert.deepEqual(
+    takeFrom({ take_id: 12, kind: "post", take_app: "singz", facts: ["Instrument: SingZ"] }),
+    { takeId: 12, kind: "post", takeApp: "singz", facts: ["Instrument: SingZ"] },
+  );
+  assert.equal(takeFrom({ take_id: "7" }).takeId, 7);
+  for (const bad of [undefined, null, 0, -3, 1.5, "", "abc", true, {}]) {
+    assert.equal(takeFrom({ take_id: bad }), null, `take_id ${JSON.stringify(bad)} must not name a take`);
+  }
+  assert.equal(takeFrom(undefined), null);
+  assert.equal(takeFrom({ text: "a plain hand-off, not a take" }), null);
+});
+
+test("a take is written as a kind the server lists for takes, and waits for that list before it decides", () => {
+  assert.equal(takeKindFor("caption", ["post", "caption"]), "caption");
+  assert.equal(takeKindFor("lyrics", ["post", "caption"]), "post");
+  assert.equal(takeKindFor("", ["caption"]), "caption");
+  assert.equal(takeKindFor("caption", undefined), "caption");   // not loaded yet: the hand-off's own kind stands
+  assert.equal(takeKindFor("", undefined), "post");
+});
+
+test("the take request is the id, the kind and the member's angle, and says nothing else about the take", () => {
+  const body = takeBody({ takeId: 9, kind: "post", angle: "  the   second\n\nverse  ", takeKinds: ["post", "caption"], angleMax: 400 });
+  assert.deepEqual(body, { kind: "post", take_id: 9, angle: "the second verse" });
+  assert.deepEqual(Object.keys(body).sort(), ["angle", "kind", "take_id"]);
+});
+
+test("an angle is cut to the server's limit, and no limit sent means no cut", () => {
+  assert.equal(takeBody({ takeId: 1, kind: "post", angle: "abcdef", angleMax: 4 }).angle, "abcd");
+  assert.equal(takeBody({ takeId: 1, kind: "post", angle: "x".repeat(500) }).angle.length, 500);
+  assert.equal(takeBody({ takeId: 1, kind: "caption", angle: "   " }).angle, "");
 });

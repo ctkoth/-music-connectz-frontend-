@@ -1392,6 +1392,26 @@ charged." and no standalone shell offers it. `SpinaZ` is worth 1¢ (Corey's valu
 members-only join pays its author the server's `RESTRICTED_JOIN_REWARD_SPINAZ`, read from
 `/api/economy/earn/`, never typed here.
 
+## A coach result can be written up in Sentence ConnectZ, from the take's own facts
+
+A scored coach result has a **Take it further** section under the score (`components/TakeItFurther.jsx`, in BossTake), and a
+history row offers the same door through the shared door list (`RecentTakes`). Both draw the server's `exports`: the door is
+`sentencez`, built by `takescorez.writer_door`, with its price beside the button before the press. A reference listen gets none.
+
+- **The screen shows the facts; the server reads them again.** The hand-off carries `facts` (the lines the writer will be given),
+  so `TakeFacts` in Sentence ConnectZ can show them before Write is pressed. The request names only the take (`take_id`), the kind
+  (`post` or `caption`, from `take_kinds`) and the member's angle (`takeBody` in `sentencez.js`). The score, verdict and strengths
+  come from the stored take on the server, so a client cannot make a take read better than the coach scored it.
+- **The angle is the member's own words.** It is collapsed and cut to `take_angle_max` (400) with the count shown, and it is the
+  only thing the member adds. Clear returns the screen to an ordinary piece.
+- **Open the take lands on the control.** The anchor is `${appKey}-progress`, with a hyphen, which `ProgressPanel` draws for every
+  coach. A colon matches nothing, so `goToSpot` would switch tabs and never spotlight. BreathZ's "See my Breath history" had the
+  colon and now uses the hyphen. A piece carries `open_in` only when it was written from a take (`take_app` in its inputs).
+- **Tested** in `src/sentencez.test.mjs` (the request shape, the id guard, the kind, the angle cut) and server-side in
+  `test_takescorez` (`WriterFromACoachResultTests`). Driven in a browser: history door → Sentence ConnectZ in take mode → Write
+  (the request body is checked; the server's refusal is shown, nothing charged) → a written piece's Open the take link spotlights
+  the coach's progress section. The coach's own POST was answered from the real writer door, because Gemini is not reached locally.
+
 ## ViewZ results: DAW tracks for StatZ, numbers for everyone, and the sample says when it ends
 
 `ViewZ.jsx` has three tabs. **Timeline** is the existing every-viewer-a-track view. **My posts**
