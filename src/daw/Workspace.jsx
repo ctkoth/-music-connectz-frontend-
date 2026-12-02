@@ -78,6 +78,7 @@ import AudioSettings from "./AudioSettings.jsx";
 import OutputPick from "./OutputPick.jsx";
 import { holdPeak, latencyMs, levelFromSamples, meterPos } from "./audioIO.js";
 import { GENRES, GENRE_GROUPS } from "../genres.js";
+import DawCompare from "../components/DawCompare.jsx";
 import { askToKeep, getSource, journalDiscard, journalPending, journalRead, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
 import { assembleJournal, createJournal } from "./takeJournal.js";
 import { listCloud, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
@@ -1880,6 +1881,7 @@ export default function Workspace({ workflow }) {
           <p className="text-sm text-white/60">{workflow.tagline}</p>
         </div>
       </header>
+      <DawCompare app={workflow.app} />
       {/* The helpers a session needs beside it — each opens as a mini pane next to the DAW, which stays
           open and keeps playing or recording. Tap again to close. Free at every tier. */}
       <div className="flex flex-wrap items-center gap-1.5 text-xs" data-tour="daw-helpers">
@@ -2168,7 +2170,7 @@ export default function Workspace({ workflow }) {
 
       {/* Edit tools */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <div className="flex overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Window">
+        <div className="flex flex-wrap overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Window">
           {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst"].map((w) => (
             <button key={w} type="button" role="tab" aria-selected={view === w} onClick={() => setView(w)}
                     className={`px-3 py-1.5 ${view === w ? "bg-mcz-cyan/25 text-white" : "text-white/60"}`}>{workflow.windowNames?.[w] || WINDOW_NAME[w] || w}</button>

@@ -3088,3 +3088,18 @@ Three Pro Tools features, all on the shared engine so every DAW has them. Model 
   effects) and **PFL** (after their effects, before the fader, centred). Live only: `buildGraph` adds the listen taps only when `live`, so a
   bounce, freeze or stems are always the mix — measured: PFL −9.0 dB at the speakers while the bounce of the same session stayed −21.0.
   While AFL/PFL is on with something soloed the Mix window says the mix is off the speakers.
+
+## Each DAW against its inspiration (`src/daw/compare.js`, `DawCompare.jsx`)
+
+Every DAW has a closed "⚖️ Arsenal vs Pro Tools — 20 built · 5 in part · 4 not yet" panel under its title, and DawZ shows the same
+panel on each built DAW's card. The rows are each inspiration's best-known features, chosen by us (said on the panel, with a line that
+we are not affiliated with any of them). It shows counts and never a percentage: a percentage of a list we picked would read as a score.
+
+- **Every "built" and "in part" row carries a `proof`, and `compare.test.mjs` checks it against the code**: a module export, a window
+  the DAW really opens (its own `windows` plus MIDI / Synth / VST, which every DAW has), or a workflow flag. A "not yet" row may carry
+  no proof. When something is built, its row moves to "yes" with its proof in the same change; a claim with nothing behind it fails the test.
+- Rows marked "all DAWs" come from the shared engine, so they are the same on every panel.
+- Two gaps were only a window flag away and were closed with the comparison: **Intuition** has the Loops window and the step sequencer
+  (named "Step Sequencer" there, as in Logic), and **FormulaWon** has Loops (GarageBand has Apple Loops).
+- Found while checking: the window tab row clipped on a phone (Intuition's tabs were 587px in a 356px row, so the last few could not be
+  reached). It wraps now.

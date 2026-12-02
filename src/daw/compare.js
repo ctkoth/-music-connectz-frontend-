@@ -1,0 +1,182 @@
+// Each DawZ DAW against the program it is modelled on: what it has, what it has in part, and what it does not have yet.
+//
+// A row here is a claim about the code, so every "yes" and "part" row carries a `proof` that compare.test.mjs checks:
+//   { mod, name }  — that module in src/daw/ exports that name
+//   { window }     — this DAW opens that window (its own workflow's `windows`, or MIDI / Synth / VST, which every DAW has)
+//   { flag }       — this DAW's workflow sets that flag (Studio Dragon's one window, browser, arranger)
+// A "no" row carries no proof: it names something the inspiration has and we have not built. When one is built, the row moves to
+// "yes" with its proof in the same change. The features chosen are each program's well-known headline ones, picked by us — this is
+// not a full feature list of anybody's product, and nothing here is affiliated with or endorsed by the companies named.
+//
+// Pure data and two helpers; imports nothing, so it runs under node.
+
+export const STATUS = {
+  yes: { label: "Built", mark: "✓", tone: "text-emerald-300" },
+  part: { label: "In part", mark: "◐", tone: "text-amber-300" },
+  no: { label: "Not yet", mark: "✗", tone: "text-white/45" },
+};
+
+// What every DAW here has, because they share one engine. Referenced by key from the rows below.
+const S = {
+  multitrack: { f: "Multitrack recording", s: "yes", how: "Arm several tracks, each on its own input; takes are captured on the playback clock and the device's delay is taken off.", proof: { mod: "session", name: "armTrack" } },
+  punch: { f: "Punch and cycle (loop) recording", s: "yes", how: "Punch in/out with pre-roll, and cycle recording that keeps every pass as a take.", proof: { mod: "session", name: "punchPlan" } },
+  takes: { f: "Takes and comping", s: "yes", how: "Every pass is its own take lane; swipe the best parts into a comp with crossfades at the joins.", proof: { mod: "comp", name: "swipeComp" } },
+  pianoroll: { f: "Piano roll and MIDI", s: "yes", how: "Draw, move and quantize notes (with swing), import a .mid and export one.", proof: { window: "midi" } },
+  synth: { f: "Built-in synth", s: "yes", how: "A synth with its own patches you can play and record.", proof: { window: "synth" } },
+  vst: { f: "Third-party plugins", s: "part", how: "VST3 effects in the Windows app only (no instruments, no live playback through them); a browser can't load a desktop plugin.", proof: { window: "vst" } },
+  fx: { f: "Built-in effects", s: "yes", how: "EQ, compressor, delay, reverb, filter, gain and more on every track, plus searchable FX chains.", proof: { mod: "chainSearch", name: "searchChains" } },
+  automation: { f: "Volume and pan automation", s: "part", how: "Draw it, or write it Latch / Touch while it plays (StatZ). Effect parameters can't be automated yet.", proof: { mod: "automation", name: "writePass" } },
+  sends: { f: "Send buses", s: "yes", how: "Shared reverb and delay buses that tracks feed by an amount, post-fader.", proof: { mod: "session", name: "cleanBuses" } },
+  groups: { f: "Track groups", s: "yes", how: "Groups A–D move faders, mute and solo together.", proof: { mod: "session", name: "setTrackGrouped" } },
+  pitchfix: { f: "Pitch correction", s: "part", how: "Autotune to a key and scale (StatZ); no note-by-note editor like Melodyne.", proof: { mod: "autotune", name: "autotune" } },
+  stretch: { f: "Time-stretch", s: "part", how: "Stretch a whole clip to the project tempo with pitch kept; no warp markers inside a clip.", proof: { mod: "tempoMatch", name: "stretchChannels" } },
+  tempomap: { f: "Tempo and meter changes", s: "no", how: "One tempo and one meter for the whole song." },
+  keydetect: { f: "Key and tempo detection", s: "yes", how: "Listens to the instrumental for the key and to everything but vocals for the BPM, and says how sure it is.", proof: { mod: "instrumentalKey", name: "keySentence" } },
+  bounce: { f: "Bounce to WAV", s: "yes", how: "A 24-bit WAV made by the same graph you hear, free; stems out to Mix ConnectZ.", proof: { mod: "session", name: "lengthOf" } },
+  video: { f: "Video track", s: "no", how: "No video on the timeline (VideoZ is the separate editor)." },
+  scripting: { f: "Scripting", s: "no", how: "No scripts or macros." },
+};
+const shared = (...keys) => keys.map((k) => ({ ...S[k], shared: true }));
+
+export const COMPARE = {
+  arsenal: {
+    name: "Arsenal", inspiration: "Pro Tools",
+    rows: [
+      { f: "Edit and Mix windows", s: "yes", how: "The timeline and a console with a strip per track.", proof: { window: "edit" } },
+      { f: "Slip / Grid / Shuffle edit modes", s: "yes", how: "All three, and Spot by bars|beats or time.", proof: { mod: "session", name: "EDIT_MODES" } },
+      { f: "Playlists", s: "yes", how: "Up to 8 takes per track, one playing.", proof: { mod: "session", name: "newPlaylist" } },
+      { f: "Clip gain and fades", s: "yes", how: "Per clip, with equal-power or linear curves.", proof: { mod: "session", name: "updateRegion" } },
+      { f: "Crossfades", s: "yes", how: "Fade across any join; the clips are opened out so there is audio to fade.", proof: { mod: "session", name: "crossfadeRegions" } },
+      { f: "Separate, Heal, Strip Silence", s: "yes", how: "Cut at the playhead or at every hit, rejoin exactly, and drop the quiet parts.", proof: { mod: "session", name: "healRegions" } },
+      { f: "Tab to transient", s: "yes", how: "Jump hit to hit (Alt+← / Alt+→).", proof: { mod: "transients", name: "nextMark" } },
+      { f: "Beat Detective", s: "part", how: "Conform one clip's hits to the grid with a strength; no groove templates and not across several tracks at once.", proof: { mod: "session", name: "conformRegion" } },
+      { f: "Elastic Audio", s: "part", how: "Whole-clip tempo match and clip pitch; no warp markers.", proof: { mod: "tempoMatch", name: "stretchFor" } },
+      { f: "Freeze, Commit, Consolidate", s: "yes", how: "Print a track or clips with Unfreeze kept exact.", proof: { mod: "session", name: "freezeTrack" } },
+      { f: "VCA masters", s: "yes", how: "One fader per group that moves its tracks and their automation.", proof: { mod: "session", name: "setVca" } },
+      { f: "Solo In Place / AFL / PFL", s: "yes", how: "All three; AFL and PFL are for listening only, a bounce is always the mix.", proof: { mod: "session", name: "listening" } },
+      { f: "Rec Safe and Solo Safe", s: "yes", how: "Per track.", proof: { mod: "session", name: "armTrack" } },
+      { f: "Memory locations", s: "yes", how: "Named, coloured markers you jump between.", proof: { mod: "session", name: "addMarker" } },
+      { f: "Automation modes", s: "part", how: "Read, Latch and Touch; no Trim or Write-to-selection.", proof: { mod: "automation", name: "writePass" } },
+      { f: "A clip on top hides the one under it", s: "no", how: "Overlapping clips on one track both play." },
+      ...shared("multitrack", "punch", "takes", "sends", "groups", "pianoroll", "vst", "fx", "pitchfix", "tempomap", "bounce", "video"),
+      { f: "Surround / Dolby Atmos", s: "no", how: "Stereo only." },
+    ],
+  },
+  fruitymobius: {
+    name: "Fruity Möbius", inspiration: "FL Studio",
+    rows: [
+      { f: "Channel Rack step sequencer", s: "yes", how: "16 steps per channel with drum, 808 and pluck sounds, and swing.", proof: { window: "rack" } },
+      { f: "Patterns", s: "yes", how: "Up to 8 patterns you clone and vary.", proof: { mod: "rack", name: "addPattern" } },
+      { f: "Playlist", s: "part", how: "Patterns are sent to the Playlist as audio; they don't stay live, editable patterns there.", proof: { window: "edit" } },
+      { f: "Piano roll", s: "yes", how: "Draw, quantize with swing, velocity.", proof: { mod: "pianoroll", name: "quantize" } },
+      { f: "Mixer", s: "yes", how: "A strip per track with inserts and sends.", proof: { window: "mix" } },
+      { f: "Automation clips", s: "part", how: "Volume and pan lanes on a track, not free-standing automation clips.", proof: { mod: "automation", name: "cleanLane" } },
+      { f: "Sampler and slicer (Slicex, Fruity Slicer)", s: "no", how: "No sampler instrument; you can cut audio at its hits instead." },
+      { f: "Edison audio editor", s: "no", how: "No separate wave editor; clip editing is on the timeline." },
+      { f: "Song / pattern mode switch", s: "no", how: "The rack plays a pattern; the song is the Playlist." },
+      ...shared("synth", "multitrack", "takes", "fx", "vst", "automation", "keydetect", "bounce", "tempomap"),
+    ],
+  },
+  formulawon: {
+    name: "FormulaWon", inspiration: "GarageBand",
+    rows: [
+      { f: "Drummer", s: "yes", how: "Pick a style, set how busy and how hard, with fills, and send it to a track.", proof: { window: "drummer" } },
+      { f: "Apple Loops–style loop library", s: "yes", how: "Drums, chords, keys, bass and arps in your key and tempo.", proof: { window: "loops" } },
+      { f: "Tracks and Mixer", s: "yes", how: "Record, arrange and mix.", proof: { window: "edit" } },
+      { f: "Tuner", s: "yes", how: "TunerZ while you record.", proof: { mod: "liveTuner", name: "liveNote" } },
+      { f: "Smart Instruments (chord strips)", s: "part", how: "Chords in a key come from Intuition's Songwriter; FormulaWon has no chord strips of its own.", proof: { mod: "chords", name: "progressionChords" } },
+      { f: "Live Loops grid", s: "no", how: "No cell grid for triggering loops live." },
+      { f: "Amp and pedalboard designers", s: "part", how: "Guitar FX chains, not modelled amps or pedals.", proof: { mod: "tonePresets", name: "INSTRUMENT_STARTERS" } },
+      { f: "Touch keyboard and drums", s: "part", how: "Play the synth from the keyboard; no on-screen drum pads.", proof: { window: "synth" } },
+      ...shared("multitrack", "takes", "pianoroll", "fx", "keydetect", "bounce", "tempomap"),
+    ],
+  },
+  intuition: {
+    name: "Intuition", inspiration: "Logic Pro",
+    rows: [
+      { f: "Chord track / songwriting", s: "yes", how: "A key, a progression from the library and a stack of instruments become a chord bed.", proof: { window: "song" } },
+      { f: "Drummer", s: "yes", how: "The same Smart Drummer as FormulaWon.", proof: { window: "drummer" } },
+      { f: "Apple Loops", s: "yes", how: "The loop library in your key and tempo.", proof: { window: "loops" } },
+      { f: "Step Sequencer", s: "yes", how: "The Channel Rack's 16-step patterns.", proof: { window: "rack" } },
+      { f: "Smart Tempo", s: "part", how: "Tap the tempo or detect it from the audio; no tempo map that follows a live player.", proof: { mod: "chords", name: "tapTempo" } },
+      { f: "Flex Time", s: "part", how: "Whole-clip stretch and conform-to-grid; no flex markers.", proof: { mod: "tempoMatch", name: "stretchChannels" } },
+      { f: "Flex Pitch", s: "part", how: "Autotune to a key; no per-note pitch editing.", proof: { mod: "autotune", name: "autotune" } },
+      { f: "Track Stacks", s: "part", how: "Groups move faders together; no folder or summing stacks.", proof: { mod: "session", name: "setTrackGrouped" } },
+      { f: "Mastering Assistant", s: "part", how: "Bounce sends the song to Mix ConnectZ's AI mastering, one press away rather than in the DAW.", proof: { mod: "session", name: "lengthOf" } },
+      { f: "Session Players (bass, keys)", s: "no", how: "Only a drummer plays for you." },
+      { f: "Stem Splitter", s: "no", how: "No separating a mixed song into parts." },
+      { f: "Score editor", s: "no", how: "No notation view." },
+      ...shared("multitrack", "punch", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "bounce"),
+    ],
+  },
+  witchcraft: {
+    name: "Witchcraft", inspiration: "Acoustica Mixcraft",
+    rows: [
+      { f: "Loop library", s: "yes", how: "Loops in your key and tempo, one tap to a track.", proof: { window: "loops" } },
+      { f: "Tracks and Mixer", s: "yes", how: "Record over loops, edit and mix.", proof: { window: "edit" } },
+      { f: "Virtual instruments and MIDI", s: "yes", how: "The built-in synth and the piano roll.", proof: { window: "synth" } },
+      { f: "Performance panel (live loop launching)", s: "no", how: "Loops go on the timeline; there is no live launch grid." },
+      { f: "Video scoring", s: "no", how: "No video on the timeline." },
+      { f: "Notation", s: "no", how: "No score view." },
+      { f: "Audio to MIDI", s: "no", how: "No converting a recording into notes." },
+      ...shared("multitrack", "takes", "pianoroll", "fx", "automation", "pitchfix", "keydetect", "vst", "bounce", "tempomap"),
+    ],
+  },
+  azrael: {
+    name: "Azrael", inspiration: "Reaper",
+    rows: [
+      { f: "Custom shortcuts (actions)", s: "yes", how: "Every action's key is yours to set.", proof: { window: "actions" } },
+      { f: "Themes", s: "yes", how: "Skins for the whole DAW.", proof: { mod: "keymap", name: "SKINS" } },
+      { f: "Item-based editing", s: "yes", how: "Clips move, trim, split, fade and stretch freely in Slip mode.", proof: { mod: "session", name: "moveRegion" } },
+      { f: "Ripple editing", s: "yes", how: "Take a stretch out and close the gap on one track or all.", proof: { mod: "session", name: "rippleDelete" } },
+      { f: "Lightweight", s: "yes", how: "Runs in a browser tab on the device, nothing to install.", proof: { window: "edit" } },
+      { f: "Routing matrix", s: "part", how: "Sends to shared buses; no arbitrary track-to-track routing.", proof: { mod: "session", name: "cleanSends" } },
+      { f: "Razor edits", s: "no", how: "Ranges are the loop or a whole clip, not a drawn area across tracks." },
+      { f: "JSFX", s: "no", how: "No user-written effects." },
+      { f: "Region / batch render", s: "no", how: "One bounce, or stems per track; not per region." },
+      ...shared("scripting", "multitrack", "takes", "automation", "sends", "groups", "vst", "fx", "bounce", "tempomap", "video"),
+    ],
+  },
+  trumptoupee: {
+    name: "Trump Toupee", inspiration: "Bitwig Studio",
+    rows: [
+      { f: "Arrangement and mixer", s: "yes", how: "Record, edit and mix on a timeline.", proof: { window: "edit" } },
+      { f: "Clip launcher", s: "no", how: "No grid of clips to launch live." },
+      { f: "Modulators", s: "no", how: "Nothing modulates a parameter but automation lanes." },
+      { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
+      { f: "Nested device chains", s: "no", how: "A track has one flat list of effects." },
+      { f: "Hybrid tracks (audio and notes on one track)", s: "part", how: "A track holds audio; a MIDI take is rendered to audio on it and opens back in the piano roll.", proof: { window: "midi" } },
+      ...shared("automation", "synth", "pianoroll", "multitrack", "takes", "fx", "vst", "bounce", "tempomap"),
+    ],
+  },
+  studiodragon: {
+    name: "Studio Dragon", inspiration: "Studio One",
+    rows: [
+      { f: "One window", s: "yes", how: "The arrangement and the mixer sit together.", proof: { flag: "oneWindow" } },
+      { f: "Drag and drop", s: "yes", how: "Drop sounds, effects, tones, loops and files onto a track; each has a button too.", proof: { flag: "browser" } },
+      { f: "Arranger track", s: "yes", how: "Named sections you drag into a new order, the music going with them.", proof: { flag: "arranger" } },
+      { f: "Chord track", s: "part", how: "The Songwriter makes a chord bed; it doesn't re-harmonise audio.", proof: { window: "song" } },
+      { f: "Project page (mastering)", s: "part", how: "Album mastering is in Mix ConnectZ, one press from a bounce, not inside the DAW.", proof: { mod: "session", name: "lengthOf" } },
+      { f: "Impact drum machine", s: "part", how: "The Drummer plays styles; no pad sampler.", proof: { window: "drummer" } },
+      { f: "Scratch pads", s: "no", how: "No side areas for trying arrangement ideas." },
+      { f: "Melodyne (ARA)", s: "no", how: "Autotune to a key only; no note-by-note editor." },
+      { f: "Show page (live performance)", s: "no", how: "No live set view." },
+      ...shared("multitrack", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "keydetect", "bounce", "tempomap"),
+    ],
+  },
+};
+
+/** How many rows are built, in part and not yet. */
+export function tally(rows) {
+  const out = { yes: 0, part: 0, no: 0, total: rows.length };
+  for (const r of rows) out[r.s] = (out[r.s] || 0) + 1;
+  return out;
+}
+
+/** "Arsenal vs Pro Tools: 21 built, 7 in part, 6 not yet" — counts, never a percentage: the list is ours, so a % of it would read as a score. */
+export function summary(app) {
+  const c = COMPARE[app];
+  if (!c) return "";
+  const t = tally(c.rows);
+  return `${c.name} vs ${c.inspiration}: ${t.yes} built, ${t.part} in part, ${t.no} not yet`;
+}

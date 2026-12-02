@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Play, Vote } from "lucide-react";
 import { goToSpot } from "../goto.js";
+import DawCompare from "../components/DawCompare.jsx";
 import { pathFor } from "../App.jsx";
 import { isStatZTier } from "../PickConnectZ.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -121,6 +122,7 @@ export default function DawZ() {
                 <span className="text-[10px] text-white/50">our knockoff of {d.knockoff}</span>
               </div>
               <p className="mt-1 text-[13px] leading-snug text-white/65">{d.desc}</p>
+              {d.built && d.tab && <DawCompare app={d.tab} className="mt-2" />}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {d.built && d.tab && (
                   <button className="neon-btn-primary !w-auto px-4 py-2 text-xs" onClick={() => openDaw(d.tab, how)}>
