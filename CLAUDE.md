@@ -874,8 +874,8 @@ them.
 On the wire a platform travels as `hashtag_platform` beside the count (`hashtagBody`). A blank count and no platform
 send nothing, so the writer's own default applies, as before. A written piece's `hashtags.note` (the limit a platform
 held the count to) is shown under the text. `hashtags.test.mjs` pins the wire shape, the lookup and the wording. The
-numbers and their sources are in the backend's CLAUDE.md, and they are a year old: check them against the platforms'
-own help pages before changing one anywhere.
+numbers and their sources are in the backend's CLAUDE.md. They come from secondary sources, not the platforms' own
+help pages, so check them there before changing one anywhere.
 
 ## Conventions
 
