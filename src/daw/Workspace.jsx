@@ -605,6 +605,7 @@ export default function Workspace({ workflow }) {
     commit((s) => setLoop(s, r.at, endOf(r)));
     setMsg(`Looping ${minSec(r.at)} to ${minSec(endOf(r))}. Press L to turn it off, Space to hear it.`);
   };
+  const lockLoop = useRef(false);
   // The playhead while playing.
   useEffect(() => {
     if (!playing) return undefined;
@@ -614,6 +615,8 @@ export default function Workspace({ workflow }) {
       if (p != null && punchRef.current && p >= punchRef.current.out) { punchRef.current = null; recordRef.current?.(); return; }       // punch out: the take stops itself
       if (cycleInfo.current) { const c = cycleInfo.current; setCyclePass(Math.floor((performance.now() - c.t0) / 1000 / c.len) + 1); }
       if (p != null) { headRef.current = p; if (now - last > 50) { setPlayhead(p); last = now; } }
+      const sp = !recording && p != null ? lockSpan() : null;
+      if (sp && p >= sp.end && !lockLoop.current) { lockLoop.current = true; startPlay(sp.start).finally(() => { lockLoop.current = false; }); }       // held to the selection: round again
       if (!recording && p != null && !(sRef.current.loop?.on && p <= sRef.current.loop.end + 0.05) && p > lengthOf(sRef.current) + 2 && lengthOf(sRef.current) > 0) { stopPlay(); return; }
       raf = requestAnimationFrame(tick);
     };
@@ -625,7 +628,7 @@ export default function Workspace({ workflow }) {
   const startPlay = async (from = playhead) => {
     setErr("");
     flushWrites();
-    try { daw.resetPeak(); setClipDb(null); await daw.play(sRef.current, from, { click }); setPlaying(true); } catch (e) { setErr(e.message); }
+    try { daw.resetPeak(); setClipDb(null); await daw.play(sRef.current, clampHead(from), { click }); setPlaying(true); } catch (e) { setErr(e.message); }
   };
   // Copies of the same audio on several tracks. Stacked copies of one recording comb and partly cancel, which
   // sounds like static — and a folder of exports often holds several. Each track's envelope is worked out once
@@ -699,8 +702,19 @@ export default function Workspace({ workflow }) {
     flushWrites();
     if (p != null) setPlayhead(p);
   };
+  // Lock the playhead to the selected clips: while on, the playhead stays inside the span of what is selected (the rectangle's clips, or the
+  // clicked clip). Selecting jumps it to the start, clicks outside land on the nearest edge, and playing loops that span. Off, nothing is held.
+  const [lockHead, setLockHeadRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_lockhead") === "1"; } catch { return false; } });
+  const setLockHead = (on) => { setLockHeadRaw(on); try { localStorage.setItem("mcz_daw_lockhead", on ? "1" : "0"); } catch { /* this session only */ } };
+  const lockSpan = () => {
+    if (!lockHead) return null;
+    const ids = multi.length ? multi : selected ? [selected] : [];
+    const rs = ids.map((id) => findRegion(sRef.current, id)?.region).filter(Boolean);
+    return rs.length ? { start: Math.min(...rs.map((r) => r.at)), end: Math.max(...rs.map((r) => endOf(r))) } : null;
+  };
+  const clampHead = (t) => { const sp = lockSpan(); return sp ? Math.min(sp.end, Math.max(sp.start, t)) : t; };
   const seek = (t) => {
-    const at = Math.max(0, t);
+    const at = clampHead(Math.max(0, t));
     setPlayhead(at); headRef.current = at;
     if (playing && !recording) startPlay(at);
   };
@@ -737,6 +751,13 @@ export default function Workspace({ workflow }) {
     restartIfPlaying();
     setMsg(`Normalized the clip: its loudest moment was ${res.peakDb} dB and is now ${NORMALIZE_TARGET_DB} dBFS${res.clamped ? " (the fader's limit, so not quite there)" : ""}. Undo puts the old level back.`);
   };
+  // Choosing clips (or turning the lock on) takes the playhead to the start of them when it is outside.
+  useEffect(() => {
+    const sp = lockSpan();
+    if (!sp || recording) return;
+    const at = headRef.current ?? playhead;
+    if (at < sp.start - 0.001 || at > sp.end + 0.001) seek(sp.start);
+  }, [lockHead, selected, multi.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const restartIfPlaying = () => { if (playing && !recording) startPlay(headRef.current); };
 
   // ---- stem transposition: a track up or down in key, its tempo kept (pitch.js) ----
@@ -2141,6 +2162,9 @@ export default function Workspace({ workflow }) {
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
+              <button type="button" aria-pressed={lockHead} onClick={() => setLockHead(!lockHead)}
+                      title="Hold the playhead to the clips you have selected: it jumps to their start, stays inside them and loops them while they play. Free."
+                      className={`rounded-lg border px-2 py-1 ${lockHead ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}>🔒 Playhead {lockHead ? "locked to selection" : "free"}</button>
               <button type="button" disabled={underHead.length === 0 || recording} onClick={() => splitAtPlayhead(multi.length ? multi : null)}
                       title={underHead.length ? "Cut every clip the playhead is inside at the playhead (B). Pause where you want the cut first. Free; Undo joins them back." : "The playhead isn't inside any clip: pause where you want to cut."}
                       className="rounded-lg border border-white/15 px-2 py-1 text-white/70 hover:text-white disabled:opacity-40">✂ Split at playhead · {underHead.length} clip{underHead.length === 1 ? "" : "s"}</button>
