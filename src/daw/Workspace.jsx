@@ -130,6 +130,8 @@ export default function Workspace({ workflow }) {
   // How many edits back Undo reaches. The plan decides (server `daw_undo_steps`); a ref because `commit` is memoised and must read the
   // current number, not the one from the render it was made in.
   const undoCapRef = useRef(100);
+  const HIST_KEEP = 25;      // steps kept on the device for after a crash: each is a whole session snapshot, written at every autosave
+  const histOf = () => ({ past: past.current.slice(-Math.min(undoCapRef.current, HIST_KEEP)), future: future.current.slice(0, HIST_KEEP) });
   const [, bump] = useState(0);
   const [sessionId, setSessionId] = useState(() => uid("ses"));
   const stemIn = useRef(null);
@@ -353,7 +355,12 @@ export default function Workspace({ workflow }) {
         } catch { lost += 1; }
       }
       setMissing(lost);
-      past.current = []; future.current = [];
+      // The steps that were there when it was last saved (a crash or a reload keeps Undo), cleaned like the session itself.
+      const again = (x) => { const y = cleanSession(x); y.tracks = y.tracks.map((t) => ({ ...t, inserts: cleanInserts(t.inserts) })); y.masterInserts = cleanInserts(y.masterInserts); y.buses = (y.buses || []).map((b) => ({ ...b, inserts: cleanInserts(b.inserts) })); return y; };
+      try {
+        past.current = asCopy ? [] : (row.history?.past || []).slice(-undoCapRef.current).map(again);
+        future.current = asCopy ? [] : (row.history?.future || []).map(again);
+      } catch { past.current = []; future.current = []; }
       setCloudOn(!asCopy && !!row.cloud?.on); setOptedOut(!asCopy && !!row.cloud?.optedOut); setCloudMsg("");
       put(s); setSessionId(asCopy ? uid("ses") : id); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null);
     } catch (e) { setErr(e.message); } finally { setBusy(""); }
@@ -378,13 +385,13 @@ export default function Workspace({ workflow }) {
   const isBlank = (x) => !lengthOf(x) && !Object.keys(x.sources).length && x.tracks.length === 1;
   const flushNow = useCallback(() => {
     if (!dirty.current || isBlank(sRef.current)) return Promise.resolve();
-    return saveSession(sidRef.current, workflow.app, sRef.current).then(() => { dirty.current = false; }).catch(() => {});
+    return saveSession(sidRef.current, workflow.app, sRef.current, undefined, histOf()).then(() => { dirty.current = false; }).catch(() => {});
   }, [workflow.app]);
   useEffect(() => {
     dirty.current = true;
     const t = setTimeout(() => {
       if (isBlank(session)) { dirty.current = false; return; }
-      saveSession(sessionId, workflow.app, session).then(() => {
+      saveSession(sessionId, workflow.app, session, undefined, histOf()).then(() => {
         if (sRef.current === session) dirty.current = false;
         setStoreErr(""); setSavedAt(Date.now()); refreshList();
         // Ask once for storage the browser will not clear to make room: without it, a phone short on space may drop a session.

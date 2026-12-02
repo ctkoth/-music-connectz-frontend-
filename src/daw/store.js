@@ -56,12 +56,15 @@ export const listSessions = () => run("sessions", "readonly", (os) => req(os.get
 
 export const loadSession = (id) => run("sessions", "readonly", (os) => req(os.get(id))).then((row) => row || null);
 
-/** Saves the session. `cloud` is left as it was unless passed (null forgets it), so an autosave never drops it. */
-export const saveSession = (id, app, session, cloud) =>
+/** Saves the session. `cloud` is left as it was unless passed (null forgets it), so an autosave never drops it.
+ *  `history` ({past, future}: the undo and redo stacks) rides in the same row, on this device only, so a crash or a reload
+ *  gives Undo back; left as it was unless passed. */
+export const saveSession = (id, app, session, cloud, history) =>
   run("sessions", "readwrite", async (os) => {
     const prev = await req(os.get(id));
     const keep = cloud === undefined ? prev?.cloud : cloud;
-    return req(os.put({ id, app, name: session.name, updated: Date.now(), session, ...(keep ? { cloud: keep } : {}) }));
+    const hist = history === undefined ? prev?.history : history;
+    return req(os.put({ id, app, name: session.name, updated: Date.now(), session, ...(keep ? { cloud: keep } : {}), ...(hist ? { history: hist } : {}) }));
   });
 
 export async function removeSession(id) {
@@ -118,7 +121,9 @@ export async function removeStems(id) {
 export async function sweepSources() {
   const sessions = await run("sessions", "readonly", (os) => req(os.getAll()));
   const used = new Set();
-  (sessions || []).forEach((row) => Object.keys(row.session?.sources || {}).forEach((k) => used.add(k)));
+  // A sound only an earlier step points at is still needed: Undo must be able to bring it back after a reload.
+  (sessions || []).forEach((row) => [row.session, ...(row.history?.past || []), ...(row.history?.future || [])]
+    .forEach((x) => Object.keys(x?.sources || {}).forEach((k) => used.add(k))));
   const keys = await run("sources", "readonly", (os) => req(os.getAllKeys()));
   const stale = (keys || []).filter((k) => !used.has(k));
   if (stale.length) await run("sources", "readwrite", (os) => Promise.all(stale.map((k) => req(os.delete(k)))));
