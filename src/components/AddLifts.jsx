@@ -18,10 +18,14 @@ export default function AddLifts({ routineId, sessionId, disabled = false, onApp
   const [saving, setSaving] = useState(0);
   const [done, setDone] = useState("");
 
-  const load = async () => {
-    if (data || busy) return;
+  const [muscle, setMuscle] = useState("");
+  const load = async (m = muscle, force = false) => {
+    if ((data && !force) || busy) return;
     setBusy(true); setErr("");
-    try { setData(await api(sessionId != null ? `/api/economy/bodiez/sessions/${sessionId}/add-lifts/` : `/api/economy/bodiez/routines/${routineId}/add-lifts/`)); }
+    try {
+      const base = sessionId != null ? `/api/economy/bodiez/sessions/${sessionId}/add-lifts/` : `/api/economy/bodiez/routines/${routineId}/add-lifts/`;
+      setData(await api(m ? `${base}?muscle=${encodeURIComponent(m)}` : base));
+    }
     catch (e) { setErr(e.message || "Couldn't work that out. Nothing was changed."); }
     finally { setBusy(false); }
   };
@@ -50,7 +54,19 @@ export default function AddLifts({ routineId, sessionId, disabled = false, onApp
               Now: Brolic <b className={`font-semibold ${ratingTone(now.brolic)}`}>{now.brolic ?? "not rated yet"}{now.brolic != null && "/10"}</b>
               {now.title && <> {now.title.emoji} {now.title.name}</>} · Plan <b className="font-semibold text-white/80">{now.plan ?? "–"}{now.plan != null && "/10"}</b>
             </p>
-            {rows.length === 0 && <p>No other lifts you can do for the muscles in this routine.</p>}
+            {data.muscles?.length > 1 && (
+              <p className="flex flex-wrap items-center gap-1" data-testid="add-lifts-muscles">
+                <span className="text-white/45">From:</span>
+                {["", ...data.muscles].map((m) => (
+                  <button key={m || "any"} type="button" disabled={busy}
+                          className={`rounded-full border px-2 py-0.5 ${(data.muscle || "") === m ? "border-mcz-cyan/60 text-mcz-cyan" : "border-white/15 text-white/60"}`}
+                          onClick={() => { setMuscle(m); setDone(""); load(m, true); }}>
+                    {m ? (m[0].toUpperCase() + m.slice(1).replace(/_/g, " ")) : "All of this routine's muscles"}
+                  </button>
+                ))}
+              </p>
+            )}
+            {rows.length === 0 && <p>No other lifts you can do for the muscles in this routine{data.muscle ? " — try another muscle above" : ""}.</p>}
             {rows.map((r) => (
               <div key={r.adds} className="rounded-lg border border-white/10 bg-white/[0.03] p-2">
                 <p className="font-semibold text-white/85">{r.label}</p>
