@@ -109,3 +109,13 @@ export function formatFit(total, formats, clipSeconds) {
   const fits = rows.find((r) => total <= r.limit) || null;
   return { fits, over: fits ? 0 : Math.round(total - longest), longest };
 }
+
+/** Every picture held for as long as its subtitle takes to read (the same reading speed as a MangaZ line). Pictures with
+ *  no subtitle keep their length, and videos are never touched: their length is the clip's own. */
+export function timeByReading(scenes) {
+  return scenes.map((s) => (s.kind === "image" && s.caption ? { ...s, seconds: readSeconds(s.caption) } : s));
+}
+
+/** A picture as a still scene, for a picture that came from elsewhere (Image ConnectZ). Held for a still's default length. */
+export const sceneFromImage = ({ url, name }) =>
+  ({ id: uid(), kind: "image", url, name: String(name || "Picture").slice(0, 120), seconds: SECONDS.still, motion: "in", caption: "" });

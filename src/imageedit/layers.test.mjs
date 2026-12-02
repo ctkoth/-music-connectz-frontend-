@@ -318,3 +318,26 @@ test("a newline inside a line splits it, and no more than twelve lines are made"
   assert.equal(textLinesLayers(["one\ntwo"], { w: 1080, h: 1080 }).length, 2);
   assert.deepEqual(textLinesLayers([], { w: 1080, h: 1080 }), []);
 });
+
+// ── Copy and paste a text style ────────────────────────────────────────────────
+import { copyTextStyle, pasteTextStyle } from "./layers.js";
+
+test("a text style is copied without what the line says, where it sits or what it is called", () => {
+  const src = makeLayer({ kind: "text", text: "Ruby", name: "Ruby", x: 10, y: 20, color: "#ff00aa", size: 80, shadow: "#00ff00", shadowBlur: 9, shadowAlpha: 40, outlineW: 3 });
+  const style = copyTextStyle(src);
+  assert.equal(style.color, "#ff00aa");
+  assert.equal(style.shadowAlpha, 40);
+  assert.ok(!("text" in style) && !("x" in style) && !("name" in style));
+  assert.equal(copyTextStyle(makeLayer({ kind: "paint" })), null, "only text has a text style");
+});
+
+test("a pasted style changes only the style, and is cleaned like any other text", () => {
+  const dst = makeLayer({ kind: "text", text: "Kai", x: 300, y: 400, name: "Kai" });
+  const out = pasteTextStyle(dst, { color: "#123456", shadowAlpha: 999, text: "IGNORED", x: 0 });
+  assert.equal(out.color, "#123456");
+  assert.equal(out.shadowAlpha, 100, "out-of-range values are clamped");
+  assert.equal(out.text, "Kai");
+  assert.equal(out.x, 300);
+  assert.equal(out.name, "Kai");
+  assert.equal(pasteTextStyle(makeLayer({ kind: "paint" }), { color: "#000" }).kind, "paint", "a paint layer is left alone");
+});

@@ -10,7 +10,7 @@ import { api } from "../api.js";
 import { IconImg } from "../App.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
-import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, sceneFromVideo, scenesFromPage, setStills, toVideoItems, totalSeconds } from "../anime/scenes.js";
+import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, sceneFromImage, sceneFromVideo, scenesFromPage, setStills, timeByReading, toVideoItems, totalSeconds } from "../anime/scenes.js";
 import { useWorkSave } from "../workSave.js";
 import WorkSaveBar from "../components/WorkSaveBar.jsx";
 
@@ -50,6 +50,8 @@ export default function AnimeZ() {
   useEffect(() => onHandoff("animez", (p) => {
     if (p?.video?.url) add([sceneFromVideo(p.video)], p.video.name || "the video");
     if (p?.page) add(scenesFromPage(p.page), `"${p.page.title}"`);
+    // From Image ConnectZ ("Add to an AnimeZ episode"): one picture, held for a still's length.
+    if (p?.image?.url) add([sceneFromImage(p.image)], p.image.name || "the picture");
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (i, patch) => setEp((e) => ({ ...e, scenes: cleanScenes(e.scenes.map((s, k) => (k === i ? { ...s, ...patch } : s))) }));
@@ -119,6 +121,10 @@ export default function AnimeZ() {
                    onChange={(e) => setStillSec(Number(e.target.value))} aria-label="Seconds for every picture" />
             <span>s</span>
             <button className="re-btn !w-auto px-2 py-0.5 text-xs" onClick={() => setEp((e) => ({ ...e, scenes: setStills(e.scenes, stillSec) }))}>Set {stills} picture{stills === 1 ? "" : "s"}</button>
+            {ep.scenes.some((s) => s.kind === "image" && s.caption) && (
+              <button className="re-btn !w-auto px-2 py-0.5 text-xs" title="Hold each picture as long as its subtitle takes to read — a long line stays longer than a short one"
+                      onClick={() => setEp((e) => ({ ...e, scenes: timeByReading(e.scenes) }))}>Time by subtitles</button>
+            )}
             <span className="text-emerald-300">Free</span>
           </div>
         )}

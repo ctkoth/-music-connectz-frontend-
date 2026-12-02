@@ -74,6 +74,12 @@ function UseIt({ work, kinds, src, words = "" }) {
             ✏️ Set the words in ImageZ — shadowed text, you fix the spelling <span className="text-emerald-300">Free</span>
           </button>
         )}
+        {work?.url && kind?.key !== "video" && (
+          <button className="neon-btn-ghost !w-auto px-3 py-1.5 inline-flex items-center gap-1" title="Put this picture in an AnimeZ episode, as a scene you can caption and time — free"
+                  onClick={() => handOff("animez", "", { image: { url: work.url, name: `${kind?.label || "Picture"}` } })}>
+            🌸 Add to an AnimeZ episode <span className="text-emerald-300">Free</span>
+          </button>
+        )}
         {msg && <span className="text-white/70">{msg}</span>}
       </div>
       {work?.url && <Doors item={{ title: kind?.label || "Image", url: work.url, kind: "image" }} />}

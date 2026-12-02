@@ -552,3 +552,25 @@ export function fromProject(text) {
     .map((l) => (l.mask?.src && !/^data:image\//.test(l.mask.src) ? { ...l, mask: { ...l.mask, src: null } } : l));
   return doc;
 }
+
+// ── Text style, copied and pasted between text layers ────────────────────────
+// What a member picked for how a line LOOKS — font, size, colour, outline, shadow, alignment. Not what the
+// layer says, where it sits or what it is called: those belong to that one line.
+export const TEXT_STYLE_KEYS = ["font", "bold", "italic", "underline", "size", "color", "align", "spacing", "lineHeight",
+  "outline", "outlineW", "shadow", "shadowBlur", "shadowX", "shadowY", "shadowAlpha"];
+
+/** The style of a text layer, as a plain object that can be pasted onto another. Null for a non-text layer. */
+export function copyTextStyle(layer) {
+  if (!layer || layer.kind !== "text") return null;
+  const out = {};
+  for (const k of TEXT_STYLE_KEYS) out[k] = layer[k];
+  return out;
+}
+
+/** Paste a copied style onto a text layer: only style keys change, and each is cleaned the way makeLayer cleans it. */
+export function pasteTextStyle(layer, style) {
+  if (!layer || layer.kind !== "text" || !style) return layer;
+  const picked = {};
+  for (const k of TEXT_STYLE_KEYS) if (k in style) picked[k] = style[k];
+  return makeLayer({ ...layer, ...picked });
+}

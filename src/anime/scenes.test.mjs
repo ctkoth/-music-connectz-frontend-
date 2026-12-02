@@ -90,3 +90,25 @@ test("formatFit reads the episode's length against the server's formats, in shot
   assert.equal(over.over, 120);
   assert.deepEqual(formatFit(10, [], 8), { fits: null, over: 0, longest: 0 }, "no formats served means no claim");
 });
+
+// ── Time pictures by their subtitles, and a picture from elsewhere ───────────
+import { sceneFromImage, timeByReading } from "./scenes.js";
+
+test("timing pictures by their subtitles leaves unsubtitled pictures and every video alone", () => {
+  const long = { id: "a", kind: "image", url: "u", name: "n", seconds: 3, motion: "in", caption: "Ruby: We have to go now, before the rain starts and the stairs get slippery." };
+  const bare = { id: "b", kind: "image", url: "u", name: "n", seconds: 3, motion: "in", caption: "" };
+  const clip = { id: "c", kind: "video", url: "v", name: "v", seconds: 12.5, motion: "none", caption: "A caption" };
+  const out = timeByReading([long, bare, clip]);
+  assert.ok(out[0].seconds > 3 && out[0].seconds <= SECONDS.max, "a long subtitle is held longer");
+  assert.equal(out[1].seconds, 3);
+  assert.equal(out[2].seconds, 12.5);
+});
+
+test("a picture from elsewhere becomes a still scene that can be moved and captioned like any other", () => {
+  const s = sceneFromImage({ url: "/x.png", name: "Cover" });
+  assert.equal(s.kind, "image");
+  assert.equal(s.url, "/x.png");
+  assert.equal(s.seconds, SECONDS.still);
+  assert.equal(s.caption, "");
+  assert.ok(s.id);
+});

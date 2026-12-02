@@ -34,7 +34,7 @@ import { handOff } from "../handoff.js";
 import { IconImg } from "../App.jsx";
 import Doors from "../components/Doors.jsx";
 import {
-  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
+  ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, TEXT_STYLE_KEYS, canAdd, copyTextStyle, pasteTextStyle, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
   duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas,
   shapeFromDrag, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
@@ -161,6 +161,8 @@ export default function ImageZ() {
   const [customFont, setCustomFont] = useState("");
   const [grade, setGrade] = useState({ top: 100, bottom: 20 });
   const [lib, setLib] = useState(false);
+  // The text style last copied (font, size, colour, outline, shadow) — pasted onto another text layer, not its words or position.
+  const [styleClip, setStyleClip] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [fmt, setFmt] = useState("image/png");
@@ -1318,6 +1320,16 @@ export default function ImageZ() {
                       <span className="text-base font-extrabold" style={{ color: layer.color, textShadow: `${layer.shadowX / 4}px ${layer.shadowY / 4}px ${layer.shadowBlur / 4}px ${rgbaOf(layer.shadow, layer.shadowAlpha)}` }}>Aa</span>
                       <span className="text-[10px] text-white/55">preview</span>
                     </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" className="re-btn !w-auto px-2 text-xs" onClick={() => setStyleClip(copyTextStyle(layer))}>Copy style</button>
+                    <button type="button" className="re-btn !w-auto px-2 text-xs" disabled={!styleClip}
+                            title={styleClip ? "Paste the copied look onto this line — its words and position stay" : "Copy a line's style first"}
+                            onClick={() => {
+                              const next = pasteTextStyle(layer, styleClip);
+                              patch(Object.fromEntries(TEXT_STYLE_KEYS.map((k) => [k, next[k]])));
+                            }}>Paste style</button>
+                    <span className="text-[11px] text-white/50">{styleClip ? "A style is copied" : "Copy one line's look to another"}</span>
                   </div>
                   <div className="flex flex-wrap gap-1" role="group" aria-label="Shadow presets">
                     {Object.keys(SHADOW_PRESETS).map((k) => (
