@@ -65,7 +65,45 @@ export const DEFAULTS = {
   punch: 0,               // DynamicZ: −50..+50, softens or sharpens the start of each hit
   vocal: "auto",          // vocal lift: "auto" (measured) or dB on the CENTRE of the mix, 0..VOCAL_LIFT_MAX
   vocalLevel: 0,          // a separate vocal file's level against the beat, ±VOCAL_LEVEL_MAX dB
+  match: 100,             // Inspiration: percent of the gap to its balance the EQ closes (needs an Inspiration track)
 };
+
+// Matching an Inspiration track. The ordinary corrective EQ nudges (intensity
+// takes 35-85% of a gap and stops at 2-5 dB) because it is evening out a mix
+// against ITSELF. When the member hands over a song to sound like, the job is
+// the opposite: close the gap, by the percent they chose, with filters fine
+// enough to follow the reference's shape. So matching ignores the intensity's
+// share and cap, and uses eleven narrower slots instead of six broad ones.
+export const MATCH_EQ_MAX = 12;
+// "% match" is the average gap, in dB, across the third-octave bands, with both
+// tracks level-matched over 100 Hz-8 kHz. 0 dB average is 100%; each dB costs
+// 10 points, so a 10 dB average gap reads 0%. The dB figure is always shown with it.
+export const MATCH_GAP_ZERO = 10;
+const MATCH_SLOTS = [
+  { type: "lowshelf", f: 80, lo: 40, hi: 100, label: "low end" },
+  { type: "highshelf", f: 10000, lo: 8000, hi: 16000, label: "top end" },
+  { type: "peak", f: 160, q: 1.1, lo: 125, hi: 200, label: "upper bass" },
+  { type: "peak", f: 250, q: 1.1, lo: 200, hi: 315, label: "low mids" },
+  { type: "peak", f: 400, q: 1.1, lo: 315, hi: 500, label: "lower mids" },
+  { type: "peak", f: 630, q: 1.1, lo: 500, hi: 800, label: "mids" },
+  { type: "peak", f: 1000, q: 1.1, lo: 800, hi: 1250, label: "upper mids" },
+  { type: "peak", f: 1600, q: 1.1, lo: 1250, hi: 2000, label: "vocal presence" },
+  { type: "peak", f: 2500, q: 1.1, lo: 2000, hi: 3150, label: "presence" },
+  { type: "peak", f: 4000, q: 1.1, lo: 3150, hi: 5000, label: "bite" },
+  { type: "peak", f: 6300, q: 1.1, lo: 5000, hi: 8000, label: "brilliance" },
+];
+
+// How far a track's balance is from the Inspiration's, band by band.
+export function matchGap(bands, refBands) {
+  const ref = new Map((refBands || []).filter((b) => Number.isFinite(b.db)).map((b) => [b.f, b.db]));
+  const meas = (bands || []).filter((b) => Number.isFinite(b.db) && ref.has(b.f) && b.f >= 40 && b.f <= 16000);
+  const lvl = meas.filter((b) => b.f >= 100 && b.f <= 8000);
+  if (!meas.length || !lvl.length) return null;
+  const offset = lvl.reduce((a, b) => a + (b.db - ref.get(b.f)), 0) / lvl.length;
+  const gaps = meas.map((b) => ({ f: b.f, gap: Math.round((b.db - ref.get(b.f) - offset) * 10) / 10 }));
+  const avg = gaps.reduce((a, g) => a + Math.abs(g.gap), 0) / gaps.length;
+  return { avgGapDb: Math.round(avg * 10) / 10, pct: Math.max(0, Math.round(100 * (1 - avg / MATCH_GAP_ZERO))), bands: gaps };
+}
 
 // Vocal lift. A finished stereo mix cannot be un-mixed here — there is no stem
 // separation on the device — so the honest move is the one an engineer reaches
@@ -119,7 +157,9 @@ export function cleanSettings(raw = {}) {
   s.width = s.width == null || !Number.isFinite(w) ? null : Math.min(150, Math.max(50, w));
   if (!["auto", "on", "off"].includes(s.monoBass)) s.monoBass = "auto";
   s.eq = s.eq !== false;
-  const t = { ...DEFAULTS.trims, ...(raw && raw.trims) };
+  const mt = Number(s.match);
+  s.match = Number.isFinite(mt) ? Math.min(100, Math.max(0, Math.round(mt))) : DEFAULTS.match;
+  const t ={ ...DEFAULTS.trims, ...(raw && raw.trims) };
   s.trims = {
     low: Math.min(4, Math.max(-4, Number(t.low) || 0)),
     mid: Math.min(4, Math.max(-4, Number(t.mid) || 0)),
@@ -211,22 +251,29 @@ export function plan(analysis, rawSettings, reference = null) {
     why: "Rumble filter at 20 Hz: nothing below it is heard, and it still takes up headroom the limiter has to pay for.",
   });
 
+  // With an Inspiration track and a match above 0, the EQ closes `match`% of the
+  // gap to it (see MATCH_SLOTS). Otherwise it evens the mix out against itself.
+  const matching = !!(reference && reference.bands && settings.match > 0);
+  const k = matching ? settings.match / 100 : 1;
+  const refForEq = matching ? reference : null;
+  const slots = matching ? MATCH_SLOTS : EQ_SLOTS;
+  const eqCap = matching ? MATCH_EQ_MAX : it.eqMax;
   let eqTargetInfo = null;
   if (settings.eq) {
-    eqTargetInfo = eqTarget(analysis, settings, reference);
+    eqTargetInfo = eqTarget(analysis, settings, refForEq);
     const wanted = eqTargetInfo.deviation.map((d) => {
-      let v = d.v * it.eqAmount;
-      if (d.f < 80) v *= 0.5; // the sub is where a trend line is least trustworthy
-      return { f: d.f, v: Math.max(-it.eqMax, Math.min(it.eqMax, v)) };
+      let v = matching ? d.v * k : d.v * it.eqAmount;
+      if (!matching && d.f < 80) v *= 0.5; // the sub is where a trend line is least trustworthy
+      return { f: d.f, v: Math.max(-eqCap, Math.min(eqCap, v)) };
     });
     const placed = [];
-    for (const slot of EQ_SLOTS) {
+    for (const slot of slots) {
       const region = wanted.filter((w) => w.f >= slot.lo && w.f <= slot.hi);
       if (!region.length) continue;
       const already = (f) => responseDb(placed.map((m) => coefficients(m, fs)), fs, f);
       let g = region.reduce((a, w) => a + (w.v - already(w.f)), 0) / region.length;
-      g = Math.max(-it.eqMax, Math.min(it.eqMax, g));
-      if (Math.abs(g) < 0.4) continue;
+      g = Math.max(-eqCap, Math.min(eqCap, g));
+      if (Math.abs(g) < (matching ? 0.3 : 0.4)) continue;
       const move = { type: slot.type, f: slot.f, q: slot.q, gain: r1(g) };
       const measuredOff = region.reduce((a, w) => {
         const d = eqTargetInfo.deviation.find((x) => x.f === w.f);
@@ -235,14 +282,14 @@ export function plan(analysis, rawSettings, reference = null) {
       // "against the the reference" and "against the balanced balance" are what this
       // said before: the template below adds no article, so each phrase carries its own.
       const against = eqTargetInfo.basis === "reference"
-        ? "the reference"
+        ? "your Inspiration"
         : style.slope === 0 ? "your mix's own trend" : `your mix's own trend, tilted ${style.label.toLowerCase()}`;
-      move.why = `Your ${slot.label} (${fmtHz(slot.lo)}–${fmtHz(slot.hi)}) measured ${fmtDb(measuredOff)} against ${against} → ${fmtDb(move.gain)} ${slot.type === "peak" ? "bell" : "shelf"} at ${fmtHz(slot.f)}.`;
+      move.why = `Your ${slot.label} (${fmtHz(slot.lo)}–${fmtHz(slot.hi)}) measured ${fmtDb(measuredOff)} against ${against} → ${fmtDb(move.gain)} ${slot.type === "peak" ? "bell" : "shelf"} at ${fmtHz(slot.f)}${matching && settings.match < 100 ? ` (${settings.match}% of the gap)` : ""}.`;
       placed.push(move);
     }
     if (!placed.length) {
       warnings.push(eqTargetInfo.basis === "reference"
-        ? "Your balance already sits within half a dB of the reference everywhere — no EQ moves were needed."
+        ? "Your balance already sits within a third of a dB of your Inspiration everywhere — no EQ moves were needed."
         : "Your tonal balance already follows its own trend closely — no corrective EQ was needed.");
     }
     moves.push(...placed);
@@ -340,11 +387,11 @@ export function plan(analysis, rawSettings, reference = null) {
 
   let vocal = null;
   if (settings.vocal === "auto") {
-    const info = eqTargetInfo || eqTarget(analysis, settings, reference);
+    const info = eqTargetInfo || eqTarget(analysis, settings, refForEq);
     const cascade = moves.map((m) => coefficients(m, fs));
     const left = VOCAL_BANDS.map((f) => {
       const d = info.deviation.find((x) => x.f === f);
-      return d ? d.v - responseDb(cascade, fs, f) : null;
+      return d ? d.v * (info.basis === "reference" ? k : 1) - responseDb(cascade, fs, f) : null;
     }).filter((v) => v != null);
     const missing = left.length ? left.reduce((a, v) => a + v, 0) / left.length : 0;
     const against = info.basis === "reference" ? "your Inspiration track" : "your mix's own balance";
@@ -367,6 +414,7 @@ export function plan(analysis, rawSettings, reference = null) {
     eq: moves,
     vocal,
     eqBasis: eqTargetInfo ? eqTargetInfo.basis : null,
+    matchPct: matching && settings.eq ? settings.match : null,
     width: { side, monoBelow, why: widthWhy, monoWhy },
     glue, glueWhy,
     punch, punchWhy,
@@ -750,24 +798,35 @@ export function master(inputChannels, fs, settings, reference = null, onProgress
   if (report.safetyDb < -0.01) {
     outcome.push(`A final ${fmtDb(report.safetyDb)} trim kept the true peak under ${thePlan.loudness.ceiling} dBTP.`);
   }
-  return { plan: { ...thePlan, vocalMix, trackMix }, before, after, report, outcome, channels, premix: trackMix || vocalMix ? input : null };
+  // How close the master got to the Inspiration, measured on the finished audio, never assumed from the EQ.
+  let match = null;
+  if (reference && reference.bands) {
+    const b = matchGap(before.bands, reference.bands);
+    const a = matchGap(after.bands, reference.bands);
+    if (b && a) match = { requested: thePlan.settings.match, applied: thePlan.matchPct, before: b, after: a };
+  }
+  return { plan: { ...thePlan, vocalMix, trackMix }, before, after, report, outcome, channels, match, premix: trackMix || vocalMix ? input : null };
 }
 
 // Band levels before and after, normalised to the same 1 kHz reference, for
 // the balance chart — so the chart shows the shape that changed, not the gain.
-export function balanceChart(before, after) {
+export function balanceChart(before, after, reference = null) {
   const at = (bands) => {
     const k = bands.find((b) => b.f === 1000);
     return k && k.db != null ? k.db : 0;
   };
   const b0 = at(before.bands), a0 = at(after.bands);
+  const rb = reference && reference.bands ? reference.bands : null;
+  const r0 = rb ? at(rb) : 0;
   return BANDS.map((f) => {
     const b = before.bands.find((x) => x.f === f);
     const a = after.bands.find((x) => x.f === f);
+    const r = rb ? rb.find((x) => x.f === f) : null;
     return {
       f,
       before: b && b.db != null ? r1(b.db - b0) : null,
       after: a && a.db != null ? r1(a.db - a0) : null,
+      ...(rb ? { inspiration: r && r.db != null ? r1(r.db - r0) : null } : {}),
     };
   }).filter((x) => x.f >= 31.5 && x.f <= 16000);
 }
