@@ -431,7 +431,7 @@ export default function EditWindow({
   return (
     <>
     {menu && menuHit && (
-      <Popover rect={menu.rect} label={`Clip ${menuHit.x.name}`} onClose={() => setMenu(null)} width={250}>
+      <Popover rect={menu.rect} label={`Clip ${menuHit.x.name}`} onClose={() => setMenu(null)} width={250} room={440}>
         <p className="truncate font-semibold text-white">{menuHit.x.name}</p>
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onSplitAt && onSplitAt(menu.region.id, menu.at))}>
           ✂ Split here <span className="text-white/50">· free · cuts where you clicked (on the grid while Snap is on)</span>
@@ -439,6 +439,21 @@ export default function EditWindow({
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onClipPatch && onClipPatch(menu.region.id, { mute: !menuHit.x.mute }))}>
           {menuHit.x.mute ? "🔈 Unmute this clip" : "🔇 Mute this clip"} <span className="text-white/50">· free · a muted clip plays nothing; Undo brings it back</span>
         </button>
+        {onMergeMany && (() => {
+          const mates = regionsOf(menuHit.t).slice().sort((a, b) => a.at - b.at);
+          const i = mates.findIndex((r) => r.id === menuHit.x.id);
+          const before = i > 0 ? mates[i - 1] : null, after = i >= 0 && i < mates.length - 1 ? mates[i + 1] : null;
+          return (
+            <div className="rounded bg-white/10 px-2 py-1.5">
+              <p>🔗 Merge <span className="text-white/50">· joins two clips into one new clip (a gap between them becomes silence) · counts as a Pro Tools edit{mergeLeft}</span></p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {before && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={menuDo(() => onMergeMany([before.id, menuHit.x.id]))}>with the clip before</button>}
+                {after && <button type="button" className="rounded bg-white/15 px-2 py-1" onClick={menuDo(() => onMergeMany([menuHit.x.id, after.id]))}>with the clip after</button>}
+              </div>
+              <p className="mt-1 text-[10px] text-white/45">{before || after ? "To merge more than two, drag a rectangle round them and press Merge." : "Merge needs a second clip on this track. To merge several, drag a rectangle round them and press Merge."}</p>
+            </div>
+          );
+        })()}
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
           📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
         </button>
