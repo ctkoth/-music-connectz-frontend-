@@ -3234,3 +3234,20 @@ and **Report**. Each routine card has **Publish** beside **Share code**: the ser
 confirmed before anything is listed, and it reads "Published · take down" after. `load()` in BodieZ returns its promise now, so its
 mount effect calls it inside braces — an effect returning a promise is "destroy is not a function" and blanks the whole tab (found
 by driving it). Driven at 412px: browse, copy, land, publish.
+
+## The rhyme pad: rhymes marked, syllables counted, a rhyme finder — on the device, free
+
+`components/RhymePad.jsx` sits under Sentence ConnectZ's writer (and in its standalone), and every written piece has
+**🎤 Check the rhymes · free**, which hands the draft to the pad (replacing what is there is asked first). `src/rhymes.js`
+is pure and tested; it reads `public/rhymes/words.txt`, built by `tools/build-rhyme-dict.mjs` from the CMU Pronouncing
+Dictionary (how words are SAID) and SCOWL (how common they are). Notices: `public/licenses/rhymes.txt`. ~2.5 MB, ~0.8 MB
+gzipped, fetched once when the pad is opened. No AI runs and nothing is sent; the draft stays in localStorage.
+
+- **Three kinds of rhyme, each with its rule on screen**: perfect (same sounds from the last stressed vowel), near (same
+  vowels, a close ending), multi (same vowels over the last 2-3 syllables, consonants free — "lyrical / miracle").
+  Unstressed AH/IH/EH/UH count as one lazy vowel, which is how they are said.
+- **A word the dictionary lacks is a GUESS from spelling and says so**: italic, its line's count marked "~", and a guessed
+  word only rhymes with other guesses. Never presented as a reading.
+- **Families are an underline plus a letter, never colour alone**, eight colours from the dataviz palette's dark steps,
+  validated against this surface; a ninth family is dotted, never a reused colour.
+- Short words ("the", "me") only count at the end of a line. Driven at 412px with no sideways scroll.

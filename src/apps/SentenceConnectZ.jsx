@@ -23,6 +23,7 @@ import HashtagCount, { hashtagBody } from "../components/HashtagCount.jsx";
 import { hashtagNote } from "../hashtags.js";
 import { useRemembered } from "../useRemembered.js";
 import RunClock from "../components/RunClock.jsx";
+import RhymePad from "../components/RhymePad.jsx";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, visibleKinds } from "../sentencez.js";
 
@@ -247,6 +248,7 @@ export default function SentenceConnectZ() {
   const [busy, setBusy] = useState(false);
   const [work, setWork] = useState(null);
   const [draft, setDraft] = useState(() => String(keptForm.draft || ""));
+  const [rhymeSeed, setRhymeSeed] = useState(null);   // "Check the rhymes" hands the draft to the rhyme pad
   const [royalty, setRoyalty] = useState(null);
   const [copied, setCopied] = useState(false);
   const [items, setItems] = useState(null);      // a fixer's ranked suggestions
@@ -604,6 +606,10 @@ export default function SentenceConnectZ() {
             <button className="re-btn !w-auto px-4" onClick={() => download(`${work.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.txt`, draft)}>
               <Download size={14} /> Save as text
             </button>
+            <button className="re-btn !w-auto px-4" disabled={!draft.trim()}
+                    onClick={() => setRhymeSeed((x) => ({ text: draft, n: (x?.n || 0) + 1 }))}>
+              🎤 Check the rhymes · free
+            </button>
             {!IN_SHELL && (
               // The draft goes WITH the jump: a bare jump opened an empty composer.
               <button className="re-link" onClick={() => handOff("postz", "composer", { title: work.label, description: draft })}>
@@ -621,6 +627,8 @@ export default function SentenceConnectZ() {
           {!IN_SHELL && <ShareIt kind="sentence" refId={work.id} />}
         </div>
       )}
+
+      <RhymePad seed={rhymeSeed} />
 
       {s?.works?.length > 0 && (
         <div className="space-y-2">
