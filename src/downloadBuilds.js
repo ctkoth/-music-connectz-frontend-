@@ -17,9 +17,12 @@ export const BUILDS = [
   { key: "android", emoji: "🤖", label: "Android (.apk)",
     href: `${REPO}/apk-latest/MusicConnectZ.apk`,
     note: "Sideload build. Play Store release is separate." },
+  // The Play bundle is the BACKEND's Android build (android/, the Trusted Web Activity), signed with the upload key and published
+  // to its aab-latest release only when signed. This repo's Capacitor workflow used to publish one too, signed with the DEBUG key
+  // and targeting API 34, which Play refuses on both counts; it no longer makes one.
   { key: "android-aab", emoji: "📦", label: "Android App Bundle (.aab)",
-    href: `${REPO}/apk-latest/MusicConnectZ.aab`,
-    note: "For uploading to Google Play. It does not install on a phone — use the .apk for that." },
+    href: "https://github.com/ctkoth/music-connectz-backend/releases/download/aab-latest/MusicConnectZ.aab",
+    note: "Signed, for uploading to Google Play. It does not install on a phone." },
 ];
 
 export const WINDOWS_EXE = BUILDS[0];
@@ -55,21 +58,14 @@ export function recommendedBuild() {
   return BUILDS.find((b) => b.key === detectPlatform()) || WINDOWS_EXE;
 }
 
-// The Android file beside the main tile for anybody on a computer (Corey: let anyone download the .apk on desktop). A visitor on
-// Windows, Mac, Linux or an unidentified device sees it; an Android visitor already has it as their one tile, and an iPhone
-// cannot install an .apk, so neither is shown it. Free, and the same file SpecZ lists for every member. Pure on `platform` so
-// it can be tested; the browser calls it with its own.
-export function alternateFor(platform) {
-  return platform === "android" || platform === "ios" ? null : BUILDS.find((b) => b.key === "android");
+// What a platform is offered (Corey: take the .apk off desktop). The .apk installs only on an Android phone, so only an Android
+// visitor sees it; on a computer it was a file to carry across, and is gone. The Play bundle (.aab) is shown on a computer, which
+// is where Play Console is used — for now (Corey will say when to take it down). Pure on `platform` so it can be tested.
+export function buildsFor(platform) {
+  return BUILDS.filter((b) => (b.key === "android" ? platform === "android" : b.key === "android-aab" ? platform !== "ios" : true));
 }
 
-export function alternateBuild() {
-  return alternateFor(detectPlatform());
-}
-
-/** What the link says: on a computer it is for moving to a phone; on anything that cannot tell, it is the old wording. */
-export function alternateLine(platform = detectPlatform()) {
-  return platform === "win" || platform === "other"
-    ? "Want it on your phone? Download the Android (.apk) here and move it over"
-    : "On Android? Get the Android (.apk) instead";
+/** The Play bundle link on a computer (Windows, Mac, Linux or unidentified); never on a phone, where it would not install. */
+export function aabOnDesktop(platform = detectPlatform()) {
+  return platform === "win" || platform === "other";
 }

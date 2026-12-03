@@ -3134,3 +3134,14 @@ The live trial, read on a 390px phone over throttled 4G, is where the fixes were
   alone did not help: Chrome fetches lazy images within about a screen and a half, which on a phone is the whole trial.
 - Not code: `musicconnectz.net` answers every shared link with a 307 to `www.`, one extra round trip on the visit that matters most.
   Making `www` redirect to the bare domain (or serving both) is a host setting.
+
+## The .apk is off desktop, and the one Play bundle is the backend's (Corey, Dec 2026)
+
+Corey: take the .apk off desktop. `buildsFor(platform)` (downloadBuilds.js) offers the `.apk` only on an Android phone, where it
+installs, so the landing and signup pages, SpecZ and MembershipZ show it nowhere else. This reverses "Anyone on a computer can
+download the Android file" above.
+
+The `.aab` link stays on a computer (`aabOnDesktop()` → `AabLink`) **until Corey says he has it; then remove it.** It points at
+`music-connectz-backend`'s `aab-latest` release, which the backend's Android workflow fills only with SIGNED bundles from main, so the
+link answers 404 until the upload key is set as secrets (backend `GOOGLE_PLAY.md` section 4) and a build has run. This repo's
+Capacitor workflow no longer builds an `.aab`: it was signed with the debug key and targeted API 34, and Play refuses both.

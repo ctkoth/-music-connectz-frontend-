@@ -130,35 +130,14 @@ jobs:
           echo "APK:"
           "$APKSIGNER" verify --print-certs MusicConnectZ.apk | grep -i "SHA-256"
 
-      # The Play Store takes an App Bundle, not an APK. Built after the APK and allowed to fail without stopping it, so a bundle
-      # problem can never cost the sideload build its release. Signed with the same fixed key as the APK when the secret is set
-      # (otherwise left unsigned and said so). NOTE: that is the DEBUG key — Google Play refuses bundles signed with it, so
-      # before uploading to Play this needs the owner's own upload key (a second secret), which is not something to invent here.
-      - name: Build the App Bundle (.aab)
-        continue-on-error: true
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
-        run: |
-          cd android
-          ./gradlew bundleRelease --no-daemon
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/MusicConnectZ.aab"
-          cd "$GITHUB_WORKSPACE"
-          if [ -n "$KEYSTORE_B64" ]; then
-            KS="$RUNNER_TEMP/mcz-aab.keystore"
-            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$KS"
-            jarsigner -keystore "$KS" -storepass android -keypass android MusicConnectZ.aab androiddebugkey
-            rm -f "$KS"
-            jarsigner -verify MusicConnectZ.aab | head -3
-          else
-            echo "::warning::No keystore secret — the .aab is unsigned."
-          fi
-
+      # No App Bundle here any more. This one was signed with the DEBUG key and targeted API 34, and Play refuses both; the Play
+      # bundle is the backend's Android build (android/ in music-connectz-backend), signed with the upload key and published to
+      # that repo's aab-latest release. One bundle, from the build that was made for Play.
       - name: Publish to the apk-latest release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
           name: Music ConnectZ — latest APK
-          body: "Auto-built debug APK (sideload on Android: allow installs from this source) and App Bundle (.aab, for Google Play upload). Built from ${{ github.sha }}."
+          body: "Auto-built debug APK (sideload on Android: allow installs from this source). The Google Play bundle is in music-connectz-backend's aab-latest release. Built from ${{ github.sha }}."
           files: |
             MusicConnectZ.apk
-            MusicConnectZ.aab
