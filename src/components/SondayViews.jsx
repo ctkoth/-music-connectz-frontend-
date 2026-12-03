@@ -89,16 +89,16 @@ export function TableView({ cards, cols, onOpen, openCard }) {
     <div className="overflow-x-auto rounded-xl border border-white/10" data-tour="sonday-table">
       <table className="w-full min-w-[520px] text-xs">
         <thead className="bg-black/40 text-white/60">
-          <tr>{head("title")}{head("column")}{head("start_date")}{head("due_date")}{head("updated_at")}</tr>
+          <tr>{head("title")}{head("due_date")}{head("start_date")}{head("column")}{head("updated_at")}</tr>
         </thead>
         <tbody>
           {rows.map((c) => (
             <tr key={c.id} className="cursor-pointer border-t border-white/5 hover:bg-white/5" onClick={() => onOpen(c)}>
               <td className="px-2 py-1.5"><span className="flex items-center gap-1.5"><Dot color={c.color} />
                 <span className="break-words">{c.title}</span><OpenLink card={c} openCard={openCard} /></span></td>
+              <td className={`whitespace-nowrap px-2 py-1.5 ${c.due_date && c.due_date < today ? "text-mcz-ember" : "text-white/70"}`}>{c.due_date || "—"}</td>
+              <td className="whitespace-nowrap px-2 py-1.5 text-white/70">{c.start_date || "—"}</td>
               <td className="px-2 py-1.5 text-white/70">{colName.get(c.column) || "—"}</td>
-              <td className="px-2 py-1.5 text-white/70">{c.start_date || "—"}</td>
-              <td className={`px-2 py-1.5 ${c.due_date && c.due_date < today ? "text-mcz-ember" : "text-white/70"}`}>{c.due_date || "—"}</td>
               <td className="px-2 py-1.5 text-white/55">{new Date(c.updated_at).toLocaleDateString()}</td>
             </tr>
           ))}
@@ -127,12 +127,23 @@ export function TimelineView({ cards, onOpen, openCard }) {
             )}
             {t.rows.map((r) => {
               const label = `${r.card.title} · ${r.card.start_date ? `${r.card.start_date} → ` : ""}${r.card.due_date || "no due date"}`;
+              // A short bar cannot hold its title, so the title sits beside it:
+              // after the bar, or before it when the bar is near the right edge.
+              const outside = r.width < 0.25;
+              const after = r.left + r.width < 0.6;
               return (
                 <div key={r.card.id} className="relative h-7">
+                  {outside && (
+                    <span className="pointer-events-none absolute top-1.5 truncate text-[11px] text-white/80"
+                      style={after ? { left: `calc(${r.left * 100}% + max(${r.width * 100}%, 1.75rem) + 4px)`, maxWidth: `calc(${(1 - r.left - r.width) * 100}% - 4px)` }
+                        : { right: `calc(${(1 - r.left) * 100}% + 4px)`, maxWidth: `calc(${r.left * 100}% - 4px)`, textAlign: "right" }}>
+                      {r.card.title}
+                    </span>
+                  )}
                   <button title={label} aria-label={label} onClick={() => onOpen(r.card)}
                     className={`absolute top-0 flex h-7 min-w-[1.75rem] items-center overflow-hidden rounded-md px-1.5 text-[11px] text-white hover:ring-1 hover:ring-white ${r.card.color ? `${SWATCH[r.card.color]} opacity-80` : "bg-mcz-cyan/40"} ${r.open ? "border-r-2 border-dashed border-white/70" : ""}`}
                     style={{ left: `${r.left * 100}%`, width: `${r.width * 100}%` }}>
-                    <span className="truncate">{r.single ? "◆ " : ""}{r.card.title}</span>
+                    <span className="truncate">{r.single ? "◆ " : ""}{outside ? "" : r.card.title}</span>
                   </button>
                 </div>
               );
