@@ -162,7 +162,7 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
           </button>
           {onAutoMode && (
             <span className="flex items-center gap-1" role="group" aria-label="Automation write mode">
-              {[["latch", "Latch", "Keeps writing from your first move until you press Stop."], ["touch", "Touch", "Writes only while you hold the control; the lane takes over again when you let go."]].map(([k, label, tip]) => (
+              {[["latch", "Latch", "Keeps writing from your first move until you press Stop."], ["touch", "Touch", "Writes only while you hold the control; the lane takes over again when you let go."], ["trim", "Trim", "Like Latch, but a volume move shifts the lane already there up or down by how far you moved the fader, keeping its shape. Pan and effect settings write as Latch."]].map(([k, label, tip]) => (
                 <button key={k} type="button" title={tip} aria-pressed={autoMode === k} onClick={() => onAutoMode(k)}
                         className={`rounded px-2 py-0.5 ${autoMode === k ? "bg-white text-black" : "bg-white/10 text-white/70"}`}>{label}</button>
               ))}
@@ -170,12 +170,14 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
           )}
           <span className="text-white/60">
             {writeAuto
-              ? (autoMode === "touch" ? "Press play and move a fader or pan: only the part you hold is written; let go and the lane takes over again." : "Press play and move any fader or pan: the move is recorded on that track from the playhead. Stop to keep the pass.")
-              : "Turn on, press play and ride the faders — every move becomes a line you can edit in Tracks."}
+              ? (autoMode === "touch" ? "Press play and move a fader, pan or effect knob: only the part you hold is written; let go and the lane takes over again."
+                : autoMode === "trim" ? "Press play and ride a fader: the volume lane keeps its shape and moves by however far you push it. Stop to keep the pass."
+                  : "Press play and move any fader, pan or effect knob: the move is recorded on that track from the playhead. Stop to keep the pass.")
+              : "Turn on, press play and ride the faders and effect knobs — every move becomes a line you can edit in Tracks."}
           </span>
         </div>
       )}
-      <p className="text-[11px] text-white/50">Faders and pans move while it plays. Double-tap a fader or pan to reset it. Every effect is built in and free.</p>
+      <p className="text-[11px] text-white/50">Faders, pans and effect knobs move while it plays. Double-tap a fader or pan to reset it. Every effect is built in and free.</p>
       {onSoloMode && (
         <div className="flex flex-wrap items-center gap-2 text-[11px]" data-tour="daw-solomode">
           <span className="text-white/60">Solo</span>

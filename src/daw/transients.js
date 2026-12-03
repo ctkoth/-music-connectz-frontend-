@@ -63,13 +63,17 @@ export function nextMark(marks, now, dir) {
 
 /** A typed position, in seconds, or null if it is not one. Understood: "12.5" (seconds), "1:23.4" (m:ss), and
  *  "3|2" / "3|2|480" (bar | beat | tick, bars and beats from 1, 960 ticks to a beat) at the project's tempo and meter. */
-export function parseSpot(text, { bpm = 120, meter = 4 } = {}) {
+// `toTime(bar, beats)` and `meterOf(bar)` read bars|beats through the session's tempo map (tempoMap.js), so a spot after a tempo or
+// meter change lands where the counter says; without them it is the one tempo and meter given.
+export function parseSpot(text, { bpm = 120, meter = 4, toTime = null, meterOf = null } = {}) {
   const raw = String(text ?? "").trim().replace(",", ".");
   if (!raw) return null;
   if (raw.includes("|")) {
     const [bar, beat = "1", tick = "0"] = raw.split("|").map((x) => x.trim());
     const b = Number(bar), q = Number(beat), k = Number(tick);
-    if (![b, q, k].every(Number.isFinite) || b < 1 || q < 1 || q > meter + 0.999 || k < 0) return null;
+    const m = meterOf ? meterOf(Math.floor(b)) : meter;
+    if (![b, q, k].every(Number.isFinite) || b < 1 || q < 1 || q > m + 0.999 || k < 0) return null;
+    if (toTime) return Math.round(toTime(Math.floor(b), (b - Math.floor(b)) * m + (q - 1) + k / 960) * 1000) / 1000;
     return Math.round((((b - 1) * meter + (q - 1) + k / 960) * 60 / bpm) * 1000) / 1000;
   }
   if (raw.includes(":")) {

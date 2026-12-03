@@ -13,10 +13,12 @@
 // adds — the time playback takes to reach the speaker and the mic to reach the page — is measured
 // where the browser reports it and taken off, and the screen says by how much.
 import { FADE_STEPS, fadeShape } from "./fades.js";
-import { audible, beatSeconds, countInPlan, faderDb, lengthOf, listening, playlistOf, vcaDb } from "./session.js";
+import { beatsBetween } from "./tempoMap.js";
+import { hiddenSpans, maskEvents } from "./overlap.js";
+import { audible, countInPlan, faderDb, lengthOf, listening, playlistOf, vcaDb } from "./session.js";
 import { buildInsert, dbToGain } from "./plugins.js";
 import { encodeWav } from "../mastering/wav.js";
-import { laneOf, reads, schedule } from "./automation.js";
+import { FX_STEP, fxParamsAt, laneOf, reads, readsFx, schedule } from "./automation.js";
 import { limiterWorkletSource } from "./limiterDsp.js";
 import { duckWorkletSource } from "./duckDsp.js";
 import { cleanLatencyMode } from "./audioIO.js";
@@ -130,9 +132,11 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     const sum = sums[t.id];
     sum.gain.value = t.invert ? -1 : 1;   // polarity: the same sound upside down, set from the timing check
     let tail = sum;
+    const fx = [];
     for (const ins of t.inserts || []) {
       const node = buildInsert(ctx, ins, { bpm: session.bpm, sidechain: ins.type === "duck" ? sums[ins.source] || null : null });
       if (node.dispose) disposers.push(node.dispose);
+      if (ins.on) { fx.push({ id: ins.id, node }); if (readsFx(t)) node.update(fxParamsAt(t, ins, from)); }
       tail.connect(node.input);
       tail = node.output;
     }
@@ -166,7 +170,8 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       const sg = ctx.createGain(); sg.gain.value = amt / 100;
       pan.connect(sg); sg.connect(buses[bid]); masterNodes.push(sg);
     }
-    tracks[t.id] = { fader, pan, meter, sum, afl, pfl };
+    tracks[t.id] = { fader, pan, meter, sum, afl, pfl, fx };
+    const hidden = hiddenSpans(playlistOf(t).regions, session.overlap);       // the clip on top hides the one under it (overlap.js)
     for (const r of playlistOf(t).regions) {
       if (r.mute) continue;                 // a muted clip stays on the track and plays nothing (the bounce is this same graph)
       const buf = buffers.get(r.src);
@@ -207,12 +212,49 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
           for (let k = 1; k <= FADE_STEPS; k++) { const x = x0 * (1 - k / FADE_STEPS); g.gain.linearRampToValueAtTime(level * fadeShape(x, curve), at(len - x * r.fadeOut)); }
         } else g.gain.linearRampToValueAtTime(0, at(len));
       }
-      s.connect(g).connect(sum);
+      if (hidden[r.id]) {
+        // A mask after the clip's own gain: its fades stay its own, and the stretch a clip on top covers goes quiet. Timeline
+        // seconds map to context time the same way the clip's start does.
+        const m = ctx.createGain();
+        const { start, events } = maskEvents(hidden[r.id], Math.max(from, r.at));
+        const ct = (sec) => t0 + (sec - from);
+        m.gain.setValueAtTime(start, when);
+        for (const e of events) m.gain.linearRampToValueAtTime(e.v, ct(e.t));
+        s.connect(g).connect(m).connect(sum);
+      } else s.connect(g).connect(sum);
       s.start(when, r.in + skip, dur);
       sources.push(s);
     }
   }
-  return { master, out: final, mainGate, masterNodes, tracks, sources, disposers };
+  const G = { master, out: final, mainGate, masterNodes, tracks, sources, disposers, session, from, t0 };
+  // Effect lanes (automation.js): stepped every FX_STEP. Live by a timer that reads the session setLive last gave it, so a
+  // point drawn while it plays is heard; in a bounce by pausing the render at the same instants. Only when a lane reads.
+  if (building.some(readsFx)) {
+    if (live) {
+      const tick = () => { const now = ctx.currentTime; if (now >= G.t0) applyFx(G, G.from + (now - G.t0)); };
+      const timer = setInterval(tick, FX_STEP * 1000);
+      disposers.push(() => clearInterval(timer));
+    } else if (typeof ctx.suspend === "function" && Number.isFinite(ctx.length)) {
+      const end = ctx.length / ctx.sampleRate;
+      for (let k = 1; k * FX_STEP < end; k++) {
+        const at = k * FX_STEP;
+        ctx.suspend(at).then(() => { applyFx(G, from + (at - t0)); ctx.resume(); }).catch(() => { /* past the end */ });
+      }
+    }
+  }
+  return G;
+}
+
+/** Put every reading effect lane's value at timeline second `sec` on its effect. */
+function applyFx(G, sec) {
+  for (const t of G.session.tracks) {
+    const n = G.tracks[t.id];
+    if (!n?.fx?.length || !readsFx(t)) continue;
+    for (const { id, node } of n.fx) {
+      const ins = (t.inserts || []).find((i) => i.id === id);
+      if (ins) node.update(fxParamsAt(t, ins, sec));
+    }
+  }
 }
 
 /** Stop whatever a param was scheduled to do and keep it where it is now (no jump when a lane is switched off). */
@@ -311,24 +353,33 @@ export function createDaw() {
 
   function startClick(session, from, t0, until = Infinity) {
     const c = audio();
-    const beat = beatSeconds(session);
-    let next = Math.ceil(from / beat - 1e-6);
+    // Beats come from the tempo map, so the click follows every tempo and meter change, ramps included, and accents each bar's 1.
+    let cursor = from;
+    let pending = [];
     let timer = null;
     const schedule = () => {
       const horizon = c.currentTime + 0.3;
       for (;;) {
-        if (next * beat >= until - 1e-6) { clearInterval(timer); return; }   // a loop's click stops at its end; the next pass has its own
-        const when = t0 + (next * beat - from);
+        if (!pending.length) {
+          const to = cursor + 4;                                           // four seconds at a time, half-open so no beat is clicked twice
+          pending = beatsBetween(session, cursor, to, 64).filter((x) => x.t < to - 1e-9);
+          cursor = to;
+          if (!pending.length) { if (cursor > until || cursor - from > 3600) { clearInterval(timer); return; } continue; }
+        }
+        const bt = pending[0];
+        if (bt.t >= until - 1e-6) { clearInterval(timer); return; }   // a loop's click stops at its end; the next pass has its own
+        const when = t0 + (bt.t - from);
         if (when > horizon) break;
+        pending.shift();
+        if (bt.t < from - 1e-6) continue;
         if (when >= c.currentTime - 0.01) {
           const o = c.createOscillator(); const g = c.createGain();
-          o.frequency.value = next % session.meter === 0 ? 1600 : 1000;
+          o.frequency.value = bt.down ? 1600 : 1000;
           g.gain.setValueAtTime(0.35, when);
           g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
           o.connect(g).connect(c.destination);
           o.start(when); o.stop(when + 0.06);
         }
-        next += 1;
       }
     };
     schedule();
@@ -345,8 +396,8 @@ export function createDaw() {
     if (c.state !== "running") throw new Error("The browser's audio output didn't start (it says \"" + c.state + "\"). Click anywhere on the page and press Record again; if it keeps happening, another app may be holding your speakers or headphones — check the 🎧 output menu.");
   }
 
-  async function countIn(session, bars) {
-    const plan = countInPlan(session, bars);
+  async function countIn(session, bars, at = 0) {
+    const plan = countInPlan(session, bars, at);
     if (!plan.beats.length) return;
     const c = audio();
     await ensureRunning(c);
@@ -395,8 +446,20 @@ export function createDaw() {
 
   /** Move faders and pans of a playing session without restarting it. */
   function setLive(session) {
-    if (loopCtl) { loopCtl.session = session; loopCtl.loop = session.loop; }       // a loop edge dragged while it plays is the next pass's
+    if (loopCtl) { loopCtl.session = session; loopCtl.loop = session.loop; loopCtl.queue.forEach((q) => { q.graph.session = session; }); }
     if (!graph) return;
+    graph.session = session;                        // the effect-lane timer reads this, so a lane drawn while it plays is heard
+    {
+      // Effect settings reach a playing session through each effect's own update (Workspace skips the restart when only
+      // settings changed); a reading lane wins over the knob, as a fader lane wins over the fader.
+      const pos = position() ?? 0;
+      for (const t of session.tracks) {
+        for (const { id, node } of graph.tracks[t.id]?.fx || []) {
+          const ins = (t.inserts || []).find((i) => i.id === id);
+          if (ins) node.update(readsFx(t) ? fxParamsAt(t, ins, pos) : ins.params);
+        }
+      }
+    }
     const heard = new Set(audible(session).map((t) => t.id));
     const lis = listening(session);
     graph.master.gain.setTargetAtTime(dbToGain(session.master + recBoost), ctx.currentTime, 0.01);

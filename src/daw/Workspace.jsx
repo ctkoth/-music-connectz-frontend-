@@ -46,15 +46,18 @@ import { actionFor, loadKeymap, loadSkin, saveKeymap, saveSkin, skinFilter } fro
 import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import {
-  BPM, EDIT_MODES, GRIDS, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
+  BPM, EDIT_MODES, GRIDS, countInPlan, snapTime, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
   beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, conformRegion, setVca, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
   cloneBlockedBy, cloneTrack,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
 import { sliceChannels, takeFileName, wavBytes } from "./takeFile.js";
-import { cleanInserts } from "./plugins.js";
-import { laneOf, writePass } from "./automation.js";
+import { cleanInserts, onlySettingsChanged } from "./plugins.js";
+import { fxKey, laneOf, specOf as specOfFx, trimPass, writePass } from "./automation.js";
+import { fmtBpm, hasTempoChanges, meterAt, tempoAt, tempoSummary, timeAtBar } from "./tempoMap.js";
+import { OVERLAP_MODES } from "./overlap.js";
+import TempoMapEditor from "./TempoMapEditor.jsx";
 import { useStatzTrial } from "../components/StatzSample.jsx";
 import { goToSpot } from "../goto.js";
 import { isLimitMessage } from "../limitHint.js";
@@ -68,6 +71,8 @@ import DawTuner from "./DawTuner.jsx";
 import { setProjectBpm } from "../dawTempo.js";
 import { keepSegments } from "./stripSilence.js";
 import { foldTempo, stretchChannels, stretchFor } from "./tempoMatch.js";
+import { cleanMarkers as cleanWarpMarkers, isIdentity, quantizeMarkers, recordingTime, renderWarp, warpSegments } from "./warp.js";
+import WarpEditor from "./WarpEditor.jsx";
 import MixCheck from "./MixCheck.jsx";
 import { duckPoints, shiftFader } from "./mixcheck.js";
 import { envelopeOf, sameAudioGroups } from "./dupes.js";
@@ -179,6 +184,10 @@ export default function Workspace({ workflow }) {
       if (String(id).startsWith("__bus:")) { const bid = id.slice(6); return setSession(s, { buses: (s.buses || []).map((b) => (b.id === bid ? { ...b, inserts: cleanInserts(list) } : b)) }); }
       return setTrack(s, id, { inserts: cleanInserts(list) });
     });
+    // Turning a knob while it plays reaches the effect live (engine setLive) and, with Write on, is written to that setting's
+    // lane; anything that changes WHICH effects run (added, removed, bypassed, reordered, bands) rebuilds the playback.
+    const tr = sRef.current.tracks.find((t) => t.id === id);
+    if (tr && onlySettingsChanged(tr.inserts, list)) { if (playing) recordFxWrite(tr, list); return; }
     restartIfPlaying();
   };
   // Send buses: a shared reverb or delay many tracks can feed by an amount (the Pro Tools "aux" idea).
@@ -251,7 +260,7 @@ export default function Workspace({ workflow }) {
   const matchClipTempo = async () => {
     const hit = selected && findRegion(sRef.current, selected);
     if (!hit) return;
-    const r = hit.region, proj = sRef.current.bpm;
+    const r = hit.region, proj = Math.round(tempoAt(sRef.current, r.at) * 100) / 100;          // the tempo map's tempo where the clip starts
     setErr(""); setMsg(""); setStretching(true);
     try {
       const buf = daw.buffer(r.src);
@@ -275,7 +284,7 @@ export default function Workspace({ workflow }) {
       const name = `${r.name} @ ${proj} BPM`.slice(0, 80);
       const wav = daw.toWav(nb, 24);
       const meta = await daw.decode(await wav.arrayBuffer(), name);
-      commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), r.id, { src: meta.id, in: 0, out: meta.duration, name }));
+      commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), r.id, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));   // a warp is baked into the stretch
       try { await putSource(meta.id, wav); } catch { setStoreErr("The stretched clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
       setMsg(`Stretched “${r.name}” from ${Math.round(from * 10) / 10} BPM (${how}) to the project's ${proj} BPM — ${ratio > 1 ? "slowed" : "sped up"} ${Math.round(Math.abs(ratio - 1) * 100)}%, pitch kept. Undo puts the original back.`);
     } catch (e) { setErr(e.message); } finally { setStretching(false); setBusy(""); }
@@ -517,7 +526,9 @@ export default function Workspace({ workflow }) {
   const writeBuf = useRef({});                    // "trackId|param" -> [{ t, v }]
   // Latch keeps writing from your first move until Stop; Touch writes only while you hold the control and goes back to the
   // lane the moment you let go (a pause of 0.4 s with no movement counts as letting go).
-  const [autoMode, setAutoModeRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_automode") === "touch" ? "touch" : "latch"; } catch { return "latch"; } });
+  // Trim (Pro Tools): writes like Latch, but a volume move shifts the lane by how far the fader went instead of replacing it.
+  const [autoMode, setAutoModeRaw] = useState(() => { try { const m = localStorage.getItem("mcz_daw_automode"); return m === "touch" || m === "trim" ? m : "latch"; } catch { return "latch"; } });
+  const writeStart = useRef({});                  // "trackId|volume" -> the fader's dB when the pass began (Trim's zero)
   const setAutoMode = (m) => { setAutoModeRaw(m); try { localStorage.setItem("mcz_daw_automode", m); } catch { /* per-visit */ } };
   const touchTimers = useRef({});
   const tierCap = lim && "imagez_layers" in lim ? lim.imagez_layers : undefined;
@@ -532,17 +543,22 @@ export default function Workspace({ workflow }) {
       return { ...t, auto };
     }) };
   };
+  // One pass written onto its lane: Trim shifts a volume lane by the fader's offset, everything else replaces what was there.
+  const passInto = (tr, param, pts, k) => (autoMode === "trim" && param === "volume" && k in writeStart.current
+    ? trimPass(laneOf(tr, param), pts, writeStart.current[k])
+    : writePass(param, laneOf(tr, param), pts));
   const flushWrites = () => {
     const buf = writeBuf.current;
     writeBuf.current = {};
     const keys = Object.keys(buf).filter((k) => buf[k].length);
-    if (!keys.length) return;
+    if (!keys.length) { writeStart.current = {}; return; }
     commit((s) => keys.reduce((acc, k) => {
       const [id, param] = k.split("|");
       const tr = acc.tracks.find((t) => t.id === id);
-      return tr ? setAuto(acc, id, param, writePass(param, laneOf(tr, param), buf[k])) : acc;
+      return tr ? setAuto(acc, id, param, passInto(tr, param, buf[k], k)) : acc;
     }, s));
-    setMsg(`Wrote ${keys.length === 1 ? "an automation pass" : `${keys.length} automation passes`}. In Tracks, set a track's lane to Volume or Pan to see the line and move its points.`);
+    writeStart.current = {};
+    setMsg(`Wrote ${keys.length === 1 ? "an automation pass" : `${keys.length} automation passes`}${autoMode === "trim" ? " (Trim: a volume lane kept its shape and moved by your fader)" : ""}. In Tracks, pick the lane on a track to see the line and move its points.`);
   };
   const flushKey = (k) => {
     const pts = writeBuf.current[k];
@@ -551,7 +567,7 @@ export default function Workspace({ workflow }) {
     const [id, param] = k.split("|");
     commit((s) => {
       const tr = s.tracks.find((t) => t.id === id);
-      return tr ? setAuto(s, id, param, writePass(param, laneOf(tr, param), pts)) : s;
+      return tr ? setAuto(s, id, param, passInto(tr, param, pts, k)) : s;
     });
     setMsg("Wrote a touch pass: the lane takes over again where you let go. Undo takes it away.");
   };
@@ -564,11 +580,36 @@ export default function Workspace({ workflow }) {
       const k = `${id}|${param}`;
       if (!writeBuf.current[k]) {
         writeBuf.current[k] = [];
+        const tr = sRef.current.tracks.find((t) => t.id === id);
+        if (param === "volume" && tr) writeStart.current[k] = tr.gain;      // where the fader sat when the pass began
       }
       writeBuf.current[k].push({ t: pos, v: Number(patch[key]) });
       if (autoMode === "touch") {
         clearTimeout(touchTimers.current[k]);
         touchTimers.current[k] = setTimeout(() => flushKey(k), 400);
+      }
+    }
+  };
+
+  // An effect's knob turned while it plays, with Write on: each changed setting is written to its own lane, Latch or Touch as
+  // the faders are (Trim only shifts volume, so an effect setting writes as Latch in Trim).
+  const recordFxWrite = (tr, list) => {
+    if (!writeAuto || recording || !autoAllowed) return;
+    const pos = daw.position();
+    if (pos == null) return;
+    for (const ins of list) {
+      const was = (tr.inserts || []).find((i) => i.id === ins.id);
+      if (!was) continue;
+      for (const [p, v] of Object.entries(ins.params || {})) {
+        if (was.params?.[p] === v) continue;
+        const key = fxKey(ins, p);
+        if (!specOfFx(key)) continue;
+        const k = `${tr.id}|${key}`;
+        (writeBuf.current[k] ||= []).push({ t: pos, v: Number(v) });
+        if (autoMode === "touch") {
+          clearTimeout(touchTimers.current[k]);
+          touchTimers.current[k] = setTimeout(() => flushKey(k), 400);
+        }
       }
     }
   };
@@ -586,6 +627,9 @@ export default function Workspace({ workflow }) {
     zoomedByHand.current = byHand;
   };
   const sessionLen = lengthOf(session);
+  // Loops, the drummer, the rack and the songwriter make their audio at the tempo where it lands (the playhead), so a part placed after
+  // a tempo change is made at that tempo. One tempo per part: a part that crosses a change does not follow it.
+  const bpmHere = Math.round(tempoAt(session, playhead));
   useEffect(() => {
     zoomedByHand.current = false;
   }, [sessionId]);                                 // a different session: fit again
@@ -1115,7 +1159,11 @@ export default function Workspace({ workflow }) {
       }
       clearTimeout(slow);
       refreshDevices();
-      if (countBars > 0) { setBusy(`Count-in: ${countBars} bar${countBars === 1 ? "" : "s"} (${Math.round(countBars * sRef.current.meter * 60 / sRef.current.bpm)} s at ${sRef.current.bpm} BPM), then recording…`); await daw.countIn(sRef.current, countBars); }
+      if (countBars > 0) {
+        const at = headRef.current, ci = countInPlan(sRef.current, countBars, at);           // the tempo and meter of the bar the take starts in
+        setBusy(`Count-in: ${countBars} bar${countBars === 1 ? "" : "s"} (${Math.round(ci.seconds)} s at ${fmtBpm(tempoAt(sRef.current, at))} BPM), then recording…`);
+        await daw.countIn(sRef.current, countBars, at);
+      }
       setBusy("Starting playback and recording…");
       const lp = sRef.current.loop;
       const cyc = cycleOn && lp && lp.end - lp.start >= 0.5 ? { start: lp.start, end: lp.end } : null;      // cycle: every pass of the loop is a take
@@ -1415,6 +1463,60 @@ export default function Workspace({ workflow }) {
     commit(() => out.session); proRecord("conform"); restartIfPlaying();
     setMsg(`Conformed ${out.moved} hit${out.moved === 1 ? "" : "s"} to the ${session.grid} grid at ${Math.round(conformStrength * 100)}% (the biggest move ${Math.round(out.maxShift * 1000)} ms)${out.kept ? `; ${out.kept} already on it stayed put` : ""}. The clip's start stays where it was. Each cut has a 5 ms crossfade before the hit, so the attack isn't faded. Undo puts it back; Heal won't rejoin moved pieces.`);
   };
+  // ---- Warp markers (warp.js): Elastic Audio / Flex Time. Always rendered again from the recording the clip was made from. ----
+  const [warpStrength, setWarpStrength] = useState(1);
+  const warpBaseOf = (r) => (r.warp ? { base: r.warp.base, in: r.warp.in, len: r.warp.len } : { base: r.src, in: r.in, len: r.out - r.in });
+  const warpClip = async (regionId, markers, how = "") => {
+    const hit = regionId && findRegion(sRef.current, regionId);
+    if (!hit) return;
+    const r = hit.region;
+    if (r.semis) { setErr("Set this clip's pitch back to 0 first, warp it, then pitch it again — a warp is made from the recording as it was, and would lose the pitch."); return; }
+    const w = warpBaseOf(r);
+    const list = cleanWarpMarkers(markers, w.len);
+    if (!list.length || isIdentity(list)) { setMsg(r.warp ? "Every pin is back where it was recorded — use Unwarp to put the original back." : "Move a pin first: a pin where the moment was recorded changes nothing."); return; }
+    const buf = daw.buffer(w.base);
+    if (!buf) { setErr("That clip's recording isn't loaded — reopen the session and try again."); return; }
+    if (!proOk("warp")) return;
+    setErr(""); setMsg(""); setBusy("Warping the clip…");
+    try {
+      await new Promise((res) => setTimeout(res, 0));
+      const chans = renderWarp(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate, w.in, w.len, list);
+      const nb = new AudioBuffer({ numberOfChannels: chans.length, length: chans[0].length, sampleRate: buf.sampleRate });
+      chans.forEach((c, i) => nb.copyToChannel(c, i));
+      const name = `${(sRef.current.sources[w.base]?.name || r.name || "Audio").replace(/ \(warped\)$/, "")} (warped)`.slice(0, 80);
+      const wav = daw.toWav(nb, 24);
+      const meta = await daw.decode(await wav.arrayBuffer(), name);
+      const keep = r.warp ? { in: r.in, out: r.out } : { in: 0, out: w.len };     // a re-warp keeps the clip's trims: it is the same length
+      commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), r.id,
+        { src: meta.id, ...keep, warp: { base: w.base, in: w.in, len: w.len, markers: list } }));
+      try { await putSource(meta.id, wav); } catch { setStoreErr("The warped clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+      proRecord("warp"); restartIfPlaying();
+      const most = Math.max(...warpSegments(list, w.len).map((g) => Math.abs(g.ratio - 1)));
+      setMsg(`Warped “${r.name}”${how}: ${list.length} pin${list.length === 1 ? "" : "s"}, the most any stretch moved is ${Math.round(most * 100)}%, pitch kept, same length. Undo or Unwarp puts the original back.`);
+    } catch (e) { setErr(e.message || "Couldn't warp that clip."); } finally { setBusy(""); }
+  };
+  const warpToGrid = (strength) => {
+    if (!sel) return;
+    const r = sel.region, w = warpBaseOf(r);
+    const buf = daw.buffer(w.base);
+    if (!buf) { setErr("That clip's recording isn't loaded — reopen the session and try again."); return; }
+    const rate = buf.sampleRate, i0 = Math.max(0, Math.floor(w.in * rate)), i1 = Math.min(buf.length, Math.ceil((w.in + w.len) * rate));
+    const hits = findTransients(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).subarray(i0, i1)), rate, { sensitivity: hitSens });
+    if (!hits.length) { setMsg("No hits found in this clip. Try Many hits, or it may be a sustained sound with no beat to line up."); return; }
+    const start = r.at - (r.warp ? r.in : 0);                 // the timeline second this clip's warp time 0 sits at
+    const out = quantizeMarkers(hits, w.len, (x) => snapTime(sRef.current, start + x) - start, { strength });
+    if (!out.moved) { setMsg(`Every hit in this clip is already on the ${session.grid} grid. Nothing was changed and nothing was counted.`); return; }
+    warpClip(r.id, out.markers, ` to the ${session.grid} grid at ${Math.round(strength * 100)}% (${out.moved} hit${out.moved === 1 ? "" : "s"} moved)`);
+  };
+  const unwarpClip = () => {
+    if (!sel?.region.warp) return;
+    const r = sel.region, w = r.warp;
+    // the part of the clip that is showing, back in the recording's own time
+    const i0 = w.in + recordingTime(w.markers, w.len, r.in), i1 = w.in + recordingTime(w.markers, w.len, r.out);
+    commit((x) => updateRegion(x, r.id, { src: w.base, in: i0, out: i1, warp: undefined }));
+    restartIfPlaying();
+    setMsg(`“${r.name}” plays the original recording again, unwarped. Undo warps it back.`);
+  };
   const healClip = () => {
     if (!sel) return;
     const out = healRegions(sRef.current, sel.region.id);
@@ -1541,7 +1643,7 @@ export default function Workspace({ workflow }) {
   };
   const spotClip = (text) => {
     if (!sel) return;
-    const at = parseSpot(text, { bpm: sRef.current.bpm, meter: sRef.current.meter });
+    const at = parseSpot(text, { bpm: sRef.current.bpm, meter: sRef.current.meter, toTime: (bar, beat) => timeAtBar(sRef.current, bar, beat), meterOf: (bar) => meterAt(sRef.current, timeAtBar(sRef.current, bar)) });
     if (at == null) { setErr("Spot: type seconds (12.5), minutes (1:23.4) or bar|beat (3|2, or 3|2|480)."); return; }
     setErr(""); commit((x) => updateRegion(x, sel.region.id, { at }));
     setMsg(`Spotted at ${barsBeats(sRef.current, at)} (${minSec(at)}).`);
@@ -1587,7 +1689,7 @@ export default function Workspace({ workflow }) {
           e.preventDefault();
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             const earliest = Math.min(...live.map((id) => findRegion(cur, id).region.at));
-            const step = Math.max(-earliest, beatSeconds(cur) * (e.shiftKey ? cur.meter : 1) * (e.key === "ArrowLeft" ? -1 : 1));
+            const step = Math.max(-earliest, beatSeconds(cur, headRef.current) * (e.shiftKey ? meterAt(cur, headRef.current) : 1) * (e.key === "ArrowLeft" ? -1 : 1));
             if (step) { moveMany(live, step); }
             else setMsg("These clips are already at the start.");
           } else {
@@ -1620,7 +1722,7 @@ export default function Workspace({ workflow }) {
         if (hit) {
           e.preventDefault();
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-            const step = beatSeconds(cur) * (e.shiftKey ? cur.meter : 1) * (e.key === "ArrowLeft" ? -1 : 1);
+            const step = beatSeconds(cur, headRef.current) * (e.shiftKey ? meterAt(cur, headRef.current) : 1) * (e.key === "ArrowLeft" ? -1 : 1);
             commit((x) => ({ ...moveRegion({ ...x, editMode: "slip" }, selected, hit.region.at + step), editMode: x.editMode }));
           } else {
             const i = cur.tracks.findIndex((t) => t.id === hit.track.id);
@@ -2151,7 +2253,7 @@ export default function Workspace({ workflow }) {
         {recording && cyclePass > 0 && <span className="rounded-full border border-red-400/60 bg-red-500/15 px-2 py-0.5 font-mono text-xs text-red-300" role="status">● pass {cyclePass}</span>}
         <label className="flex items-center gap-1 text-white/70"><input type="checkbox" checked={click} onChange={(e) => setClick(e.target.checked)} disabled={playing} /> Click</label>
         <span className="rounded-lg border border-white/15 bg-black/50 px-2 py-1 text-sm font-semibold text-white" title="This project">
-          🎼 {session.name} <span className="font-mono text-mcz-cyan">· {session.bpm} BPM</span> <span className="text-emerald-300">· {session.key || "key not set"}</span>
+          🎼 {session.name} <span className="font-mono text-mcz-cyan" title={hasTempoChanges(session) ? tempoSummary(session, playhead) : undefined}>· {fmtBpm(Math.round(tempoAt(session, playhead) * 10) / 10)} BPM{hasTempoChanges(session) ? ` · ${meterAt(session, playhead)}/4 here` : ""}</span> <span className="text-emerald-300">· {session.key || "key not set"}</span>
         </span>
         <span className="rounded bg-black/60 px-2 py-1 font-mono text-sm tabular-nums text-emerald-300">{barsBeats(session, playhead)}</span>
         <span className="font-mono tabular-nums text-white/60">{minSec(playhead)} / {minSec(len)}</span>
@@ -2187,7 +2289,7 @@ export default function Workspace({ workflow }) {
           <button type="button" className="min-w-[3.6rem] rounded bg-black/40 px-1 text-center font-mono tabular-nums" aria-label="Master volume, double-click to reset" onDoubleClick={() => commit((s) => setSession(s, { master: 0 }))}>{(session.master || 0) > 0 ? "+" : ""}{(session.master || 0).toFixed(1)} dB</button>
           <button type="button" className="rounded bg-white/10 px-1 hover:bg-white/20" aria-label="Turn the master up" onClick={() => commit((s) => setSession(s, { master: Math.min(12, Math.round((s.master || 0) + 1)) }))}>▲</button>
         </span>
-        <label className="flex items-center gap-1 text-white/60">BPM
+        <label className="flex items-center gap-1 text-white/60">{hasTempoChanges(session) ? "BPM (bar 1)" : "BPM"}
           <input type="number" className="neon-input !w-16 !py-1" min={BPM.min} max={BPM.max} value={session.bpm} disabled={recording}
                  onChange={(e) => commit((s) => setSession(s, { bpm: e.target.value }))} />
         </label>
@@ -2195,6 +2297,7 @@ export default function Workspace({ workflow }) {
           <input type="number" className="neon-input !w-12 !py-1" min={1} max={12} value={session.meter} disabled={recording}
                  onChange={(e) => commit((s) => setSession(s, { meter: e.target.value }))} />
         </label>
+        <TempoMapEditor session={session} playhead={playhead} disabled={recording} onCommit={commit} />
       </div>
 
       {keyNote && <p role="status" className="rounded-xl border border-mcz-cyan/40 bg-mcz-cyan/10 px-3 py-2 text-xs text-white/85">🎹 {keyNote}</p>}
@@ -2216,6 +2319,12 @@ export default function Workspace({ workflow }) {
                         className={`px-2.5 py-1.5 ${session.editMode === m ? "bg-white/20 text-white" : "text-white/55"}`}>{MODE_LABEL[m].label}</button>
               ))}
             </div>
+            <button type="button" aria-pressed={session.overlap === "top"} data-tour="daw-overlap"
+                    title={`${OVERLAP_MODES[session.overlap === "top" ? "top" : "mix"]}. Where two clips on one track overlap, ${session.overlap === "top" ? "the one that starts later plays and the stretch of the one under it is dimmed and silent; its fades still blend" : "both play and add up"}. Tap to switch. Free, Undo puts it back.`}
+                    className={`rounded-lg border px-2 py-1 ${session.overlap === "top" ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
+                    onClick={() => commit((s) => setSession(s, { overlap: s.overlap === "top" ? "mix" : "top" }))}>
+              {session.overlap === "top" ? "🗂 Top clip hides" : "🗂 Overlaps both play"}
+            </button>
             <label className="flex items-center gap-1 text-white/60">Grid
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
@@ -2244,7 +2353,7 @@ export default function Workspace({ workflow }) {
       </div>
 
       {view === "loops" ? (
-        <LoopLibrary daw={daw} bpm={session.bpm} busy={busy}
+        <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "vst" ? (
         <VstRack session={session} daw={daw} busy={busy}
@@ -2272,18 +2381,18 @@ export default function Workspace({ workflow }) {
           editNotes: (k) => { seek(k.from); setMidiIn({ take: { name: k.name, bpm: k.bpm, notes: k.notes, soundKey: registerTemp(k.patch), soundLabel: `🎛️ ${k.patch.name || "This take's patch"} (this take)` }, n: Date.now() }); setView("midi"); },
         }} />
       ) : view === "midi" ? (
-        <MidiImport daw={daw} bpm={session.bpm} busy={busy} initial={midiIn}
+        <MidiImport daw={daw} bpm={bpmHere} busy={busy} initial={midiIn}
                     onBpm={(v) => { if (!recording) commit((s) => setSession(s, { bpm: v })); }}
                     onSend={async (blob, name, mix) => { await bring([{ name, blob }], { own: true, mix }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead${mix && (mix.gain !== 0 || mix.pan !== 0) ? `, with its gain and pan set on the track's fader and pan` : ""}.`); }} />
       ) : view === "rack" ? (
-        <ChannelRack app={workflow.app} daw={daw} bpm={session.bpm} busy={busy}
+        <ChannelRack app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on the Playlist at the playhead, on its own track.`); }} />
       ) : view === "song" ? (
-        <Songwriter app={workflow.app} daw={daw} bpm={session.bpm} busy={busy}
+        <Songwriter app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                     onBpm={(v) => { if (!recording) commit((s) => setSession(s, { bpm: v })); }}
                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead — open Tracks to see it.`); }} />
       ) : view === "drummer" ? (
-        <SmartDrummer app={workflow.app} daw={daw} bpm={session.bpm} busy={busy}
+        <SmartDrummer app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                       onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead — open Tracks to see it.`); }} />
       ) : view === "edit" ? (<>
         <div className="flex flex-wrap items-center gap-2 text-xs" data-tour="daw-select-tracks">
@@ -2439,6 +2548,9 @@ export default function Workspace({ workflow }) {
             </select>
             <span className="text-white/50">to {session.grid}</span>
           </span>
+          <WarpEditor session={session} region={sel.region} busy={!!busy || recording} proLeft={proLeft("warp")}
+                      strength={warpStrength} setStrength={setWarpStrength}
+                      onApply={(m) => warpClip(sel.region.id, m)} onWarpToGrid={warpToGrid} onUnwarp={unwarpClip} />
           <label className="text-white/60" title="Spot: type where this clip starts — seconds (12.5), minutes (1:23.4) or bar|beat (3|2, 3|2|480). Press Enter.">Spot
             <input key={`${sel.region.id}-${sel.region.at}`} className="neon-input !w-28 !py-1" defaultValue={barsBeats(session, sel.region.at)} aria-label="Spot: where this clip starts"
                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); spotClip(e.currentTarget.value); } }}

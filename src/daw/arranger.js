@@ -3,7 +3,8 @@
 // from the first section's start to the last section's end: a gap between two sections belongs to the section before it, so
 // nothing is ever left behind when a section moves. Audio before the first section stays where it is; audio after the last
 // follows the arrangement's new end. Every take lane on every track moves together, so takes stay lined up. Pure and tested.
-import { MIN_LEN, MAX_SECTIONS, COLORS, beatSeconds, endOf, lenOf, lengthOf, uid } from "./session.js";
+import { beatAt, meterAt, timeAtBeat } from "./tempoMap.js";
+import { MIN_LEN, MAX_SECTIONS, COLORS, endOf, lenOf, lengthOf, uid } from "./session.js";
 
 const EPS = 1e-6;
 export const sortedSections = (s) => [...(s.sections || [])].sort((a, b) => a.start - b.start);
@@ -29,7 +30,7 @@ export function addSection(s, { name, start, end, color }) {
 export function appendSection(s, name, bars = 8) {
   const last = sortedSections(s).at(-1);
   const start = last ? last.end : 0;
-  return addSection(s, { name, start, end: start + bars * s.meter * beatSeconds(s) });
+  return addSection(s, { name, start, end: timeAtBeat(s, beatAt(s, start) + bars * meterAt(s, start)) });          // the tempo map's bars
 }
 export function updateSection(s, id, patch) {
   const cur = (s.sections || []).find((x) => x.id === id);

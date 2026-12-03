@@ -514,3 +514,12 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       return { input, output, update() {} };
   }
 }
+
+/** True when two insert lists differ only in their settings (same effects, same order, same on/off, bands, blend and
+ *  sidechain): then a playing session takes the change through each effect's own `update`, with no restart. */
+export function onlySettingsChanged(prev, next) {
+  const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
+  if (a.length !== b.length) return false;
+  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null]);
+  return a.every((x, k) => shape(x) === shape(b[k]));
+}

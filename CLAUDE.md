@@ -3162,3 +3162,41 @@ App.jsx, and lazy-loads App for every other path. Measured on a 390px phone buil
 - **What it cost:** App is its own request. `vite.config.js` (`preloadApp`) puts a small inline script in index.html that adds
   `modulepreload` links for App's chunks on every path except the trial, so a member's cold load fetches both at once instead of
   one after the other. Dev mode has no chunks and skips it.
+
+## DAW wave 1: tempo map, warp markers, effect automation and Trim, and the clip on top
+
+Four gaps every DawZ DAW shared, built once in the engine (`src/daw/`) so all eight gained them. Measured after:
+Arsenal 86% (in part counted as half), FormulaWon 83%, Intuition, Studio Dragon and Fruity Möbius 75%, Witchcraft 71%,
+Azrael 70%, Trump Toupee 67%. The rows and their proofs are in `compare.js`.
+
+- **Tempo map** (`tempoMap.js`, `TempoMapEditor.jsx`, "🎼 Tempo map" beside Beats/bar). Bar 1 is the session's own BPM and
+  meter; `s.tempos` lists changes at later bars, each stepped or **gliding** (a ramp, linear in beats, solved exactly with a
+  log). Time stays in seconds everywhere: the ruler, the bars|beats counter, Snap, Grid mode, the click, the count-in, the punch
+  pre-roll, Spot and Conform read the map, and **recordings never move** when it changes. Loops, the drummer, the rack and
+  the songwriter are made at the tempo where the playhead is. The ruler marks each change (♩140, ↗140 for a glide).
+- **A clip on top hides the one under it** (`overlap.js`, "🗂 Top clip hides" beside the edit modes). The clip that STARTS
+  later is on top (equal starts: the later in the list), the stretch it covers is dimmed on screen and silent in the engine,
+  and the clip underneath keeps playing through the top clip's fade-in, so crossfades, comp joins and Conform edits blend as
+  before. **A session saved before this setting opens in "both play"**, which is how it always sounded; new sessions hide. A
+  muted clip hides nothing. The engine (live, bounce, freeze, stems — one graph) and the screen both read `hiddenSpans`.
+- **Effect automation** (`automation.js`): any effect setting that can move without rebuilding the effect gets a lane
+  (`fx:<type>:<insertId>:<param>`; a reverb's decay or type, a filter's mode and a tempo sync are left out). The Tracks lane
+  picker lists them under each effect. The engine steps them every `FX_STEP` (25 ms) — live by a timer, in a bounce by pausing
+  the offline render at the same instants — so drawn = heard = bounced to within one step (measured in the browser: a Gain
+  lane from −24 to 0 dB matched the line one step behind). A lane is dropped when its effect is. **Turning an effect knob while
+  it plays no longer restarts playback** (`onlySettingsChanged`): the setting reaches the running effect through its own
+  `update`, which is also what lets Write record it.
+- **Trim mode** beside Latch and Touch (`trimPass`): a volume move shifts the lane already there by how far the fader went,
+  keeping its shape; outside the pass nothing moves. Pan and effect settings write as Latch in Trim. Still not built: Write
+  mode and Write-to-selection.
+- **Warp markers** (`warp.js`, `WarpEditor.jsx`, in the clip panel): tap the strip to pin a moment, drag the pin, and the audio
+  either side stretches (WSOLA, pitch kept, half to double). **Warp to grid** pins every hit and pulls it toward the grid by a
+  strength — Conform, but stretching instead of cutting. The two ends are pinned, so a warped clip keeps its length, trims and
+  fades. It is rendered once on Apply from `warp.base`, the recording it was made from, and **Unwarp** gives that back. Each
+  stretch starts a few ms before its pin and fades over the end of the one before, so a hit lands on its pin at full level
+  (tested to within 2 ms). A pitched clip must go back to 0 before it is warped (a warp would lose the pitch). Applying counts as
+  a Pro Tools edit (`warp`, backend `dawpro.KINDS`); Unwarp, Reset and dragging pins are free. **A pin pushed to a limit must
+  survive the cleaner**: the first version rejected a pin moved exactly to the 20 ms edge, so Warp to grid pinned one hit of
+  eight — found by driving it, fixed with an inclusive edge and a test.
+
+Not checked: by ear on real music, on a phone with touch dragging, Safari or Firefox.

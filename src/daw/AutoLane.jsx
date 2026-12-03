@@ -3,20 +3,21 @@
 // a point to remove it. The line is drawn with automation.js's own `valueAt`, which is the same
 // interpolation the engine ramps with, so what is drawn is what is heard.
 import { useState } from "react";
-import { PARAMS, addPoint, movePoint, removePoint, valueAt } from "./automation.js";
+import { addPoint, movePoint, removePoint, specOf, valueAt } from "./automation.js";
 
 const PAD = 6;
-const norm = (param, v) => (v - PARAMS[param].min) / (PARAMS[param].max - PARAMS[param].min);
+const norm = (param, v) => (v - specOf(param).min) / (specOf(param).max - specOf(param).min);
 export const fmtAuto = (param, v) => (param === "volume"
   ? (v <= -60 ? "−∞ dB" : `${v > 0 ? "+" : ""}${v.toFixed(1)} dB`)
-  : Math.abs(v) < 0.005 ? "C" : `${v < 0 ? "L" : "R"}${Math.round(Math.abs(v) * 100)}`);
+  : param === "pan" ? (Math.abs(v) < 0.005 ? "C" : `${v < 0 ? "L" : "R"}${Math.round(Math.abs(v) * 100)}`)
+    : `${Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10}${specOf(param)?.unit ? ` ${specOf(param).unit}` : ""}`);
 
 export default function AutoLane({ param, lane, fallback, zoom, width, height, color, onChange, locked, onLocked }) {
   const [draft, setDraft] = useState(null);     // { lane, i } while a point is being dragged
   const shown = draft ? draft.lane : lane;
   const pts = shown.points;
   const yOf = (v) => PAD + (1 - norm(param, v)) * (height - 2 * PAD);
-  const vOf = (y) => PARAMS[param].min + (1 - (y - PAD) / (height - 2 * PAD)) * (PARAMS[param].max - PARAMS[param].min);
+  const vOf = (y) => specOf(param).min + (1 - (y - PAD) / (height - 2 * PAD)) * (specOf(param).max - specOf(param).min);
   const at = (e) => { const b = e.currentTarget.ownerSVGElement?.getBoundingClientRect?.() || e.currentTarget.getBoundingClientRect(); return { t: Math.max(0, (e.clientX - b.left) / zoom), v: vOf(e.clientY - b.top) }; };
 
   // The line: flat before the first point and after the last; between points, sampled so a volume
@@ -58,7 +59,7 @@ export default function AutoLane({ param, lane, fallback, zoom, width, height, c
   return (
     <svg className="absolute inset-0 z-10 cursor-crosshair touch-none" width={width} height={height}
          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-         role="application" aria-label={`${PARAMS[param].label} automation — tap to add a point, drag to move, double-tap a point to remove it`}>
+         role="application" aria-label={`${specOf(param).label} automation — tap to add a point, drag to move, double-tap a point to remove it`}>
       <rect x="0" y="0" width={width} height={height} fill="rgba(0,0,0,0.35)" />
       {param === "pan" && <line x1="0" x2={width} y1={yOf(0)} y2={yOf(0)} stroke="rgba(255,255,255,0.15)" strokeDasharray="3 4" />}
       {param === "volume" && <line x1="0" x2={width} y1={yOf(0)} y2={yOf(0)} stroke="rgba(255,255,255,0.15)" strokeDasharray="3 4" />}
@@ -73,8 +74,8 @@ export default function AutoLane({ param, lane, fallback, zoom, width, height, c
       ))}
       <text x="6" y={height - 6} className="fill-white/60" fontSize="10">
         {dragged ? `${dragged.t.toFixed(2)} s · ${fmtAuto(param, dragged.v)}`
-          : pts.length ? `${PARAMS[param].label}${lane.on === false ? " — off: the fader is used" : ""}${param === "pan" ? " · top is right" : ""}`
-            : `${PARAMS[param].label}: tap to add a point${param === "pan" ? " · top is right" : ""}`}
+          : pts.length ? `${specOf(param).label}${lane.on === false ? " — off: the fader or knob is used" : ""}${param === "pan" ? " · top is right" : ""}`
+            : `${specOf(param).label}: tap to add a point${param === "pan" ? " · top is right" : ""}`}
       </text>
     </svg>
   );

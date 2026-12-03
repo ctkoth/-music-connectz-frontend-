@@ -63,7 +63,7 @@ test("Arsenal answers for the Pro Tools features this repo has said it has", () 
   const rows = Object.fromEntries(COMPARE.arsenal.rows.map((r) => [r.f, r.s]));
   for (const f of ["Crossfades", "VCA masters", "Solo In Place / AFL / PFL", "Freeze, Commit, Consolidate", "Playlists"]) assert.equal(rows[f], "yes", f);
   assert.equal(rows["Beat Detective"], "part");
-  assert.equal(rows["Tempo and meter changes"], "no");
+  for (const f of ["Tempo and meter changes", "Elastic Audio", "A clip on top hides the one under it"]) assert.equal(rows[f], "yes", f);
 });
 
 test("the summary is counts, never a percentage", () => {

@@ -8,7 +8,9 @@
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { Circle, Copy, Plus, Trash2 } from "lucide-react";
 import { GROUPS, REC_MODES, endOf, lenOf, regionsOf, rulerTicks } from "./session.js";
-import { PARAMS, laneOf } from "./automation.js";
+import { hiddenSpans, stackOrder } from "./overlap.js";
+import { tempoMarks } from "./tempoMap.js";
+import { PARAMS, automatable, laneOf, parseFx, specOf } from "./automation.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
@@ -128,6 +130,11 @@ function Ruler({ session, zoom, width, onSeek, showBeats = true, onLoop, onToggl
         ))}
         {bars.map((m) => (
           <span key={`B${m.t}`} className="absolute top-0 h-full border-l border-white/40 pl-1 font-semibold text-white/75" style={{ left: m.t * zoom }}>{m.label}</span>
+        ))}
+        {/* Tempo and meter changes (tempoMap.js), labelled where they start: ♩140 for a step, ↗140 for a glide into it. */}
+        {tempoMarks(session).map((m) => (
+          <span key={`T${m.bar}`} className="pointer-events-none absolute top-0 z-10 translate-x-1 rounded bg-amber-400/20 px-1 font-mono text-[9px] leading-[14px] text-amber-200"
+                style={{ left: m.t * zoom }} title={`From bar ${m.bar}: ${m.bpm} BPM, ${m.meter}/4${m.ramp ? " (glides in)" : ""}`}>{m.label}</span>
         ))}
       </div>
       <div className="relative h-[21px]">
@@ -425,7 +432,10 @@ export default function EditWindow({
     return { ...r, out: Math.max(r.in + 0.02, r.out + dt) };
   };
 
-  const showingLane = onAuto && session.tracks.some((t) => views[t.id]);
+  // The lane a track shows: volume, pan, or one of its effects' settings — "" (the clips) once that effect is gone.
+  const vw = (t) => { const v = views[t.id]; if (!v) return ""; if (PARAMS[v]) return v; const f = parseFx(v); return f && (t.inserts || []).some((i) => i.id === f.id && i.type === f.type) ? v : ""; };
+  const laneFallback = (t, v) => { if (PARAMS[v]) return v === "volume" ? t.gain : t.pan; const f = parseFx(v); return (t.inserts || []).find((i) => i.id === f?.id)?.params?.[f?.p] ?? specOf(v)?.rest ?? 0; };
+  const showingLane = onAuto && session.tracks.some((t) => vw(t));
   // The clip menu (click a clip): split here, mute, normalize. Every item is free and on this device.
   const menuHit = menu ? session.tracks.flatMap((t) => regionsOf(t).map((x) => ({ x, t }))).find((h) => h.x.id === menu.region.id) : null;
   const menuDo = (fn) => () => { fn(); setMenu(null); };
@@ -601,19 +611,24 @@ export default function EditWindow({
               {onAuto && !t.armed && (
                 // Clips, or a lane of automation drawn over them. A lane with points is marked ●.
                 <select className="min-w-0 flex-1 rounded bg-white/10 px-1 py-0.5 text-[10px] font-normal text-white/80" data-nomemo="true"
-                        aria-label={`${t.name} lane view`} title="Show the clips, or draw volume or pan automation"
-                        value={views[t.id] || ""} onChange={(e) => setViews((v) => ({ ...v, [t.id]: e.target.value }))}>
+                        aria-label={`${t.name} lane view`} title="Show the clips, or draw automation: volume, pan, or any setting of an effect on this track"
+                        value={vw(t)} onChange={(e) => setViews((v) => ({ ...v, [t.id]: e.target.value }))}>
                   <option value="">Clips</option>
                   {Object.entries(PARAMS).map(([k, p]) => <option key={k} value={k}>{p.label}{t.auto?.[k]?.points?.length ? " ●" : ""}</option>)}
+                  {(t.inserts || []).filter((i) => i.on !== false).map((i) => automatable(i)).filter((list) => list.length).map((list) => (
+                    <optgroup key={list[0].key} label={list[0].label.split(" · ")[0]}>
+                      {list.map((a) => <option key={a.key} value={a.key}>{a.label.split(" · ")[1]}{t.auto?.[a.key]?.points?.length ? " ●" : ""}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
               )}
-              {onAuto && views[t.id] && laneOf(t, views[t.id]).points.length > 0 && (
+              {onAuto && vw(t) && laneOf(t, vw(t)).points.length > 0 && (
                 <>
-                  <button type="button" aria-pressed={laneOf(t, views[t.id]).on !== false} title="Read: the track follows this lane. Off: the fader is used."
-                          className={`rounded px-1 py-0.5 ${laneOf(t, views[t.id]).on !== false ? "bg-emerald-500 text-black" : "bg-white/10 text-white/60"}`}
-                          onClick={() => { const l = laneOf(t, views[t.id]); onAuto(t.id, views[t.id], { ...l, on: l.on === false }); }}>Read</button>
-                  <button type="button" className="text-white/55 hover:text-mcz-ember" title="Clear this lane" aria-label={`Clear ${t.name} ${views[t.id]} automation`}
-                          onClick={() => { if (window.confirm(`Clear the ${PARAMS[views[t.id]].label.toLowerCase()} automation on ${t.name}?`)) onAuto(t.id, views[t.id], { on: true, points: [] }); }}>
+                  <button type="button" aria-pressed={laneOf(t, vw(t)).on !== false} title="Read: the track follows this lane. Off: the fader or knob is used."
+                          className={`rounded px-1 py-0.5 ${laneOf(t, vw(t)).on !== false ? "bg-emerald-500 text-black" : "bg-white/10 text-white/60"}`}
+                          onClick={() => { const l = laneOf(t, vw(t)); onAuto(t.id, vw(t), { ...l, on: l.on === false }); }}>Read</button>
+                  <button type="button" className="text-white/55 hover:text-mcz-ember" title="Clear this lane" aria-label={`Clear ${t.name} ${specOf(vw(t)).label} automation`}
+                          onClick={() => { if (window.confirm(`Clear the ${specOf(vw(t)).label.toLowerCase()} automation on ${t.name}?`)) onAuto(t.id, vw(t), { on: true, points: [] }); }}>
                     <Trash2 size={11} />
                   </button>
                 </>
@@ -768,14 +783,19 @@ export default function EditWindow({
                    className={`relative border-b border-white/10 ${dropTrack === t.id ? "bg-mcz-cyan/10" : drag?.overTrack === t.id && drag.track !== t.id ? "bg-white/5" : ""}`}
                    style={{ height: LANE_H }}
                    onPointerDown={(e) => { if (e.target === e.currentTarget) { const box = e.currentTarget.getBoundingClientRect(); setMarq({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, active: false, seek: (e.clientX - box.left) / zoom }); } }}>
-                {onAuto && views[t.id] && (
-                  <AutoLane param={views[t.id]} lane={laneOf(t, views[t.id])} fallback={views[t.id] === "volume" ? t.gain : t.pan}
+                {onAuto && vw(t) && (
+                  <AutoLane param={vw(t)} lane={laneOf(t, vw(t))} fallback={laneFallback(t, vw(t))}
                             zoom={zoom} width={width} height={LANE_H - 1} color={t.color}
                             locked={!autoAllowed}
-                            onChange={(lane) => onAuto(t.id, views[t.id], lane)} />
+                            onChange={(lane) => onAuto(t.id, vw(t), lane)} />
                 )}
-                {regionsOf(t).map((r0) => {
-                  const r = shown(r0);
+                {(() => {
+                  // Drawn in stacking order, with the stretch a clip on top hides dimmed, so what looks silent is silent (overlap.js).
+                  const live = regionsOf(t).map((x) => ({ r0: x, r: shown(x) }));
+                  const hid = hiddenSpans(live.map((x) => x.r), session.overlap);
+                  const byId = new Map(live.map((x) => [x.r.id, x.r0]));
+                  return stackOrder(live.map((x) => x.r)).map((r) => {
+                  const r0 = byId.get(r.id);
                   const src = session.sources[r.src];
                   const sel = selected === r.id;
                   return (
@@ -788,9 +808,14 @@ export default function EditWindow({
                       <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} gain={Number.isFinite(r.gain) ? 10 ** (r.gain / 20) : 1} />
                       {r.fadeIn > 0 && <div className="pointer-events-none absolute bottom-0 left-0 top-4 bg-gradient-to-r from-black/70 to-transparent" style={{ width: r.fadeIn * zoom }} />}
                       {r.fadeOut > 0 && <div className="pointer-events-none absolute bottom-0 right-0 top-4 bg-gradient-to-l from-black/70 to-transparent" style={{ width: r.fadeOut * zoom }} />}
+                      {(hid[r.id] || []).map(([lo, hi]) => (
+                        <div key={lo} className="pointer-events-none absolute bottom-0 top-0 bg-black/60" title="Hidden by the clip on top"
+                             style={{ left: (lo - r.at) * zoom, width: (hi - lo) * zoom }} />
+                      ))}
                     </div>
                   );
-                })}
+                });
+                })()}
               </div>
               {openRows(t) > 0 && (() => { const spans = compSpans(t); return compLanes(t).map(({ p, i }) => {
                 const at = (e) => Math.max(0, (e.clientX - e.currentTarget.getBoundingClientRect().left) / zoom);

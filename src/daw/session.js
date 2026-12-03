@@ -21,7 +21,9 @@
 //             deleting one closes the gap.
 // (Spot — typing an exact start — is the region editor's field, available in every mode.)
 
+import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
+import { barsBeatsOf, barsBetween, beatAt, beatsBetween, cleanTempos, meterAt, snapToGrid, tempoAt, timeAtBeat } from "./tempoMap.js";
 // The engine's own bound on one session, not a tier: how many tracks a member may have is the tier's
 // (`addTrack`'s `cap`, Free 3 / Premium 6 / StatZ unlimited), and StatZ's "unlimited" runs up to this.
 export const MAX_TRACKS = 128;
@@ -84,17 +86,18 @@ export function cleanInput(i) {
 
 export function newSession(name = "Untitled session") {
   const t = newTrack(1);
-  return { v: 1, name, bpm: BPM.default, meter: 4, editMode: "slip", grid: "1/4", master: 0, sources: {}, tracks: [t], markers: [], sections: [], key: "", snap: true, genre: "", skills: [] };
+  return { v: 1, name, bpm: BPM.default, meter: 4, editMode: "slip", grid: "1/4", master: 0, sources: {}, tracks: [t], markers: [], sections: [], key: "", snap: true, genre: "", skills: [], overlap: "top" };
 }
 
 // ---- count-in ----------------------------------------------------------------------------------
 export const COUNT_INS = [0, 1, 2];                  // bars of click before a recording starts
 /** The clicks of a count-in: one per beat, the first of each bar accented, and how long it all lasts. Pure, so it is tested. */
-export function countInPlan(s, bars) {
+// The tempo and meter are those of the bar the take starts in (`at`), so a count-in into a 3/4 bar at 90 counts three at 90.
+export function countInPlan(s, bars, at = 0) {
   const n = COUNT_INS.includes(bars) ? bars : 0;
-  const beat = beatSeconds(s);
-  const beats = Array.from({ length: n * s.meter }, (_, i) => ({ at: i * beat, accent: i % s.meter === 0 }));
-  return { beats, seconds: n * s.meter * beat };
+  const beat = beatSeconds(s, at), meter = meterAt(s, at);
+  const beats = Array.from({ length: n * meter }, (_, i) => ({ at: i * beat, accent: i % meter === 0 }));
+  return { beats, seconds: n * meter * beat };
 }
 
 // ---- punch in / out ----------------------------------------------------------------------------
@@ -104,7 +107,7 @@ export const PREROLL_MIN = 1;                        // seconds of the session h
 export function punchPlan(s, on) {
   const lp = s.loop;
   if (!on || !lp || !(lp.end - lp.start >= 0.1)) return null;
-  const preroll = Math.max(PREROLL_MIN, beatSeconds(s) * s.meter);
+  const preroll = Math.max(PREROLL_MIN, Math.max(0, lp.start - timeAtBeat(s, beatAt(s, lp.start) - meterAt(s, lp.start))));
   return { from: Math.max(0, lp.start - preroll), in: lp.start, out: lp.end };
 }
 
@@ -190,8 +193,9 @@ export const playlistOf = (t) => t.playlists[clamp(t.active | 0, 0, t.playlists.
 export const regionsOf = (t) => [...playlistOf(t).regions].sort((a, b) => a.at - b.at);
 export const lenOf = (r) => r.out - r.in;
 export const endOf = (r) => r.at + lenOf(r);
-export const beatSeconds = (s) => 60 / s.bpm;
-export const gridSeconds = (s) => beatSeconds(s) * (GRIDS[s.grid] ?? 1);
+/** One beat, in seconds, at `at` (the tempo map's tempo there; bar 1's with no changes). */
+export const beatSeconds = (s, at = 0) => 60 / tempoAt(s, at);
+export const gridSeconds = (s, at = 0) => beatSeconds(s, at) * (GRIDS[s.grid] ?? 1);
 export const lengthOf = (s) => s.tracks.reduce((m, t) => regionsOf(t).reduce((mm, r) => Math.max(mm, endOf(r)), m), 0);
 export const regionCount = (s) => s.tracks.reduce((n, t) => n + t.playlists.reduce((m, p) => m + p.regions.length, 0), 0);
 
@@ -214,12 +218,8 @@ export function audible(s) {
 
 /** "5|3|240" — bar | beat | tick (960 to a beat), 1-based like every DAW counter. */
 export function barsBeats(s, sec) {
-  const beat = beatSeconds(s);
-  const total = Math.max(0, sec) / beat;
-  const bar = Math.floor(total / s.meter) + 1;
-  const b = Math.floor(total % s.meter) + 1;
-  const tick = Math.floor((total - Math.floor(total)) * 960);
-  return `${bar}|${b}|${String(tick).padStart(3, "0")}`;
+  const { bar, beat, tick } = barsBeatsOf(s, sec);
+  return `${bar}|${beat}|${String(tick).padStart(3, "0")}`;
 }
 
 export const minSec = (sec, tenths = true) => {
@@ -240,16 +240,20 @@ export const clockLabel = (sec, tenths = false) => {
 /** The ruler's marks for a view `width` px wide at `zoom` px/s: bars (always), beats (once they are 14px apart),
  *  and clock ticks at the first "nice" step at least 60px apart. Pure, so it is tested. */
 export function rulerTicks(s, zoom, width) {
-  const beat = beatSeconds(s);
-  const bar = beat * s.meter;
   const end = width / zoom;
-  const barEvery = Math.max(1, Math.ceil(44 / (bar * zoom)));
-  const bars = [];
-  for (let i = 0; i * bar <= end && bars.length < 2000; i += barEvery) bars.push({ t: i * bar, label: String(i + 1) });
+  // Bars and beats come from the tempo map, so a change of tempo or meter moves the lines after it. The thinning is set by the
+  // SHORTEST bar on screen, so labels never crowd where the song speeds up.
+  const allBars = barsBetween(s, 0, end, 4000);
+  let shortest = Infinity;
+  for (let i = 1; i < allBars.length; i++) shortest = Math.min(shortest, allBars[i].t - allBars[i - 1].t);
+  if (!Number.isFinite(shortest)) shortest = beatSeconds(s) * s.meter;
+  const barEvery = Math.max(1, Math.ceil(44 / (shortest * zoom)));
+  const bars = allBars.filter((b) => (b.bar - 1) % barEvery === 0).slice(0, 2000).map((b) => ({ t: b.t, label: String(b.bar) }));
   const beats = [];
-  if (beat * zoom >= 14 && barEvery === 1) {
-    for (let i = 0; i * beat <= end && beats.length < 8000; i++) {
-      if (i % s.meter) beats.push({ t: i * beat, label: beat * zoom >= 30 ? `${Math.floor(i / s.meter) + 1}.${(i % s.meter) + 1}` : "" });
+  const fastest = Math.min(...[0, end].map((t) => beatSeconds(s, t)), beatSeconds(s));
+  if (fastest * zoom >= 14 && barEvery === 1) {
+    for (const b of beatsBetween(s, 0, end, 8000)) {
+      if (!b.down) beats.push({ t: b.t, label: beatSeconds(s, b.t) * zoom >= 30 ? `${b.bar}.${b.beat}` : "" });
     }
   }
   const NICE = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
@@ -260,8 +264,7 @@ export function rulerTicks(s, zoom, width) {
 }
 
 export function snapTime(s, sec) {
-  const g = gridSeconds(s);
-  return Math.max(0, Math.round(sec / g) * g);
+  return Math.max(0, snapToGrid(s, sec, GRIDS[s.grid] ?? 1));
 }
 /** What a project is called when it is saved or exported: "Genre - Key - Name", leaving out what was not set. */
 export const projectTitle = (s) => [s.genre, s.key, s.name].map((x) => String(x || "").trim()).filter(Boolean).join(" - ");
@@ -292,6 +295,7 @@ export function setSession(s, patch) {
   const out = { ...s, ...patch };
   out.bpm = clamp(Math.round(num(out.bpm, BPM.default)), BPM.min, BPM.max);
   out.meter = clamp(Math.round(num(out.meter, 4)), 1, 12);
+  out.tempos = cleanTempos(out.tempos);
   if (!EDIT_MODES.includes(out.editMode)) out.editMode = "slip";
   if (!(out.grid in GRIDS)) out.grid = "1/4";
   out.master = clamp(num(out.master, 0), GAIN_DB.min, GAIN_DB.max);
@@ -303,6 +307,7 @@ export function setSession(s, patch) {
   out.genre = String(out.genre || "").trim().slice(0, 60);
   out.vca = cleanVca(out.vca);
   out.soloMode = out.soloMode in SOLO_MODES ? out.soloMode : "sip";
+  out.overlap = out.overlap === "top" ? "top" : "mix";      // see overlap.js: a session from before the setting keeps "mix"
   out.skills = [...new Set((Array.isArray(out.skills) ? out.skills : []).map((k) => String(k).slice(0, 60)).filter(Boolean))].slice(0, MAX_PROJECT_SKILLS);
   return out;
 }
@@ -668,13 +673,13 @@ export function conformRegion(s, id, hits, { strength = 1, exclude = 0, xf = CON
     .filter((t) => t - r.at >= minGap && end - t >= minGap);
   if (!times.length) return { session: s, made: false, why: "no-hits" };
   if (regionCount(s) + times.length > MAX_REGIONS) return { session: s, made: false, why: "full" };
-  const g = gridSeconds(s), k = clamp(num(strength, 1), 0, 1), ex = clamp(num(exclude, 0), 0, 0.5) * g;
+  const k = clamp(num(strength, 1), 0, 1), exFrac = clamp(num(exclude, 0), 0, 0.5);
   // Where each hit goes. A move that would cross the hit before it (or crowd it) is not made.
   const plan = [];
   let prev = r.at, moved = 0, kept = 0, maxShift = 0;
   for (const h of times) {
-    const line = Math.round(h / g) * g;
-    let to = Math.abs(line - h) <= ex ? h : h + k * (line - h);
+    const line = snapTime(s, h);                                       // the tempo map's grid, so a tempo change moves the lines
+    let to = Math.abs(line - h) <= exFrac * gridSeconds(s, h) ? h : h + k * (line - h);
     if (!(to - prev >= minGap)) to = h;
     if (!(to - prev >= minGap)) continue;                      // too close to the hit before it even unmoved: no cut here
     if (Math.abs(to - h) > 1e-6) { moved++; maxShift = Math.max(maxShift, Math.abs(to - h)); } else kept++;
@@ -967,7 +972,7 @@ export function dropIfEmptied(s, trackId, playlistId) {
 /** Repair a stored session: anything missing gets its default, anything out of range is clamped, regions pointing at a missing source are dropped. */
 export function cleanSession(raw) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.tracks)) return newSession();
-  const base = setSession({ ...newSession(raw.name), ...raw, sources: raw.sources && typeof raw.sources === "object" ? raw.sources : {} }, {});
+  const base = setSession({ ...newSession(raw.name), ...raw, overlap: raw.overlap, sources: raw.sources && typeof raw.sources === "object" ? raw.sources : {} }, {});
   const tracks = raw.tracks.slice(0, MAX_TRACKS).map((t, i) => {
     const d = newTrack(i + 1);
     const playlists = (Array.isArray(t?.playlists) && t.playlists.length ? t.playlists : d.playlists).slice(0, MAX_PLAYLISTS).map((p) => ({
@@ -982,6 +987,9 @@ export function cleanSession(raw) {
         // new key is always made from the original and 0 gives the original back exactly.
         ...(r.from ? { from: String(r.from).slice(0, 60) } : {}),
         ...(r.orig && base.sources[r.orig] ? { orig: String(r.orig), semis: clamp(Math.round(num(r.semis, 0) * 100) / 100, -12, 12) } : {}),
+        // A warped clip (warp.js) plays a render; `warp.base` is the recording it was made from, kept while that recording is.
+        ...(r.warp && base.sources[r.warp.base] && num(r.warp.len, 0) > 0
+          ? { warp: { base: String(r.warp.base), in: Math.max(0, num(r.warp.in, 0)), len: num(r.warp.len, 0), markers: cleanWarpMarkers(r.warp.markers, num(r.warp.len, 0)) } } : {}),
       })),
     }));
     const cleaned = {
@@ -989,7 +997,7 @@ export function cleanSession(raw) {
       color: cleanColor(t?.color, d.color), emoji: cleanEmoji(t?.emoji), recMode: cleanRecMode(t?.recMode),
       gain: clamp(num(t?.gain, 0), GAIN_DB.min, GAIN_DB.max), pan: clamp(num(t?.pan, 0), -1, 1),
       mute: !!t?.mute, solo: !!t?.solo, armed: false, inserts: Array.isArray(t?.inserts) ? t.inserts : [],
-      input: cleanInput(t?.input), auto: cleanAuto(t?.auto),
+      input: cleanInput(t?.input), auto: cleanAuto(t?.auto, t?.inserts),
       playlists, active: clamp(num(t?.active, 0) | 0, 0, playlists.length - 1),
     };
     // A track's pitch (semitones, to a hundredth) survives a reload and stays in range; a track with none carries no key at all.
