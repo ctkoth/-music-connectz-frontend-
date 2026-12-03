@@ -10,6 +10,8 @@ import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { CalendarView, Filters, SWATCH, TableView, TimelineView, filterCards } from "../components/SondayViews.jsx";
 import { VIEW_KEYS } from "../sondayViews.js";
 import SondayAutomations from "../components/SondayAutomations.jsx";
+import { CardNotes, FieldInputs, FieldManager } from "../components/SondayFields.jsx";
+import { valuesBody } from "../sondayFields.js";
 
 // Sonday — boards for the work in flight. Columns, cards, and who may touch them.
 //
@@ -66,7 +68,7 @@ function QuotaLine({ q }) {
   );
 }
 
-function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
+function CardEditor({ card, columns, canEdit, fields = [], people = [], onClose, onSaved }) {
   const cl = useCharLimit();
   const destOf = () => {
     if (card.linked_target?.startsWith("/")) return "url";
@@ -76,6 +78,7 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
     title: card.title, description: card.description || "", color: card.color || "",
     start_date: card.start_date || "", due_date: card.due_date || "", dest: destOf(), url: card.linked_target?.startsWith("/") ? card.linked_target : "",
   });
+  const [vals, setVals] = useState(card.values || {});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -87,7 +90,8 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
     try {
       await api(`${BASE}cards/${card.id}/`, { method: "PATCH", body: {
         title: f.title, description: f.description, color: f.color,
-        start_date: f.start_date || null, due_date: f.due_date || null, ...link } });
+        start_date: f.start_date || null, due_date: f.due_date || null, ...link,
+        ...(fields.length ? { values: valuesBody(fields, card.values || {}, vals) } : {}) } });
       onSaved();
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
@@ -126,6 +130,7 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
         {f.start_date && f.due_date && f.start_date > f.due_date && (
           <p className="text-[11px] text-mcz-ember">The start is after the due date — the server won't save that.</p>
         )}
+        <FieldInputs fields={fields} people={people} draft={vals} setDraft={setVals} canEdit={canEdit} />
         <div className="grid gap-2">
           <div className="text-[11px] text-white/50">Colour
             <div className="mt-1 flex flex-wrap gap-1">
@@ -155,6 +160,7 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
             Open it <ExternalLink size={10} className="inline" />
           </button>
         )}
+        <CardNotes cardId={card.id} />
         {card.activities?.length > 0 && (
           <ul className="space-y-0.5 border-t border-white/10 pt-2 text-[11px] text-white/60">
             {card.activities.map((a) => (
@@ -236,6 +242,7 @@ function Board({ id, onBack, onGone, meta }) {
   const [newCol, setNewCol] = useState("");
   const [showMembers, setShowMembers] = useState(false);
   const [showAuto, setShowAuto] = useState(false);
+  const [showFields, setShowFields] = useState(false);
   const [drag, setDrag] = useState(null);
   const [view, setViewState] = useState(readView);
   const setView = (v) => { setViewState(v); writeView(v); };
@@ -278,6 +285,7 @@ function Board({ id, onBack, onGone, meta }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
+          <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showFields} onClick={() => setShowFields(!showFields)}>🧩 Fields</button>
           <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showAuto} onClick={() => setShowAuto(!showAuto)}>⚡ Automations</button>
           {owner && (
             <>
@@ -298,6 +306,7 @@ function Board({ id, onBack, onGone, meta }) {
         </div>
       </div>
       {showMembers && owner && <Members board={b} />}
+      {showFields && <FieldManager boardId={b.id} fields={b.fields || []} quota={b.field_quota} canEdit={canEdit} onChanged={load} />}
       {showAuto && <SondayAutomations boardId={b.id} cols={cols} colors={meta?.colors || Object.keys(SWATCH)} onChanged={load} />}
       {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
 
@@ -313,7 +322,7 @@ function Board({ id, onBack, onGone, meta }) {
           <Filters f={filt} setF={setFilt} cols={cols} colors={meta?.colors || Object.keys(SWATCH)} />
           {(() => {
             const shown = filterCards(b.cards, filt);
-            const props = { cards: shown, cols, onOpen: setOpen, openCard };
+            const props = { cards: shown, cols, onOpen: setOpen, openCard, fields: b.fields || [], summary: b.field_summary || {} };
             const hidden = b.cards.length - shown.length;
             return (
               <>
@@ -359,6 +368,7 @@ function Board({ id, onBack, onGone, meta }) {
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-white/60">
                   <span>
+                    {card.comments_n > 0 && <span className="mr-1" title="Notes on this card">💬 {card.comments_n}</span>}
                     {card.start_date && <span>{card.start_date} → </span>}
                     {card.due_date && <span className={new Date(card.due_date) < new Date(new Date().toDateString()) ? "text-mcz-ember" : ""}>due {card.due_date}</span>}
                     {card.open_in && (
@@ -399,6 +409,7 @@ function Board({ id, onBack, onGone, meta }) {
 
       {open && (
         <CardEditor card={b.cards.find((c) => c.id === open.id) || open} columns={cols} canEdit={canEdit}
+          fields={b.fields || []} people={b.people || []}
           onClose={() => setOpen(null)} onSaved={() => { setOpen(null); load(); }} />
       )}
     </div>

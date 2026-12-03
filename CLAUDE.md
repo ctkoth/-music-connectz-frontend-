@@ -3291,3 +3291,17 @@ form is still missing and builds the body (only the fields the chosen trigger an
 the panel and on the Add button. Not StatZ: the server's `locked` sentence plus `StatzSample`, and existing rules still list, resting.
 Pause and delete are free; restarting is disabled without StatZ and says so. A rule that would move a card into the column it
 landed in is stopped before the press. Driven at 412px as StatZ (add, list, pause; no sideways scroll) and as non-StatZ (locked).
+
+## Sonday fields and notes: the panel draws the server's board and says what it covers
+
+`components/SondayFields.jsx`: **🧩 Fields** on a board (`FieldManager`, `data-tour="sonday-fields"`), one input per field in the card
+editor (`FieldInputs`), and the card's notes (`CardNotes`). The kinds, options, who is on the board, the plan's count, the summaries and
+every refusal are the server's; `sondayFields.js` words values and builds what is sent. A missing value is a dash, never 0 or No.
+
+- **Only changed fields are sent** (`valuesBody`), with "" to clear, so editing one value can't overwrite another a teammate set meanwhile.
+- **The Table has a column per field and a footer from the server's summary**, each saying how many cards it covers.
+- **The plan's count is stated before Add** ("3 of 12 on this board's plan · Free"), and at the ceiling the button is replaced by the
+  sentence that every field stays.
+- **@mentions suggest only people on the board** (`mentionQuery` / `suggestPeople` / `completeMention`); after a note the screen shows who
+  was told and the server's one sentence for the rest, unreworded. Driven at 412px as StatZ: three fields added, a card's values set, a
+  note with a suggestion and an unreachable name, the table columns; no sideways scroll.

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { summaryLine, valueLabel } from "../sondayFields.js";
 import { SORTS, calendarMonth, filterCards, monthTicks, sortCards, timeline, todayIso } from "../sondayViews.js";
 
 // Table, Timeline and Calendar for one Sonday board. Each is the same cards the
@@ -68,7 +69,7 @@ export function Filters({ f, setF, cols, colors }) {
   );
 }
 
-export function TableView({ cards, cols, onOpen, openCard }) {
+export function TableView({ cards, cols, onOpen, openCard, fields = [], summary = {} }) {
   const [sort, setSort] = useState({ key: "position", dir: "asc" });
   const colName = new Map(cols.map((c) => [c.id, c.label]));
   const rows = sortCards(cards, sort.key, sort.dir, cols);
@@ -89,7 +90,7 @@ export function TableView({ cards, cols, onOpen, openCard }) {
     <div className="overflow-x-auto rounded-xl border border-white/10" data-tour="sonday-table">
       <table className="w-full min-w-[520px] text-xs">
         <thead className="bg-black/40 text-white/60">
-          <tr>{head("title")}{head("due_date")}{head("start_date")}{head("column")}{head("updated_at")}</tr>
+          <tr>{head("title")}{head("due_date")}{head("start_date")}{head("column")}{fields.map((f) => <th key={f.id} className="px-2 py-1 text-left font-semibold">{f.label}</th>)}{head("updated_at")}</tr>
         </thead>
         <tbody>
           {rows.map((c) => (
@@ -99,10 +100,20 @@ export function TableView({ cards, cols, onOpen, openCard }) {
               <td className={`whitespace-nowrap px-2 py-1.5 ${c.due_date && c.due_date < today ? "text-mcz-ember" : "text-white/70"}`}>{c.due_date || "—"}</td>
               <td className="whitespace-nowrap px-2 py-1.5 text-white/70">{c.start_date || "—"}</td>
               <td className="px-2 py-1.5 text-white/70">{colName.get(c.column) || "—"}</td>
+              {fields.map((f) => <td key={f.id} className="px-2 py-1.5 text-white/70">{valueLabel(f, c.values?.[String(f.id)])}</td>)}
               <td className="px-2 py-1.5 text-white/55">{new Date(c.updated_at).toLocaleDateString()}</td>
             </tr>
           ))}
         </tbody>
+        {fields.length > 0 && (
+          <tfoot className="border-t border-white/10 bg-black/30 text-[10px] text-white/55">
+            <tr>
+              <td className="px-2 py-1" colSpan={4}>Across the whole board</td>
+              {fields.map((f) => <td key={f.id} className="px-2 py-1 align-top">{summaryLine(f, summary[String(f.id)])}</td>)}
+              <td />
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
