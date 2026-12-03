@@ -1,4 +1,4 @@
-import { clearLanding, peekLanding } from "./landing.js";
+import { clearLanding, peekLanding, setLanding } from "./landing.js";
 import { needsDoorList, trialPathFor, TRIAL_DOOR_FALLBACK } from "./trialLinks.js";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useScreenShape, splitLayout } from "./useScreenShape.js";
@@ -433,6 +433,8 @@ function TrialOrApp({ tabKey, children }) {
     );
   }
   const to = trialPathFor(tabKey, doors, here.search, here.hash);
+  // A Sonday form link opened signed out: sign in (or join), then land back on the form, not the home screen.
+  if (!to && tabKey === "sonday" && /[?&]form=[\w-]{8,32}(&|$)/.test(here.search)) setLanding(`${here.pathname}${here.search}`);
   return <Navigate to={to || "/login"} replace />;
 }
 

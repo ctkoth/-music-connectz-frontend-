@@ -3305,3 +3305,29 @@ every refusal are the server's; `sondayFields.js` words values and builds what i
 - **@mentions suggest only people on the board** (`mentionQuery` / `suggestPeople` / `completeMention`); after a note the screen shows who
   was told and the server's one sentence for the rest, unreworded. Driven at 412px as StatZ: three fields added, a card's values set, a
   note with a suggestion and an unreachable name, the table columns; no sideways scroll.
+
+## Sonday forms and the dashboard: the panel draws the server's rules and says the price first
+
+`components/SondayForms.jsx` (`FormManager`, `FormFill`), `components/SondayDashboard.jsx`, `src/sondayForms.js` (pure,
+tested). Buttons on a board: **📊 Dashboard** (everyone who can see it) and **📝 Forms** (owner and editors; a viewer
+never sees the tokens). Everything that decides is the server's (`sonday_forms.py`): what a question may fill, the plan's
+count, the daily ceilings, the one sentence for a closed link.
+
+- **A form is a link** (`/sonday?form=<token>`). `Sonday()` reads it once, shows the form INSTEAD of the board list, and
+  drops the query when closed so a reload does not put it back. Opened signed out, `TrialOrApp` stores the address in the
+  landing slot (`setLanding`) before sending to /login, so joining or signing in lands back on the form, not the home screen.
+  A token that could not be one (`readFormToken`: 8-32 of `[\w-]`) is ignored.
+- **The fill screen states the audience and the price before Send**: whose board, where it lands, "Free — nothing is
+  spent or earned. Your username goes with what you send." and "An answer that is refused sends nothing", then how many of
+  today's few are left. Send is disabled while something required is missing, and the missing thing is named. A closed
+  link shows the server's sentence unreworded (unknown, off, blocked and age-gated all read the same).
+- **The manager** lists each form's link with a copy button, answers today and in all, what it asks (`*` required), and a
+  note when a deleted field took a question with it. Turn off, **New link** (confirms: the old one stops at once) and
+  delete (the cards it made stay). The title is always asked; a person field is never offered as a question.
+- **The dashboard is counts, never a score.** Each bar carries its own number and share (no number depends on colour or on
+  hover), the date buckets add up to the card total (the heading says so), the server's sentence says what "overdue" and
+  "finished" mean, and a share of nothing is hidden rather than shown as 0%. Per-day bars are one hue; there is no
+  categorical colour, so no palette to validate. A visitor to a public board sees counts and never a person-field breakdown.
+- Driven at 412px against the real stack: a form made with a field question, opened signed out (landing slot set), filled by
+  another member (card landed in Drafts with their username), a dead link, and the dashboard counting it. No sideways
+  scroll. Not checked on a phone or in Safari.

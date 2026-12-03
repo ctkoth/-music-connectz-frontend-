@@ -12,6 +12,9 @@ import { VIEW_KEYS } from "../sondayViews.js";
 import SondayAutomations from "../components/SondayAutomations.jsx";
 import { CardNotes, FieldInputs, FieldManager } from "../components/SondayFields.jsx";
 import { valuesBody } from "../sondayFields.js";
+import { FormFill, FormManager } from "../components/SondayForms.jsx";
+import SondayDashboard from "../components/SondayDashboard.jsx";
+import { readFormToken } from "../sondayForms.js";
 
 // Sonday — boards for the work in flight. Columns, cards, and who may touch them.
 //
@@ -243,6 +246,8 @@ function Board({ id, onBack, onGone, meta }) {
   const [showMembers, setShowMembers] = useState(false);
   const [showAuto, setShowAuto] = useState(false);
   const [showFields, setShowFields] = useState(false);
+  const [showForms, setShowForms] = useState(false);
+  const [showDash, setShowDash] = useState(false);
   const [drag, setDrag] = useState(null);
   const [view, setViewState] = useState(readView);
   const setView = (v) => { setViewState(v); writeView(v); };
@@ -285,6 +290,8 @@ function Board({ id, onBack, onGone, meta }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
+          <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showDash} onClick={() => setShowDash(!showDash)}>📊 Dashboard</button>
+          {canEdit && <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showForms} onClick={() => setShowForms(!showForms)}>📝 Forms</button>}
           <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showFields} onClick={() => setShowFields(!showFields)}>🧩 Fields</button>
           <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showAuto} onClick={() => setShowAuto(!showAuto)}>⚡ Automations</button>
           {owner && (
@@ -306,6 +313,8 @@ function Board({ id, onBack, onGone, meta }) {
         </div>
       </div>
       {showMembers && owner && <Members board={b} />}
+      {showDash && <SondayDashboard boardId={b.id} />}
+      {showForms && canEdit && <FormManager boardId={b.id} onChanged={load} />}
       {showFields && <FieldManager boardId={b.id} fields={b.fields || []} quota={b.field_quota} canEdit={canEdit} onChanged={load} />}
       {showAuto && <SondayAutomations boardId={b.id} cols={cols} colors={meta?.colors || Object.keys(SWATCH)} onChanged={load} />}
       {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
@@ -423,6 +432,13 @@ export default function Sonday() {
   const [current, setCurrent] = useState(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // A form link (/sonday?form=…) opens the form first, then drops its address so a reload
+  // does not put the same form back in front of somebody who is done with it.
+  const [formToken, setFormToken] = useState(() => readFormToken(typeof window === "undefined" ? "" : window.location.search));
+  const closeForm = () => {
+    setFormToken("");
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* the address stays; harmless */ }
+  };
 
   const load = () => {
     api(BASE).then(setBoards).catch((e) => setErr(e.message));
@@ -443,6 +459,18 @@ export default function Sonday() {
 
   const mine = (boards || []).filter((b) => b.my_role === "owner");
   const shared = (boards || []).filter((b) => b.my_role !== "owner");
+
+  if (formToken) {
+    return (
+      <div className="space-y-5">
+        <header className="flex items-center gap-4">
+          <IconImg icon="sonday.png" alt="Sonday" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">Sonday</h2>
+        </header>
+        <FormFill token={formToken} onClose={closeForm} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
