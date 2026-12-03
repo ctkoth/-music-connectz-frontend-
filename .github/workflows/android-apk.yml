@@ -52,6 +52,16 @@ jobs:
       # `cap add android` makes a FRESH project every run, so versionCode was always 1. Google Play refuses an upload whose version
       # code is not higher than the last one it accepted, and Android will not install an update over a higher one. The run number
       # only goes up, so it is the code (and names the build: 1.0.<run>). Fails the build rather than shipping a bundle still at 1.
+      # Capacitor's template says minSdkVersion 22. Google Play's automatic protection refuses a bundle below 24 ("The uploaded
+      # App Bundle has a minimum SDK version of 22"), and a build that cannot be uploaded is no use to the owner. 24 is Android 7.0.
+      # The build fails here rather than ship another bundle Play will turn away.
+      - name: Raise the minimum Android version to 24
+        run: |
+          V=android/variables.gradle
+          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" "$V"
+          grep -n "minSdkVersion" "$V"
+          grep -q "minSdkVersion = 24" "$V" || { echo "::error::minSdkVersion was not set to 24"; exit 1; }
+
       - name: Number the build
         env:
           RUN: ${{ github.run_number }}
