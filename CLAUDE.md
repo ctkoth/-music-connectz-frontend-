@@ -3200,3 +3200,16 @@ Azrael 70%, Trump Toupee 67%. The rows and their proofs are in `compare.js`.
   eight — found by driving it, fixed with an inclusive edge and a test.
 
 Not checked: by ear on real music, on a phone with touch dragging, Safari or Firefox.
+
+## BodieZ: lift progress, an estimated max, plates and tape measurements (against Jefit)
+
+BodieZ's Progress tab leads with **📈 Lift progress** (`LiftProgress.jsx`): pick a lift you have logged, chart it by estimated 1-rep
+max, top set or volume (reps for a bodyweight lift), with the bests and the server's sentence saying the max is an estimate from a formula
+beside the heaviest set actually lifted. Under it, a % of the estimated max table (95%…50%, rounded down to what plates can load) and the
+**🏋️ Plate calculator** (`PlateCalc.jsx`, kg or lb bars and plates, says how far short standard plates fall). The same panel opens from
+any lift in the live logger ("📈 Progress (& plates)"), its calculator starting on the weight in the box. The arithmetic for plates, the
+table and inches is `src/liftMath.js` (tested); the progress numbers are the server's.
+
+**📏 Measurements** (`Measurements.jsx`): eight tape spots, logged and deleted by the member, shown in the member's unit, the change since
+the first, and a history. Private, never rated, never turned into body fat. Progress photos are not built, on purpose (the backend's
+CLAUDE.md says why). Free; nothing is charged. Driven at 412px with six seeded sessions: chart, table, calculator and two measurements.

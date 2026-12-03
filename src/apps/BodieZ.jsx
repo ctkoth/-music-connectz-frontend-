@@ -53,6 +53,9 @@ import { MUSCLE_ART } from "../iconManifest.js";
 import { pickForDay } from "../bodiezPick.js";
 import { estimateRoutineSeconds, fmtEstimate, routineTimeNote } from "../routineTime.js";
 import { getUnit, saveUnit, fromKg, toKg, fmtWeight } from "../weightUnit.js";
+import LiftProgress from "../components/LiftProgress.jsx";
+import PlateCalc from "../components/PlateCalc.jsx";
+import Measurements from "../components/Measurements.jsx";
 import EquipmentFit from "./EquipmentFit.jsx";
 import PairMode from "../components/PairMode.jsx";
 import PlanRating from "./PlanRating.jsx";
@@ -1564,6 +1567,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
   const dndSets = useDragReorder(`live-${planned.exercise_id}`, (from, to) => onReorder?.(from, to));
   const [swapOpen, setSwapOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [justLogged, setJustLogged] = useState(null);   // the set this card just logged, so it can be named and taken back
   const [reps, setReps] = useState(planned?.reps ? String(planned.reps) : "");
   const targetSets = planned?.sets || 3;
@@ -1623,6 +1627,10 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
               <PlayCircle size={13} /> {demoOpen ? "Hide demo" : "Watch demo"}
             </button>
           )}
+          <button type="button" className="ml-2 mt-1 inline-flex items-center gap-1 text-[11px] text-mcz-cyan hover:underline"
+                  aria-expanded={progressOpen} onClick={() => setProgressOpen(!progressOpen)}>
+            📈 {progressOpen ? "Hide progress" : `Progress${planned.equipment === "barbell" ? " & plates" : ""}`}
+          </button>
         </div>
         {onSwap && (
           <button type="button" className="shrink-0 rounded px-1.5 text-[11px] text-mcz-cyan hover:bg-white/10"
@@ -1646,6 +1654,11 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
           </span>
         )}
       </div>
+      {progressOpen && (
+        <div className="rounded-lg border border-white/10 bg-black/20 p-2.5">
+          <LiftProgress exerciseId={planned.exercise_id} side={side} unit={unit} compact barbell={planned.equipment === "barbell"} boxWeight={weight === "" ? null : weight} />
+        </div>
+      )}
       {targetOpen && onTarget && (
         <div className="space-y-2 rounded-lg border border-white/10 bg-black/20 p-2.5" data-testid="target-sets">
           <div className="flex flex-wrap items-center gap-2">
@@ -4423,10 +4436,40 @@ function RecoveryView({ recovery, onLog }) {
   );
 }
 
+// One lift at a time, picked from the lifts the member has finished a set of (bodiez/lifts/, newest first).
+function LiftPicker({ unit }) {
+  const [lifts, setLifts] = useState(null);
+  const [pick, setPick] = useState("");
+  useEffect(() => { api("/api/economy/bodiez/lifts/").then((d) => { setLifts(d.lifts || []); if (d.lifts?.length) setPick(String(d.lifts[0].id)); }).catch(() => setLifts([])); }, []);
+  if (lifts === null) return null;
+  const cur = lifts.find((l) => String(l.id) === pick);
+  return (
+    <div className="re-card space-y-2" data-tour="bodiez-lift-progress">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-semibold text-white">📈 Lift progress</p>
+        {lifts.length > 0 && (
+          <select className="neon-input !w-auto !py-0.5 text-xs" data-nomemo="true" value={pick} aria-label="Which lift" onChange={(e) => setPick(e.target.value)}>
+            {lifts.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.sessions} session{l.sessions === 1 ? "" : "s"}</option>)}
+          </select>
+        )}
+      </div>
+      {lifts.length === 0 ? (
+        <>
+          <p className="text-xs text-white/50">Finish a workout and each lift's progress shows here: the top set, the volume and an estimated 1-rep max.</p>
+          <PlateCalc unit={unit} />
+        </>
+      ) : cur && <LiftProgress key={cur.id} exerciseId={cur.id} unit={unit} barbell={cur.equipment === "barbell"} />}
+    </div>
+  );
+}
+
 function ProgressView({ progress }) {
   const unit = useUnit();
   if (!progress) return null;
   return (
+    <div className="space-y-3">
+    <LiftPicker unit={unit} />
+    <Measurements unit={unit} />
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="re-card text-center">
         <p className="text-2xl font-extrabold text-white">{progress.sessions_completed}</p>
@@ -4440,6 +4483,7 @@ function ProgressView({ progress }) {
         <p className="text-2xl font-extrabold text-white">{Math.round(fromKg(progress.total_volume_kg, unit)).toLocaleString()}</p>
         <p className="re-label">Total volume ({unit})</p>
       </div>
+    </div>
     </div>
   );
 }

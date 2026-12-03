@@ -15,7 +15,7 @@ more screens.
 | Phone number | yes | account / sign-in | no | yes |
 | Birthday | yes | account (works out a star sign and an age band; it gates nothing at sign-up) | no | yes |
 | Workouts (date, start and end time, notes), sets (reps, weight, rest between sets, one-arm/one-leg marker), routines, goals, steps typed in, exercises and days you name | yes | app function | no | yes |
-| **Health information:** body weight, recovery check-ins (soreness, sleep quality, fatigue, a note), and the five "What I can do" answers (can't stand or walk / can't use arms / only one arm / can't use legs / only one leg) | yes | app function | no | yes |
+| **Health information:** body weight, tape measurements (part, length in cm, date), recovery check-ins (soreness, sleep quality, fatigue, a note), and the five "What I can do" answers (can't stand or walk / can't use arms / only one arm / can't use legs / only one leg) | yes | app function | no | yes |
 | **Health and fitness — step count (Health Connect):** daily step totals read with the single READ_STEPS permission, only after the member links it in the app and allows it in Health Connect; no heart rate, location, sleep or workouts | yes | app function | no | yes (Unlink in BodieZ → Steps deletes them; so does deleting the account) |
 | Random browser identifier + sign-up/sign-in step events (no name or email) | yes | analytics: where sign-up breaks | no | no |
 | IP address — account-creation address kept for the life of the account; up to 12 recent sign-in addresses, older ones dropped after 180 days at the next sign-in | yes | fraud / duplicate-account detection | no | no |
