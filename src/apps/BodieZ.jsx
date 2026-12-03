@@ -48,7 +48,7 @@ import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { moveItem, moveRun, moveWithinRun } from "../dragReorder.js";
 import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { MUSCLE_ART } from "../iconManifest.js";
 import { pickForDay } from "../bodiezPick.js";
 import { estimateRoutineSeconds, fmtEstimate, routineTimeNote } from "../routineTime.js";

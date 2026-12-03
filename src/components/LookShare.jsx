@@ -2,7 +2,7 @@
 // invite, the other person gets THEIR OWN reading, and only they can choose to show it to you.
 // Every word of the rules is the server's (/api/economy/lookmaxz/invite/, /share/); a share is made
 // from the server-signed reading the coach answered with, never from anything typed here.
-import { pathFor } from "../App.jsx";
+import { pathFor } from "../tabPaths.js";
 import { useEffect, useState } from "react";
 import { Copy, Loader2, Trash2 } from "lucide-react";
 import { api } from "../api.js";

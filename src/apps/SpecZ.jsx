@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { Download, Loader2, Lock, Plus, Sparkles, Tag, ArrowRight } from "lucide-react";
 
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { SPINAZ } from "../resources.js";
 import { goToTab } from "../goto.js";

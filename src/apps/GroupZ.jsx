@@ -23,7 +23,7 @@ import Empty from "../components/Empty.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Mail, Eye, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import ThoroughGroup from "../components/ThoroughGroup.jsx";
 

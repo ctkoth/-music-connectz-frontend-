@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, Loader2, Radio } from "lucide-react";
 import { api } from "../api.js";
 import { goToTab } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import DawLanes, { dur } from "../components/DawLanes.jsx";
 

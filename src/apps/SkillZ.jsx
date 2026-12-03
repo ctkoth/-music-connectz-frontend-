@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot, goToTab } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
 import { PROMPTZ, XP } from "../resources.js";
 

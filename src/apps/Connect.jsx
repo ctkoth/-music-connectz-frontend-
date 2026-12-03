@@ -1,5 +1,6 @@
 import "../components/ToolZMenu.css";
-import { IconImg, tabMeta } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
+import { tabMeta } from "../App.jsx";
 import { goToSpot } from "../goto.js";
 import { purposeOf } from "../appPurpose.js";
 

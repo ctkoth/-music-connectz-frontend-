@@ -32,7 +32,7 @@ import SkillZPanel from "../skillz/SkillZPanel.jsx";
 import TierUpgradePrompt from "../components/TierUpgradePrompt.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { goToTab } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { takeDirectzPreset as takePreset } from "../directzPreset.js";
 import { recall, remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";

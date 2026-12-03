@@ -31,7 +31,7 @@ import {
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import {
   ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,

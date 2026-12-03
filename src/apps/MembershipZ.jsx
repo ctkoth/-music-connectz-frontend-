@@ -8,7 +8,7 @@ import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 import { playSound } from "../sound.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
 import PlanMonth from "../components/PlanMonth.jsx";

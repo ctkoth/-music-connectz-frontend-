@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Loader2, ScrollText, RefreshCw } from "lucide-react";
 import { api } from "../api.js";
 import { asList } from "../shape.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { shellHas } from "../standalone.js";

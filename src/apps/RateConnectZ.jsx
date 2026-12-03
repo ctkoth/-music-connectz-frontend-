@@ -7,7 +7,7 @@ import { playTrack, useNowPlaying } from "../nowPlaying.js";
 import { waitingChanged } from "../waiting.js";
 import { ExternalLink, Headphones, Loader2, Lock, Pause, Play, Search } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import { goToTab } from "../goto.js";
 import { ENERGY } from "../resources.js";

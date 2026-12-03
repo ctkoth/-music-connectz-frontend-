@@ -21,7 +21,7 @@ const C = { cyan: "#22e6ff", pink: "#ff2bd1", purple: "#a855f7", gold: "#ffcf3f"
 
 // [badge key, name as the medal says it, emoji, accent]. The keys are the
 // server's (apps/economy/badgez_wave.py, thoroughz.py); badgeArt.test.mjs holds
-// this list and the registry in App.jsx to each other.
+// this list and the registry in IconImg.jsx to each other.
 export const MEDALS = [
   ["high_notez", "High NoteZ", "🎤", C.pink],
   ["hot_barz", "Hot BarZ", "🎙️", C.ember],

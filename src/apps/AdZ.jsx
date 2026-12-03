@@ -3,7 +3,7 @@ import { HIDE_ADS } from "../platform.js";
 import { celebrate } from "../celebrate.js";
 import { Loader2, PlayCircle, Smartphone, ShieldAlert, Cake } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { SPINAZ } from "../resources.js";
 import EarnInstead from "../EarnInstead.jsx";
 import { goToSpot } from "../goto.js";

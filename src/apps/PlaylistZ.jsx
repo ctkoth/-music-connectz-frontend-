@@ -21,7 +21,7 @@ import CharLimit from "../CharLimit.jsx";
 import { playlistEditPayload, titleKeptNote } from "../editing.js";
 import { onHandoff } from "../handoff.js";
 import { useWidgets } from "../WidgetBoard.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { moveItem } from "../dragReorder.js";
 import SocialBar from "../components/SocialBar.jsx";

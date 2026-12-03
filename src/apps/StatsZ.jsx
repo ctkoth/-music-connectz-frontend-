@@ -3,7 +3,7 @@ import Empty from "../components/Empty.jsx";
 import { useState, useEffect } from "react";
 import { Loader2, BarChart3 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 /**
  * StatsZ — cross-instrument dashboard showing your takes and scores

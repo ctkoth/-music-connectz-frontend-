@@ -13,7 +13,7 @@ import { MONEY } from "../resources.js";
 import MemberName from "../MemberName.jsx";
 import { seed, remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 const usd = (c) => `$${((c || 0) / 100).toFixed(2)}`;
 const LICENSE = {

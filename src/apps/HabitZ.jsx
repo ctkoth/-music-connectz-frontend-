@@ -12,7 +12,7 @@ import { Loader2, Trash2, EyeOff, ArrowRight } from "lucide-react";
 import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 const OPEN_LABEL = { singz: "SingZ", rapz: "RapZ", postz: "PostZ", profilez: "ProfileZ",
                      social: "Social ConnectZ", messagez: "MessageZ", logz: "LogZ",

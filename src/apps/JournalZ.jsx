@@ -26,7 +26,7 @@ import { hasBlobs, mediaItems, storageNote, uploadWork } from "../uploadWork.js"
 import { ENERGY } from "../resources.js";
 import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
 
 const today = () => new Date().toISOString().slice(0, 10);

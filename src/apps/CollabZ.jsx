@@ -33,7 +33,7 @@ import { onHandoff } from "../handoff.js";
 import { hasBlobs, primaryMedia, storageNote, uploadWork } from "../uploadWork.js";
 import CollabFiles from "../CollabFiles.jsx";
 import AdvancePay from "../components/AdvancePay.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { ENERGY, MONEY, SPINAZ } from "../resources.js";
 import { labelForSkill, skillQuoteLine } from "../personaSkills.js";
 import Refused, { isInsufficient } from "../Refused.jsx";

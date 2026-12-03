@@ -4,7 +4,7 @@ import { FileSignature, Loader2, Pencil, Plus } from "lucide-react";
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
 import { goToSpot, openMember } from "../goto.js";
 import AdvanceZ from "../components/AdvanceZ.jsx";

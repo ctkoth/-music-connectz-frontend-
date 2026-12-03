@@ -5,7 +5,7 @@ import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL } from "../standalone.js";
 import { PROMPTZ } from "../resources.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import VoiceCard from "../components/VoiceCard.jsx";
 import { blankForm, countAgainst, dialOption, formProblems, fromVoice, surfaceResult, toBody } from "../voicez.js";

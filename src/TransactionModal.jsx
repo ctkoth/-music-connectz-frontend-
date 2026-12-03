@@ -3,7 +3,7 @@ import { X, Loader2, RefreshCw } from "lucide-react";
 import { api } from "./api.js";
 import { asList } from "./shape.js";
 import { useTransactionModal } from "./TransactionModalContext.jsx";
-import { IconImg } from "./App.jsx";
+import { IconImg } from "./IconImg.jsx";
 
 // Map resource keys to icon filenames
 const RESOURCE_ICONS = {

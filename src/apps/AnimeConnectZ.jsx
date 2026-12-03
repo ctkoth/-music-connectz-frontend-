@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { PROMPTZ } from "../resources.js";

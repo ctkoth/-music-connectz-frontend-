@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Square } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { RatingRow } from "../components/Rating.jsx";
 import { PHASE_WORD, planFor, totalSeconds } from "../breathPlan.js";
 

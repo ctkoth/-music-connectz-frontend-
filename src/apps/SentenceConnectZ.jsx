@@ -9,7 +9,7 @@ import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import ShareIt from "../components/ShareIt.jsx";
 import { useCharLimit } from "../limits.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
 import SpeakingIn from "../components/SpeakingIn.jsx";
 import { useWorkSave } from "../workSave.js";

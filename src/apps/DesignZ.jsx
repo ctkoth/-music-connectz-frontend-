@@ -13,7 +13,7 @@ import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { RatingRing, RatingRow } from "../components/Rating.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import SocialBar from "../components/SocialBar.jsx";
 import LooksDoor from "../components/LooksDoor.jsx";

@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, Search, UserRound } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import RangeGates from "../RangeGates.jsx";
 import { ClassMarks } from "../components/ClassZ.jsx";

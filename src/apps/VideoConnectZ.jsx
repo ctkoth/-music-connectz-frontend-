@@ -9,7 +9,7 @@ import CharLimit from "../CharLimit.jsx";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import EarnInstead from "../EarnInstead.jsx";
 import { MONEY, PROMPTZ, SPINAZ } from "../resources.js";
 import { playSound } from "../sound.js";

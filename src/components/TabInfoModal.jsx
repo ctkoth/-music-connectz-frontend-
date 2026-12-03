@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 // "What is this tab?" — opens from the tab's icon. Same sheet for every app's tab set, so a tab's
 // description lives in one place (its app's `*Tabs.js`) and is the first thing the icon says, not a tooltip.

@@ -3145,3 +3145,20 @@ The `.aab` link stays on a computer (`aabOnDesktop()` → `AabLink`) **until Cor
 `music-connectz-backend`'s `aab-latest` release, which the backend's Android workflow fills only with SIGNED bundles from main, so the
 link answers 404 until the upload key is set as secrets (backend `GOOGLE_PLAY.md` section 4) and a build has run. This repo's
 Capacitor workflow no longer builds an `.aab`: it was signed with the debug key and targeted API 34, and Play refuses both.
+
+## The trial door loads without the app shell (`Root.jsx`)
+
+`main.jsx` renders `Root`, which serves `/try` and `/try/<coach>` (`leanPaths.js`, never `/try/bodiez`) WITHOUT importing
+App.jsx, and lazy-loads App for every other path. Measured on a 390px phone build: the trial's first load went from 190 KB to
+138 KB of brotli script (700 KB → 490 KB raw), because App.jsx (the tab list, the dock, the widget board) no longer rides along.
+
+- **The icon registry and `<IconImg>` live in `src/IconImg.jsx`; `slugFor` / `pathFor` / `goTo` in `src/tabPaths.js`.** App.jsx
+  re-exports them, but import from the small modules: one static `import … from "../App.jsx"` on the trial's path puts the whole
+  shell back on a stranger's first visit, and `leanPaths.test.mjs` fails if TrialTake, BossTake, SendTo, Root or main does it.
+  The icon tools and `icons.test.mjs` read the registry from IconImg.jsx.
+- **SendTo loads the tab list when it is opened** (`import("../App.jsx")`), not when its button is drawn.
+- **App must be rendered at the top level, never under a `<Route>`**: under "/try/bodiez" its own Routes matched what was left of
+  the path and drew the landing page. Root picks by `LEAN_PATH.test(pathname)` for that reason.
+- **What it cost:** App is its own request. `vite.config.js` (`preloadApp`) puts a small inline script in index.html that adds
+  `modulepreload` links for App's chunks on every path except the trial, so a member's cold load fetches both at once instead of
+  one after the other. Dev mode has no chunks and skips it.

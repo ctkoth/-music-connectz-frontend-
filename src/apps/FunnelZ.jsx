@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import OfferCatalog from "./OfferCatalog.jsx";
 import { anonId } from "../track.js";
