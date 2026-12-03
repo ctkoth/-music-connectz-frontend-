@@ -3224,3 +3224,13 @@ per row. `src/setKinds.js` (tested) is the rule on this side: a warm-up never fi
 auto-trim, and never becomes the weight the box opens on (`lastWeight.js` skips it); the end-of-session line says how many warm-ups
 were not counted. Drop sets and sets to failure count as working sets. Driven at 412px: warm-up 0/3, working 1/3, relabel back to 0/3,
 the box returning to last time's weight after the warm-up.
+
+## Shared routines in RoutineZ
+
+`SharedRoutines.jsx` (under Import, `data-tour="bodiez-shared-routines"`): routines members in your age group published, searchable
+(one request per pause, ticketed), Most copied / Newest, each lift with sets × reps and a flag on any you said you can't do, "copied
+by N", the author's own lifts named as not copied, **Copy to my routines · free** (lands on the new card, labelled "From a member")
+and **Report**. Each routine card has **Publish** beside **Share code**: the server's note (what is shown — never weights) is
+confirmed before anything is listed, and it reads "Published · take down" after. `load()` in BodieZ returns its promise now, so its
+mount effect calls it inside braces — an effect returning a promise is "destroy is not a function" and blanks the whole tab (found
+by driving it). Driven at 412px: browse, copy, land, publish.

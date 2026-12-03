@@ -42,7 +42,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { demoSrc } from "../media.js";
 import {
   Activity, BellRing, CalendarDays, ChevronDown, ChevronUp, Copy, Dumbbell, Link2, Loader2, Moon, Pencil, PlayCircle, Plus, Play,
-  MapPin, MessageSquare, Send, Share2, Sparkles, Square, Target, Trash2, Trophy, Unlink, Wand2, X,
+  Globe, MapPin, MessageSquare, Send, Share2, Sparkles, Square, Target, Trash2, Trophy, Unlink, Wand2, X,
 } from "lucide-react";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { moveItem, moveRun, moveWithinRun } from "../dragReorder.js";
@@ -56,6 +56,7 @@ import { getUnit, saveUnit, fromKg, toKg, fmtWeight } from "../weightUnit.js";
 import LiftProgress from "../components/LiftProgress.jsx";
 import PlateCalc from "../components/PlateCalc.jsx";
 import Measurements from "../components/Measurements.jsx";
+import SharedRoutines from "../components/SharedRoutines.jsx";
 import EquipmentFit from "./EquipmentFit.jsx";
 import PairMode from "../components/PairMode.jsx";
 import PlanRating from "./PlanRating.jsx";
@@ -290,7 +291,7 @@ export default function BodieZ() {
 
   const load = () => {
     setBusy(true);
-    Promise.all([
+    return Promise.all([
       api("/api/economy/bodiez/exercises/"),
       api("/api/economy/bodiez/board/"),
       api("/api/economy/bodiez/sessions/"),
@@ -323,7 +324,7 @@ export default function BodieZ() {
     }).catch((e) => setErr(e.message || "Couldn't load BodieZ."))
       .finally(() => setBusy(false));
   };
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);   // braces: load returns a promise now, and an effect may only return a cleanup
 
   // One answer, from the server: every exercise comes back flagged
   // `accessible` for THIS member. The full list is kept for names (an old
@@ -785,6 +786,7 @@ export default function BodieZ() {
                           onCreate={(title) => createRoutine(title, "inbox", "")}
                           onSaveExercises={saveRoutineExercises} onCopy={copyRoutine} onDelete={deleteRoutine}
                           onImported={load}
+                          onCopiedShared={async (id) => { await load(); setImproveRoutine(id); }}
                           onStart={(id) => { startSession(id); setTab("today"); }} sessionOpen={!!session} />
           )}
           {tab === "scheduler" && (
@@ -2869,7 +2871,7 @@ function RoutineDesigner({ routine, exercises, pickable, demoCredit, onSave, onC
 //
 // The source label is the server's (`source`), and the Scheduler keeps the
 // buckets; this tab is about WHAT a routine is, that one about WHEN.
-const SOURCE_LABEL = { member: "Yours", coach: "Coach-built", session: "From a workout", trial: "From the trial" };
+const SOURCE_LABEL = { member: "Yours", coach: "Coach-built", session: "From a workout", trial: "From the trial", shared: "From a member" };
 const SOURCE_TONE = {
   member: "bg-white/10 text-white/70 ring-white/15",
   coach: "bg-fuchsia-500/15 text-fuchsia-200 ring-fuchsia-400/30",
@@ -2880,7 +2882,7 @@ const SOURCE_TONE = {
 function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodymap, dayTagLabels,
                         prefillMuscle, onPrefillConsumed, onLogPast, onBuildRoutine, onBuildSplit, onCreate,
                         onSaveExercises, onCopy, onDelete, onStart, sessionOpen,
-                        onOpenSessionZ, onSaveNew, planCaveat, buildPairMode = "", onBuildPairMode, buildNote = "", focusRoutine = null, onFocusConsumed, onImported }) {
+                        onOpenSessionZ, onSaveNew, planCaveat, buildPairMode = "", onBuildPairMode, buildNote = "", focusRoutine = null, onFocusConsumed, onImported, onCopiedShared }) {
   const [filter, setFilter] = useState("");
   // Landed on from an ended session's "Improve this routine": clear any filter that would hide it, bring the card into view
   // and mark it, while its Plan opens itself (PlanRating `autoOpen`). The focus is consumed once it has been scrolled to.
@@ -2900,6 +2902,24 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
   const [editing, setEditing] = useState(null);
   const [fitting, setFitting] = useState(null);
   const [title, setTitle] = useState("");
+  // Publishing a routine to Shared routines: the server's sentence (what it shows, never weights) is read and confirmed
+  // BEFORE anything is listed. `published` overrides the card until the next reload, so the button answers at once.
+  const [published, setPublished] = useState({});
+  const [publishNote, setPublishNote] = useState({});
+  const togglePublish = async (r) => {
+    const on = published[r.id] ?? !!r.published;
+    try {
+      if (!on) {
+        const g = await api(`/api/economy/bodiez/routines/${r.id}/publish/`);
+        if (!window.confirm(`Publish “${r.title}” to Shared routines?\n\n${g.note}`)) return;
+        await api(`/api/economy/bodiez/routines/${r.id}/publish/`, { method: "POST" });
+      } else {
+        await api(`/api/economy/bodiez/routines/${r.id}/publish/`, { method: "DELETE" });
+      }
+      setPublished((m) => ({ ...m, [r.id]: !on }));
+      setPublishNote((m) => ({ ...m, [r.id]: on ? "Taken down. Copies members already made stay theirs." : "Published — members in your age group can find and copy it in Shared routines." }));
+    } catch (e) { setPublishNote((m) => ({ ...m, [r.id]: e.message || "Couldn't change that." })); }
+  };
   const goals = coach?.goals;
   const nameOf = (id) => exercises.find((e) => e.id === id)?.name || `Exercise #${id}`;
   const sourceOf = (r) => r.source || "member";
@@ -2909,6 +2929,7 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
   return (
     <div className="space-y-5">
       <ImportWorkouts exercises={exercises} onImported={onImported} muscles={MUSCLE_LABEL} equipment={EQUIPMENT_LABEL} />
+      <SharedRoutines muscles={MUSCLE_LABEL} onCopied={onCopiedShared} />
       <section className="space-y-2">
         <p className="re-label">Have the Planner build one</p>
         <p className="text-[11px] text-white/60">
@@ -3021,7 +3042,13 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                               window.prompt(`Code for “${out.title}” — good for ${out.expires_in_days} days. Copied if your browser allows:`, out.code);
                             } catch (e) { window.alert(e.message || "Couldn't make a code."); }
                           }}>
-                    <Share2 size={12} /> Share
+                    <Share2 size={12} /> Share code
+                  </button>
+                  <button className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                          aria-pressed={!!(published[r.id] ?? r.published)}
+                          title="List it in Shared routines for members in your age group to copy — sets and reps, never your weights (free)"
+                          onClick={() => togglePublish(r)}>
+                    <Globe size={12} /> {(published[r.id] ?? r.published) ? "Published · take down" : "Publish"}
                   </button>
                   <button className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
                           disabled={sessionOpen} title={sessionOpen ? "Finish your open session first" : "Start a session from this routine"}
@@ -3041,6 +3068,7 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                     <Trash2 size={14} />
                   </button>
                 </div>
+                {publishNote[r.id] && <p role="status" className="text-[11px] text-mcz-cyan">{publishNote[r.id]}</p>}
               </div>
               {/* The designer opens UNDER the routine it edits. It used to open
                   once, above the whole list, so Edit on a routine further down
