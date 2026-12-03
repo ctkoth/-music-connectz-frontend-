@@ -5,6 +5,7 @@ import { IconImg } from "../IconImg.jsx";
 import CharLimit from "../CharLimit.jsx";
 import { useCharLimit } from "../limits.js";
 import { goToSpot } from "../goto.js";
+import ParcelSequences from "../components/ParcelSequences.jsx";
 
 // Parcel Primate — a newsletter to the people who follow you, sent as a post,
 // a DM and (to whoever asked for it) an email.
@@ -24,6 +25,9 @@ import { goToSpot } from "../goto.js";
 // each means are the server's `audience_info`) and an A/B subject line. Half the DMs and emails get each subject;
 // the result says which is ahead ONLY when the server's test says the gap is bigger than chance (`ab.verdict`),
 // otherwise "too few to tell" / "no clear difference". Nothing is sent to a winner automatically.
+//
+// Wave 3: sequences (components/ParcelSequences.jsx) — a welcome and follow-ups that go to each NEW follower by
+// themselves. StatZ's, because they act for you; counts only, never who; stoppable by whoever gets one.
 //
 // Email reaches only members who turned campaign email on. The switch for
 // YOUR inbox lives here too, since this is where the word "campaign" means
@@ -227,6 +231,8 @@ export default function ParcelPrimate() {
       </header>
 
       <MyInbox />
+
+      <ParcelSequences />
 
       {!d && !err && <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
 

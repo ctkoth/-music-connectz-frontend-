@@ -3331,3 +3331,22 @@ count, the daily ceilings, the one sentence for a closed link.
 - Driven at 412px against the real stack: a form made with a field question, opened signed out (landing slot set), filled by
   another member (card landed in Drafts with their username), a dead link, and the dashboard counting it. No sideways
   scroll. Not checked on a phone or in Safari.
+
+## Parcel Primate wave 3: sequences — a welcome to each new follower, drawn from the server
+
+`components/ParcelSequences.jsx` (above the compose form, `data-tour="parcel-sequences"`, opens by itself once there is one),
+`src/parcelSequences.js` (pure, tested). It decides nothing: the triggers, the limits (`max_steps`, `max_day`), the channels,
+whether a sequence is resting and why, the StatZ gate, the note and every count are `/api/economy/parcel/sequences/`.
+
+- **The price is stated before anything is pressed**: "Free — spends nothing and doesn't use your weekly campaigns", on the
+  heading and on Save. A new sequence saves OFF and says so; turning it on (▶) is its own press, and the screen says it reaches only
+  people who follow from then on. The note, unreworded, says every step is rechecked and stoppable by the person who gets it.
+- **StatZ's, because it acts for you**: without it the panel shows the server's `locked` sentence and `StatzSample`; Pause, Edit and
+  Delete stay free, and ▶ is disabled with the reason. A sequence the sample made reads "Resting — it runs again when you have StatZ".
+- **Counts only.** "5 people on it · 2 still waiting · 2 finished · 1 stopped", then how many each step actually went to (a step nobody
+  got reads 0) and, in small print, why people stopped (they unfollowed, a block, the age rule, a step too late, they pressed stop).
+  Never who. Links in a sequence are not counted, and the note says so.
+- **Preview is the server's own text** (`parcel/sequences/preview/`), with the stop link shown as a placeholder.
+- Driven in a 412px browser against the real stack: made one with a second step, preview, saved (paused), turned on, a follower
+  arrived, the hourly command sent step 1, the panel read "1 person on it · 1 still waiting · Step 1 went to 1"; no sideways scroll.
+  **Merge the backend first**: an older server answers 404 and the panel simply renders nothing.
