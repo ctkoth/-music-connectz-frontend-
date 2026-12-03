@@ -7,6 +7,8 @@ import { useCharLimit } from "../limits.js";
 import MemberName from "../MemberName.jsx";
 import { goToSpot } from "../goto.js";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
+import { CalendarView, Filters, SWATCH, TableView, TimelineView, filterCards } from "../components/SondayViews.jsx";
+import { VIEW_KEYS } from "../sondayViews.js";
 
 // Sonday — boards for the work in flight. Columns, cards, and who may touch them.
 //
@@ -16,15 +18,20 @@ import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 // a viewer can't use, and the server refuses them either way.
 //
 // What it says up front:
-//   * how many boards your tier keeps, BEFORE "New board" (Free: 1);
+//   * how many boards your tier keeps, BEFORE "New board" (the server's count);
 //   * who can see a board — private, shared, or public — on the board itself;
 //   * where a card goes: a linked card is a button, never just a label.
 
 const BASE = "/api/economy/sonday/";
-const SWATCH = {
-  red: "bg-red-500", orange: "bg-orange-500", yellow: "bg-yellow-400", green: "bg-emerald-400",
-  cyan: "bg-cyan-400", blue: "bg-blue-500", purple: "bg-purple-500", pink: "bg-pink-500",
-};
+// The view a member last used on this device. Storage can throw (private mode),
+// and then the Board view is simply where it opens.
+const VIEW_KEY = "mcz_sonday_view";
+const readView = () => { try { const v = localStorage.getItem(VIEW_KEY); return VIEW_KEYS.includes(v) ? v : "board"; } catch { return "board"; } };
+const writeView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* the view still changes */ } };
+const VIEW_FALLBACK = [
+  { key: "board", label: "Board" }, { key: "table", label: "Table" },
+  { key: "timeline", label: "Timeline" }, { key: "calendar", label: "Calendar" },
+];
 // Where a card can open. A tab plus its data-tour anchor, so the jump lands on
 // the control, not the top of the app.
 const DESTS = [
@@ -66,7 +73,7 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
   };
   const [f, setF] = useState({
     title: card.title, description: card.description || "", color: card.color || "",
-    due_date: card.due_date || "", dest: destOf(), url: card.linked_target?.startsWith("/") ? card.linked_target : "",
+    start_date: card.start_date || "", due_date: card.due_date || "", dest: destOf(), url: card.linked_target?.startsWith("/") ? card.linked_target : "",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -78,7 +85,8 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
       : d ? { linked_app_key: d[0], linked_target: d[1] } : { linked_app_key: "", linked_target: "" };
     try {
       await api(`${BASE}cards/${card.id}/`, { method: "PATCH", body: {
-        title: f.title, description: f.description, color: f.color, due_date: f.due_date || null, ...link } });
+        title: f.title, description: f.description, color: f.color,
+        start_date: f.start_date || null, due_date: f.due_date || null, ...link } });
       onSaved();
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
@@ -104,11 +112,20 @@ function CardEditor({ card, columns, canEdit, onClose, onSaved }) {
           maxLength={cl.unlimited ? undefined : cl.limit}
           onChange={(e) => setF({ ...f, description: cl.clamp(e.target.value) })} />
         {canEdit && <CharLimit cl={cl} value={f.description} />}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-[11px] text-white/50">Start
+            <input type="date" className="neon-input !py-1.5 text-sm" value={f.start_date} disabled={!canEdit}
+              max={f.due_date || undefined} onChange={(e) => setF({ ...f, start_date: e.target.value })} />
+          </label>
           <label className="text-[11px] text-white/50">Due
             <input type="date" className="neon-input !py-1.5 text-sm" value={f.due_date} disabled={!canEdit}
-              onChange={(e) => setF({ ...f, due_date: e.target.value })} />
+              min={f.start_date || undefined} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
           </label>
+        </div>
+        {f.start_date && f.due_date && f.start_date > f.due_date && (
+          <p className="text-[11px] text-mcz-ember">The start is after the due date — the server won't save that.</p>
+        )}
+        <div className="grid gap-2">
           <div className="text-[11px] text-white/50">Colour
             <div className="mt-1 flex flex-wrap gap-1">
               <button disabled={!canEdit} onClick={() => setF({ ...f, color: "" })}
@@ -210,7 +227,7 @@ function Members({ board }) {
   );
 }
 
-function Board({ id, onBack, onGone }) {
+function Board({ id, onBack, onGone, meta }) {
   const [b, setB] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -218,6 +235,9 @@ function Board({ id, onBack, onGone }) {
   const [newCol, setNewCol] = useState("");
   const [showMembers, setShowMembers] = useState(false);
   const [drag, setDrag] = useState(null);
+  const [view, setViewState] = useState(readView);
+  const setView = (v) => { setViewState(v); writeView(v); };
+  const [filt, setFilt] = useState({ q: "", column: "", color: "", when: "" });
   // A finger has no HTML5 drag-and-drop, so the card's ⋮⋮ grip carries it across columns
   // with the same pointer drag every other list uses; a mouse can still drag the card.
   const colDnd = useDragReorder("sonday-col", (from, to) => {
@@ -277,7 +297,34 @@ function Board({ id, onBack, onGone }) {
       {showMembers && owner && <Members board={b} />}
       {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
 
-      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2" data-tour="sonday-board">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="View" data-tour="sonday-views">
+        {(meta?.views || VIEW_FALLBACK).map((v) => (
+          <button key={v.key} role="tab" aria-selected={view === v.key} title={v.what || v.label}
+            className={`re-btn !w-auto px-3 py-1 text-xs ${view === v.key ? "!border-mcz-cyan text-mcz-cyan" : ""}`}
+            onClick={() => setView(v.key)}>{v.label}</button>
+        ))}
+      </div>
+      {view !== "board" && (
+        <>
+          <Filters f={filt} setF={setFilt} cols={cols} colors={meta?.colors || Object.keys(SWATCH)} />
+          {(() => {
+            const shown = filterCards(b.cards, filt);
+            const props = { cards: shown, cols, onOpen: setOpen, openCard };
+            const hidden = b.cards.length - shown.length;
+            return (
+              <>
+                {hidden > 0 && <p className="text-[11px] text-white/50">{shown.length} of {b.cards.length} cards shown · {hidden} filtered out</p>}
+                {view === "table" && <TableView {...props} />}
+                {view === "timeline" && <TimelineView {...props} />}
+                {view === "calendar" && <CalendarView {...props} />}
+              </>
+            );
+          })()}
+          {meta?.views_note && <p className="text-[10px] text-white/45">{meta.views_note}</p>}
+        </>
+      )}
+
+      {view === "board" && <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2" data-tour="sonday-board">
         {cols.map((col, ci) => (
           <div key={col.id} data-drag={`sonday-col:${ci}`}
             className={`neon-frame w-64 shrink-0 snap-start space-y-2 p-2${colDnd.drag && colDnd.drag.over === ci && colDnd.drag.from !== ci ? " ring-1 ring-mcz-cyan/70" : ""}`}
@@ -308,6 +355,7 @@ function Board({ id, onBack, onGone }) {
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-white/60">
                   <span>
+                    {card.start_date && <span>{card.start_date} → </span>}
                     {card.due_date && <span className={new Date(card.due_date) < new Date(new Date().toDateString()) ? "text-mcz-ember" : ""}>due {card.due_date}</span>}
                     {card.open_in && (
                       <button className="re-link ml-1" onClick={(e) => { e.stopPropagation(); openCard(card.open_in); }}>
@@ -343,7 +391,7 @@ function Board({ id, onBack, onGone }) {
             <input className="neon-input !py-1 text-xs" placeholder="+ New column" value={newCol} onChange={(e) => setNewCol(e.target.value)} />
           </form>
         )}
-      </div>
+      </div>}
 
       {open && (
         <CardEditor card={b.cards.find((c) => c.id === open.id) || open} columns={cols} canEdit={canEdit}
@@ -392,7 +440,7 @@ export default function Sonday() {
       </header>
 
       {current ? (
-        <Board id={current} onBack={() => { setCurrent(null); load(); }} onGone={() => { setCurrent(null); load(); }} />
+        <Board id={current} meta={meta} onBack={() => { setCurrent(null); load(); }} onGone={() => { setCurrent(null); load(); }} />
       ) : (
         <>
           <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3 text-xs text-white/65">

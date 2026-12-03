@@ -3271,3 +3271,13 @@ subject line (A/B) · free" opens subject B with the server's `ab_note`, warns w
 ticked, and the preview shows both DMs. A sent A/B campaign lists both subjects with sent / clicked / % and the server's
 verdict unreworded — green only when it says one is ahead. Driven at 412px with 81 followers: B 21/42 against A 4/39 read
 "Subject B is ahead"; no sideways scroll.
+
+## Sonday wave 2: Board, Table, Timeline and Calendar views of one board's cards
+
+A board has four views (`data-tour="sonday-views"`). They are listed by the server (`views` on `sonday/meta/`). The last one used is remembered on this device. All four show the same cards and none of them writes: every row, bar and calendar entry opens the card editor, and a linked card keeps its "open" door. `src/sondayViews.js` is the pure half and is tested. `components/SondayViews.jsx` draws it.
+
+- **Table**: sort by title, column (in the board's own column order), start, due or last changed. A missing value sorts last in either direction, never as a zero. Overdue due dates are shown in ember.
+- **Timeline**: one bar per card, from start to due, with month ticks and today as a red line. A due date with no start is one day (◆). A start with no due date has a dashed end. It is never stretched to a date nobody gave it.
+- **Calendar**: Monday-first months. A card sits on its due date. A start-only card is marked ▸ on its start date.
+- **No date is listed, never placed.** Under the timeline and the calendar, cards with no date are a "No date" list. They are not put on today or on the day they were created. The server's `views_note` says this.
+- Filters (words, column, colour, overdue / this week / no date) apply to the three new views and say how many cards they hid. The card editor gained **Start** beside **Due**. A start after the due date is flagged before Save, and the server refuses it with its own sentence.
