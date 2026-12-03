@@ -3213,3 +3213,14 @@ table and inches is `src/liftMath.js` (tested); the progress numbers are the ser
 **📏 Measurements** (`Measurements.jsx`): eight tape spots, logged and deleted by the member, shown in the member's unit, the change since
 the first, and a history. Private, never rated, never turned into body fat. Progress photos are not built, on purpose (the backend's
 CLAUDE.md says why). Free; nothing is charged. Driven at 412px with six seeded sessions: chart, table, calculator and two measurements.
+
+## Warm-up, drop and to-failure sets on the logger
+
+Every lift card in the live logger has a **Next set:** row (Working · W Warm-up · D Drop set · F To failure, labels from GET
+`bodiez/exercises/`'s `set_kinds`). The log button says what it will log ("Log warm-up for Bench Press") and the choice goes
+back to Working after every log, because a forgotten "warm-up" would quietly take working sets out of the records. Each logged set's
+chip carries a badge (○ working, W, D, F); tapping it relabels that set (PATCH, the label only). SessionZ's editor has the same badge
+per row. `src/setKinds.js` (tested) is the rule on this side: a warm-up never fills a lift's "3/5 sets", never moves "next" or
+auto-trim, and never becomes the weight the box opens on (`lastWeight.js` skips it); the end-of-session line says how many warm-ups
+were not counted. Drop sets and sets to failure count as working sets. Driven at 412px: warm-up 0/3, working 1/3, relabel back to 0/3,
+the box returning to last time's weight after the warm-up.

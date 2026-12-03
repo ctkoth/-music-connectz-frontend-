@@ -65,7 +65,9 @@ export function doneLine(report) {
     return `Custom session — no plan to complete. ${report.sets_done} set${report.sets_done === 1 ? "" : "s"} logged.`;
   }
   const extra = report.extra_sets ? ` · +${report.extra_sets} extra set${report.extra_sets === 1 ? "" : "s"}` : "";
-  return `Done ${report.completion_pct}% of the plan — ${report.sets_completed} of ${report.sets_planned} sets · ${report.lifts_done} of ${report.lifts_planned} lifts${extra}`;
+  // Warm-ups don't fill the plan (the server leaves them out of the count); say so, so the % is not read as missing sets.
+  const warm = report.warmup_sets ? ` · ${report.warmup_sets} warm-up${report.warmup_sets === 1 ? "" : "s"} not counted` : "";
+  return `Done ${report.completion_pct}% of the plan — ${report.sets_completed} of ${report.sets_planned} sets · ${report.lifts_done} of ${report.lifts_planned} lifts${extra}${warm}`;
 }
 
 /** How that compares with last time, or "" when there is nothing to compare: "last time 50% (+25 points)". */

@@ -19,7 +19,8 @@ const same = (a, b) => (a || "") === (b || "");
 
 // `sets` oldest -> newest. Returns kg or null.
 export function lastWeightKg({ sets = [], side = "", last = null, plannedKg = null } = {}) {
-  const mine = sets.filter((s) => same(s.one_sided, side));
+  // A warm-up is lighter on purpose: the box opens on the last WORKING set, never on one.
+  const mine = sets.filter((s) => same(s.one_sided, side) && s.kind !== "warmup");
   if (mine.length) return mine[mine.length - 1].weight_kg ?? null;
   const past = last?.sets || [];
   if (past.length) return past[past.length - 1].weight_kg ?? null;
@@ -29,7 +30,7 @@ export function lastWeightKg({ sets = [], side = "", last = null, plannedKg = nu
 // Where the number came from, so the box can say so rather than hold a figure
 // nobody can account for. "" when blank.
 export function lastWeightSource({ sets = [], side = "", last = null, plannedKg = null } = {}) {
-  if (sets.some((s) => same(s.one_sided, side))) return "set";
+  if (sets.some((s) => same(s.one_sided, side) && s.kind !== "warmup")) return "set";
   if ((last?.sets || []).length) return "history";
   return plannedKg != null ? "plan" : "";
 }

@@ -86,6 +86,9 @@ import { useSessionHold } from "../useSessionHold.js";
 import { againLabelFor, lastLogged, setRest } from "../sessionHold.js";
 import { AICoachView, AskAI, BodieZAIProvider } from "../components/BodieZAI.jsx";
 
+// Warm-up / drop / to-failure: the labels and the rule sentence are the server's (GET bodiez/exercises/).
+const SetKindsCtx = createContext({ kinds: [], note: "" });
+
 const UnitCtx = createContext("kg");
 const useUnit = () => useContext(UnitCtx);
 
@@ -104,6 +107,7 @@ function Field({ label, className = "w-20", hint = "", ...props }) {
 import EquipmentPicker, { EQUIPMENT_LABEL, toggleEquipment } from "./EquipmentPicker.jsx";
 import { ExerciseSwap, SwapRow, useSwappedPicks } from "./ExerciseSwap.jsx";
 import ExercisePicker, { CustomExerciseForm, ExerciseCtx, MUSCLE_LABEL } from "./ExercisePicker.jsx";
+import { MARK as KIND_MARK, kindLabel, logLabel, nextKind, workingCounts, workingSets, WARMUP } from "../setKinds.js";
 import MuscleFilter from "../components/MuscleFilter.jsx";
 import { EMPTY as NO_MUSCLES, apply as applyMuscles, isActive as musclesActive, params as muscleParams } from "../muscleFilter.js";
 import { suggest } from "../exerciseSearch.js";
@@ -180,6 +184,7 @@ export default function BodieZ() {
   const setUnit = (u) => { setUnitState(u); saveUnit(u); };
   const [exercises, setExercises] = useState([]);
   const [demoCredit, setDemoCredit] = useState("");
+  const [setKinds, setSetKinds] = useState({ kinds: [], note: "" });
   const [access, setAccess] = useState({ seated_or_lying_only: false, arms_ok: true, legs_ok: true, one_arm_only: false, one_leg_only: false });
   // Set by BodyMap's "Build a day for just this muscle" CTA, read once by
   // MuscleDayBuilder on the Coach tab then cleared — a jump that lands ON
@@ -238,7 +243,8 @@ export default function BodieZ() {
     try {
       const s = await api(`/api/economy/bodiez/sessions/${session.id}/sets/`, {
         method: "POST",
-        body: { exercise_id: lastSet.exercise_id, reps: lastSet.reps, weight_kg: lastSet.weight_kg, one_sided: lastSet.one_sided || "" },
+        body: { exercise_id: lastSet.exercise_id, reps: lastSet.reps, weight_kg: lastSet.weight_kg, one_sided: lastSet.one_sided || "",
+                kind: lastSet.kind || "" },
       });
       serverSkewMs = clockSkew(new Date(s.created_at).getTime(), Date.now());
       setSession((cur) => (cur ? { ...cur, sets: [...cur.sets, s] } : cur));
@@ -299,6 +305,7 @@ export default function BodieZ() {
     ]).then(([ex, b, sess, prog, bm, co, g, wl, rec, st, sc]) => {
       setExercises(asList(ex.exercises));
       setDemoCredit(ex.demo_credit || "");
+      if (Array.isArray(ex.set_kinds)) setSetKinds({ kinds: ex.set_kinds, note: ex.set_kinds_note || "" });
       if (ex.access) setAccess(ex.access);
       setBoard(b);
       const open = asList(sess.sessions).find((s) => !s.ended_at);
@@ -400,12 +407,12 @@ export default function BodieZ() {
     return ex;
   };
 
-  async function logSet(exerciseId, reps, weightKg, side = "") {
+  async function logSet(exerciseId, reps, weightKg, side = "", kind = "") {
     if (!session) return;
     try {
       const s = await api(`/api/economy/bodiez/sessions/${session.id}/sets/`, {
         method: "POST",
-        body: { exercise_id: exerciseId, reps, weight_kg: toKg(weightKg, unit), one_sided: side },
+        body: { exercise_id: exerciseId, reps, weight_kg: toKg(weightKg, unit), one_sided: side, kind: kind || "" },
       });
       // Functional, because "copy last time" logs several sets back to back and
       // each would otherwise overwrite the last with a stale copy of the session.
@@ -414,6 +421,16 @@ export default function BodieZ() {
       setSession((cur) => (cur ? { ...cur, sets: [...cur.sets, s] } : cur));
       return s;
     } catch (e) { setErr(e.message); return null; }
+  }
+
+  // Relabel one set of the open session ("that was a warm-up"). Only the label moves; reps, weight and rest stay as logged.
+  async function relabelSet(setId, kind) {
+    if (!session) return false;
+    try {
+      const s = await api(`/api/economy/bodiez/sessions/${session.id}/sets/${setId}/`, { method: "PATCH", body: { kind } });
+      setSession((cur) => (cur ? { ...cur, sets: cur.sets.map((x) => (x.id === setId ? { ...x, kind: s.kind } : x)) } : cur));
+      return true;
+    } catch (e) { setErr(e.message); return false; }
   }
 
   // Take back ONE set of the session being logged — a set on the wrong lift is the commonest slip, and fixing it
@@ -671,6 +688,7 @@ export default function BodieZ() {
   return (
     <UnitCtx.Provider value={unit}>
     <ExerciseCtx.Provider value={{ create: createExercise }}>
+    <SetKindsCtx.Provider value={setKinds}>
     <MaybeAI>
     <div className="space-y-5">
       <header className="flex items-center gap-3">
@@ -731,7 +749,7 @@ export default function BodieZ() {
             <TodayView
               keepOnScreen={keepOnScreen}
               session={session} routines={routines} exercises={exercises} pickable={usable}
-              onStart={startSession} onFinish={finishSession} onLogSet={logSet} onUndoSet={undoSet} onReorderSets={reorderSets} onPairs={saveSessionPairs}
+              onStart={startSession} onFinish={finishSession} onLogSet={logSet} onUndoSet={undoSet} onRelabelSet={relabelSet} onReorderSets={reorderSets} onPairs={saveSessionPairs}
               onSaveRoutineExercises={saveRoutineExercises}
               goals={coach?.goals}
               initialExerciseId={prefillGoalExercise} onInitialExerciseConsumed={() => setPrefillGoalExercise(null)}
@@ -796,6 +814,7 @@ export default function BodieZ() {
       )}
     </div>
     </MaybeAI>
+    </SetKindsCtx.Provider>
     </ExerciseCtx.Provider>
     </UnitCtx.Provider>
   );
@@ -1559,7 +1578,7 @@ function RestTimer({ sets, goals, routineGoal, hold = "", nextName = "", alerts 
   );
 }
 
-function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", isNext = false, onSwap = null, swapFrom = [], allExercises = [],
+function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, onRelabel = null, tag = "", isNext = false, onSwap = null, swapFrom = [], allExercises = [],
                      grip = null, onReorder = null, pair = null, onTarget = null, onSaveTarget = null }) {
   const unit = useUnit();
   const [targetOpen, setTargetOpen] = useState(false);
@@ -1570,8 +1589,12 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
   const [progressOpen, setProgressOpen] = useState(false);
   const [justLogged, setJustLogged] = useState(null);   // the set this card just logged, so it can be named and taken back
   const [reps, setReps] = useState(planned?.reps ? String(planned.reps) : "");
+  const { kinds: setKindList, note: setKindNote } = useContext(SetKindsCtx);
+  // What the NEXT set is. Back to a working set after every log: a forgotten "warm-up" would quietly take working
+  // sets out of the records, so it has to be chosen each time, and the button says it.
+  const [kind, setKind] = useState("");
   const targetSets = planned?.sets || 3;
-  const done = doneSets.length;
+  const done = workingSets(doneSets).length;
   const [side, setSide] = useSide(planned.exercise_id);
   const last = useHistory(planned.exercise_id, side);
   const lastDone = doneSets[doneSets.length - 1];
@@ -1581,20 +1604,24 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
   // `done`) hands a typed number back to the auto-fill — which is that set's weight.
   const lw = { sets: byEntered(doneSets), side, last, plannedKg: planned?.weight_kg ?? null };
   const [typed, setTyped] = useState(null);
-  const box = boxValue(typed, typedKey(planned.exercise_id, side, done), lastWeightKg(lw), fromKg, unit);
+  const box = boxValue(typed, typedKey(planned.exercise_id, side, doneSets.length), lastWeightKg(lw), fromKg, unit);
   const weight = box.value;
   const weightHint = box.auto ? ({ set: "last set", history: "last time", plan: "target" })[lastWeightSource(lw)] : "";
   // Repeat / copy re-log EXISTING numbers as new sets, in the unit the member
   // sees; the server stamps the real time, so rest between them is true.
   const shown = (kg) => (kg != null ? fromKg(kg, unit) : "");
-  const log = async (reps_, weight_, side_) => { const made = await onLogSet(planned.exercise_id, reps_, weight_, side_); if (made) setJustLogged(made); return made; };
+  const log = async (reps_, weight_, side_, kind_ = "") => {
+    const made = await onLogSet(planned.exercise_id, reps_, weight_, side_, kind_);
+    if (made) { setJustLogged(made); setKind(""); }
+    return made;
+  };
   const undo = async () => { if (justLogged && (await onUndoSet?.(justLogged.id))) setJustLogged(null); };
   const removeSet = async (st) => {
     if (!onUndoSet) return;
     if (!window.confirm(`Remove ${planned.name}: ${st.reps}${st.weight_kg != null ? ` @ ${fmtWeight(st.weight_kg, unit)}` : ""}?`)) return;
     if (await onUndoSet(st.id) && justLogged?.id === st.id) setJustLogged(null);
   };
-  const repeatLast = () => log(lastDone.reps, shown(lastDone.weight_kg), lastDone.one_sided || "");
+  const repeatLast = () => log(lastDone.reps, shown(lastDone.weight_kg), lastDone.one_sided || "", lastDone.kind || "");
   const copyLastTime = async () => {
     for (const st of last.sets) await log(st.reps, shown(st.weight_kg), st.one_sided || "");
   };
@@ -1700,7 +1727,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
       <div className="flex flex-wrap gap-2">
         {lastDone && (
           <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs" onClick={repeatLast}>
-            Repeat last set ({lastDone.reps}{lastDone.weight_kg != null ? `@${fmtWeight(lastDone.weight_kg, unit)}` : ""})
+            Repeat last set ({lastDone.reps}{lastDone.weight_kg != null ? `@${fmtWeight(lastDone.weight_kg, unit)}` : ""}{lastDone.kind ? `, ${kindLabel(lastDone.kind, setKindList).toLowerCase()}` : ""})
           </button>
         )}
         {last && last.sets.length > 0 && (
@@ -1709,20 +1736,34 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
           </button>
         )}
       </div>
+      {setKindList.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" data-tour="bodiez-set-kind" role="group" aria-label="What the next set is">
+          <span className="text-[11px] text-white/55">Next set:</span>
+          {setKindList.map((k) => (
+            <button key={k.key || "work"} type="button" aria-pressed={kind === k.key} onClick={() => setKind(k.key)}
+                    className={`rounded-full px-2 py-0.5 text-[11px] ring-1 ${kind === k.key
+                      ? "bg-mcz-cyan/20 text-mcz-cyan ring-mcz-cyan/40" : "bg-white/5 text-white/60 ring-white/10 hover:text-white"}`}>
+              {KIND_MARK[k.key] ? `${KIND_MARK[k.key]} · ` : ""}{k.label}
+            </button>
+          ))}
+          {kind === WARMUP && setKindNote && <p className="basis-full text-[11px] leading-snug text-white/50">{setKindNote}</p>}
+        </div>
+      )}
       <div className="flex flex-wrap items-end gap-2">
         <Field label={`Weight (${unit})`} hint={weightHint} className="w-28" placeholder="optional" type="number" min="0" step="0.5" inputMode="decimal"
-               value={weight} onChange={(e) => setTyped({ key: typedKey(planned.exercise_id, side, done), v: e.target.value })} />
+               value={weight} onChange={(e) => setTyped({ key: typedKey(planned.exercise_id, side, doneSets.length), v: e.target.value })} />
         <Field label="Reps" className="w-24" placeholder="reps" type="number" min="1" max="1000" inputMode="numeric"
                value={reps} onChange={(e) => setReps(e.target.value)} />
         <button className="neon-btn-primary !w-auto px-3 py-2 text-xs inline-flex items-center gap-1"
                 disabled={!reps}
-                onClick={() => log(Number(reps), weight === "" ? "" : Number(weight), side)}>
-          <Plus size={13} /> Log set for {planned.name}
+                onClick={() => log(Number(reps), weight === "" ? "" : Number(weight), side, kind)}>
+          <Plus size={13} /> {logLabel(kind, setKindList, planned.name)}
         </button>
       </div>
       {justLogged && (
         <p role="status" className="flex flex-wrap items-center gap-x-2 text-xs text-emerald-300">
-          <span>✓ Logged {planned.name} — {justLogged.reps}{justLogged.weight_kg != null ? ` @ ${fmtWeight(justLogged.weight_kg, unit)}` : ""}</span>
+          <span>✓ Logged {planned.name} — {justLogged.reps}{justLogged.weight_kg != null ? ` @ ${fmtWeight(justLogged.weight_kg, unit)}` : ""}
+            {justLogged.kind ? ` (${kindLabel(justLogged.kind, setKindList).toLowerCase()})` : ""}</span>
           {onUndoSet && <button type="button" className="font-semibold underline" onClick={undo}>Wrong lift? Undo</button>}
         </p>
       )}
@@ -1732,6 +1773,14 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
             <span key={s.id} {...(onReorder && doneSets.length > 1 ? dndSets.row(si) : {})}
                   className={`inline-flex items-center rounded-full bg-white/5 px-2 py-1 text-[11px] text-white/60${dndSets.rowClass(si)}`}>
               {onReorder && doneSets.length > 1 && <DragGrip label="Drag this set" size={11} {...dndSets.grip(si)} />}
+              {onRelabel && setKindList.length > 1 ? (
+                <button type="button" className={`mr-1 rounded px-1 text-[10px] font-bold ${s.kind ? "bg-amber-400/20 text-amber-200" : "text-white/30 hover:text-white"}`}
+                        aria-label={`${kindLabel(s.kind, setKindList) || "Working set"} — tap to mark it ${(kindLabel(nextKind(s.kind, setKindList), setKindList) || "a working set").toLowerCase()}`}
+                        title={`${kindLabel(s.kind, setKindList) || "Working set"}. Tap to change what this set was.`}
+                        onClick={() => onRelabel(s.id, nextKind(s.kind, setKindList))}>
+                  {KIND_MARK[s.kind] || "○"}
+                </button>
+              ) : s.kind ? <span className="mr-1 rounded bg-amber-400/20 px-1 text-[10px] font-bold text-amber-200">{KIND_MARK[s.kind]}</span> : null}
               {s.reps}{s.weight_kg != null ? `@${fmtWeight(s.weight_kg, unit)}` : ""}
               {s.one_sided && <span className="text-mcz-cyan/70"> · {SIDE_LABEL[s.one_sided].toLowerCase()}</span>}
               {s.rest_seconds != null && <span className="text-white/50"> · {clock(s.rest_seconds)} rest</span>}
@@ -1749,7 +1798,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, tag = "", is
   );
 }
 
-function TodayView({ keepOnScreen = null, session, routines, exercises, pickable, onStart, onFinish, onLogSet, onUndoSet, goals, onReorderSets, onPairs, onSaveRoutineExercises = null,
+function TodayView({ keepOnScreen = null, session, routines, exercises, pickable, onStart, onFinish, onLogSet, onUndoSet, onRelabelSet = null, goals, onReorderSets, onPairs, onSaveRoutineExercises = null,
                       initialExerciseId = null, onInitialExerciseConsumed }) {
   const unit = useUnit();
   const restPrefs = useRestAlertPrefs();
@@ -1920,6 +1969,8 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
   for (const s of asList(session.sets)) {
     (setsByExercise[s.exercise_id] ||= []).push(s);
   }
+  // What a lift's "3/5 sets", "next" and auto-trim count: working sets. A warm-up is shown but never fills a target.
+  const workBy = workingCounts(asList(session.sets));
   const loggedExerciseIds = new Set(asList(session.sets).map((s) => s.exercise_id));
   // Supersets made while logging: ANY two lifts on screen — a planned one and a lift added on the day, or two added ones. The
   // pairs are the session's (saved on it, so they survive a reload and ride into a routine made from it); drawing them is
@@ -1945,7 +1996,9 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
   const logAndTrim = async (exId, ...rest) => {
     const made = await onLogSet(exId, ...rest);
     if (made && autoTrim.on) {
-      const doneBy = Object.fromEntries(Object.entries(setsByExercise).map(([k, v]) => [k, v.length]));
+      // trimOnMove adds the set just logged to its lift; a warm-up is not one, so take it back off the count first.
+      const doneBy = { ...workBy };
+      if (made.kind === WARMUP) doneBy[exId] = (doneBy[exId] || 0) - 1;
       const before = { over: setsOver, auto: trimmedIds };
       const r = trimOnMove({ planned: routinePlanned, doneBy, loggedId: exId, pairs, ...before });
       // The tier's number is the server's: only the lifts it grants are trimmed, and a refusal says why.
@@ -1989,7 +2042,7 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
     (a, x) => (x.created_at && (!a || x.created_at > a.created_at) ? x : a), null);
   const upNextId = (() => {
     for (const b of blocks(planned)) {
-      if (b.single && (setsByExercise[b.single.exercise_id] || []).length < (b.single.sets || 3)) return b.single.exercise_id;
+      if (b.single && (workBy[b.single.exercise_id] || 0) < (b.single.sets || 3)) return b.single.exercise_id;
     }
     return null;
   })();
@@ -2055,7 +2108,7 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
                   <LoggerRow planned={p} doneSets={setsByExercise[p.exercise_id] || []} grip={grip}
                              isNext={upNextId === p.exercise_id}
                              onReorder={(f, t) => reorderWithin(p.exercise_id, f, t)}
-                             onLogSet={logAndTrim} onUndoSet={onUndoSet} {...swapProps(p)} pair={pairFor(p.exercise_id)} />
+                             onLogSet={logAndTrim} onUndoSet={onUndoSet} onRelabel={onRelabelSet} {...swapProps(p)} pair={pairFor(p.exercise_id)} />
                 </div>
               );
             }
@@ -2074,10 +2127,10 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
                   <span className="font-bold">Superset {b.group}</span> — {x.name}, then {y.name}, back to back.
                   Rest after both.{nxt === null ? " Both done." : ""}
                 </p>
-                <LoggerRow planned={x} doneSets={setsByExercise[x.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet} {...swapProps(x)}
+                <LoggerRow planned={x} doneSets={setsByExercise[x.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet} onRelabel={onRelabelSet} {...swapProps(x)}
                            onReorder={(f, t) => reorderWithin(x.exercise_id, f, t)}
                            tag={`${b.group}1`} isNext={started && nxt === 0} pair={pairFor(x.exercise_id)} />
-                <LoggerRow planned={y} doneSets={setsByExercise[y.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet} {...swapProps(y)}
+                <LoggerRow planned={y} doneSets={setsByExercise[y.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet} onRelabel={onRelabelSet} {...swapProps(y)}
                            onReorder={(f, t) => reorderWithin(y.exercise_id, f, t)}
                            tag={`${b.group}2`} isNext={started && nxt === 1} pair={pairFor(y.exercise_id)} />
               </div>
@@ -2088,7 +2141,7 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
 
       {trailingExtras.map((r) => (
         <LoggerRow key={r.exercise_id} planned={r}
-                   doneSets={setsByExercise[r.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet}
+                   doneSets={setsByExercise[r.exercise_id] || []} onLogSet={logAndTrim} onUndoSet={onUndoSet} onRelabel={onRelabelSet}
                    onReorder={(f, t) => reorderWithin(r.exercise_id, f, t)} pair={pairFor(r.exercise_id)} />
       ))}
 
@@ -2258,7 +2311,9 @@ function PastWorkout({ exercises, pickable, routines = [], onSaved, editing = nu
   // then the order things happened for a set logged live and never moved.
   const [sets, setSets] = useState(() => (editing ? asList(editing.sets).slice()
     .sort((a, b) => (a.position || 0) - (b.position || 0) || a.id - b.id).map((st) => ({
-    id: st.id, exercise_id: st.exercise_id, reps: st.reps, weight_kg: st.weight_kg, one_sided: st.one_sided || "" })) : []));
+    id: st.id, exercise_id: st.exercise_id, reps: st.reps, weight_kg: st.weight_kg, one_sided: st.one_sided || "",
+    kind: st.kind || "" })) : []));
+  const { kinds: setKindList } = useContext(SetKindsCtx);
   const [routineId, setRoutineId] = useState("");
   // Supersets: ANY two lifts of this workout (a logged workout has no neighbours to link, so they are pairs of lift ids).
   // Saved with the workout, and carried into a routine made from it.
@@ -2431,6 +2486,14 @@ function PastWorkout({ exercises, pickable, routines = [], onSaved, editing = nu
                  className={`flex items-center justify-between gap-2 rounded py-0.5 text-xs text-white/70${dndSet.rowClass(r.i)}`}>
               <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 {g.rows.length > 1 && <DragGrip label="Drag this set" size={12} {...dndSet.grip(r.i)} />}
+                {setKindList.length > 1 && (
+                  <button type="button" className={`shrink-0 rounded px-1 text-[10px] font-bold ${r.kind ? "bg-amber-400/20 text-amber-200" : "text-white/30 hover:text-white"}`}
+                          aria-label={`${kindLabel(r.kind, setKindList) || "Working set"} — tap to change what this set was`}
+                          title={`${kindLabel(r.kind, setKindList) || "Working set"}. Tap to change: warm-up, drop set, to failure or working.`}
+                          onClick={() => patchSet(r.i, { kind: nextKind(r.kind, setKindList) })}>
+                    {KIND_MARK[r.kind] || "○"}
+                  </button>
+                )}
                 <input aria-label="Weight" type="number" min="0" step="0.5" inputMode="decimal" placeholder="bw"
                        className="w-20 rounded border border-white/[0.08] bg-black/40 px-2 py-1 text-xs text-white outline-none"
                        value={r.weight_kg != null ? String(fromKg(r.weight_kg, unit)) : ""}
