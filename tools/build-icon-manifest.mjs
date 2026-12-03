@@ -246,7 +246,7 @@ export function label(part) {
 const EXT_RANK = ["png", "jpg", "jpeg", "webp", "svg"];
 
 const readRegistry = () => {
-  const app = readFileSync(join(ROOT, "src/App.jsx"), "utf8");
+  const app = ["src/App.jsx", "src/IconImg.jsx"].map((p) => readFileSync(join(ROOT, p), "utf8")).join("\n")  /* the registry moved to IconImg.jsx; App.jsx still holds TABS */;
   const block = app.match(/export const CUSTOM_ICONS = \{([\s\S]*?)\n\};/)[1];
   return {
     app,

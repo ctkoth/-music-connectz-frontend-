@@ -19,7 +19,7 @@
 //     back to how the badge is come by — which is the part a stranger came to
 //     find out anyway.
 import { lazy, Suspense, useState } from "react";
-import { CUSTOM_ICONS, IconImg } from "./App.jsx";
+import { CUSTOM_ICONS, IconImg } from "./IconImg.jsx";
 import { asList } from "./shape.js";
 
 // The sheet a medal opens (who else wears it). Lazy, so a card that is never

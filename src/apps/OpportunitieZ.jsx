@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Loader2, Send, Briefcase, Users } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import { goToSpot } from "../goto.js";
 

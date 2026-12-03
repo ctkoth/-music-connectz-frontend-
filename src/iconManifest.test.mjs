@@ -28,7 +28,7 @@ test("every default is a committed file with a git-safe name", () => {
 
 test("every default belongs to a registry key, or it can never be drawn", () => {
   const orphan = Object.keys(m.defaults).filter((k) => !(k in m.reg));
-  assert.deepEqual(orphan, [], `add these keys to CUSTOM_ICONS in App.jsx: ${orphan}`);
+  assert.deepEqual(orphan, [], `add these keys to CUSTOM_ICONS in IconImg.jsx: ${orphan}`);
 });
 
 test("normalizing is what the folder needs: capitals, spaces, doubled dots, copies", () => {

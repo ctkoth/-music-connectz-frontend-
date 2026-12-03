@@ -27,7 +27,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { AppStateProvider, useAppState, dataThemeFor } from "./AppState.jsx";
 import { CATALOG, APPS_BY_KEY, ICON_VARIANTS, iconFor } from "./catalog.js";

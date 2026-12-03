@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "./api.js";
 import { asList } from "./shape.js";
-import { IconImg } from "./App.jsx";
+import { IconImg } from "./IconImg.jsx";
 // The medal is drawn in one place. This screen and every profile that wears a
 // badge have to agree about what a badge looks like, or the same badge reads
 // as two different things depending on where you meet it.

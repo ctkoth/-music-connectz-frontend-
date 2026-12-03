@@ -23,7 +23,7 @@ import {
 import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { goToTab } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 export default function KeyConnectZ() {
   const [state, setState] = useState(null);

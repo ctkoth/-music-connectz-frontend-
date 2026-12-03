@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Play, Vote } from "lucide-react";
 import { goToSpot } from "../goto.js";
 import DawCompare from "../components/DawCompare.jsx";
-import { pathFor } from "../App.jsx";
+import { pathFor } from "../tabPaths.js";
 import { isStatZTier } from "../PickConnectZ.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 
@@ -36,7 +36,7 @@ function openDaw(tab, how) {
   else goToSpot(tab);
 }
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 export default function DawZ() {
   const [state, setState] = useState(null);

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import PlansLink from "../components/PlansLink.jsx";
 import { onHandoff } from "../handoff.js";

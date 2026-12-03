@@ -8,7 +8,7 @@ import ReligionZ from "../ReligionZ.jsx";
 import LanguageZ from "../LanguageZ.jsx";
 import GlowColor from "../components/GlowColor.jsx";
 import { ProfileFieldsEditor, deviceTimezone } from "../components/ProfileFieldz.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { isPremiumTier } from "../PickConnectZ.jsx";
 import { PERSONA_ICON_VARIANTS, loadPersonaIcons, personaIcon, setPersonaIcon } from "../personaIcons.js";
 import { PERSONA_SKILLS, periodsOf, skillActivity, skillYears, hasYearOnlyDates } from "../personaSkills.js";

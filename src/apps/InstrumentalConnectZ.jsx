@@ -8,7 +8,7 @@ import { Download, Loader2, Music, Play, Search, Square } from "lucide-react";
 import { useCharLimit } from "../limits.js";
 import CharLimit from "../CharLimit.jsx";
 import { api, apiBlob } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
 import InstrumentalInspiration from "../components/InstrumentalInspiration.jsx";
 import UseIn from "../components/UseIn.jsx";

@@ -5,7 +5,7 @@ import { Compass, Download, Mic2, Music4, Sparkles, Star, Timer, Users2 } from "
 import { api } from "./api.js";
 import { track } from "./track.js";
 import DownloadTile, { AabLink } from "./components/DownloadTile.jsx";
-import { recommendedBuild, alternateBuild } from "./downloadBuilds.js";
+import { recommendedBuild, aabOnDesktop } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 import { LOGO } from "./logo.js";
 
@@ -356,8 +356,7 @@ export default function Landing() {
         </div>
       </a>
       )}
-      {build?.key === "android" && <AabLink />}
-      {alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote aab />}
+      {aabOnDesktop() && <AabLink />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { playSound } from "../sound.js";
 import { useEffect, useState } from "react";
 import { Loader2, MapPin, Star, Users, X, Edit, Trash2, MessageSquare, Phone, Share2, Handshake, Swords, Heart } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import CopyLink, { profileUrl } from "../CopyLink.jsx";
 import { handOff } from "../handoff.js";
 import { ENERGY, MONEY } from "../resources.js";

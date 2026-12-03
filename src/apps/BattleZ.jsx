@@ -27,7 +27,7 @@ import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 import { playSound } from "../sound.js";
 import { asList } from "../shape.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { ENERGY, SPINAZ } from "../resources.js";
 import { labelForSkill, skillQuoteLine } from "../personaSkills.js";
 import RangeGates from "../RangeGates.jsx";

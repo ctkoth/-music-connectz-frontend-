@@ -20,7 +20,7 @@ import { AuthShell, STANDALONE_NAME } from "./AuthShell.jsx";
 export { AuthShell };
 import { track } from "../track.js";
 import { api } from "../api.js";
-import { recommendedBuild, alternateBuild } from "../downloadBuilds.js";
+import { recommendedBuild } from "../downloadBuilds.js";
 import RuleNote from "../RuleNote.jsx";
 
 /** Which field a registration was refused on, as a funnel slug. */

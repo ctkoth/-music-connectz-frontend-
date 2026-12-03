@@ -1,6 +1,6 @@
-import { BUILDS } from "../downloadBuilds.js";
+import { BUILDS, detectPlatform } from "../downloadBuilds.js";
 import Term from "../components/Term.jsx";
-import { HIDE_PURCHASES, isIOS } from "../platform.js";
+import { HIDE_PURCHASES } from "../platform.js";
 import { useEffect, useState } from "react";
 import { StatzSampleOffer } from "../components/StatzSample.jsx";
 import { Check, Crown, Loader2, Lock, Sparkles, Star, Zap } from "lucide-react";
@@ -8,7 +8,7 @@ import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 import { playSound } from "../sound.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
 import PlanMonth from "../components/PlanMonth.jsx";
@@ -177,16 +177,16 @@ function MembershipZInner() {
         {!stripeOn && <p className="text-[11px] text-white/60">Card payments are being switched on — buttons go live once Stripe is configured.</p>}
         <p className="text-[11px] text-white/60"><Term k="statz">What is StatZ?</Term></p>
         {mine === "statz" && <p className="text-[11px] text-emerald-300">You're already on StatZ — thank you! 🎉</p>}
-        {ANDROID_BUILD && !isIOS() && (   // an iPhone cannot install an .apk: no dead end there
-          // Offered to every member on every plan, on a desktop too (Corey: anyone). Free, and said so: it is not a perk being sold —
-          // the same file is in SpecZ and on the landing and signup pages for everyone.
+        {ANDROID_BUILD && detectPlatform() === "android" && (   // only where it installs (Corey: take the .apk off desktop)
+          // Offered to every member on every plan, on an Android phone. Free, and said so: it is not a perk being sold —
+          // the same file is in SpecZ and on the landing and signup pages.
           <a href={ANDROID_BUILD.href} target="_blank" rel="noreferrer"
              className="mt-1 flex items-start gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/5 p-2 text-[11px] text-white/75 hover:border-emerald-300/50">
             <span aria-hidden="true">{ANDROID_BUILD.emoji}</span>
             <span>
-              <span className="font-semibold text-emerald-200">Download the Android app (.apk) on this computer</span>
+              <span className="font-semibold text-emerald-200">Download the Android app (.apk)</span>
               <span className="ml-1.5 text-emerald-300">Free</span>
-              <span className="block text-white/55">Move the file to your phone and open it, allowing installs from this source. It is also in SpecZ for every member.</span>
+              <span className="block text-white/55">Open the file once it downloads, allowing installs from this source. It is also in SpecZ for every member.</span>
             </span>
           </a>
         )}

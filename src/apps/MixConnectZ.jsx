@@ -11,7 +11,7 @@ import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { MAX_FILE_MB, VAULT_CAP_MB } from "../deviceVault.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
 import { STYLES, INTENSITY, TARGETS, DEFAULTS, GLUE_DB_MAX, CUSTOM_LUFS, PUNCH_MAX, BANDS_SPLIT, VOCAL_LIFT_MAX, VOCAL_LEVEL_MAX, VOCAL_AUTO_MAX, cleanSettings } from "../mastering/master.js";
 import { EXPORT_RATES } from "../mastering/resample.js";

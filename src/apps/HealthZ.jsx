@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Moon, Stethoscope, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToTab } from "../goto.js";
 import { HIDE_HEALTH } from "../platform.js";
 

@@ -16,7 +16,7 @@ import { Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, 
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import { useStatzTrial } from "../components/StatzSample.jsx";
 import { loadLimits, TIER_LABEL } from "../limits.js";

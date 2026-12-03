@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { api } from "../api.js";
 import { asList } from "../shape.js";
-import { CUSTOM_ICONS, IconImg } from "../App.jsx";
+import { CUSTOM_ICONS, IconImg } from "../IconImg.jsx";
 import MediaFields from "../MediaFields.jsx";
 import RunClock from "../components/RunClock.jsx";
 import OccChat from "../components/occ/OccChat.jsx";

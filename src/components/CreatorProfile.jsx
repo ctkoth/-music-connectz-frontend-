@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
 import { BadgeWear } from "../BadgeWear.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { RatingNumber } from "./Rating.jsx";
 import CoachBest from "./CoachBest.jsx";
 import { ratingText } from "../rating.js";

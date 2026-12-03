@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import SkillZPanel from "../skillz/SkillZPanel.jsx";
 import { RapzProfilePanel, SingzProfilePanel } from "./GameProfilePanel.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import BossTake from "./BossTake.jsx";
 import ProgressPanel from "./ProgressPanel.jsx";
 import { lazyRoute } from "../chunkError.js";

@@ -4,7 +4,7 @@ import { Gift, Copy, Check, User, Star, Send, ArrowRight, PartyPopper, Cake, Inf
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { startTour } from "../Tour.jsx";
 import { goToSpot } from "../goto.js";
 import { SPINAZ, ENERGY } from "../resources.js";

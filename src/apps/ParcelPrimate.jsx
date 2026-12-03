@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Loader2, Mail, MessageSquare, Newspaper, Send } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import CharLimit from "../CharLimit.jsx";
 import { useCharLimit } from "../limits.js";
 import { goToSpot } from "../goto.js";

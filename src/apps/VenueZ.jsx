@@ -43,7 +43,7 @@ import { playSound } from "../sound.js";
 import { asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
 import { HIDE_HEALTH } from "../platform.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { ENERGY, MONEY, SPINAZ } from "../resources.js";
 import { onHandoff } from "../handoff.js";
 import Refused, { isInsufficient } from "../Refused.jsx";

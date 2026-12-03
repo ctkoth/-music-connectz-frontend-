@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { RatingRow } from "./Rating.jsx";
 import { ENERGY, PROMPTZ } from "../resources.js";
 import { KIND_EMOJI } from "./ProfileFieldz.jsx";

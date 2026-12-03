@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Loader2, Save, UserRound, Users } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import VoiceCard from "../components/VoiceCard.jsx";
 import { PERSONAS, PERSONA_READ } from "../personaVoice.js";

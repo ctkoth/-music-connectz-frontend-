@@ -8,7 +8,7 @@ import { playSound } from "../sound.js";
 import { loadLimits, useCharLimit } from "../limits.js";
 import { editWindowLeft } from "../editing.js";
 import CharLimit, { TierCharTable } from "../CharLimit.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { onHandoff } from "../handoff.js";
 import MentionText from "../MentionParser.jsx";

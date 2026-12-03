@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { CLASS_KEYS, toggleClass } from "../gatesQuery.js";
 

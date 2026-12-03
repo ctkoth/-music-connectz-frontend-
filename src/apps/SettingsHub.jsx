@@ -1,4 +1,4 @@
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 
 // Settings — one door to every control that sets how Music ConnectZ behaves. It holds no settings of its own:

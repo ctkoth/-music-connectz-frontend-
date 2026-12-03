@@ -5,7 +5,7 @@ import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
 import ShareIt from "../components/ShareIt.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { PROMPTZ } from "../resources.js";
 import { Price } from "../components/Price.jsx";
 import Doors from "../components/Doors.jsx";

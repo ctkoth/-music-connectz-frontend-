@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import App from "./App.jsx";
+import Root from "./Root.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import { initAdMob } from "./admob.js";
@@ -33,7 +33,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <ErrorBoundary label="Music ConnectZ">
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <Root />
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

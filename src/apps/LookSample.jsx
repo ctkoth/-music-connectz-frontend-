@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { RatingRow } from "../components/Rating.jsx";
-import { pathFor } from "../App.jsx";
+import { pathFor } from "../tabPaths.js";
 import { setLanding } from "../landing.js";
 
 // The tab's address is its key minus the trailing Z (App.jsx slugFor), so it is /lookmax — not /lookmaxz, which has no

@@ -20,13 +20,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const APP = readFileSync(join(ROOT, "src/App.jsx"), "utf8");
+const APP = ["src/App.jsx", "src/IconImg.jsx"].map((p) => readFileSync(join(ROOT, p), "utf8")).join("\n")  /* the registry moved to IconImg.jsx; App.jsx still holds TABS */;
 
 /** The registry, read out of App.jsx rather than imported — this file runs in
  *  plain node, and App.jsx is JSX. */
 function registry() {
   const block = APP.match(/export const CUSTOM_ICONS = \{([\s\S]*?)\n\};/);
-  assert.ok(block, "CUSTOM_ICONS not found in src/App.jsx");
+  assert.ok(block, "CUSTOM_ICONS not found in src/IconImg.jsx");
   return Object.fromEntries([...block[1].matchAll(/"([^"]+)":\s*"([^"]+)"/g)]
     .map((m) => [m[1], m[2]]));
 }

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Film, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { MAX_SCENES, SECONDS, cleanScenes, duplicateScene, formatFit, moveScene, sceneFromVideo, scenesFromPage, setStills, toVideoItems, totalSeconds } from "../anime/scenes.js";

@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIR = join(ROOT, "public/icons");
-const APP = readFileSync(join(ROOT, "src/App.jsx"), "utf8");
+const APP = ["src/App.jsx", "src/IconImg.jsx"].map((p) => readFileSync(join(ROOT, p), "utf8")).join("\n")  /* the registry moved to IconImg.jsx; App.jsx still holds TABS */;
 
 const reg = Object.fromEntries(
   [...APP.match(/export const CUSTOM_ICONS = \{([\s\S]*?)\n\};/)[1]

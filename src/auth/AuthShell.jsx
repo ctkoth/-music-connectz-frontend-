@@ -2,7 +2,7 @@
 // forgot / reset password, log in) do not pull the whole sign-up screen into the first download.
 import { Download } from "lucide-react";
 import DownloadTile, { AabLink } from "../components/DownloadTile.jsx";
-import { recommendedBuild, alternateBuild } from "../downloadBuilds.js";
+import { recommendedBuild, aabOnDesktop } from "../downloadBuilds.js";
 import { LOGO } from "../logo.js";
 
 export const STANDALONE_NAME = { bodiez: "BodieZ", sentencez: "Sentence ConnectZ", intelligencez: "IntelligenceZ", skillz: "SkillZ" };
@@ -45,8 +45,7 @@ export function AuthShell({ title, subtitle, children }) {
         </div>
       </a>
       )}
-      {build?.key === "android" && <AabLink />}
-      {!import.meta.env.VITE_STANDALONE && alternateBuild() && <DownloadTile build={alternateBuild()} className="mt-3" phoneNote aab />}
+      {!import.meta.env.VITE_STANDALONE && aabOnDesktop() && <AabLink />}
     </main>
   );
 }

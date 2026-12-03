@@ -9,7 +9,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import { setLanding } from "../landing.js";
 import { addSeeds } from "../yourApps.js";
 import { REF_KEY } from "../referral.js";
-import { pathFor } from "../App.jsx";
+import { pathFor } from "../tabPaths.js";
 
 export default function RateInvite() {
   const { handle } = useParams();

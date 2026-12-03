@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Lock, UserRound } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import { goToSpot } from "../goto.js";
 import { SignLink, openHoroscope } from "../components/Horoscope.jsx";

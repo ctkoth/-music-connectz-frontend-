@@ -11,7 +11,7 @@ import MangaPageDesigner from "../components/MangaPageDesigner.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, PenLine, Brush } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import ShareIt from "../components/ShareIt.jsx";

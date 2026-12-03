@@ -2,7 +2,7 @@ import { genreLabel } from "../genres.js";
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, Loader2, Send, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToSpot, goToTab } from "../goto.js";
 import { MONEY } from "../resources.js";
 

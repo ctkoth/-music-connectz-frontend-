@@ -18,7 +18,8 @@
 // member's own usage replaces them with real AI picks.
 import { useCallback, useEffect, useState } from "react";
 import { AudioLines, Columns2, Compass, Home, LayoutGrid, User, Minus, Pencil, Pin, Plus, Search, Sparkles, X, PictureInPicture2 } from "lucide-react";
-import { IconImg, pathFor } from "./App.jsx";
+import { IconImg } from "./IconImg.jsx";
+import { pathFor } from "./tabPaths.js";
 import { useWaiting } from "./waiting.js";
 import { openable } from "./openable.js";
 import { matchesApp, purposeOf } from "./appPurpose.js";

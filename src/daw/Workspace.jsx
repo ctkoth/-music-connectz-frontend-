@@ -12,7 +12,7 @@ import {
   SkipBack, Square, Trash2, Undo2, Upload, Wand2,
 } from "lucide-react";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import { handInPlace, handOff, onHandoff } from "../handoff.js";
 import { mediaError } from "../recorder.js";

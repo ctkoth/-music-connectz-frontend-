@@ -18,12 +18,12 @@ import { useEffect, useState } from "react";
 import { Download, Loader2, Lock, Plus, Sparkles, Tag, ArrowRight } from "lucide-react";
 
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { SPINAZ } from "../resources.js";
 import { goToTab } from "../goto.js";
 import { playSound } from "../sound.js";
-import { BUILDS } from "../downloadBuilds.js";
+import { buildsFor, detectPlatform } from "../downloadBuilds.js";
 
 const when = (iso) => {
   const d = new Date(iso);
@@ -130,7 +130,7 @@ export default function SpecZ() {
           these are downloads, not purchases.
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
-          {BUILDS.map((b) => (
+          {buildsFor(detectPlatform()).map((b) => (
             <a key={b.key} href={b.href} target="_blank" rel="noreferrer"
                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-2.5 transition hover:border-mcz-cyan/50">
               <p className="text-[13px] font-semibold text-white">{b.emoji} {b.label}</p>

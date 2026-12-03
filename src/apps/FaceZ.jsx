@@ -3,7 +3,7 @@ import Term from "../components/Term.jsx";
 import { Clapperboard, ImagePlus, Loader2, Lock, Star, Trash2, Upload } from "lucide-react";
 import { handOff } from "../handoff.js";
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { goToTab } from "../goto.js";
 import MemberName from "../MemberName.jsx";
 import { useMentionHandlers } from "../MentionParser.jsx";

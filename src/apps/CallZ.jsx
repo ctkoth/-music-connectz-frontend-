@@ -22,7 +22,7 @@ import { onHandoff } from "../handoff.js";
 import { Loader2, Phone, PhoneOff, PhoneIncoming, Mic, MicOff, AlertTriangle } from "lucide-react";
 
 import { api } from "../api.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { MONEY } from "../resources.js";
 import { playSound } from "../sound.js";

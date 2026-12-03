@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FolderOpen, HardDrive, Percent, Scale, ShieldCheck, Trash2, History as HistoryIcon } from "lucide-react";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { loadLimits } from "../limits.js";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";

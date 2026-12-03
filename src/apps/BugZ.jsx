@@ -14,7 +14,7 @@ import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 import { playSound } from "../sound.js";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 import { SPINAZ } from "../resources.js";
 import { asList } from "../shape.js";
 

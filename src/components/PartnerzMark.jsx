@@ -1,5 +1,5 @@
 import Term from "./Term.jsx";
-import { IconImg } from "../App.jsx";
+import { IconImg } from "../IconImg.jsx";
 
 // "PartnerZ❤️" on the deal or battle that made two FriendZ into PartnerZ —
 // the third thing they finished together. The pairs are the server's record.
