@@ -9,6 +9,7 @@ import { goToSpot } from "../goto.js";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { CalendarView, Filters, SWATCH, TableView, TimelineView, filterCards } from "../components/SondayViews.jsx";
 import { VIEW_KEYS } from "../sondayViews.js";
+import SondayAutomations from "../components/SondayAutomations.jsx";
 
 // Sonday — boards for the work in flight. Columns, cards, and who may touch them.
 //
@@ -234,6 +235,7 @@ function Board({ id, onBack, onGone, meta }) {
   const [adding, setAdding] = useState({});
   const [newCol, setNewCol] = useState("");
   const [showMembers, setShowMembers] = useState(false);
+  const [showAuto, setShowAuto] = useState(false);
   const [drag, setDrag] = useState(null);
   const [view, setViewState] = useState(readView);
   const setView = (v) => { setViewState(v); writeView(v); };
@@ -276,6 +278,7 @@ function Board({ id, onBack, onGone, meta }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
+          <button className="re-btn !w-auto px-3 py-1 text-xs" aria-expanded={showAuto} onClick={() => setShowAuto(!showAuto)}>⚡ Automations</button>
           {owner && (
             <>
               <button className="re-btn !w-auto px-3 py-1 text-xs" onClick={() => setShowMembers(!showMembers)}><UserPlus size={12} className="inline" /> People</button>
@@ -295,6 +298,7 @@ function Board({ id, onBack, onGone, meta }) {
         </div>
       </div>
       {showMembers && owner && <Members board={b} />}
+      {showAuto && <SondayAutomations boardId={b.id} cols={cols} colors={meta?.colors || Object.keys(SWATCH)} onChanged={load} />}
       {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
 
       <div className="flex flex-wrap gap-1" role="tablist" aria-label="View" data-tour="sonday-views">

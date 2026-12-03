@@ -3281,3 +3281,13 @@ A board has four views (`data-tour="sonday-views"`). They are listed by the serv
 - **Calendar**: Monday-first months. A card sits on its due date. A start-only card is marked ▸ on its start date.
 - **No date is listed, never placed.** Under the timeline and the calendar, cards with no date are a "No date" list. They are not put on today or on the day they were created. The server's `views_note` says this.
 - Filters (words, column, colour, overdue / this week / no date) apply to the three new views and say how many cards they hid. The card editor gained **Start** beside **Due**. A start after the due date is flagged before Save, and the server refuses it with its own sentence.
+
+## Sonday automations: the panel draws the server's rules and sends a choice
+
+`components/SondayAutomations.jsx`, behind **⚡ Automations** on a board (`data-tour="sonday-automations"`), reads
+`/api/economy/sonday/<id>/automations/`. The triggers, actions, what each needs, the people who can be told, every rule's
+sentence, whether it is resting and why, the StatZ gate and the note are all the server's; `sondayAutomations.js` only says what the
+form is still missing and builds the body (only the fields the chosen trigger and action use). "Free — nothing spent or earned" is on
+the panel and on the Add button. Not StatZ: the server's `locked` sentence plus `StatzSample`, and existing rules still list, resting.
+Pause and delete are free; restarting is disabled without StatZ and says so. A rule that would move a card into the column it
+landed in is stopped before the press. Driven at 412px as StatZ (add, list, pause; no sideways scroll) and as non-StatZ (locked).
