@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2, Mail, MessageSquare, Newspaper, Send } from "lucide-react";
+import { CalendarClock, ExternalLink, Eye, FileText, Loader2, Mail, MessageSquare, Newspaper, Save, Send, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import CharLimit from "../CharLimit.jsx";
@@ -14,6 +14,11 @@ import { goToSpot } from "../goto.js";
 // many of them get email, and how many campaigns your tier has left this
 // week — because a send to thousands of people is not something to find out
 // the size of on the receipt.
+//
+// Wave 1 (against Mailchimp): drafts (hold nothing), scheduled sends (hold their place in the week; go out at the
+// hourly check after their time — the server's sentence says so before the button), templates (the tier's count),
+// a preview that is the server's own text, and results counted by PEOPLE who clicked a link in a DM or email. There
+// is no open rate, on purpose: the server's `clicks_note` says why, and this screen shows it as served.
 //
 // Email reaches only members who turned campaign email on. The switch for
 // YOUR inbox lives here too, since this is where the word "campaign" means
@@ -34,6 +39,53 @@ const DOORS = [
 function when(iso) {
   const d = new Date(iso);
   return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+// A datetime-local value for a Date, in the member's own time zone (what the input shows).
+function localValue(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function Preview({ p, onClose }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-mcz-cyan/30 bg-black/40 p-3 text-xs" data-tour="parcel-preview">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-semibold text-white/80">Exactly what goes out{p.people != null ? ` · ${p.people} ${p.people === 1 ? "person" : "people"}` : ""}</p>
+        <button className="re-link" onClick={onClose}>Close</button>
+      </div>
+      {p.post && (
+        <div><p className="text-white/50"><Newspaper size={11} className="inline" /> The post</p>
+          <p className="font-semibold text-white">{p.post.title}</p><p className="whitespace-pre-wrap text-white/75">{p.post.description}</p></div>
+      )}
+      {p.message && (
+        <div><p className="text-white/50"><MessageSquare size={11} className="inline" /> Each DM</p>
+          <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-2 text-white/75">{p.message}</p></div>
+      )}
+      {p.email && (
+        <div><p className="text-white/50"><Mail size={11} className="inline" /> Each email — subject “{p.email.subject}”</p>
+          <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-2 text-white/75">{p.email.text}</p></div>
+      )}
+      {p.links_note && <p className="text-white/55">{p.links_note}</p>}
+      {p.char_limit && <p className="text-mcz-ember">This is over your {p.char_limit.toLocaleString()}-character limit, so it can't be sent as it is.</p>}
+    </div>
+  );
+}
+
+function Results({ c }) {
+  const r = c.results;
+  if (!r) return null;
+  const reached = (c.messaged || 0) + (c.emailed || 0);
+  if (!r.links.length) return <p className="text-white/45">No links in it, so nothing to count.</p>;
+  return (
+    <div className="space-y-0.5 text-white/65">
+      <p><b className="text-white">{r.people}</b> {r.people === 1 ? "person" : "people"} clicked a link
+        {reached ? ` (sent to ${c.recipients})` : ""}{r.via.email ? ` · ${r.via.message} from DMs, ${r.via.email} from email` : ""}.</p>
+      {r.links.map((l) => (
+        <p key={l.url} className="truncate text-white/50" title={l.url}>{l.people} · {l.url}</p>
+      ))}
+    </div>
+  );
 }
 
 function MyInbox() {
@@ -63,22 +115,73 @@ export default function ParcelPrimate() {
   const [doors, setDoors] = useState(["post", "message"]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [editing, setEditing] = useState(null);     // the draft or scheduled campaign on the form, or null for a new one
+  const [at, setAt] = useState("");                 // datetime-local
+  const [preview, setPreview] = useState(null);
+  const [tplName, setTplName] = useState("");
+  const [note, setNote] = useState("");
 
   const load = () => api(BASE).then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
 
-  const q = d?.quota;
-  const reach = d?.reach?.[audience];
-  const out = q && q.left <= 0;
-  const toggle = (k) => setDoors(doors.includes(k) ? doors.filter((x) => x !== k) : [...doors, k]);
-
-  async function send() {
-    setBusy(true); setErr(""); setResult(null);
+  const fields = () => ({ subject, body, audience, channels: doors, ...(editing ? { id: editing.id } : {}) });
+  const fill = (c) => {
+    setSubject(c.subject || ""); setBody(c.body || ""); setAudience(c.audience || "followers");
+    setDoors(c.channels?.length ? c.channels : ["post", "message"]); setPreview(null); setResult(null); setErr("");
+  };
+  const clear = () => { setEditing(null); setSubject(""); setBody(""); setAt(""); setPreview(null); };
+  const open = (c) => {
+    fill(c); setEditing(c); setAt(c.send_at ? localValue(new Date(c.send_at)) : "");
+    try { document.querySelector('[data-tour="parcel-compose"]')?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* old browser */ }
+  };
+  async function act(action, extra = {}) {
+    setBusy(true); setErr(""); setResult(null); setNote("");
     try {
-      const r = await api(BASE, { method: "POST", body: { subject, body, audience, channels: doors } });
-      setResult(r); setSubject(""); setBody(""); load();
+      const r = await api(BASE, { method: "POST", body: { ...fields(), action, ...extra } });
+      if (action === "send") { setResult(r); clear(); }
+      else if (action === "draft") { setEditing(r.campaign); setNote("Saved to your drafts. A draft holds nothing in this week's count."); }
+      else { clear(); setNote(`Scheduled for ${when(r.campaign.send_at)}.`); }
+      load();
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
+  const schedule = () => {
+    const t = new Date(at);
+    if (!at || Number.isNaN(t.getTime())) { setErr("Pick a date and time first."); return; }
+    act("schedule", { send_at: t.toISOString() });
+  };
+  async function showPreview() {
+    setErr("");
+    try { setPreview(await api(`${BASE}preview/`, { method: "POST", body: fields() })); } catch (e) { setErr(e.message); }
+  }
+  async function unschedule(c) {
+    try { const r = await api(`${BASE}${c.id}/`, { method: "POST", body: { action: "unschedule" } }); if (editing?.id === c.id) setEditing(r.campaign); load(); }
+    catch (e) { setErr(e.message); }
+  }
+  async function remove(c) {
+    if (!window.confirm(c.status === "scheduled" ? `Cancel “${c.subject}”? It won't go out, and its place in this week's count opens again.`
+      : `Delete the draft “${c.subject || "(no subject)"}”?`)) return;
+    try { await api(`${BASE}${c.id}/`, { method: "DELETE" }); if (editing?.id === c.id) clear(); load(); } catch (e) { setErr(e.message); }
+  }
+  async function saveTemplate() {
+    setErr(""); setNote("");
+    try {
+      const r = await api(`${BASE}templates/`, { method: "POST", body: { name: tplName.trim(), subject, body } });
+      setNote(r.updated ? `Template “${r.saved.name}” updated.` : `Saved as the template “${r.saved.name}”.`); setTplName(""); load();
+    } catch (e) { setErr(e.message); }
+  }
+  async function deleteTemplate(t) {
+    if (!window.confirm(`Delete the template “${t.name}”?`)) return;
+    try { await api(`${BASE}templates/?id=${t.id}`, { method: "DELETE" }); load(); } catch (e) { setErr(e.message); }
+  }
+  const minAt = localValue(new Date(Date.now() + ((d?.schedule_window?.min_minutes ?? 5) + 1) * 60000));
+  const tplLimit = d?.template_limit;
+  const tplFull = tplLimit != null && (d?.templates?.length || 0) >= tplLimit && !d?.templates?.some((t) => t.name === tplName.trim());
+
+  const q = d?.quota;
+  const reach = d?.reach?.[audience];
+  // A scheduled campaign on the form already holds its place, so moving it is never "out".
+  const out = q && q.left <= 0 && editing?.status !== "scheduled";
+  const toggle = (k) => setDoors(doors.includes(k) ? doors.filter((x) => x !== k) : [...doors, k]);
 
   return (
     <div className="space-y-5">
@@ -96,6 +199,20 @@ export default function ParcelPrimate() {
 
       {d && (
         <section className="neon-frame space-y-3 p-3" data-tour="parcel-compose">
+          {editing && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1 text-xs text-white/70">
+              <span>Editing {editing.status === "scheduled" ? `the send scheduled for ${when(editing.send_at)}` : "a draft"}</span>
+              <button className="re-link" onClick={clear}>Start a new one</button>
+            </div>
+          )}
+          {editing?.fail_note && <p className="text-xs text-amber-300">{editing.fail_note}</p>}
+          {d.templates?.length > 0 && (
+            <select className="neon-input w-full text-sm" value="" aria-label="Start from a template"
+                    onChange={(e) => { const t = d.templates.find((x) => String(x.id) === e.target.value); if (t) { setSubject(t.subject); setBody(t.body); setPreview(null); } }}>
+              <option value="">Start from a template…</option>
+              {d.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
           <input className="neon-input w-full font-semibold" placeholder="Subject — e.g. New single out Friday" maxLength={160}
             value={subject} onChange={(e) => setSubject(e.target.value)} />
           <textarea className="neon-input min-h-32 w-full text-sm" placeholder="What do you want them to know?"
@@ -143,6 +260,7 @@ export default function ParcelPrimate() {
             {q && (
               <p className={out ? "text-mcz-ember" : "text-white/50"}>
                 {q.left} of {q.per_week} campaign{q.per_week === 1 ? "" : "s"} left this week on {q.tier === "free" ? "Free" : q.tier === "premium" ? "Premium" : "StatZ"}.
+                {q.scheduled ? ` ${q.scheduled} of those ${q.scheduled === 1 ? "is" : "are"} scheduled.` : ""}
                 {out && q.next_at && <> Next one opens {when(q.next_at)}.</>}
                 {q.tier === "free" && <> <button className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>Premium sends one a day</button></>}
               </p>
@@ -151,10 +269,58 @@ export default function ParcelPrimate() {
           </div>
 
           {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
-          <button className="neon-btn-primary !w-auto px-5 py-2 text-sm"
-            disabled={busy || out || !subject.trim() || doors.length === 0} onClick={send}>
-            {busy ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} className="inline" />} Send campaign
-          </button>
+          {note && <p role="status" className="text-xs text-mcz-cyan">{note}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="neon-btn-primary !w-auto px-5 py-2 text-sm"
+              disabled={busy || out || !subject.trim() || doors.length === 0} onClick={() => act("send")}>
+              {busy ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} className="inline" />} Send now
+            </button>
+            <button className="re-btn !w-auto px-3 py-2 text-xs" disabled={busy || !(subject.trim() || body.trim())} onClick={() => act("draft")}>
+              <Save size={13} className="inline" /> {editing?.status === "draft" ? "Save draft" : "Save as draft"} · holds nothing
+            </button>
+            <button className="re-btn !w-auto px-3 py-2 text-xs" disabled={!subject.trim() && !body.trim()} onClick={showPreview}>
+              <Eye size={13} className="inline" /> Preview
+            </button>
+          </div>
+          {preview && <Preview p={preview} onClose={() => setPreview(null)} />}
+
+          <div className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-2" data-tour="parcel-schedule">
+            <p className="text-xs font-semibold text-white/70"><CalendarClock size={12} className="inline" /> Send it later</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="datetime-local" className="neon-input !w-auto text-sm" min={minAt} value={at}
+                     onChange={(e) => setAt(e.target.value)} aria-label="When to send it" />
+              <button className="re-btn !w-auto px-3 py-1.5 text-xs" disabled={busy || out || !subject.trim() || doors.length === 0 || !at} onClick={schedule}>
+                {editing?.status === "scheduled" ? "Move it to this time" : "Schedule"}
+              </button>
+            </div>
+            {d.schedule_note && <p className="text-[11px] leading-relaxed text-white/50">{d.schedule_note}</p>}
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-2" data-tour="parcel-templates">
+            <p className="text-xs font-semibold text-white/70"><FileText size={12} className="inline" /> Templates
+              <span className="font-normal text-white/50"> · {d.templates?.length || 0} of {tplLimit == null ? "unlimited" : tplLimit} saved</span></p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="neon-input flex-1 text-sm" placeholder="Template name" maxLength={60} value={tplName}
+                     onChange={(e) => setTplName(e.target.value)} aria-label="Template name" />
+              <button className="re-btn !w-auto px-3 py-1.5 text-xs" disabled={!tplName.trim() || !(subject.trim() || body.trim()) || tplFull} onClick={saveTemplate}>
+                Save this as a template · free
+              </button>
+            </div>
+            {tplFull && (
+              <p className="text-[11px] text-mcz-gold">Your plan keeps {tplLimit}. Use one of their names to save over it, delete one, or{" "}
+                <button className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>see what other plans keep</button>.</p>
+            )}
+            {d.templates?.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {d.templates.map((t) => (
+                  <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-white/70">
+                    {t.name}
+                    <button aria-label={`Delete the template ${t.name}`} onClick={() => deleteTemplate(t)} className="text-white/40 hover:text-mcz-ember"><Trash2 size={10} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
 
           {result && (
             <div className="rounded-lg border border-emerald-300/40 p-2 text-xs text-emerald-300">
@@ -168,16 +334,58 @@ export default function ParcelPrimate() {
         </section>
       )}
 
-      {d?.history?.length > 0 && (
+      {d?.scheduled?.length > 0 && (
         <section className="space-y-2">
+          <h3 className="font-semibold">Scheduled</h3>
+          <ul className="space-y-1 text-xs">
+            {d.scheduled.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
+                <span className="min-w-0"><b className="block truncate">{c.subject}</b>
+                  <span className="text-white/60">{c.status === "sending" ? "Sending now" : `Goes at ${when(c.send_at)} or within the hour after`} · {AUD[c.audience]?.[0] || c.audience}</span></span>
+                {c.status === "scheduled" && (
+                  <span className="flex shrink-0 gap-2">
+                    <button className="re-link" onClick={() => open(c)}>Edit</button>
+                    <button className="re-link" onClick={() => unschedule(c)}>Back to drafts</button>
+                    <button className="re-link text-mcz-ember" onClick={() => remove(c)}>Cancel</button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {d?.drafts?.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="font-semibold">Drafts</h3>
+          <ul className="space-y-1 text-xs">
+            {d.drafts.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
+                <span className="min-w-0"><b className="block truncate">{c.subject || "(no subject)"}</b>
+                  <span className="text-white/60">saved {when(c.created_at)}</span>
+                  {c.fail_note && <span className="block text-amber-300">{c.fail_note}</span>}</span>
+                <span className="flex shrink-0 gap-2">
+                  <button className="re-link" onClick={() => open(c)}>Open</button>
+                  <button className="re-link text-mcz-ember" onClick={() => remove(c)}>Delete</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {d?.history?.length > 0 && (
+        <section className="space-y-2" data-tour="parcel-results">
           <h3 className="font-semibold">Sent</h3>
+          {d.clicks_note && <p className="text-[11px] leading-relaxed text-white/50">{d.clicks_note}</p>}
           <ul className="space-y-1 text-xs">
             {d.history.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
                 <span className="min-w-0">
                   <b className="block truncate">{c.subject}</b>
-                  <span className="text-white/60">{when(c.created_at)} · {AUD[c.audience]?.[0] || c.audience} · {c.recipients} people
+                  <span className="text-white/60">{when(c.sent_at || c.created_at)} · {AUD[c.audience]?.[0] || c.audience} · {c.recipients} people
                     {c.messaged ? ` · ${c.messaged} DMs` : ""}{c.emailed ? ` · ${c.emailed} emails` : ""}</span>
+                  <Results c={c} />
                 </span>
                 {c.post && <a className="re-link shrink-0" href={c.post.url}>post <ExternalLink size={10} className="inline" /></a>}
               </li>

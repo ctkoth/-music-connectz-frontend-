@@ -3251,3 +3251,14 @@ gzipped, fetched once when the pad is opened. No AI runs and nothing is sent; th
 - **Families are an underline plus a letter, never colour alone**, eight colours from the dataviz palette's dark steps,
   validated against this surface; a ninth family is dotted, never a reused colour.
 - Short words ("the", "me") only count at the end of a line. Driven at 412px with no sideways scroll.
+
+## Parcel Primate wave 1: drafts, scheduled sends, templates, a preview, and clicks by people
+
+`ParcelPrimate.jsx` decides nothing; the rules and every sentence are the server's (`parcel.py`). **Save as draft**
+holds nothing in the week's count; **Schedule** holds its place from the moment it is scheduled and goes out at the
+hourly check after its time (the server's `schedule_note`, shown under the control); scheduled sends list with Edit /
+Back to drafts / Cancel, drafts with Open / Delete and the note if a scheduled send failed. **Preview** is the server's
+own text for each door (`parcel/preview/`). **Templates** are the plan's count (`template_limit`, 3 / 6 / 12), stated as
+"N of M saved"; over it the save button locks and says how to save over one. **Sent** shows how many PEOPLE clicked a
+link in the DMs and emails, per link, with the server's `clicks_note` (no open rate: that needs a tracking image; links
+in the public post are not counted). The privacy policy names the click record. Driven at 412px as a Free member.
