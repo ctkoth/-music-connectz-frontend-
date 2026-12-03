@@ -3262,3 +3262,12 @@ own text for each door (`parcel/preview/`). **Templates** are the plan's count (
 "N of M saved"; over it the save button locks and says how to save over one. **Sent** shows how many PEOPLE clicked a
 link in the DMs and emails, per link, with the server's `clicks_note` (no open rate: that needs a tracking image; links
 in the public post are not counted). The privacy policy names the click record. Driven at 412px as a Free member.
+
+## Parcel Primate wave 2: segments and an A/B subject line
+
+The "Who" chips come from the server's `audience_info` (followers, fans, friends, new followers, commenters, collaborators —
+each a slice of your followers) with its sentence beside them; `AUD` is only a fallback for an older server. "Test a second
+subject line (A/B) · free" opens subject B with the server's `ab_note`, warns when B equals A or when no DM/email door is
+ticked, and the preview shows both DMs. A sent A/B campaign lists both subjects with sent / clicked / % and the server's
+verdict unreworded — green only when it says one is ahead. Driven at 412px with 81 followers: B 21/42 against A 4/39 read
+"Subject B is ahead"; no sideways scroll.

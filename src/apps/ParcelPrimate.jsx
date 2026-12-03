@@ -20,16 +20,24 @@ import { goToSpot } from "../goto.js";
 // a preview that is the server's own text, and results counted by PEOPLE who clicked a link in a DM or email. There
 // is no open rate, on purpose: the server's `clicks_note` says why, and this screen shows it as served.
 //
+// Wave 2: segments (new followers, commenters, collaborators — always slices of your followers; the labels and what
+// each means are the server's `audience_info`) and an A/B subject line. Half the DMs and emails get each subject;
+// the result says which is ahead ONLY when the server's test says the gap is bigger than chance (`ab.verdict`),
+// otherwise "too few to tell" / "no clear difference". Nothing is sent to a winner automatically.
+//
 // Email reaches only members who turned campaign email on. The switch for
 // YOUR inbox lives here too, since this is where the word "campaign" means
 // something.
 
 const BASE = "/api/economy/parcel/";
+// Fallback only, for a server from before wave 2. The live list and its wording are `audience_info`.
 const AUD = {
-  followers: ["Followers", "everyone who follows you"],
-  fans: ["Fans", "follow you, you don't follow back"],
-  friends: ["Friends", "you follow each other"],
+  followers: ["Followers", "Everyone who follows you."],
+  fans: ["Fans", "Followers you don't follow back."],
+  friends: ["Friends", "Followers you follow back."],
 };
+const audList = (d) => (d?.audience_info?.length ? d.audience_info.map((a) => [a.key, [a.label, a.what]]) : Object.entries(AUD));
+const audLabel = (d, k) => (audList(d).find(([x]) => x === k)?.[1]?.[0]) || k;
 const DOORS = [
   ["post", Newspaper, "Post", "one public post in the feed"],
   ["message", MessageSquare, "DM", "a direct message to each person"],
@@ -59,13 +67,18 @@ function Preview({ p, onClose }) {
           <p className="font-semibold text-white">{p.post.title}</p><p className="whitespace-pre-wrap text-white/75">{p.post.description}</p></div>
       )}
       {p.message && (
-        <div><p className="text-white/50"><MessageSquare size={11} className="inline" /> Each DM</p>
+        <div><p className="text-white/50"><MessageSquare size={11} className="inline" /> Each DM{p.message_b ? " — subject A (about half)" : ""}</p>
           <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-2 text-white/75">{p.message}</p></div>
       )}
+      {p.message_b && (
+        <div><p className="text-white/50"><MessageSquare size={11} className="inline" /> Each DM — subject B (the other half)</p>
+          <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-2 text-white/75">{p.message_b}</p></div>
+      )}
       {p.email && (
-        <div><p className="text-white/50"><Mail size={11} className="inline" /> Each email — subject “{p.email.subject}”</p>
+        <div><p className="text-white/50"><Mail size={11} className="inline" /> Each email — subject “{p.email.subject}”{p.email_b ? " (A)" : ""}</p>
           <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-2 text-white/75">{p.email.text}</p></div>
       )}
+      {p.email_b && <p className="text-white/50"><Mail size={11} className="inline" /> The other half of the emails — subject “{p.email_b.subject}” (B), same words.</p>}
       {p.links_note && <p className="text-white/55">{p.links_note}</p>}
       {p.char_limit && <p className="text-mcz-ember">This is over your {p.char_limit.toLocaleString()}-character limit, so it can't be sent as it is.</p>}
     </div>
@@ -84,6 +97,23 @@ function Results({ c }) {
       {r.links.map((l) => (
         <p key={l.url} className="truncate text-white/50" title={l.url}>{l.people} · {l.url}</p>
       ))}
+      {r.ab && <ABResult ab={r.ab} />}
+    </div>
+  );
+}
+
+// The A/B result: both subjects with who they went to and who clicked, then the server's verdict as served.
+function ABResult({ ab }) {
+  return (
+    <div className="mt-1 space-y-0.5 rounded-lg bg-white/5 p-2">
+      {ab.variants.map((v) => (
+        <p key={v.key} className={`flex flex-wrap gap-x-2 ${ab.leader === v.key ? "text-emerald-300" : ""}`}>
+          <b>{v.key.toUpperCase()}</b>
+          <span className="min-w-0 truncate" title={v.subject}>“{v.subject}”</span>
+          <span className="text-white/60">{v.people} of {v.sent} clicked{v.pct != null ? ` (${v.pct}%)` : ""}</span>
+        </p>
+      ))}
+      <p className={ab.leader ? "text-emerald-300" : "text-white/55"}>{ab.text}</p>
     </div>
   );
 }
@@ -110,6 +140,8 @@ export default function ParcelPrimate() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [subject, setSubject] = useState("");
+  const [subjectB, setSubjectB] = useState("");
+  const [abOn, setAbOn] = useState(false);
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState("followers");
   const [doors, setDoors] = useState(["post", "message"]);
@@ -124,12 +156,13 @@ export default function ParcelPrimate() {
   const load = () => api(BASE).then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
 
-  const fields = () => ({ subject, body, audience, channels: doors, ...(editing ? { id: editing.id } : {}) });
+  const fields = () => ({ subject, subject_b: abOn ? subjectB : "", body, audience, channels: doors, ...(editing ? { id: editing.id } : {}) });
   const fill = (c) => {
     setSubject(c.subject || ""); setBody(c.body || ""); setAudience(c.audience || "followers");
+    setSubjectB(c.subject_b || ""); setAbOn(!!c.subject_b);
     setDoors(c.channels?.length ? c.channels : ["post", "message"]); setPreview(null); setResult(null); setErr("");
   };
-  const clear = () => { setEditing(null); setSubject(""); setBody(""); setAt(""); setPreview(null); };
+  const clear = () => { setEditing(null); setSubject(""); setSubjectB(""); setAbOn(false); setBody(""); setAt(""); setPreview(null); };
   const open = (c) => {
     fill(c); setEditing(c); setAt(c.send_at ? localValue(new Date(c.send_at)) : "");
     try { document.querySelector('[data-tour="parcel-compose"]')?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* old browser */ }
@@ -215,6 +248,21 @@ export default function ParcelPrimate() {
           )}
           <input className="neon-input w-full font-semibold" placeholder="Subject — e.g. New single out Friday" maxLength={160}
             value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <div className="space-y-1" data-tour="parcel-ab">
+            <label className="flex items-center gap-2 text-xs text-white/75">
+              <input type="checkbox" checked={abOn} onChange={(e) => setAbOn(e.target.checked)} />
+              Test a second subject line (A/B) · free
+            </label>
+            {abOn && (
+              <>
+                <input className="neon-input w-full font-semibold" placeholder="Subject B — a different way to say it" maxLength={160}
+                  value={subjectB} onChange={(e) => setSubjectB(e.target.value)} />
+                {d.ab_note && <p className="text-[11px] leading-relaxed text-white/55">{d.ab_note}</p>}
+                {subjectB.trim() && subjectB.trim() === subject.trim() && <p className="text-[11px] text-amber-300">B is the same as A, so there's nothing to test.</p>}
+                {!doors.some((x) => x === "message" || x === "email") && <p className="text-[11px] text-mcz-ember">A/B splits the DMs and emails — tick DM or Email below, or switch this off.</p>}
+              </>
+            )}
+          </div>
           <textarea className="neon-input min-h-32 w-full text-sm" placeholder="What do you want them to know?"
             maxLength={cl.unlimited ? undefined : cl.limit} value={body} onChange={(e) => setBody(cl.clamp(e.target.value))} />
           <CharLimit cl={cl} value={body} />
@@ -222,14 +270,14 @@ export default function ParcelPrimate() {
           <div className="space-y-1">
             <p className="text-xs font-semibold text-white/70">Who</p>
             <div className="flex flex-wrap gap-2">
-              {Object.entries(AUD).map(([k, [label, hint]]) => (
+              {audList(d).map(([k, [label, hint]]) => (
                 <button key={k} onClick={() => setAudience(k)} title={hint}
                   className={`rounded-lg border px-3 py-1.5 text-xs ${audience === k ? "border-mcz-cyan text-mcz-cyan" : "border-white/15 text-white/70"}`}>
                   {label} <span className="text-white/60">{d.reach?.[k]?.people ?? d.audiences?.[k] ?? 0}</span>
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-white/60">{AUD[audience][1]}. Anyone blocked either way is left out.</p>
+            <p className="text-[11px] text-white/60">{audList(d).find(([k]) => k === audience)?.[1]?.[1]} Anyone blocked either way is left out.</p>
           </div>
 
           <div className="space-y-1">
@@ -341,7 +389,7 @@ export default function ParcelPrimate() {
             {d.scheduled.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
                 <span className="min-w-0"><b className="block truncate">{c.subject}</b>
-                  <span className="text-white/60">{c.status === "sending" ? "Sending now" : `Goes at ${when(c.send_at)} or within the hour after`} · {AUD[c.audience]?.[0] || c.audience}</span></span>
+                  <span className="text-white/60">{c.status === "sending" ? "Sending now" : `Goes at ${when(c.send_at)} or within the hour after`} · {audLabel(d, c.audience)}</span></span>
                 {c.status === "scheduled" && (
                   <span className="flex shrink-0 gap-2">
                     <button className="re-link" onClick={() => open(c)}>Edit</button>
@@ -382,8 +430,8 @@ export default function ParcelPrimate() {
             {d.history.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
                 <span className="min-w-0">
-                  <b className="block truncate">{c.subject}</b>
-                  <span className="text-white/60">{when(c.sent_at || c.created_at)} · {AUD[c.audience]?.[0] || c.audience} · {c.recipients} people
+                  <b className="block truncate">{c.subject}{c.subject_b ? <span className="font-normal text-white/55"> · B: {c.subject_b}</span> : null}</b>
+                  <span className="text-white/60">{when(c.sent_at || c.created_at)} · {audLabel(d, c.audience)} · {c.recipients} people
                     {c.messaged ? ` · ${c.messaged} DMs` : ""}{c.emailed ? ` · ${c.emailed} emails` : ""}</span>
                   <Results c={c} />
                 </span>
