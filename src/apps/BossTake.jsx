@@ -2175,6 +2175,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           )}
           {!trial && !IN_SHELL_COACH && !result.reference && <RangeAsk appKey={appKey} check={result.range_check} />}
           {!trial && !IN_SHELL_COACH && !result.reference && <TakeItFurther doors={result.exports} appKey={appKey} />}
+          {/* A reference listen / Radar read has no take of yours to post, but the READ can be posted (to show the person it is about). */}
+          {!trial && !IN_SHELL_COACH && result.reference && <TakeItFurther doors={result.exports} appKey={appKey} />}
           {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && (
             <SocialBar item={`score:${result.share_url.replace(/^\/s\//, "")}`} canRate={false} compact />
           )}
@@ -2345,8 +2347,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           {result.reference && (
             <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3">
               <p className="text-[11px] text-white/60">
-                Not saved to your progress. This read of someone else's track isn't posted,
-                isn't on your profile and doesn't count toward your skills.
+                Not saved to your progress. This read of someone else's track isn't on your profile
+                and doesn't count toward your skills. It isn't posted unless you choose "Post this read" in Take it further.
               </p>
               <button type="button" className="neon-btn !w-auto px-4"
                       onClick={() => switchMode("take")}>
