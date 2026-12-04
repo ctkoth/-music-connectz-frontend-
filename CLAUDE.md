@@ -3350,3 +3350,23 @@ whether a sequence is resting and why, the StatZ gate, the note and every count 
 - Driven in a 412px browser against the real stack: made one with a second step, preview, saved (paused), turned on, a follower
   arrived, the hourly command sent step 1, the panel read "1 person on it · 1 still waiting · Step 1 went to 1"; no sideways scroll.
   **Merge the backend first**: an older server answers 404 and the panel simply renders nothing.
+
+## Parcel Primate wave 4: merge fields at the cursor, and groups as an audience chip
+
+`components/ParcelGroups.jsx` (under Sequences, `data-tour="parcel-groups"`), `src/parcelContent.js` (pure, tested). The fields, the groups,
+their counts and every refusal are the server's (`parcel.py`); this inserts and draws.
+
+- **Fill-in buttons sit under the body** (`parcel-merge`), one per `merge_fields` row, and put the token where the cursor was in whichever of
+  the subject or the body was typed in last (`insertAt`; a missing selection appends, nothing is ever lost). The server's `merge_note`
+  says beside them which three fields exist and that a public post has no reader. The client does not check fields itself: the preview's
+  `problem` (ember) and the send's refusal are the server's sentences.
+- **The preview says who it was filled in for** (`readerLine`): a real reader of the audience, or "an example reader (@sam)" when there is nobody
+  to show.
+- **Groups join the audience chips** as `group:<id>` with a 👥, counted by what they REACH now. The hint under the chips and the manager both
+  say held AND reachable (`heldLine`), and a member who stopped following reads amber in the group's list rather than disappearing.
+- **Only followers are offered** by the picker (`parcel/followers/`), searched with a debounce and a ticket so a slow old answer cannot
+  overwrite a newer one. What could not be added is said (`refusedLine`). The plan's count is stated before "Make group" (`groupsFull`).
+- Driven in a 412px browser: a group made, a follower found and added, `{username}` inserted into the subject at the cursor, the group chip
+  reading 1, the preview filled in for @hostie, the public-post refusal shown, and the DM sent (the stored message read "Hey hostie…" with the month).
+  No sideways scroll. Not checked in Safari or on a phone. **Merge the backend first**: an older server sends no `groups` or `merge_fields` and the
+  screen simply shows neither.

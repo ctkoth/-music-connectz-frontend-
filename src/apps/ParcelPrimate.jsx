@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarClock, ExternalLink, Eye, FileText, Loader2, Mail, MessageSquare, Newspaper, Save, Send, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
@@ -6,6 +6,8 @@ import CharLimit from "../CharLimit.jsx";
 import { useCharLimit } from "../limits.js";
 import { goToSpot } from "../goto.js";
 import ParcelSequences from "../components/ParcelSequences.jsx";
+import ParcelGroups from "../components/ParcelGroups.jsx";
+import { audienceChips, insertAt, readerLine } from "../parcelContent.js";
 
 // Parcel Primate — a newsletter to the people who follow you, sent as a post,
 // a DM and (to whoever asked for it) an email.
@@ -34,6 +36,9 @@ import ParcelSequences from "../components/ParcelSequences.jsx";
 // something.
 
 const BASE = "/api/economy/parcel/";
+// Wave 4: merge fields (the server's `merge_fields`, inserted at the cursor in the subject or the body; what each is
+// and the one rule about the public post are the server's words) and groups (components/ParcelGroups.jsx), which
+// join the audience chips as `group:<id>`.
 // Fallback only, for a server from before wave 2. The live list and its wording are `audience_info`.
 const AUD = {
   followers: ["Followers", "Everyone who follows you."],
@@ -41,7 +46,7 @@ const AUD = {
   friends: ["Friends", "Followers you follow back."],
 };
 const audList = (d) => (d?.audience_info?.length ? d.audience_info.map((a) => [a.key, [a.label, a.what]]) : Object.entries(AUD));
-const audLabel = (d, k) => (audList(d).find(([x]) => x === k)?.[1]?.[0]) || k;
+const audLabel = (d, k) => (audList(d).find(([x]) => x === k)?.[1]?.[0]) || d?.groups?.find((g) => g.key === k)?.name || k;
 const DOORS = [
   ["post", Newspaper, "Post", "one public post in the feed"],
   ["message", MessageSquare, "DM", "a direct message to each person"],
@@ -84,6 +89,8 @@ function Preview({ p, onClose }) {
       )}
       {p.email_b && <p className="text-white/50"><Mail size={11} className="inline" /> The other half of the emails — subject “{p.email_b.subject}” (B), same words.</p>}
       {p.links_note && <p className="text-white/55">{p.links_note}</p>}
+      {p.reader && <p className="text-white/55">{readerLine(p.reader)}</p>}
+      {p.problem && <p className="text-mcz-ember">{p.problem}</p>}
       {p.char_limit && <p className="text-mcz-ember">This is over your {p.char_limit.toLocaleString()}-character limit, so it can't be sent as it is.</p>}
     </div>
   );
@@ -156,6 +163,9 @@ export default function ParcelPrimate() {
   const [preview, setPreview] = useState(null);
   const [tplName, setTplName] = useState("");
   const [note, setNote] = useState("");
+  const bodyRef = useRef(null);
+  const subjRef = useRef(null);
+  const lastField = useRef("body");           // which of the two the member was last typing in
 
   const load = () => api(BASE).then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
@@ -214,8 +224,20 @@ export default function ParcelPrimate() {
   const tplLimit = d?.template_limit;
   const tplFull = tplLimit != null && (d?.templates?.length || 0) >= tplLimit && !d?.templates?.some((t) => t.name === tplName.trim());
 
+  // A field goes where the cursor was in whichever of the subject or the body the member last typed in.
+  const insertField = (token) => {
+    const subj = lastField.current === "subject";
+    const el = (subj ? subjRef : bodyRef).current;
+    const cur = subj ? subject : body;
+    const r = insertAt(cur, el?.selectionStart, el?.selectionEnd, token);
+    (subj ? setSubject : setBody)(subj ? r.text : cl.clamp(r.text));
+    setPreview(null);
+    requestAnimationFrame(() => { if (el) { el.focus(); el.setSelectionRange(r.caret, r.caret); } });
+  };
+
   const q = d?.quota;
   const reach = d?.reach?.[audience];
+  const chips = d ? audienceChips(audList(d), d.groups) : [];
   // A scheduled campaign on the form already holds its place, so moving it is never "out".
   const out = q && q.left <= 0 && editing?.status !== "scheduled";
   const toggle = (k) => setDoors(doors.includes(k) ? doors.filter((x) => x !== k) : [...doors, k]);
@@ -233,6 +255,8 @@ export default function ParcelPrimate() {
       <MyInbox />
 
       <ParcelSequences />
+
+      <ParcelGroups onChange={load} />
 
       {!d && !err && <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
 
@@ -253,7 +277,7 @@ export default function ParcelPrimate() {
             </select>
           )}
           <input className="neon-input w-full font-semibold" placeholder="Subject — e.g. New single out Friday" maxLength={160}
-            value={subject} onChange={(e) => setSubject(e.target.value)} />
+            value={subject} ref={subjRef} onFocus={() => { lastField.current = "subject"; }} onChange={(e) => setSubject(e.target.value)} />
           <div className="space-y-1" data-tour="parcel-ab">
             <label className="flex items-center gap-2 text-xs text-white/75">
               <input type="checkbox" checked={abOn} onChange={(e) => setAbOn(e.target.checked)} />
@@ -270,20 +294,33 @@ export default function ParcelPrimate() {
             )}
           </div>
           <textarea className="neon-input min-h-32 w-full text-sm" placeholder="What do you want them to know?"
-            maxLength={cl.unlimited ? undefined : cl.limit} value={body} onChange={(e) => setBody(cl.clamp(e.target.value))} />
+            maxLength={cl.unlimited ? undefined : cl.limit} value={body} ref={bodyRef} onFocus={() => { lastField.current = "body"; }}
+            onChange={(e) => setBody(cl.clamp(e.target.value))} />
           <CharLimit cl={cl} value={body} />
+          {d.merge_fields?.length > 0 && (
+            <div className="space-y-1" data-tour="parcel-merge">
+              <p className="text-xs font-semibold text-white/70">Fill in for each reader · free</p>
+              <div className="flex flex-wrap gap-1">
+                {d.merge_fields.map((f) => (
+                  <button key={f.key} type="button" title={f.what} onClick={() => insertField(f.token)}
+                    className="rounded-full border border-mcz-cyan/40 px-2 py-0.5 text-[11px] text-mcz-cyan">{f.token}</button>
+                ))}
+              </div>
+              <p className="text-[11px] leading-relaxed text-white/55">{d.merge_note}</p>
+            </div>
+          )}
 
           <div className="space-y-1">
             <p className="text-xs font-semibold text-white/70">Who</p>
             <div className="flex flex-wrap gap-2">
-              {audList(d).map(([k, [label, hint]]) => (
+              {chips.map(({ key: k, label, hint, group }) => (
                 <button key={k} onClick={() => setAudience(k)} title={hint}
                   className={`rounded-lg border px-3 py-1.5 text-xs ${audience === k ? "border-mcz-cyan text-mcz-cyan" : "border-white/15 text-white/70"}`}>
-                  {label} <span className="text-white/60">{d.reach?.[k]?.people ?? d.audiences?.[k] ?? 0}</span>
+                  {group ? "👥 " : ""}{label} <span className="text-white/60">{d.reach?.[k]?.people ?? d.audiences?.[k] ?? 0}</span>
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-white/60">{audList(d).find(([k]) => k === audience)?.[1]?.[1]} Anyone blocked either way is left out.</p>
+            <p className="text-[11px] text-white/60">{chips.find((c) => c.key === audience)?.hint} Anyone blocked either way is left out.</p>
           </div>
 
           <div className="space-y-1">
