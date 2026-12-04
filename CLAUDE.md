@@ -3453,3 +3453,13 @@ figure, whether auto-posting runs and every refusal come from `/api/economy/budg
 - Driven in a 412px browser as StatZ against the real stack: declared a monthly and a weekly rule, posted one occurrence, skipped one, Post all
   due, paused / resumed, edited, deleted; two 🔁 lines landed in the list and no sideways scroll. **Merge the backend first**: an older server
   answers 404 and the panel renders only its error.
+
+## "Post it" is on the fresh coach result, not only in the history
+
+`TakeItFurther` (the section under a scored result) now leads with the server's `post_take` door when the result carries one: a button
+"Post it — score & feedback · free" that opens the same `PostTake` panel the history row opens (the member ticks the score, the coach's feedback and,
+when it was kept, the recording; who sees it; Post). It needs the take's id and the coach (`appKey`, passed from `BossTake`), and renders nothing
+without them. The server's note under it says before the press whether the recording plays by link — a take that was not kept posts the score and
+read only. A reference listen ("Someone else's") has no take row, so it has no door. Merge the backend first: an older server sends no such door and the
+section looks as before. Driven at 412px with the coach's answer stubbed (Gemini is not reached locally) and the real post endpoint: the door, the panel,
+Post, "Posted.", no sideways scroll.
