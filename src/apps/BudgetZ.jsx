@@ -11,6 +11,8 @@ import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { saveText } from "../download.js";
 import BudgetRules from "../components/BudgetRules.jsx";
+import BudgetTrends from "../components/BudgetTrends.jsx";
+import { ROLLOVER_HELP, carriedLine } from "../budgetTrends.js";
 import { usd, compareLine, changeText, previewLine, canImport, importBody, editBody, isArrived, listQuery } from "../budgetImport.js";
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -88,6 +90,11 @@ export default function BudgetZ() {
       setErr(""); await load(); loadCmp();
     } catch (e) { setErr(e.message || "Couldn't import."); } finally { setBusy(false); }
   };
+  // Rollover is its own press, beside the limit and not inside the prompt: a checkbox that says what it does before it is ticked.
+  const setRollover = async (category, on) => {
+    try { setD(await api(`/api/economy/budgetz/limit/?month=${month}`, { method: "PUT", body: { category, rollover: on } })); setErr(""); }
+    catch (e) { setErr(e.message || "Couldn't change that."); }
+  };
   const setLimit = async (category) => {
     const v = window.prompt(`Monthly limit for ${category} in dollars (blank clears it)`);
     if (v === null) return;
@@ -134,6 +141,8 @@ export default function BudgetZ() {
         <div className="re-card"><p className="text-[11px] text-white/50">Left</p><p className={`font-bold ${d.left_cents < 0 ? "text-mcz-ember" : "text-white"}`}>{usd(d.left_cents)}</p></div>
       </div>
 
+      <BudgetTrends month={month} />
+
       <BudgetRules month={month} onChange={() => { load(); loadCmp(); }} />
 
       {cmp && (
@@ -166,14 +175,24 @@ export default function BudgetZ() {
 
       <div className="space-y-1.5">
         {d.categories.filter((c) => c.limit_cents != null || c.spent_cents > 0).map((c) => (
-          <button key={c.category} type="button" onClick={() => setLimit(c.category)} className="re-card flex w-full items-center justify-between text-left">
-            <span className="text-sm text-white">{c.category}</span>
-            <span className={`text-[12px] ${c.over ? "text-mcz-ember" : "text-white/60"}`}>
-              {usd(c.spent_cents)}{c.limit_cents != null ? ` of ${usd(c.limit_cents)}` : " · set a limit"}
-            </span>
-          </button>
+          <div key={c.category} className="space-y-0.5">
+            <button type="button" onClick={() => setLimit(c.category)} className="re-card flex w-full items-center justify-between text-left">
+              <span className="text-sm text-white">{c.category}</span>
+              <span className={`text-[12px] ${c.over ? "text-mcz-ember" : "text-white/60"}`}>
+                {usd(c.spent_cents)}{c.limit_cents != null ? ` of ${usd(c.available_cents ?? c.limit_cents)}` : " · set a limit"}
+              </span>
+            </button>
+            {c.limit_cents != null && (
+              <label className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 text-[11px] text-white/60" title={ROLLOVER_HELP}>
+                <input type="checkbox" checked={!!c.rollover} onChange={(e) => setRollover(c.category, e.target.checked)} />
+                Carry unspent to next month <span className="font-semibold text-emerald-300">· free</span>
+                {c.rollover && <span className="text-white/50">{carriedLine(c)}</span>}
+              </label>
+            )}
+          </div>
         ))}
       </div>
+      {d.categories.some((c) => c.limit_cents != null) && d.rollover_note && <p className="text-[11px] leading-relaxed text-white/45">{d.rollover_note}</p>}
 
       <div className="re-card space-y-2">
         <p className="text-sm font-semibold text-white">Your Music ConnectZ money · free</p>

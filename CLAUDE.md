@@ -3484,3 +3484,19 @@ asked again for that take), No is the same `mine: false` as the Not me door; a h
 badge. Nothing is excluded on a guess — Corey's "assume it's not them" is answered by asking first, because a real high day dropped silently from a history
 is worse than one tap. `askable()` requires an id and a sentence, so an older server renders nothing. Driven at 412px: the badge, the row's question, Yes
 (badge gone, row kept), and a fresh result's question answered No ("Left out of your scores"); no sideways scroll. Merge the backend first.
+
+## BudgetZ wave 3: month by month, and carry-unspent on a limit
+
+`components/BudgetTrends.jsx` (**Month by month · free**, `data-tour="budgetz-trends"`, closed until opened and fetched only then) and a **Carry unspent to next month · free**
+checkbox under every category that has a limit (`setRollover` in `BudgetZ.jsx`), words in `src/budgetTrends.js` (pure, tested). Every number is the server's
+(`budgetz/trends/`, and `carried_cents` / `available_cents` on the month's category rows): this lays them out.
+
+- **Trends are plain addition.** Last 3 / 6 / 12 months; each month's in, out and left with a bar scaled to the biggest month's spending, and each category's spending per
+  month with "about $X a month across the N months with lines". A month with nothing entered says so and is not averaged in (`averageOf` is null, never 0, when no month had lines).
+  The server's note says more or less is not good or bad. No score, no verdict.
+- **Rollover is stated before it is ticked**: the checkbox says "free", its tooltip and the line under the categories carry the server's `rollover_note` — starts from the month
+  it is turned on, overspending is NOT taken off, past months are measured against today's limit, at most 12 months. A ticked category reads "$60.00 carried in → $160.00 available"
+  and the row's "of $N" is what is AVAILABLE, so it is not shown red for spending money it carried in. The box flips when the server answers, not before.
+- Driven at 412px against the real stack: a 6 / 3 month window (a quiet month reads "nothing entered"), ticking rollover (a new one carries nothing in yet), then with the start backdated
+  Oct unspent $60 + Nov overspent (not deducted) → "$60.00 carried in → $160.00 available", and off again → "of $100.00"; no sideways scroll. **Merge the backend first**: an older server answers
+  404 to trends and sends no rollover fields, so the panel shows its error only when opened and the checkbox sends a body the server ignores.
