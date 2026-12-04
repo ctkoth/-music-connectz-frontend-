@@ -3543,3 +3543,13 @@ can send a score; the server builds the post from the token. Free, one of today'
 
 A take marked **Not me** can be posted as well: `PostTake` shows the server's `not_mine_note` first, and "Post with the coach's read" attaches the card
 that was detached from the member's handle. Before this, both said "Not found." / "Something went wrong" for a take the member had just paid to coach.
+
+## Posting a take: the cap is said before the press, and a left-out take has its own door
+
+`PostTake` now reads `/api/economy/submissions/` itself, so when today's posts are used up the **Post it** button is
+disabled and the sentence (nothing posted or charged; renews tomorrow) and the **+5 posts today −30 ⚡** door sit beside it
+BEFORE it is pressed — the same numbers the composer uses. The panel scrolls itself to the middle of the screen when it opens
+(it used to open under the floating dock) and keeps room under the button. Takes put down as "Not me" leave the history, so
+`LeftOutTakes` rows carry **Post it as a read of their track · free**, opening the same panel; before this the only door to
+post one was the fresh result, which is gone once the member leaves it. Driven at 412px against the real stack: a not-me take
+posted (201, "Posted."), and at 50 of 50 the button is disabled with the add-more door.

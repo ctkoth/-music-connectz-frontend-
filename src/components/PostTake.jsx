@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { ENERGY } from "../resources.js";
 import { shareLink } from "../shareText.js";
 
 // "Post it": one of the member's takes as a PostZ post that plays, with its score and the
@@ -18,8 +19,20 @@ export default function PostTake({ appKey, take, onClose }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [msg, setMsg] = useState("");
+  const [subs, setSubs] = useState(null);          // today's posts left, and what more costs (same numbers the composer uses)
+  const [buyBusy, setBuyBusy] = useState(false);
+  const box = useRef(null);
 
   useEffect(() => { api(url).then(setInfo).catch((e) => setErr(e.message || "Couldn't load that.")); }, [url]);
+  useEffect(() => { let on = true; api("/api/economy/submissions/").then((d) => on && setSubs(d)).catch(() => {}); return () => { on = false; }; }, [url]);
+  // The panel opens at the bottom of a long list, under the floating dock; bring it to the middle so the button is reachable.
+  useEffect(() => { if (info) box.current?.scrollIntoView?.({ block: "center", behavior: "smooth" }); }, [!!info]);
+  async function buyMore() {
+    setBuyBusy(true); setErr("");
+    try { setSubs(await api("/api/economy/submissions/", { method: "POST", body: {} })); }
+    catch (e) { setErr(e.message || "Couldn't add more. Nothing was charged."); }
+    finally { setBuyBusy(false); }
+  }
 
   const kept = !!info?.file?.kept;
   async function post() {
@@ -51,9 +64,11 @@ export default function PostTake({ appKey, take, onClose }) {
       </div>
     );
   }
-  const s = info.submissions || {};
+  const s = subs ? { used: subs.used, cap: subs.cap } : (info.submissions || {});
+  const slotsOut = s.cap != null && s.used >= s.cap;
+  const buy = subs?.buy;
   return (
-    <div className="basis-full space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+    <div ref={box} className="basis-full scroll-mb-40 space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 pb-24 sm:pb-2.5">
       <p className="text-[11px] font-semibold text-white/80">{info.title}</p>
       {info.not_mine && info.not_mine_note && <p className="text-[11px] text-mcz-gold">{info.not_mine_note}</p>}
       <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={score} onChange={(e) => setScore(e.target.checked)} /> The score</label>
@@ -71,8 +86,16 @@ export default function PostTake({ appKey, take, onClose }) {
         </select>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={post} disabled={busy} className="re-btn !w-auto px-3 text-[12px]">{busy ? "Posting…" : "Post it"}</button>
-        <span className="text-[11px] text-emerald-300">Free <span className="text-white/60">— counts as 1 of today's {s.cap} submissions ({s.used} used)</span></span>
+        <button type="button" onClick={post} disabled={busy || slotsOut} className="re-btn !w-auto px-3 text-[12px]">{busy ? "Posting…" : "Post it"}</button>
+        {slotsOut
+          ? <span className="text-[11px] text-mcz-ember">Today's {s.cap} posts are used — nothing was posted or charged. They renew tomorrow{buy?.packs_left > 0 ? ", or add more for today:" : "."}</span>
+          : <span className="text-[11px] text-emerald-300">Free <span className="text-white/60">— counts as 1 of today's {s.cap} submissions ({s.used} used)</span></span>}
+        {slotsOut && buy?.packs_left > 0 && (
+          <button type="button" onClick={buyMore} disabled={buyBusy || buy.energy < buy.cost_energy} className="re-btn !w-auto px-3 text-[12px]">
+            +{buy.pack} posts today <span className="text-mcz-ember">−{buy.cost_energy} {ENERGY}</span>
+            <span className="ml-1 text-white/60">(you hold {buy.energy})</span>
+          </button>
+        )}
         <button type="button" onClick={onClose} className="text-[11px] text-white/60 underline">Cancel</button>
       </div>
       {err && <p role="alert" className="text-[11px] text-mcz-ember">{err}</p>}
