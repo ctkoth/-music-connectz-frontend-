@@ -3431,3 +3431,25 @@ your progress and your best score." / "Read for a feel, then forgotten. It can't
   pretend to; the point is that a member who says "someone else's" is never scored as themselves.
 - Driven at 412px as StatZ: upload a WAV, the question appears, Someone else's flips the line and Send to "Listen to this
   track" with the file still attached, My take flips back; no sideways scroll. No backend change, so nothing to merge first.
+
+## BudgetZ wave 2: bills and pay that repeat — the panel draws the server's occurrences and posts one press at a time
+
+`components/BudgetRules.jsx` (above "This month against last", `data-tour="budgetz-rules"`), `src/budgetRules.js` (pure, tested). It
+decides nothing: which dates a rule falls on, whether each is pending / later / posted / skipped, what is still due, the left-if-posted
+figure, whether auto-posting runs and every refusal come from `/api/economy/budgetz/rules/` (backend `budgetz_rules.py`).
+
+- **A rule makes no line by itself, and the panel says so.** Each occurrence is a chip: due ones carry **Post · free** and **Skip**; later
+  ones are only labelled ("later this month") because a line for money not yet spent would make Left read lower than it is. **Post all due
+  (N) · free** appears only when something is due.
+- **"Still due" and "Left if each is posted" are arithmetic of declared amounts**, with the server's caveat beside them: a rule's amount is
+  never the real bill, so a posted line (🔁) is editable in full like a typed one (`isArrived` excludes source `rule`).
+- **A rule starts when it is declared.** The form's "from" defaults to today, so a rent rule made on the 4th has no 1st in this month and the
+  chip row says "Doesn't fall in this month" rather than inventing a past due date. Set an earlier "from" to catch up a month.
+- **Deleting a rule keeps its lines, and the confirm says so.** Deleting a posted line keeps it deleted (the server's ledger), so auto-posting
+  never brings it back.
+- **Auto-posting is StatZ's** (it acts for the member): the checkbox is on the panel with "· StatZ", locked with the server's sentence below
+  StatZ, and "resting" (amber) when a lapse has paused it. It runs when BudgetZ opens; the panel asks the screen to reload the month once if the
+  server says it posted.
+- Driven in a 412px browser as StatZ against the real stack: declared a monthly and a weekly rule, posted one occurrence, skipped one, Post all
+  due, paused / resumed, edited, deleted; two 🔁 lines landed in the list and no sideways scroll. **Merge the backend first**: an older server
+  answers 404 and the panel renders only its error.

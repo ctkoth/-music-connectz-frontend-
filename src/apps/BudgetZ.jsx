@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { saveText } from "../download.js";
+import BudgetRules from "../components/BudgetRules.jsx";
 import { usd, compareLine, changeText, previewLine, canImport, importBody, editBody, isArrived, listQuery } from "../budgetImport.js";
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -132,6 +133,8 @@ export default function BudgetZ() {
         <div className="re-card"><p className="text-[11px] text-white/50">Out</p><p className="font-bold text-mcz-ember">{usd(d.spent_cents)}</p></div>
         <div className="re-card"><p className="text-[11px] text-white/50">Left</p><p className={`font-bold ${d.left_cents < 0 ? "text-mcz-ember" : "text-white"}`}>{usd(d.left_cents)}</p></div>
       </div>
+
+      <BudgetRules month={month} onChange={() => { load(); loadCmp(); }} />
 
       {cmp && (
         <div className="re-card space-y-1" data-tour="budgetz-compare">
@@ -257,7 +260,7 @@ export default function BudgetZ() {
           </div>
         ) : (
           <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 px-2 py-1.5 text-[12px]">
-            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : ""}</span>
+            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : l.source === "rule" ? " 🔁" : ""}</span>
             <span className="flex shrink-0 items-center gap-2">
               <span className={l.kind === "income" ? "text-emerald-300" : "text-mcz-ember"}>{l.kind === "income" ? "+" : "−"}{usd(l.amount_cents)}</span>
               <button type="button" aria-label="Edit" onClick={() => startEdit(l)}><Pencil size={13} className="text-white/55" /></button>

@@ -43,6 +43,7 @@ test("an edit sends only what changed, and an arrived line sends only category a
   assert.deepEqual(editBody(line, { kind: "income", category: "Food", amount: "10", on: "2026-10-05", note: "a", arrived: true }), {});
   assert.equal(isArrived({ source: "bank" }), true);
   assert.equal(isArrived({ source: "manual" }), false);
+  assert.equal(isArrived({ source: "rule" }), false);
 });
 
 test("the list query adds only filters that are set", () => {
