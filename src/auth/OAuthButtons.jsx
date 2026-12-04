@@ -23,10 +23,16 @@ const PROVIDERS = [{ key: "google", label: "Google", Icon: GoogleG, color: "#fff
 // The standalone BodieZ build is on another origin, and the providers' redirect
 // URIs are registered for musicconnectz.net only — a button there would open a
 // provider that then refuses to come back. Absent is honest; broken is not.
-// Sign in with Apple is hidden until Corey says to turn it back on. Flip this one
-// flag; nothing else about the Apple flow (startApple, the redirect, the backend)
-// was removed.
-const APPLE_ENABLED = false;
+// Sign in with Apple is back on (Corey asked for Google and Apple as the two big
+// bars). The button still only renders when the SERVER reports a Services ID, so
+// a deploy without one shows nothing rather than a bar that fails. Flip this flag
+// to hide it again; nothing else about the Apple flow was removed.
+const APPLE_ENABLED = true;
+
+// The two main doors are full-width bars, not icon tiles: the same width, height
+// and corner as each other, capped so a wide card does not stretch them into a
+// banner. Google's own button cannot be taller than 40px, so the bars match it.
+const BAR = "flex h-10 w-full max-w-[400px] items-center justify-center gap-2 rounded-lg text-sm font-semibold transition active:scale-[0.99]";
 
 export default function OAuthButtons(props) {
   return import.meta.env.VITE_STANDALONE || HIDE_SOCIAL_LOGIN() ? null : <OAuthButtonsInner {...props} />;
@@ -119,7 +125,9 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
       });
       try {
         window.google.accounts.id.renderButton(googleBtn.current, {
-          theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: 280,
+          theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with",
+          // Google draws this itself, so the width is a number: the card's, up to its 400px ceiling.
+          width: Math.max(200, Math.min(400, Math.round(googleBtn.current.clientWidth || 320))),
         });
       } catch {
         return setGsi("failed");
@@ -277,12 +285,12 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
         </div>
       )}
 
-      {hasGoogle && <div ref={googleBtn} className="flex justify-center" />}
+      {hasGoogle && <div ref={googleBtn} className="flex w-full justify-center" />}
 
       {googleViaBrowser && (
         <div className="flex justify-center">
           <button type="button" onClick={() => startViaBrowser("google")} aria-label="Continue with Google"
-                  className="flex h-10 w-[280px] items-center justify-center gap-2 rounded-full border border-white/20 bg-[#131314] text-sm font-semibold text-white transition hover:bg-white/10 active:scale-95">
+                  className={`${BAR} border border-white/20 bg-[#131314] text-white hover:bg-white/10`}>
             <GoogleG size={16} color="#ffffff" /> Continue with Google
           </button>
         </div>
@@ -311,8 +319,8 @@ function OAuthButtonsInner({ onSuccess, onError, first = false, divider }) {
         <div className="flex justify-center">
           <button type="button" onClick={startApple} disabled={busy === "apple"}
                   aria-label="Continue with Apple"
-                  className="flex h-10 w-[280px] items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black transition hover:bg-white/90 active:scale-95">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+                  className={`${BAR} bg-white text-black hover:bg-white/90 disabled:opacity-70`}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
               <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.3-3.51zM14.2 6.12c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.07 1.96-.49 2.56-1.21z"/>
             </svg>
             {busy === "apple" ? "Opening Apple…" : "Continue with Apple"}

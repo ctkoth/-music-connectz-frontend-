@@ -3563,3 +3563,13 @@ and `other_note`, kept OUT of `takes`, the total, the personal best and every ra
 scores**; its doors are the ones that make sense for somebody else's work (draft a post, message, journal, **Post it**, download) plus
 **It's mine — count it again**. Share-as-mine, the promo writers and the lyric fixers are not offered. An older server with no `other_takes` falls
 back to the old `LeftOutTakes` list. Driven at 412px: the section, the badge, the open row and its two doors.
+
+## Google and Apple are the two big bars on every sign-in screen (Corey, Dec 2026)
+
+`OAuthButtons.jsx` leads with "Continue with Google" and "Continue with Apple" as full-width bars (the card's width, capped at 400px, 40px tall
+because Google's own button cannot be taller; the Google one is Google's rendered button given the card's measured width, the Apple one and the
+Android/Windows-app Google one share `BAR`). Spotify and SoundCloud stay as the small tiles under them and the rest stay behind "More sign-in options".
+Apple was hidden behind `APPLE_ENABLED = false` until Corey asked for it; it is on, and **still only renders when the server's `oauth-config` reports a
+Services ID** (`hasApple`), so a deploy without one shows no bar instead of one that fails. In Instagram's and TikTok's own browsers and in an app too old
+to hand a sign-in back, neither bar is drawn and the existing sentence says why. Driven at 412px with the config and Google's script stubbed: both bars fill
+the card, no sideways scroll. **Not run against real Google or Apple** here.
