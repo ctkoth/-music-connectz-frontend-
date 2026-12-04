@@ -29,6 +29,7 @@ import { handOff, onHandoff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
 import JournalShelves from "../components/JournalShelves.jsx";
+import JournalInsight from "../components/JournalInsight.jsx";
 import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -164,6 +165,7 @@ export default function JournalZ() {
   const [view, setView] = useState("mine");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
+  const [dayFilter, setDayFilter] = useState("");
   const [mood, setMood] = useState("");
   const [shelf, setShelf] = useState("");            // "" all · "main" · a journal id
   const [starredOnly, setStarredOnly] = useState(false);
@@ -193,6 +195,7 @@ export default function JournalZ() {
   // form either way; `editing` only changes what Save sends and what it says.
   const [editing, setEditing] = useState(null);
   const composerRef = useRef(null);
+  const entriesRef = useRef(null);
 
   // Share, On This Day, export.
   const [quote, setQuote] = useState(null);         // {entry, ...server quote}
@@ -206,13 +209,13 @@ export default function JournalZ() {
 
   const load = () => {
     setBusy(true);
-    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly });
+    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter });
     api(`/api/economy/journalz/?${p}`)
       .then((d) => { setData(d); setErr(""); })
       .catch((e) => setErr(e.message || "Couldn't load your journal."))
       .finally(() => setBusy(false));
   };
-  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly, dayFilter]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api(`/api/economy/journalz/cost/?day=${day}`).then(setCost).catch(() => {}); }, [day]);
   // A new entry opens on the journal being looked at; an entry being edited keeps the one it is in.
   useEffect(() => { if (!editing) setEntryShelf(composerShelf(shelf)); }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -615,6 +618,14 @@ export default function JournalZ() {
                         onShelf={setShelf} onStarred={setStarredOnly} onChanged={load} flash={flash} />
       )}
 
+      {view === "mine" && (
+        <JournalInsight shelf={shelf} flash={flash}
+                        onPickTag={(t) => { setTag(t); setDayFilter(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        onOpenDay={(d) => { setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        onWriteDay={(d) => { setDay(d); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
+                        onChanged={load} />
+      )}
+
       {/* ---- filters ------------------------------------------------------ */}
       <div className="flex flex-wrap items-center gap-2">
         {[["mine", "My diary"], ["tagged", "I'm tagged in"]].map(([k, label]) => (
@@ -635,6 +646,7 @@ export default function JournalZ() {
           {moods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
         </select>
         {tag && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setTag("")}>#{tag} ✕</button>}
+        {dayFilter && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setDayFilter("")}>Only {dayFilter} ✕</button>}
       </div>
 
       {asList(data?.tags).length > 0 && view === "mine" && (
@@ -648,7 +660,7 @@ export default function JournalZ() {
       )}
 
       {/* ---- the entries -------------------------------------------------- */}
-      <div className="space-y-3" data-tour="journalz-entries">
+      <div ref={entriesRef} className="space-y-3" data-tour="journalz-entries">
         {entries.length === 0 && (
           <p className="text-sm text-white/60">
             {view === "tagged"

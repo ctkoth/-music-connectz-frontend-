@@ -3573,3 +3573,22 @@ Apple was hidden behind `APPLE_ENABLED = false` until Corey asked for it; it is 
 Services ID** (`hasApple`), so a deploy without one shows no bar instead of one that fails. In Instagram's and TikTok's own browsers and in an app too old
 to hand a sign-in back, neither bar is drawn and the existing sentence says why. Driven at 412px with the config and Google's script stubbed: both bars fill
 the card, no sideways scroll. **Not run against real Google or Apple** here.
+
+## JournalZ wave 2: calendar, counts and a tag manager (Day One's, built from rows that exist)
+
+`components/JournalInsight.jsx` (one closed section under the shelves, `data-tour="journalz-insight"`, three tabs; each fetches only when
+opened), `src/journalInsight.js` (pure, tested). Everything that counts is the server's (`journalz_insight.py`); this draws it. Free, and it says so.
+
+- **Calendar.** A month grid, Monday first at the server's `first_weekday`. A day with an entry is filled (a number when it has more than one, a star
+  when any is starred) and pressing it filters the list to that day (`?day=`, a chip "Only 2026-12-03 ✕" clears it). A plain PAST day offers to
+  write about it — it sets the composer's date and scrolls to it — and a future day does nothing (a diary records what happened). The arrows jump to
+  the nearest other month that has entries, not just the next calendar month. A dot is "you wrote something", never a verdict, and the server's note says so.
+- **Counts.** Entries, days kept, the current and longest streak, entries a month for the last twelve (a quiet month reads "nothing entered", not a
+  bar), which weekdays you write, the moods you PICKED (an entry with none is counted apart, never as OK) and the tags you use most. **No word
+  count, on purpose** — `journalInsight.test.mjs` fails if the screen's logic grows one. It would reward padding.
+- **Tags.** Every tag with its count, uncapped (the chips on the list stay the top few). Rename / merge and Remove are two presses: **See what it
+  would change** shows the server's sentence ("#gig becomes #gigs on 4 entries, 1 of them shared"), and only then does the red button name the
+  number it will touch. `tagBody` sends `dry` explicitly both ways, so a preview cannot apply. Pressing a tag name filters the list to it.
+- Driven at 412px against the real stack: the calendar (4 filled days, a star, a count on a two-entry day), a day filter and its chip, the counts, a
+  rename preview and apply (`#gig` → `#gigs`, 4 entries), no sideways scroll, no console errors. **Merge the backend first**: an older server answers
+  404 and the panel shows its error only once a tab is opened.

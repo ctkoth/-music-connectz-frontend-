@@ -3,11 +3,13 @@
 // server reads right here without a client release.
 
 /** The query a list read sends. `shelf` is "" (all), "main", or a journal id; `starred` narrows to the member's stars. */
-export function listParams({ view = "mine", q = "", tag = "", mood = "", shelf = "", starred = false } = {}) {
+export function listParams({ view = "mine", q = "", tag = "", mood = "", shelf = "", starred = false, day = "" } = {}) {
   const p = new URLSearchParams({ view });
   if (String(q).trim()) p.set("q", String(q).trim());
   if (tag) p.set("tag", tag);
   if (mood) p.set("mood", mood);
+  // One calendar day, picked on the calendar. The server reads `day` as that exact date.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(day))) p.set("day", day);
   // Shelves and stars are the author's own housekeeping, so a tagged-in view never carries them.
   if (view !== "tagged") {
     if (shelf) p.set("journal", String(shelf));
