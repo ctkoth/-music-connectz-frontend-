@@ -3514,3 +3514,22 @@ nothing is sent, and the tooltip says so.
 - **Driven at 412px** against the real stack with the clipboard read back: the piece and a recent piece copied exactly, no sideways
   scroll, no console errors. The suggestion "Copy line" shares the component but was not driven: suggestions only exist right after a
   fixer run, which needs Gemini (not reachable here).
+
+## JournalZ wave 1: several journals, and stars
+
+`components/JournalShelves.jsx` (above the filters, `data-tour="journalz-journals"`), `src/journalShelves.js` (pure, tested). It decides nothing:
+whose journal is whose, the plan's count and what a delete does are the server's (`journalz.py`).
+
+- **A journal is a shelf, not a lock, and the screen says so** (the server's `note`, shown unreworded under "Manage journals"). Who can read an
+  entry is still the entry's own Who-can-read select; a new entry is private whichever journal it goes in. The composer's Journal select is
+  `data-nomemo` (it must not be remembered into a filing the member did not choose) and opens on the shelf being looked at.
+- **The count is stated before Make it** ("2 of 3 journals beside your main one · Premium keeps 6, StatZ keeps 12"), from the server. At the
+  count the form is replaced by one sentence saying every journal stays and only a new one is held; Rename and Delete stay.
+- **Delete says what happens first**: "its N entries will move to your main journal — nothing you wrote is deleted". The main journal is not a
+  row; an entry with no journal is in it, so `journal` is always sent ("" = main) and an edit can move an entry back.
+- **Stars** are one button on each of your own entries (`starBody` sends only the star, so a toggle cannot overwrite an edit), and a Starred
+  filter with its count. Nothing reads a star but the filter and the export; it is a way to find something again, not a rating.
+- **Shelves and stars never ride the tagged-in view** (`listParams`): somebody an entry was shared with sees neither, so the filter has
+  nothing to filter there.
+- **Found on the way: Export had never worked.** The button sent `?format=md`; DRF reads `?format=` itself and answers 404 to a renderer it
+  does not have, so a Premium member who pressed Export got a refusal for a feature they had paid for. It sends `?file=md` now.

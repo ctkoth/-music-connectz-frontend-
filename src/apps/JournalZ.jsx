@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Calendar, Clock, Download, Loader2, Lock, MapPin, Pencil, Plus, RefreshCw, Search,
-  Send, Tag, Trash2, Users, X as XIcon,
+  Send, Star, Tag, Trash2, Users, X as XIcon,
 } from "lucide-react";
 import { api } from "../api.js";
 import { asList, asDict } from "../shape.js";
@@ -28,6 +28,8 @@ import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
+import JournalShelves from "../components/JournalShelves.jsx";
+import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -163,6 +165,9 @@ export default function JournalZ() {
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
   const [mood, setMood] = useState("");
+  const [shelf, setShelf] = useState("");            // "" all · "main" · a journal id
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [entryShelf, setEntryShelf] = useState("");  // the journal the composer files into ("" = main)
   const [err, setErr] = useState("");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
@@ -201,17 +206,16 @@ export default function JournalZ() {
 
   const load = () => {
     setBusy(true);
-    const p = new URLSearchParams({ view });
-    if (q.trim()) p.set("q", q.trim());
-    if (tag) p.set("tag", tag);
-    if (mood) p.set("mood", mood);
+    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly });
     api(`/api/economy/journalz/?${p}`)
       .then((d) => { setData(d); setErr(""); })
       .catch((e) => setErr(e.message || "Couldn't load your journal."))
       .finally(() => setBusy(false));
   };
-  useEffect(() => { load(); }, [view, tag, mood]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api(`/api/economy/journalz/cost/?day=${day}`).then(setCost).catch(() => {}); }, [day]);
+  // A new entry opens on the journal being looked at; an entry being edited keeps the one it is in.
+  useEffect(() => { if (!editing) setEntryShelf(composerShelf(shelf)); }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A post handed over from PostZ arrives here as the start of today's entry.
   // Cross-pollination runs both ways or it isn't a loop.
@@ -232,6 +236,7 @@ export default function JournalZ() {
     setTitle(""); setBody(""); setWork({}); setEntryMood(""); setWeather("");
     setTags([]); setPeople([]); setPlaceName(""); setCoords(null); setPlaceExact(false);
     setVisibility("private");
+    setEntryShelf(composerShelf(shelf));
   }
 
   // Load an existing entry into the composer. Every field comes from what
@@ -242,6 +247,7 @@ export default function JournalZ() {
     setDay(d.day); setTitle(d.title); setBody(d.body); setEntryMood(d.mood);
     setWeather(d.weather); setTags(d.tags); setPeople(d.people); setPlaceName(d.placeName);
     setCoords(d.coords); setPlaceExact(d.placeExact); setVisibility(d.visibility);
+    setEntryShelf(e.journal?.id ? String(e.journal.id) : "");
     setWork({}); setDropped(null);
     composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -275,6 +281,8 @@ export default function JournalZ() {
           place_name: placeName, place_exact: placeExact,
           place_lat: coords?.lat ?? null, place_lng: coords?.lng ?? null,
           visibility,
+          // Always sent, so an edit can move an entry back to the main journal ("").
+          journal: journalValue(entryShelf),
           items: editing ? journalEditItems(editing.items, fresh) : fresh,
         },
       });
@@ -359,10 +367,17 @@ export default function JournalZ() {
     catch (e) { setLookGate(e.data || { detail: e.message }); }
   }
 
+  async function toggleStar(e) {
+    try {
+      await api("/api/economy/journalz/", { method: "POST", body: starBody(e) });
+      load();
+    } catch (er) { flash(er.message || "Couldn't change the star."); }
+  }
+
   async function exportJournal() {
     setExportGate(null);
     try {
-      const d = await api("/api/economy/journalz/export/?format=md");
+      const d = await api("/api/economy/journalz/export/?file=md");
       const url = URL.createObjectURL(new Blob([d.markdown], { type: "text/markdown" }));
       const a = document.createElement("a");
       a.href = url; a.download = d.filename || "journalz.md";
@@ -457,6 +472,18 @@ export default function JournalZ() {
             <span className="text-[10px] text-white/30">
               {cost.used_today}/{limits.per_day} entries kept for this day
             </span>
+          )}
+          {asList(data?.shelves?.journals).length > 0 && (
+            <label className="flex items-center gap-1.5 text-[11px] text-white/60">
+              Journal
+              {/* A filing choice, not a privacy one: it never changes who can read the entry. */}
+              <select aria-label="Which journal this entry is in" data-nomemo="true"
+                      className="rounded-lg border border-white/[0.08] bg-black/40 px-2 py-1.5 text-[12px] text-white outline-none focus:border-mcz-ember/60"
+                      value={entryShelf} onChange={(e) => setEntryShelf(e.target.value)}>
+                <option value="">Main journal</option>
+                {asList(data.shelves.journals).map((j) => <option key={j.id} value={String(j.id)}>{j.name}</option>)}
+              </select>
+            </label>
           )}
         </div>
 
@@ -583,6 +610,11 @@ export default function JournalZ() {
         </div>
       )}
 
+      {view === "mine" && (
+        <JournalShelves shelves={data?.shelves} shelf={shelf} starred={starredOnly}
+                        onShelf={setShelf} onStarred={setStarredOnly} onChanged={load} flash={flash} />
+      )}
+
       {/* ---- filters ------------------------------------------------------ */}
       <div className="flex flex-wrap items-center gap-2">
         {[["mine", "My diary"], ["tagged", "I'm tagged in"]].map(([k, label]) => (
@@ -634,10 +666,19 @@ export default function JournalZ() {
               <span className={`pill !py-0 text-[10px] ${e.private ? "!text-white/60" : "!text-mcz-cyan"}`}>
                 {e.private ? "🔒 Just me" : e.visibility === "public" ? "🌍 Public" : "👥 Members only"}
               </span>
+              {e.journal && <span className={`pill !py-0 text-[10px] ${toneFor(e.journal.color)}`}>📔 {e.journal.name}</span>}
               {e.mood_label && <span className="text-[11px] text-white/50">{e.mood_label}</span>}
               {e.weather && <span className="text-[11px] text-white/55">{e.weather}</span>}
               {e.mine && (
-                <button className="ml-auto flex items-center gap-1 text-[11px] text-white/55 hover:text-mcz-cyan"
+                <button className={`ml-auto ${e.starred ? "text-mcz-gold" : "text-white/35 hover:text-mcz-gold"}`}
+                        title={e.starred ? "Starred — press to unstar" : "Star it to find it again · free"}
+                        aria-pressed={!!e.starred} aria-label={e.starred ? "Unstar this entry" : "Star this entry"}
+                        onClick={() => toggleStar(e)}>
+                  <Star size={14} fill={e.starred ? "currentColor" : "none"} />
+                </button>
+              )}
+              {e.mine && (
+                <button className="flex items-center gap-1 text-[11px] text-white/55 hover:text-mcz-cyan"
                         title="Edit this entry — free, and not on a timer" onClick={() => startEdit(e)}>
                   <Pencil size={12} /> Edit
                 </button>
