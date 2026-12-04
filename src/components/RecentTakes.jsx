@@ -112,7 +112,12 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
     try { await api(notMineUrl(appKey, t.id), { method: "POST", body: notMineBody(false) }); onChanged?.(); }
     catch (err) { setMineMsg(err.message || "Couldn't leave it out."); }
   }
-  const go = (e) => (e.kind === "not_mine" ? notMine(e) : e.kind === "share" ? shareIt() : e.kind === "promo" ? promoIt(e.promo_kind) : e.kind === "download" ? downloadIt("txt") : e.kind === "post_take" ? setPosting((p) => !p) : openDoor(e));
+  async function mineAgain() {
+    setMineMsg("");
+    try { await api(notMineUrl(appKey, t.id), { method: "POST", body: notMineBody(true) }); onChanged?.(); }
+    catch (err) { setMineMsg(err.message || "Couldn't put it back."); }
+  }
+  const go = (e) => (e.kind === "mine_again" ? mineAgain() : e.kind === "not_mine" ? notMine(e) : e.kind === "share" ? shareIt() : e.kind === "promo" ? promoIt(e.promo_kind) : e.kind === "download" ? downloadIt("txt") : e.kind === "post_take" ? setPosting((p) => !p) : openDoor(e));
   return (
     <li className="rounded-lg bg-white/5 text-[12px]">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
@@ -124,6 +129,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
           <RatingStars size="sm" value={t.overall} exact={t.exact} />
         </span>
         {askable(t.range_check) && <span className="rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">Different range — is this you?</span>}
+        {t.other && <span className="rounded-full bg-mcz-cyan/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-cyan" title={t.other_note}>{t.other_label || "Other's work"} · not in your scores</span>}
         {t.pb && <span className="rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">🏆 Personal best</span>}
         <span className="text-white/60">{new Date(t.at).toLocaleDateString()}</span>
         {t.genre && <span className="text-white/50">{genreLabel(t.genre)}</span>}
@@ -214,7 +220,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
                   {e.kind === "promo" && promoBusy && promoFor === e.promo_kind && <span className="text-[11px] text-white/50">Writing…</span>}
                   {e.kind === "promo" && promoMsg && promoFor === e.promo_kind && <span className="text-[11px] text-mcz-ember">{promoMsg}</span>}
                   {e.kind === "promo" && promo && e.promo_kind === promoFor && <PromoPost key={`${promo.id}-${promoFor}`} promo={promo} onClose={() => setPromo(null)} />}
-                  {e.kind === "not_mine" && mineMsg && <span className="text-[11px] text-mcz-ember">{mineMsg}</span>}
+                  {(e.kind === "not_mine" || e.kind === "mine_again") && mineMsg && <span className="text-[11px] text-mcz-ember">{mineMsg}</span>}
                   {e.kind === "post_take" && posting && <PostTake appKey={appKey} take={t} onClose={() => setPosting(false)} />}
                   {e.kind === "download" && (<><button type="button" onClick={() => downloadIt("json")} className="text-[11px] text-white/55 underline">as JSON</button>{t.file?.kept && t.file.url && <a href={t.file.url} download className="text-[11px] text-mcz-cyan underline">Download the recording</a>}{dlMsg && <span className="text-[11px] text-mcz-ember">{dlMsg}</span>}</>)}
                 </div>
@@ -227,6 +233,22 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
         </div>
       )}
     </li>
+  );
+}
+
+// Somebody else's work the member put down as "not me": the full row (score, every part, the coach's read, the doors) so it can be
+// opened again, labelled, and in its own list so it can never read as part of the member's own history. The server never counts it.
+export function OtherWork({ items, dimensions, describe = {}, appKey, platforms, onChanged }) {
+  if (!items?.length) return null;
+  const labels = Object.fromEntries((dimensions || []).map((d) => [d.key, d.label]));
+  return (
+    <details className="rounded-xl border border-mcz-cyan/20 bg-black/20 p-3" data-tour={`${appKey}-other-work`}>
+      <summary className="cursor-pointer text-[12px] text-mcz-cyan">Other's work ({items.length}) — opens again, never counts in your scores</summary>
+      <p className="mt-2 text-[11px] leading-relaxed text-white/55">{items[0].other_note}</p>
+      <ul className="mt-2 space-y-1">
+        {items.map((t) => <Row key={t.id} t={t} labels={labels} describe={describe} appKey={appKey} platforms={platforms} onChanged={onChanged} />)}
+      </ul>
+    </details>
   );
 }
 

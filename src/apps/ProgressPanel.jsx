@@ -22,7 +22,7 @@ import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL, shellHas } from "../standalone.js";
-import RecentTakes from "../components/RecentTakes.jsx";
+import RecentTakes, { OtherWork } from "../components/RecentTakes.jsx";
 import LeftOutTakes from "../components/LeftOutTakes.jsx";
 import CoachingBoard from "../components/CoachingBoard.jsx";
 import WhyCard from "../components/WhyCard.jsx";
@@ -248,7 +248,9 @@ export default function ProgressPanel({ appKey }) {
       <RecentTakes takes={takes} dimensions={asList(data.dimensions)} describe={describe} appKey={appKey}
                    platforms={asList(data.hashtag_platforms)} total={data.total_takes} showingAll={all} onShowAll={() => setAll(true)}
                    onChanged={load} />
-      <LeftOutTakes appKey={appKey} items={asList(data.left_out)} note={data.left_out_note} onChanged={load} />
+      {Array.isArray(data.other_takes)
+        ? <OtherWork items={data.other_takes} dimensions={asList(data.dimensions)} describe={describe} appKey={appKey} platforms={asList(data.hashtag_platforms)} onChanged={load} />
+        : <LeftOutTakes appKey={appKey} items={asList(data.left_out)} note={data.left_out_note} onChanged={load} />}
     </section>
   );
 }

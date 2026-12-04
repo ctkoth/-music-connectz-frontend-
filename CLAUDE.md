@@ -3553,3 +3553,13 @@ BEFORE it is pressed — the same numbers the composer uses. The panel scrolls i
 `LeftOutTakes` rows carry **Post it as a read of their track · free**, opening the same panel; before this the only door to
 post one was the fresh result, which is gone once the member leaves it. Driven at 412px against the real stack: a not-me take
 posted (201, "Posted."), and at 50 of 50 the button is disabled with the add-more door.
+
+## Other's work: a take put down as "not me" is still openable, labelled, and never counts
+
+Corey: show other people's scores in the history so they can be opened again, labelled "other's work", and don't affect the score. The server
+serves them as `other_takes` on progress: full history rows (score, every part, the coach's read, doors) with `other: true`, `other_label`
+and `other_note`, kept OUT of `takes`, the total, the personal best and every rating (those still read the member's own takes only).
+`OtherWork` (in `RecentTakes.jsx`) draws them in their own closed section under the history, each row wearing **Other's work · not in your
+scores**; its doors are the ones that make sense for somebody else's work (draft a post, message, journal, **Post it**, download) plus
+**It's mine — count it again**. Share-as-mine, the promo writers and the lyric fixers are not offered. An older server with no `other_takes` falls
+back to the old `LeftOutTakes` list. Driven at 412px: the section, the badge, the open row and its two doors.
