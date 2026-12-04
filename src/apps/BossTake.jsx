@@ -48,6 +48,7 @@ import { mediaError, bestMime, sizeLabel, releaseRecorder } from "../recorder.js
 import { useRecordingHold } from "../useRecordingHold.js";
 import { compressForCoach, previewCopy, copyLine } from "../uploadCompress.js";
 import { coachLinkVerdict } from "../coachLinks.js";
+import { WHOSE, askWhose, whoseLine } from "../whoseTake.js";
 import { appShell } from "../externalAuth.js";
 import { browserExit } from "../openInBrowser.js";
 import { readOptsOpen, scoringSummary, writeOptsOpen } from "../coachOptions.js";
@@ -353,6 +354,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // free take is for a stranger's own performance.
   const [mode, setMode] = useState("take");
   const refMode = !trial && mode === "reference" && !!price?.reference?.available;
+  // True for a file the member picked (not one recorded here): that is the only take whose owner is in
+  // doubt, so it is the only one asked "whose is this?". Switching the answer keeps the file.
+  const [uploaded, setUploaded] = useState(false);
   const [scoringElapsed, setScoringElapsed] = useState(0);
   // Bytes on the wire: { loaded, total, pct, bytesPerSecond, etaSeconds, done }
   // while the take uploads, null once the server has it. Only the multipart
@@ -613,6 +617,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     setUrl(URL.createObjectURL(b));
     setResult(null);
     setMsg("");
+    setUploaded(!recorded);
     if (!recorded) step("try_attach");
   }
 
@@ -893,7 +898,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   function discard() {
     if (url) URL.revokeObjectURL(url);
     setBlob(null); setIsVideo(false); setUrl(""); setResult(null); setMsg(""); setSecs(0);
-    setBytes(0); setStopNote(""); setShowUploadLimitPrompt(false); setFailed(null);
+    setBytes(0); setStopNote(""); setShowUploadLimitPrompt(false); setFailed(null); setUploaded(false);
+  }
+
+  // Answer "whose is this file?" without losing it: switchMode() discards, this does not.
+  function pickWhose(next) {
+    if (next === mode || busy || recording) return;
+    setMode(next);
   }
 
   function switchMode(next) {
@@ -1531,6 +1542,23 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           )}
         </div>
       </div>
+      {askWhose({ trial, shell: IN_SHELL_COACH, uploaded, hasFile: !!blob, recording, hasResult: !!result, available: !!price?.reference?.available }) && (
+        <div role="group" aria-label="Whose is this file" data-tour="bosstake-whose"
+             className="space-y-1.5 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3">
+          <p className="text-[12px] font-semibold text-white">Whose is this file?</p>
+          <div className="flex flex-wrap gap-2">
+            {WHOSE.map((w) => (
+              <button key={w.key} type="button" aria-pressed={mode === w.key} onClick={() => pickWhose(w.key)} disabled={busy}
+                      className={`rounded-full border px-3 py-1 text-[11px] ${mode === w.key
+                        ? "border-mcz-cyan bg-mcz-cyan/15 text-white"
+                        : "border-white/15 text-white/55 hover:text-white"}`}>
+                {w.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-white/70">{whoseLine(mode)}</p>
+        </div>
+      )}
       {/* Why the mic did not open, right under the button that was pressed — further down the page it landed
           below the first screen on a phone, and the button just seemed dead. */}
       {micWhy && msg && !asking && (

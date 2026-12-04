@@ -3411,3 +3411,23 @@ no compare card.
   month." The search is debounced 300 ms (one request per pause), like VybeZ.
 - Driven at 412px against the real stack: edit, the arrived-line sentence, preview, import (2 added), re-import (0 new, button disabled), CSV
   download, search; no sideways scroll. Not checked on a phone or in Safari.
+
+## The coach asks whose file it is, so somebody else's track can't touch your best score
+
+`BossTake` already had a "Listen to someone else's track" pill row, but it sat above the recorder and a member who
+picked a file never met it — their friend's song went in as "my take" and into their history and best score. Now a
+file **picked with Upload a clip** is asked about, right where it lands (`data-tour="bosstake-whose"`): **My take** or
+**Someone else's**, with the consequence in a sentence beside the choice and again beside Send ("Counts in your history,
+your progress and your best score." / "Read for a feel, then forgotten. It can't touch your best score or your history.").
+
+- **It is the server's reference listen, not a new rule** (`vocalcoach._reference`): no take in the history, no XP, no best
+  score, no share, nothing written, and a failed read is not charged. The screen only says so; the old pill row is kept.
+- **Answering keeps the file.** `switchMode` discards what is attached, so the question uses `pickWhose`, which only flips
+  the mode. The answer can be changed until Send; after a result it goes away.
+- **Only a picked file is asked.** A take recorded here (mic or camera) is theirs by construction, so it is not asked
+  (`uploaded` is set by `attach(..., recorded)`). The trial, every standalone shell and an older server with no `reference`
+  door never see it (`whoseTake.js` `askWhose`, tested).
+- **It is a declaration, as an attached file always was.** Nothing can tell whose voice is on a file, and the screen does not
+  pretend to; the point is that a member who says "someone else's" is never scored as themselves.
+- Driven at 412px as StatZ: upload a WAV, the question appears, Someone else's flips the line and Send to "Listen to this
+  track" with the file still attached, My take flips back; no sideways scroll. No backend change, so nothing to merge first.
