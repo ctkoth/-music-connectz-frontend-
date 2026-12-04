@@ -3,16 +3,27 @@
 // file only draws the ones this shell can open, and states each price on its button before the press (CLAUDE.md, the
 // cost/gain rule). The note under each door says what the press does and what a failed run costs.
 import { useState } from "react";
-import { PenLine, Send } from "lucide-react";
+import { PenLine, Send, UserX } from "lucide-react";
 import { openDoor } from "../doors.js";
 import { shellHas } from "../standalone.js";
 import { PROMPTZ } from "../resources.js";
 import { Price } from "./Price.jsx";
+import { api } from "../api.js";
+import { confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import PostTake from "./PostTake.jsx";
 
 export default function TakeItFurther({ doors, appKey }) {
   const [posting, setPosting] = useState(false);
-  const open = (Array.isArray(doors) ? doors : []).filter((d) => d?.tab && shellHas(d.tab) && (d.kind !== "post_take" || (d.id && appKey)));
+  // "Not me": null until pressed, then the server's answer — left out, or put back.
+  const [mine, setMine] = useState(true);
+  const [mineMsg, setMineMsg] = useState("");
+  async function flip(door, to) {
+    if (!to && !window.confirm(confirmText(door))) return;
+    setMineMsg("");
+    try { const r = await api(notMineUrl(appKey, door.id), { method: "POST", body: notMineBody(to) }); setMine(to); setMineMsg(r.detail || ""); }
+    catch (e) { setMineMsg(e.message || "That didn't work."); }
+  }
+  const open = (Array.isArray(doors) ? doors : []).filter((d) => d?.tab && shellHas(d.tab) && ((d.kind !== "post_take" && d.kind !== "not_mine") || (d.id && appKey)));
   if (!open.length) return null;
   return (
     <section className="space-y-2 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.04] p-3" aria-label="Take it further" data-take-further>
@@ -27,6 +38,23 @@ export default function TakeItFurther({ doors, appKey }) {
           </button>
           {d.note && <p className="text-[11px] leading-relaxed text-white/55">{d.note}</p>}
           {posting && d.id && appKey && <PostTake appKey={appKey} take={{ id: d.id }} onClose={() => setPosting(false)} />}
+        </div>
+      ) : d.kind === "not_mine" ? (
+        // A declaration about THIS take, the fresh-result twin of the history row's door. The sentence under it is the server's.
+        <div key={d.key} className="space-y-1.5" data-door="not_mine">
+          {mine ? (
+            <button type="button" onClick={() => flip(d, false)}
+                    className="neon-btn-ghost inline-flex !w-auto flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
+              <UserX size={14} aria-hidden="true" /> {d.label} <span className="font-semibold text-emerald-300">· free</span>
+            </button>
+          ) : (
+            <button type="button" onClick={() => flip(d, true)}
+                    className="neon-btn-ghost inline-flex !w-auto flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
+              It's mine — count it again <span className="font-semibold text-emerald-300">· free</span>
+            </button>
+          )}
+          {mineMsg && <p className="text-[11px] text-white/75" role="status">{mineMsg}</p>}
+          {mine && d.note && <p className="text-[11px] leading-relaxed text-white/55">{d.note}</p>}
         </div>
       ) : (
         <div key={d.key} className="space-y-1.5">

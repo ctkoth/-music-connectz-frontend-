@@ -3463,3 +3463,14 @@ without them. The server's note under it says before the press whether the recor
 read only. A reference listen ("Someone else's") has no take row, so it has no door. Merge the backend first: an older server sends no such door and the
 section looks as before. Driven at 412px with the coach's answer stubbed (Gemini is not reached locally) and the real post endpoint: the door, the panel,
 Post, "Posted.", no sideways scroll.
+
+## "Not me": a past take can be put down as not yours, so it never touches your scores
+
+The history row's doors and the fresh result's "Take it further" both carry the server's `not_mine` door: **Not me — leave it out of my scores · free**.
+Pressing it asks first, with the server's own sentence (`confirmText`, from `door.note`), then POSTs `/api/<key>/take/<id>/mine/`. The take leaves
+the history, best score, progress, ratings and badges; **nothing is deleted**. `LeftOutTakes.jsx` ("Left out of my scores (N)", under Recent takes) lists
+them with **It's mine — count it again · free**, and the fresh result's door flips to the same words in place. XP / 🍥 / ⚡ already paid for the take stay paid,
+posts already made from it stay, and its public card stays up but stops naming the member — all said before the press, none retyped here (`notMine.js` only
+builds the request and the line). It is a declaration like "Whose is this file?": nothing can tell whose voice is on a file. Driven at 412px: the row
+left the list (4 → 3), appeared under Left out with its score, came back (3 → 4); on a fresh result the door flipped and flipped back; no sideways
+scroll. Merge the backend first: an older server sends no such door and no `left_out`, and the screen looks as before.

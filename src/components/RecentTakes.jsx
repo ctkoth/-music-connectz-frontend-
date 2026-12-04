@@ -17,6 +17,7 @@ import { useRemembered } from "../useRemembered.js";
 import { saveText } from "../download.js";
 import { PROMPTZ } from "../resources.js";
 import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
+import { confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
 import { scoreSummary, summaryLine } from "../scoreSummary.js";
@@ -41,7 +42,7 @@ import { scoreSummary, summaryLine } from "../scoreSummary.js";
 // The shared price label (components/Price.jsx), fed this screen's quote shape.
 const Cost = ({ cost }) => (cost ? <Price amount={cost.amount} emoji={PROMPTZ} freeToday={!!cost.free_today} /> : null);
 
-function Row({ t, labels, describe = {}, appKey, platforms }) {
+function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
   const [open, setOpen] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
   const [shareUrl, setShareUrl] = useState(t.share_url || "");
@@ -101,7 +102,16 @@ function Row({ t, labels, describe = {}, appKey, platforms }) {
     try { saveText(await api(`/api/${appKey}/take/${t.id}/download/?format=${fmt}`)); }
     catch (e) { setDlMsg(e.message || "Couldn't make the file."); }
   }
-  const go = (e) => (e.kind === "share" ? shareIt() : e.kind === "promo" ? promoIt(e.promo_kind) : e.kind === "download" ? downloadIt("txt") : e.kind === "post_take" ? setPosting((p) => !p) : openDoor(e));
+  const [mineMsg, setMineMsg] = useState("");
+  // "Not me": the take leaves the member's own scores (history, best, progress, ratings). Confirmed with the server's own sentence,
+  // because this is the one place the member is told what it does before it does it.
+  async function notMine(e) {
+    if (!window.confirm(confirmText(e))) return;
+    setMineMsg("");
+    try { await api(notMineUrl(appKey, t.id), { method: "POST", body: notMineBody(false) }); onChanged?.(); }
+    catch (err) { setMineMsg(err.message || "Couldn't leave it out."); }
+  }
+  const go = (e) => (e.kind === "not_mine" ? notMine(e) : e.kind === "share" ? shareIt() : e.kind === "promo" ? promoIt(e.promo_kind) : e.kind === "download" ? downloadIt("txt") : e.kind === "post_take" ? setPosting((p) => !p) : openDoor(e));
   return (
     <li className="rounded-lg bg-white/5 text-[12px]">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
@@ -201,6 +211,7 @@ function Row({ t, labels, describe = {}, appKey, platforms }) {
                   {e.kind === "promo" && promoBusy && promoFor === e.promo_kind && <span className="text-[11px] text-white/50">Writing…</span>}
                   {e.kind === "promo" && promoMsg && promoFor === e.promo_kind && <span className="text-[11px] text-mcz-ember">{promoMsg}</span>}
                   {e.kind === "promo" && promo && e.promo_kind === promoFor && <PromoPost key={`${promo.id}-${promoFor}`} promo={promo} onClose={() => setPromo(null)} />}
+                  {e.kind === "not_mine" && mineMsg && <span className="text-[11px] text-mcz-ember">{mineMsg}</span>}
                   {e.kind === "post_take" && posting && <PostTake appKey={appKey} take={t} onClose={() => setPosting(false)} />}
                   {e.kind === "download" && (<><button type="button" onClick={() => downloadIt("json")} className="text-[11px] text-white/55 underline">as JSON</button>{t.file?.kept && t.file.url && <a href={t.file.url} download className="text-[11px] text-mcz-cyan underline">Download the recording</a>}{dlMsg && <span className="text-[11px] text-mcz-ember">{dlMsg}</span>}</>)}
                 </div>
@@ -216,7 +227,7 @@ function Row({ t, labels, describe = {}, appKey, platforms }) {
   );
 }
 
-export default function RecentTakes({ takes, dimensions, describe = {}, appKey, total, showingAll, onShowAll, platforms }) {
+export default function RecentTakes({ takes, dimensions, describe = {}, appKey, total, showingAll, onShowAll, platforms, onChanged }) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const [allMsg, setAllMsg] = useState("");
@@ -270,7 +281,7 @@ export default function RecentTakes({ takes, dimensions, describe = {}, appKey, 
       {loading && <p className="mb-1 text-[11px] text-white/60">Loading every take so the order is true across all of them…</p>}
       {!loading && list.length === 0 && <p className="text-[12px] text-white/50">No takes match that filter.</p>}
       <ul className="space-y-1">
-        {list.map((t) => <Row key={t.id} t={t} labels={labels} describe={describe} appKey={appKey} platforms={platforms} />)}
+        {list.map((t) => <Row key={t.id} t={t} labels={labels} describe={describe} appKey={appKey} platforms={platforms} onChanged={onChanged} />)}
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]" data-download-all>
         <span className="text-white/60">Download all {total ?? takes.length} takes:</span>
