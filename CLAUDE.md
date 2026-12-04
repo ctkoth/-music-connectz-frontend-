@@ -3370,3 +3370,23 @@ their counts and every refusal are the server's (`parcel.py`); this inserts and 
   reading 1, the preview filled in for @hostie, the public-post refusal shown, and the DM sent (the stored message read "Hey hostie…" with the month).
   No sideways scroll. Not checked in Safari or on a phone. **Merge the backend first**: an older server sends no `groups` or `merge_fields` and the
   screen simply shows neither.
+
+## Parcel Primate wave 5: results over a window, and a file of them
+
+`components/ParcelReports.jsx` (under Groups, `data-tour="parcel-reports"`, closed until opened and fetched only then),
+`src/parcelReports.js` (pure, tested). It decides nothing: the windows, every count, the buckets, the best campaign and every note are
+`/api/economy/parcel/report/` (backend `parcel.py`), the file is `/parcel/export/`.
+
+- **Counts of people, never who, and no open rate** — the server's note is shown unreworded at the top. A rate the server sent as null is a
+  dash (`pctText`), with the reason beside it (`clickLine`: "No link to count" / "Nobody reached"), never "0%". A link nobody clicked is a real 0.
+- **"Clicked most" is a fact, with its own caveat under it**: it is which campaign was clicked most, not which was best written, and one send is
+  not a trend. Rendered only when the server names one (30+ people reached and a link).
+- **Bars carry their numbers** ("36 · 4 clicked") and are `aria-hidden`: nothing depends on colour or on seeing the bar. Scaled to the busiest
+  bucket; a quiet week is a visible zero.
+- **Followers gained, no net claim**: the server's note says leavers are not recorded, and the screen shows it under the figure.
+- **Download is free and says so on both buttons**; the screen makes the file (`saveText`, BOM on CSV). The query is `file=csv|json`, never
+  `format=` (the server's framework answers 404 to a renderer it lacks). The screen lists fifty and says how many more the file has.
+- **"Write another →" scrolls to the composer** on the same screen. A tab switch would leave and come back to the top.
+- Driven in a 412px browser with four seeded campaigns: 30 days, 7 days and all time, a formula-looking subject exported as a literal, no sideways
+  scroll. Not checked in Safari or on a phone. **Merge the backend first**: an older server answers 404 and the panel shows the error only after it
+  is opened.

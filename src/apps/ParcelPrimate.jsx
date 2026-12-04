@@ -7,6 +7,7 @@ import { useCharLimit } from "../limits.js";
 import { goToSpot } from "../goto.js";
 import ParcelSequences from "../components/ParcelSequences.jsx";
 import ParcelGroups from "../components/ParcelGroups.jsx";
+import ParcelReports from "../components/ParcelReports.jsx";
 import { audienceChips, insertAt, readerLine } from "../parcelContent.js";
 
 // Parcel Primate — a newsletter to the people who follow you, sent as a post,
@@ -257,6 +258,8 @@ export default function ParcelPrimate() {
       <ParcelSequences />
 
       <ParcelGroups onChange={load} />
+
+      <ParcelReports />
 
       {!d && !err && <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
 
