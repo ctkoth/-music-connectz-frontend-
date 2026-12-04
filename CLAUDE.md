@@ -3474,3 +3474,13 @@ posts already made from it stay, and its public card stays up but stops naming t
 builds the request and the line). It is a declaration like "Whose is this file?": nothing can tell whose voice is on a file. Driven at 412px: the row
 left the list (4 → 3), appeared under Left out with its score, came back (3 → 4); on a fresh result the door flipped and flipped back; no sideways
 scroll. Merge the backend first: an older server sends no such door and no `left_out`, and the screen looks as before.
+
+## "Is this you?": a take in a far-off range asks, and the take counts until you answer
+
+When the coach hears a range two or more classes from the member's usual (their declared range, or the class most of their recent takes showed), the
+server sends `range_check` — on a fresh result and on the history row. `RangeAsk.jsx` draws it: the server's question with its reason, **Yes, it's me · free**
+and **No — leave it out of my scores · free**, and the server's note ("a guess, not proof … until you answer, it counts"). Yes is `mine: true` (and stops it being
+asked again for that take), No is the same `mine: false` as the Not me door; a history row with a pending question wears a gold **Different range — is this you?**
+badge. Nothing is excluded on a guess — Corey's "assume it's not them" is answered by asking first, because a real high day dropped silently from a history
+is worse than one tap. `askable()` requires an id and a sentence, so an older server renders nothing. Driven at 412px: the badge, the row's question, Yes
+(badge gone, row kept), and a fresh result's question answered No ("Left out of your scores"); no sideways scroll. Merge the backend first.

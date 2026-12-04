@@ -26,6 +26,7 @@ import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
 import { RatingBreakdown, RatingGrid, RatingStars } from "./../components/Rating.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
 import TakeItFurther from "../components/TakeItFurther.jsx";
+import RangeAsk from "../components/RangeAsk.jsx";
 import UsualHint from "../components/UsualHint.jsx";
 import { handOff, onHandoff } from "../handoff.js";
 import { goToSpot, openMember, spotlight } from "../goto.js";
@@ -2172,6 +2173,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                       ...(result.kept_url ? { [isVideo ? "video_url" : "audio_url"]: result.kept_url, url: result.kept_url } : {}),
                     }} />
           )}
+          {!trial && !IN_SHELL_COACH && !result.reference && <RangeAsk appKey={appKey} check={result.range_check} />}
           {!trial && !IN_SHELL_COACH && !result.reference && <TakeItFurther doors={result.exports} appKey={appKey} />}
           {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && (
             <SocialBar item={`score:${result.share_url.replace(/^\/s\//, "")}`} canRate={false} compact />

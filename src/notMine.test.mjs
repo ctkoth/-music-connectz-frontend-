@@ -21,3 +21,17 @@ test("a left-out row says the score, or that there was none, and never a made-up
   assert.match(leftOutLine({ at: "2026-12-04T00:00:00Z", overall: null }), /not scored/);
   assert.equal(leftOutLine(null), "");
 });
+
+import { askable, askAnswerLine } from "./notMine.js";
+
+test("a question needs an id and its sentence, so a half-answer from an older server renders nothing", () => {
+  assert.equal(askable({ id: 3, question: "Is this you?" }), true);
+  assert.equal(askable({ id: 3 }), false);
+  assert.equal(askable(null), false);
+  assert.equal(askable(undefined), false);
+});
+
+test("each answer says what it did", () => {
+  assert.match(askAnswerLine(true), /won't ask again/);
+  assert.match(askAnswerLine(false), /Nothing was deleted/);
+});

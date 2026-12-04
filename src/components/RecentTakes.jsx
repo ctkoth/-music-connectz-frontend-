@@ -17,7 +17,8 @@ import { useRemembered } from "../useRemembered.js";
 import { saveText } from "../download.js";
 import { PROMPTZ } from "../resources.js";
 import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
-import { confirmText, notMineBody, notMineUrl } from "../notMine.js";
+import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
+import RangeAsk from "./RangeAsk.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
 import { scoreSummary, summaryLine } from "../scoreSummary.js";
@@ -122,6 +123,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
           <ScoreHero card={t.card} value={t.overall} exact={t.exact} />
           <RatingStars size="sm" value={t.overall} exact={t.exact} />
         </span>
+        {askable(t.range_check) && <span className="rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">Different range — is this you?</span>}
         {t.pb && <span className="rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">🏆 Personal best</span>}
         <span className="text-white/60">{new Date(t.at).toLocaleDateString()}</span>
         {t.genre && <span className="text-white/50">{genreLabel(t.genre)}</span>}
@@ -136,6 +138,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
               ? <video src={t.file.url} controls preload="none" className="w-full max-w-sm rounded-lg" />
               : <audio src={t.file.url} controls preload="none" className="w-full max-w-sm" />
           )}
+          <RangeAsk appKey={appKey} check={t.range_check} onAnswered={() => onChanged?.()} />
           {t.file && !t.file.kept && <p className="text-[11px] text-white/55">{t.file.why}</p>}
                     {read.verdict && <p className="text-white/75">{read.verdict}</p>}
           <RatingGrid outOf rows={Object.entries(t.scores || {}).filter(([k]) => labels[k]).map(([k, v]) => ({
