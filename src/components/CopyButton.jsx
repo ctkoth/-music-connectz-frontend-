@@ -32,3 +32,18 @@ export default function CopyButton({ text, label = "Copy", className = "re-btn !
     </>
   );
 }
+
+// A block of text with its Copy at the top right. Every block of Sentence ConnectZ text wears one, so the member
+// never hunts for it. The block reserves room for the button (`pt-9`) so it never sits over the words.
+export function CopyBlock({ text, className = "", children, label = "Copy" }) {
+  return (
+    <div className={`relative ${className}`}>
+      <div className="absolute right-2 top-2 z-10 flex flex-col items-end gap-1">
+        <CopyButton text={text} label={label}
+                    className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/50 px-2 py-1 text-[11px] text-white/80 hover:border-white/50 hover:text-white"
+                    size={12} />
+      </div>
+      {children}
+    </div>
+  );
+}

@@ -3503,14 +3503,14 @@ checkbox under every category that has a limit (`setRollover` in `BudgetZ.jsx`),
 
 ## Sentence ConnectZ results are copyable: the piece, one suggested line, and every recent piece
 
-`components/CopyButton.jsx` + `src/copyText.js` are the one copy control. It sits on the written piece (the box's own Copy), on each
-fixer suggestion ("Copy line", just that line) and beside every row of "Your recent pieces" (the whole piece, so an old one can be
-copied without opening it; a revision copies the whole fixed song, not only the changed lines — `pieceText`). Free, on the device,
+`components/CopyButton.jsx` (`CopyBlock`) + `src/copyText.js` are the one copy control, and **every block of text on the screen wears a Copy
+at its top right** (Corey's call): the written piece, each fixer suggestion (just that line), the "Fix my lyrics" changes (the fixed lines),
+the "Written from this take" facts, and every row of "Your recent pieces" (the whole piece, so an old one can be copied without opening it; a revision copies the whole fixed song, not only the changed lines — `pieceText`). Free, on the device,
 nothing is sent, and the tooltip says so.
 
 - **It reports what happened.** "Copied" only when it did: the async Clipboard API first, then the old select-and-copy command on a hidden
   textarea (in-app browsers and older phones lack the first), and when both refuse the button says to select the text by hand rather than
   flashing "Copied" over nothing. Empty text disables it.
-- **Driven at 412px** against the real stack with the clipboard read back: a recent post and a recent piece copied exactly, no sideways
+- **Driven at 412px** against the real stack with the clipboard read back: the piece and a recent piece copied exactly, no sideways
   scroll, no console errors. The suggestion "Copy line" shares the component but was not driven: suggestions only exist right after a
   fixer run, which needs Gemini (not reachable here).

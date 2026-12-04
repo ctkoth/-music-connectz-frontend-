@@ -24,7 +24,7 @@ import { hashtagNote } from "../hashtags.js";
 import { useRemembered } from "../useRemembered.js";
 import RunClock from "../components/RunClock.jsx";
 import RhymePad from "../components/RhymePad.jsx";
-import CopyButton from "../components/CopyButton.jsx";
+import { CopyBlock } from "../components/CopyButton.jsx";
 import { pieceText } from "../copyText.js";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, visibleKinds } from "../sentencez.js";
@@ -180,8 +180,9 @@ function FixPicker({ factors, picked, notes, onChange, disabled }) {
 
 // What a revision changed, line by line, and how much of the song is untouched — the server's count.
 function RevisionChanges({ r, note }) {
+  const fixed = (r.changes || []).map((c) => c.after).filter(Boolean).join("\n");
   return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-sm">
+    <CopyBlock text={fixed} className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 pt-10 text-sm">
       <p className="text-white/80">
         Kept <b>{r.kept_lines} of {r.total_lines}</b> of your lines word for word · {r.changes?.length || 0} fixed
       </p>
@@ -195,7 +196,7 @@ function RevisionChanges({ r, note }) {
       ))}
       {!r.changes?.length && <p className="text-white/60">Nothing needed fixing on what you picked — your lyrics came back as they were.</p>}
       {note && <p className="text-[11px] text-white/60">{note}</p>}
-    </div>
+    </CopyBlock>
   );
 }
 
@@ -205,7 +206,7 @@ function RevisionChanges({ r, note }) {
 function TakeFacts({ take, angle, cut, angleMax, onAngle, onOpen, onClear, disabled }) {
   return (
     <div className="space-y-3" data-take-facts>
-      <div className="space-y-2 rounded-xl border border-mcz-cyan/35 bg-mcz-cyan/[0.06] p-3">
+      <CopyBlock text={(take.facts || []).join("\n")} className="space-y-2 rounded-xl border border-mcz-cyan/35 bg-mcz-cyan/[0.06] p-3 pt-10">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan">Written from this take</p>
           <div className="flex items-center gap-3 text-xs">
@@ -217,7 +218,7 @@ function TakeFacts({ take, angle, cut, angleMax, onAngle, onOpen, onClear, disab
         {take.facts.length > 0
           ? <ul className="space-y-1 text-sm text-white/85">{take.facts.map((f, i) => <li key={i}>· {f}</li>)}</ul>
           : <p className="text-sm text-white/65">The coach's record of this take is read when you press Write.</p>}
-      </div>
+      </CopyBlock>
       <textarea className="neon-input min-h-20 w-full" aria-label="Your angle on this take (optional)" disabled={disabled}
                 placeholder="Optional: the point you want to make, in your words"
                 value={angle} onChange={(e) => onAngle(e.target.value)} />
@@ -565,7 +566,7 @@ export default function SentenceConnectZ() {
                 <SelectAllBar all={items.map((i) => i.idx)} picked={picked} onChange={pickLines} allLabel="Use every line" />
               )}
               {!hidden && items.map((it) => (
-                <div key={it.idx} className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-3 text-sm">
+                <CopyBlock key={it.idx} text={it.line} className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-3 pt-10 text-sm">
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-1" checked={picked.includes(it.idx)} onChange={() => toggle(it.idx)}
                            aria-label={`Use: ${it.line}`} />
@@ -579,8 +580,6 @@ export default function SentenceConnectZ() {
                       : <span className="text-white/60">no member ratings for this kind yet — rate it to help rank them</span>}
                   </p>
                   {it.why && <p className="text-[12px] text-white/70">{it.why}</p>}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <CopyButton text={it.line} label="Copy line" className="re-link inline-flex items-center gap-1 text-[11px]" size={12} title="Copy just this line · free" />
                   <div className="flex items-center gap-1" role="group" aria-label="Rate this suggestion">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} type="button" onClick={() => rate(it.idx, n)} aria-label={`${n} star${n === 1 ? "" : "s"}`}
@@ -589,8 +588,7 @@ export default function SentenceConnectZ() {
                       </button>
                     ))}
                   </div>
-                  </div>
-                </div>
+                </CopyBlock>
               ))}
               {!hidden && <p className="text-[11px] text-white/60">
                 Tick the ones you will use — the box below holds exactly those. Using them anywhere that earns pays
@@ -598,10 +596,11 @@ export default function SentenceConnectZ() {
               </p>}
             </div>
           )}
-          <textarea className="neon-input min-h-64 w-full font-mono text-sm" aria-label={`${work.label}, editable`}
-                    value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <CopyBlock text={draft}>
+            <textarea className="neon-input min-h-64 w-full pt-10 font-mono text-sm" aria-label={`${work.label}, editable`}
+                      value={draft} onChange={(e) => setDraft(e.target.value)} />
+          </CopyBlock>
           <div className="flex flex-wrap items-center gap-3">
-            <CopyButton text={draft} />
             <button className="re-btn !w-auto px-4" onClick={() => { if (!savePiecePdf({ title: work.label, text: draft })) setErr("Allow pop-ups for this site, then press Save as PDF again."); }}>
               📄 Save as PDF
             </button>
@@ -636,14 +635,13 @@ export default function SentenceConnectZ() {
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-white/70">Your recent pieces</h3>
           {s.works.map((w) => (
-            <div key={w.id} className="flex items-stretch gap-2">
+            <CopyBlock key={w.id} text={pieceText(w)} className="">
               <button onClick={() => open(w)}
-                className="block min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:border-white/30">
+                className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 pr-20 text-left text-sm hover:border-white/30">
                 <span className="text-white/80">{w.label}</span>
                 <span className="text-white/55"> — {w.topic.slice(0, 80)}</span>
               </button>
-              {pieceText(w) && <CopyButton text={pieceText(w)} className="re-btn !w-auto shrink-0 px-3" title="Copy this whole piece · free" />}
-            </div>
+            </CopyBlock>
           ))}
         </div>
       )}
