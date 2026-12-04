@@ -3,12 +3,14 @@
 // Free at every tier and typed by hand. StatZ adds the bank (Stripe Financial Connections): you sign
 // in inside Stripe's window and transactions arrive on their own. The tier buys the convenience,
 // never the budget. It adds up what was entered or imported and decides nothing — no score, no advice.
+// Wave 1: edit a line, import a bank's CSV (always previewed first), export, this month against last, search.
+// Every rule and sentence is the server's (budgetz.py); budgetImport.js only words it. All of it is free.
 // The server's `link_note` says who may link before anything is pressed; the screen never works out a tier.
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-
-const usd = (c) => `${c < 0 ? "−" : ""}$${(Math.abs(c || 0) / 100).toFixed(2)}`;
+import { saveText } from "../download.js";
+import { usd, compareLine, changeText, previewLine, canImport, importBody, editBody, isArrived, listQuery } from "../budgetImport.js";
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
 function loadStripeJs() {
@@ -28,20 +30,63 @@ export default function BudgetZ() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ kind: "expense", amount: "", category: "Food", note: "" });
+  const [filt, setFilt] = useState({ q: "", category: "" });
+  const [qNow, setQNow] = useState("");           // the debounced search actually asked for
+  const [cmp, setCmp] = useState(null);
+  const [edit, setEdit] = useState(null);         // { id, arrived, line, form }
+  const [imp, setImp] = useState({ text: "", neg: true, preview: null });
+  const [note, setNote] = useState("");
 
-  const load = useCallback(() => api(`/api/economy/budgetz/?month=${month}`)
-    .then((r) => { setD(r); setErr(""); }).catch((e) => setErr(e.message || "Couldn't load.")), [month]);
+  useEffect(() => { const h = setTimeout(() => setQNow(filt.q), 300); return () => clearTimeout(h); }, [filt.q]);
+  const load = useCallback(() => api(`/api/economy/budgetz/${listQuery(month, { q: qNow, category: filt.category })}`)
+    .then((r) => { setD(r); setErr(""); }).catch((e) => setErr(e.message || "Couldn't load.")), [month, qNow, filt.category]);
   useEffect(() => { load(); }, [load]);
+  const loadCmp = useCallback(() => api(`/api/economy/budgetz/compare/?month=${month}`).then(setCmp).catch(() => setCmp(null)), [month]);
+  useEffect(() => { loadCmp(); }, [loadCmp]);
 
   const add = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
       const r = await api("/api/economy/budgetz/", { method: "POST", body: { ...form, on: `${month}-${month === thisMonth() ? new Date().toISOString().slice(8, 10) : "01"}` } });
-      setD(r); setForm((f) => ({ ...f, amount: "", note: "" })); setErr("");
+      setD(r); loadCmp(); setForm((f) => ({ ...f, amount: "", note: "" })); setErr("");
     } catch (e2) { setErr(e2.message || "Couldn't add that."); } finally { setBusy(false); }
   };
-  const del = async (id) => { try { await api(`/api/economy/budgetz/line/${id}/`, { method: "DELETE" }); load(); } catch (e) { setErr(e.message); } };
+  const del = async (id) => { try { await api(`/api/economy/budgetz/line/${id}/`, { method: "DELETE" }); load(); loadCmp(); } catch (e) { setErr(e.message); } };
+  const startEdit = (l) => setEdit({ id: l.id, line: l, form: { kind: l.kind, category: l.category, amount: (l.amount_cents / 100).toFixed(2), on: l.on, note: l.note || "", arrived: isArrived(l) } });
+  const saveEdit = async () => {
+    const body = editBody(edit.line, edit.form);
+    if (!Object.keys(body).length) { setEdit(null); return; }
+    setBusy(true);
+    try { await api(`/api/economy/budgetz/line/${edit.id}/`, { method: "PATCH", body }); setEdit(null); setErr(""); await load(); loadCmp(); }
+    catch (e) { setErr(e.message || "Couldn't save that."); } finally { setBusy(false); }
+  };
+  const exportFile = async (file) => {
+    try { saveText(await api(`/api/economy/budgetz/export/?month=${month}&file=${file}`)); setNote(""); }
+    catch (e) { setErr(e.message || "Couldn't make the file."); }
+  };
+  const pickFile = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => setImp({ text: String(r.result || ""), neg: true, preview: null });
+    r.readAsText(f);
+    e.target.value = "";
+  };
+  const previewImport = async (neg = imp.neg) => {
+    setBusy(true);
+    try { const p = await api("/api/economy/budgetz/import/", { method: "POST", body: importBody(imp.text, { dry: true, negativeIsExpense: neg }) }); setImp((s) => ({ ...s, neg, preview: p })); setErr(""); }
+    catch (e) { setImp((s) => ({ ...s, preview: null })); setErr(e.message || "Couldn't read that file."); } finally { setBusy(false); }
+  };
+  const runImport = async () => {
+    setBusy(true);
+    try {
+      const r = await api("/api/economy/budgetz/import/", { method: "POST", body: importBody(imp.text, { dry: false, negativeIsExpense: imp.neg }) });
+      setImp({ text: "", neg: true, preview: null });
+      setNote(`Imported ${r.added} line${r.added === 1 ? "" : "s"}.${r.refused_full_month ? ` ${r.refused_full_month} didn't fit — that month is full.` : ""}`);
+      setErr(""); await load(); loadCmp();
+    } catch (e) { setErr(e.message || "Couldn't import."); } finally { setBusy(false); }
+  };
   const setLimit = async (category) => {
     const v = window.prompt(`Monthly limit for ${category} in dollars (blank clears it)`);
     if (v === null) return;
@@ -88,6 +133,21 @@ export default function BudgetZ() {
         <div className="re-card"><p className="text-[11px] text-white/50">Left</p><p className={`font-bold ${d.left_cents < 0 ? "text-mcz-ember" : "text-white"}`}>{usd(d.left_cents)}</p></div>
       </div>
 
+      {cmp && (
+        <div className="re-card space-y-1" data-tour="budgetz-compare">
+          <p className="text-sm font-semibold text-white">This month against last</p>
+          {cmp.prev ? (
+            <>
+              <p className="text-[12px] text-white/70">{compareLine(cmp)}</p>
+              {cmp.categories.slice(0, 4).map((c) => (
+                <p key={c.category} className="text-[12px] text-white/60">{c.category}: {usd(c.spent_cents)} (last month {usd(c.prev_spent_cents)}, {changeText(c.change_cents)})</p>
+              ))}
+              <p className="text-[11px] text-white/45">{cmp.note}</p>
+            </>
+          ) : <p className="text-[12px] text-white/60">{compareLine(cmp)}</p>}
+        </div>
+      )}
+
       <form onSubmit={add} className="re-card flex flex-wrap items-end gap-2">
         <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} className="neon-input !w-auto" data-nomemo="true">
           <option value="expense">Money out</option><option value="income">Money in</option>
@@ -118,6 +178,36 @@ export default function BudgetZ() {
         <button className="pill" disabled={busy} onClick={earnings}>Import my earnings</button>
       </div>
 
+      <div className="re-card space-y-2" data-tour="budgetz-import">
+        <p className="text-sm font-semibold text-white">Import a bank's CSV · free</p>
+        <p className="text-[12px] text-white/60">Download your bank's CSV, pick it here or paste it. You see how it was read first; nothing is added until you press Import. Doing it twice adds nothing twice.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="pill cursor-pointer">Pick a file<input type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={pickFile} /></label>
+          <button className="pill" disabled={busy || !imp.text.trim()} onClick={() => previewImport()}>Preview · free</button>
+        </div>
+        <textarea value={imp.text} onChange={(e) => setImp({ text: e.target.value, neg: imp.neg, preview: null })} rows={3} placeholder="Date,Description,Amount" className="neon-input w-full font-mono text-[11px]" />
+        {imp.preview && (
+          <div className="space-y-1 text-[12px]">
+            <p className="text-white">{previewLine(imp.preview)}</p>
+            <p className="text-white/70"><span className="text-emerald-300">+{usd(imp.preview.income_cents)}</span> in · <span className="text-mcz-ember">−{usd(imp.preview.spent_cents)}</span> out</p>
+            <p className="text-white/60">{imp.preview.sign_note}{" "}
+              <button type="button" className="underline" onClick={() => previewImport(!imp.neg)}>{imp.neg ? "My bank shows spending as positive" : "Switch back"}</button></p>
+            {imp.preview.sample.map((s, i) => (
+              <p key={i} className="text-white/55">{s.on} · {s.category}{s.note ? ` · ${s.note}` : ""} · {s.kind === "income" ? "+" : "−"}{usd(s.amount_cents)}</p>
+            ))}
+            {imp.preview.rejected.map((r) => <p key={r.row} className="text-mcz-ember">Row {r.row}: {r.why}</p>)}
+            <button className="pill" disabled={busy || !canImport(imp.preview)} onClick={runImport}>Import {imp.preview.new} line{imp.preview.new === 1 ? "" : "s"} · free</button>
+            <p className="text-[11px] text-white/45">{imp.preview.note}</p>
+          </div>
+        )}
+        {note && <p className="text-[12px] text-emerald-300">{note}</p>}
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
+          <span className="text-[12px] text-white/60">Take {month} out · free:</span>
+          <button className="pill" onClick={() => exportFile("csv")}>CSV</button>
+          <button className="pill" onClick={() => exportFile("json")}>JSON</button>
+        </div>
+      </div>
+
       <div className="re-card space-y-2">
         <p className="text-sm font-semibold text-white">Bank</p>
         <p className="text-[12px] text-white/60">{d.link_note}</p>
@@ -131,17 +221,51 @@ export default function BudgetZ() {
         {!!d.banks.length && <p className="text-[11px] text-white/55">A bank line you delete comes back on the next import.</p>}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2" data-tour="budgetz-search">
+        <input value={filt.q} onChange={(e) => setFilt({ ...filt, q: e.target.value })} placeholder="Search notes and categories" className="neon-input flex-1" maxLength={60} />
+        <select value={filt.category} onChange={(e) => setFilt({ ...filt, category: e.target.value })} className="neon-input !w-auto" data-nomemo="true">
+          <option value="">All categories</option>
+          {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      {d.filter && <p className="text-[11px] text-white/55">Showing {d.matched} of {d.lines_in_month} lines. In, Out and Left above are the whole month.</p>}
+
       <div className="space-y-1">
-        {d.lines.map((l) => (
-          <div key={l.id} className="flex items-center justify-between rounded-lg border border-white/5 px-2 py-1.5 text-[12px]">
-            <span className="text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : ""}</span>
-            <span className="flex items-center gap-2">
+        {d.lines.map((l) => (edit?.id === l.id ? (
+          <div key={l.id} className="re-card space-y-2 text-[12px]">
+            {edit.form.arrived
+              ? <p className="text-white/60">This line came from {l.source === "bank" ? "your bank" : l.source === "csv" ? "a CSV" : "Music ConnectZ"}, so its amount, date and direction stay as they arrived. You can change its category and note.</p>
+              : (
+                <div className="flex flex-wrap gap-2">
+                  <select value={edit.form.kind} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, kind: e.target.value } })} className="neon-input !w-auto" data-nomemo="true">
+                    <option value="expense">Money out</option><option value="income">Money in</option>
+                  </select>
+                  <input value={edit.form.amount} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, amount: e.target.value } })} inputMode="decimal" className="neon-input !w-24" aria-label="Amount" />
+                  <input type="date" value={edit.form.on} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, on: e.target.value } })} className="neon-input !w-auto" aria-label="Date" />
+                </div>
+              )}
+            <div className="flex flex-wrap gap-2">
+              <select value={edit.form.category} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, category: e.target.value } })} className="neon-input !w-auto" data-nomemo="true">
+                {[...new Set([...cats, edit.form.category])].map((c) => <option key={c}>{c}</option>)}
+              </select>
+              <input value={edit.form.note} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, note: e.target.value } })} maxLength={120} placeholder="note" className="neon-input flex-1" />
+            </div>
+            <div className="flex gap-2">
+              <button className="pill" disabled={busy} onClick={saveEdit}>Save · free</button>
+              <button className="pill" onClick={() => setEdit(null)}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 px-2 py-1.5 text-[12px]">
+            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : ""}</span>
+            <span className="flex shrink-0 items-center gap-2">
               <span className={l.kind === "income" ? "text-emerald-300" : "text-mcz-ember"}>{l.kind === "income" ? "+" : "−"}{usd(l.amount_cents)}</span>
+              <button type="button" aria-label="Edit" onClick={() => startEdit(l)}><Pencil size={13} className="text-white/55" /></button>
               <button type="button" aria-label="Delete" onClick={() => del(l.id)}><Trash2 size={13} className="text-white/55" /></button>
             </span>
           </div>
-        ))}
-        {!d.lines.length && <p className="text-[12px] text-white/55">Nothing this month yet.</p>}
+        )))}
+        {!d.lines.length && <p className="text-[12px] text-white/55">{d.filter ? "No line matches." : "Nothing this month yet."}</p>}
       </div>
     </div>
   );

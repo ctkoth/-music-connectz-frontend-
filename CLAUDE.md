@@ -3390,3 +3390,24 @@ their counts and every refusal are the server's (`parcel.py`); this inserts and 
 - Driven in a 412px browser with four seeded campaigns: 30 days, 7 days and all time, a formula-looking subject exported as a literal, no sideways
   scroll. Not checked in Safari or on a phone. **Merge the backend first**: an older server answers 404 and the panel shows the error only after it
   is opened.
+
+## BudgetZ wave 1: fix a line, import a bank's CSV, take it out, and this month against last
+
+`BudgetZ.jsx`, `src/budgetImport.js` (pure, tested). Every rule and sentence is the server's (`budgetz.py`); free everywhere and each
+control says so ("· free"). Merge the backend first: an older server answers 404 to compare / import / export and the screen simply shows
+no compare card.
+
+- **A pencil on every line.** A typed line changes in full; a line that came from a bank, a CSV or Music ConnectZ shows the sentence that its
+  amount, date and direction stay as they arrived and offers category and note only (`isArrived`, `editBody`). Only the fields that changed
+  are sent, so editing one cannot overwrite another.
+- **Import is preview-then-press.** Pick a file (read on the device) or paste, press Preview, see how many lines were read, how many are new
+  and already here, the money in and out, the first eight as parsed, every row that could not be read with why, and which way the signs were
+  read, with a one-press switch for a bank that writes spending as positive. **Import N lines is disabled until a preview found something
+  new**, and a preview body cannot add (`importBody` sends `dry` explicitly both ways). Importing the same file again reads "0 new".
+- **Export is CSV or JSON of the month on screen**, made on the device from the server's text (`saveText`, BOM on CSV so Excel reads it).
+- **This month against last** is plain subtraction in words ("Out $15.00 less than 2026-11"), the four biggest category moves, and the
+  server's note that higher is not good or bad. With nothing last month it says so — never a comparison against zero.
+- **Search and the category filter narrow the lines only**; the screen says "Showing 1 of 2 lines. In, Out and Left above are the whole
+  month." The search is debounced 300 ms (one request per pause), like VybeZ.
+- Driven at 412px against the real stack: edit, the arrived-line sentence, preview, import (2 added), re-import (0 new, button disabled), CSV
+  download, search; no sideways scroll. Not checked on a phone or in Safari.
