@@ -55,6 +55,7 @@ export default function PostTake({ appKey, take, onClose }) {
   return (
     <div className="basis-full space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
       <p className="text-[11px] font-semibold text-white/80">{info.title}</p>
+      {info.not_mine && info.not_mine_note && <p className="text-[11px] text-mcz-gold">{info.not_mine_note}</p>}
       <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={score} onChange={(e) => setScore(e.target.checked)} /> The score</label>
       <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={feedback} onChange={(e) => setFeedback(e.target.checked)} /> The coach's feedback</label>
       <label className={`flex items-center gap-2 text-[12px] ${kept ? "text-white/75" : "text-white/30"}`}>

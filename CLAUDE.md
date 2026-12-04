@@ -3533,3 +3533,13 @@ whose journal is whose, the plan's count and what a delete does are the server's
   nothing to filter there.
 - **Found on the way: Export had never worked.** The button sent `?format=md`; DRF reads `?format=` itself and answers 404 to a renderer it
   does not have, so a Premium member who pressed Export got a refusal for a feature they had paid for. It sends `?file=md` now.
+
+## Post this read: a read of somebody else's track, and a "not me" take, can be posted
+
+Reference listens, Radar reads and linked videos carry a `post_read` door in `exports` (`TakeItFurther`, now rendered for reference results too).
+`components/PostRead.jsx` + `src/readPost.js` (pure, tested): the door's signed `token` goes to `/api/<key>/read/post/`, the GET previews the exact title
+and text the post will have ("A read of somebody else's track — scored by the AI coach. Not my own performance.") and the POST makes it. Nothing here
+can send a score; the server builds the post from the token. Free, one of today's submissions (the real numbers are shown), and no recording, no tag.
+
+A take marked **Not me** can be posted as well: `PostTake` shows the server's `not_mine_note` first, and "Post with the coach's read" attaches the card
+that was detached from the member's handle. Before this, both said "Not found." / "Something went wrong" for a take the member had just paid to coach.
