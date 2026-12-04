@@ -3500,3 +3500,17 @@ checkbox under every category that has a limit (`setRollover` in `BudgetZ.jsx`),
 - Driven at 412px against the real stack: a 6 / 3 month window (a quiet month reads "nothing entered"), ticking rollover (a new one carries nothing in yet), then with the start backdated
   Oct unspent $60 + Nov overspent (not deducted) → "$60.00 carried in → $160.00 available", and off again → "of $100.00"; no sideways scroll. **Merge the backend first**: an older server answers
   404 to trends and sends no rollover fields, so the panel shows its error only when opened and the checkbox sends a body the server ignores.
+
+## Sentence ConnectZ results are copyable: the piece, one suggested line, and every recent piece
+
+`components/CopyButton.jsx` + `src/copyText.js` are the one copy control. It sits on the written piece (the box's own Copy), on each
+fixer suggestion ("Copy line", just that line) and beside every row of "Your recent pieces" (the whole piece, so an old one can be
+copied without opening it; a revision copies the whole fixed song, not only the changed lines — `pieceText`). Free, on the device,
+nothing is sent, and the tooltip says so.
+
+- **It reports what happened.** "Copied" only when it did: the async Clipboard API first, then the old select-and-copy command on a hidden
+  textarea (in-app browsers and older phones lack the first), and when both refuse the button says to select the text by hand rather than
+  flashing "Copied" over nothing. Empty text disables it.
+- **Driven at 412px** against the real stack with the clipboard read back: a recent post and a recent piece copied exactly, no sideways
+  scroll, no console errors. The suggestion "Copy line" shares the component but was not driven: suggestions only exist right after a
+  fixer run, which needs Gemini (not reachable here).

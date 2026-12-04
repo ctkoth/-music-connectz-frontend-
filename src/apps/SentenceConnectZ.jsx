@@ -3,7 +3,7 @@ import SelectAllBar from "../components/SelectAllBar.jsx";
 import PriorityDials, { usePriorityInfo } from "../components/PriorityDials.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { playSound } from "../sound.js";
-import { Copy, Download, Flag, Loader2, PenLine, Star } from "lucide-react";
+import { Download, Flag, Loader2, PenLine, Star } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
@@ -24,6 +24,8 @@ import { hashtagNote } from "../hashtags.js";
 import { useRemembered } from "../useRemembered.js";
 import RunClock from "../components/RunClock.jsx";
 import RhymePad from "../components/RhymePad.jsx";
+import CopyButton from "../components/CopyButton.jsx";
+import { pieceText } from "../copyText.js";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, visibleKinds } from "../sentencez.js";
 
@@ -250,7 +252,6 @@ export default function SentenceConnectZ() {
   const [draft, setDraft] = useState(() => String(keptForm.draft || ""));
   const [rhymeSeed, setRhymeSeed] = useState(null);   // "Check the rhymes" hands the draft to the rhyme pad
   const [royalty, setRoyalty] = useState(null);
-  const [copied, setCopied] = useState(false);
   const [items, setItems] = useState(null);      // a fixer's ranked suggestions
   const [picked, setPicked] = useState([]);      // which of them the member is using
   const [hidden, setHidden] = useState(false);   // the suggestions, minimised
@@ -578,6 +579,8 @@ export default function SentenceConnectZ() {
                       : <span className="text-white/60">no member ratings for this kind yet — rate it to help rank them</span>}
                   </p>
                   {it.why && <p className="text-[12px] text-white/70">{it.why}</p>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <CopyButton text={it.line} label="Copy line" className="re-link inline-flex items-center gap-1 text-[11px]" size={12} title="Copy just this line · free" />
                   <div className="flex items-center gap-1" role="group" aria-label="Rate this suggestion">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} type="button" onClick={() => rate(it.idx, n)} aria-label={`${n} star${n === 1 ? "" : "s"}`}
@@ -585,6 +588,7 @@ export default function SentenceConnectZ() {
                         <Star size={14} fill={(it.my_stars || 0) >= n ? "currentColor" : "none"} />
                       </button>
                     ))}
+                  </div>
                   </div>
                 </div>
               ))}
@@ -597,9 +601,7 @@ export default function SentenceConnectZ() {
           <textarea className="neon-input min-h-64 w-full font-mono text-sm" aria-label={`${work.label}, editable`}
                     value={draft} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex flex-wrap items-center gap-3">
-            <button className="re-btn !w-auto px-4" onClick={() => {
-              navigator.clipboard?.writeText(draft).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
-            }}><Copy size={14} /> {copied ? "Copied" : "Copy"}</button>
+            <CopyButton text={draft} />
             <button className="re-btn !w-auto px-4" onClick={() => { if (!savePiecePdf({ title: work.label, text: draft })) setErr("Allow pop-ups for this site, then press Save as PDF again."); }}>
               📄 Save as PDF
             </button>
@@ -634,11 +636,14 @@ export default function SentenceConnectZ() {
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-white/70">Your recent pieces</h3>
           {s.works.map((w) => (
-            <button key={w.id} onClick={() => open(w)}
-              className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:border-white/30">
-              <span className="text-white/80">{w.label}</span>
-              <span className="text-white/55"> — {w.topic.slice(0, 80)}</span>
-            </button>
+            <div key={w.id} className="flex items-stretch gap-2">
+              <button onClick={() => open(w)}
+                className="block min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:border-white/30">
+                <span className="text-white/80">{w.label}</span>
+                <span className="text-white/55"> — {w.topic.slice(0, 80)}</span>
+              </button>
+              {pieceText(w) && <CopyButton text={pieceText(w)} className="re-btn !w-auto shrink-0 px-3" title="Copy this whole piece · free" />}
+            </div>
           ))}
         </div>
       )}
