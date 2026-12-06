@@ -40,7 +40,8 @@ function useHolders(onOpen, holders) {
 
 // The Thorough ladder's art is a square neon SIGN (frame, name, the number), not a round medal. A circle crop
 // takes the frame's corners and clips the title and the ">=", so these draw as rounded squares, whole.
-const SIGN_ART = /^badge_(thorough|decent|legendary|supreme|perfect)\.png$/;
+// PersonalitieZ's sixteen are square neon figures with the type spelled in the corner: a circle would cut the name.
+const SIGN_ART = /^badge_(thorough|decent|legendary|supreme|perfect|personality_[a-z]{4})\.png$/;
 
 export function Medal({ badge, className = "h-16 w-16" }) {
   // The registry guard matters: a badge naming art the frontend hasn't shipped
