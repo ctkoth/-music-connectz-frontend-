@@ -3615,3 +3615,20 @@ reach): ranges, classes and the RankZ minimum only. Search carries the rank as `
 - `requirementz.js` is pure and tested (`requirementz.test.mjs`); the pickers are `components/RequirementPickers.jsx`. Driven in a 412px
   browser on BattleZ's host form: gender, two mixes, a group and a persona, and a RankZ minimum, no sideways scroll. Not driven: a posted
   requirement refusing a real joiner in the browser (the server tests do that).
+
+## What each app IS: one list, a card at the top, and a test that keeps it honest
+
+A newcomer was offered a hundred-odd tiles that read as product names. The first thing a professional asked about two of them was "is it
+for editing or generating video?" and the answer was nowhere on the screen. `src/appAbout.js` is the one list (`does`, `gets`, `cost`,
+`next`, optional `note`), `components/AppIntro.jsx` draws it above whichever app is open (the shell mounts it beside the app slots), and
+`appAbout.test.mjs` fails if an app a newcomer is offered up front has neither a description nor a place on `PENDING`.
+
+- **Plain words, written from what the app does**, not from its name; each is a claim about the code. A cost line never types a number
+  (prices and limits are the server's) and says "Free." only where it is.
+- **Nothing is a dead end:** every entry names where it leads, and the test checks each target is a real tab.
+- **Video is the model entry:** VideoZ EDITS what you have (free, on the device), Video ConnectZ GENERATES a new video (costs PromptZ,
+  held while it renders, handed back if it fails). Each says so and points at the other.
+- **It gets out of the way:** "Got it" folds it to one line ("What is VideoZ?") and that is remembered per app on the device
+  (`mcz_about_seen`). An app with no entry shows nothing.
+- Not described yet: every tab outside the up-front list (about seventy). Add an entry and the card appears; no other code changes.
+- Driven in a 412px browser as a new member: both video cards, dismiss, reload, re-open, and the Next link. No sideways scroll.

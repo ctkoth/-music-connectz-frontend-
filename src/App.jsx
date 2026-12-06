@@ -10,6 +10,7 @@ import { isSoundOn, playSoundPreview, setSoundOn } from "./sound.js";
 import { track } from "./track.js";
 import { openable } from "./openable.js";
 import { goToSpot, openMember } from "./goto.js";
+import AppIntro from "./components/AppIntro.jsx";
 import { heldTabs, stableSlots, stopAll } from "./recordingHold.js";
 import { TabSlotContext, useHolds } from "./useRecordingHold.js";
 import RecordingBar from "./components/RecordingBar.jsx";
@@ -1152,6 +1153,8 @@ function Home() {
               <CelebrationLayer />
               <HoroscopeLayer />
             </ErrorBoundary>
+            {/* What this app is, for somebody who has never opened it. */}
+            <AppIntro tab={tab} label={active?.label} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
             {/* One slot per mounted app: the one on screen, plus any that is
                 recording (hidden). Each has its own boundary, so a crash in a
                 hidden app cannot blank the one being used. */}
