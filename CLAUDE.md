@@ -3508,6 +3508,9 @@ at its top right** (Corey's call): the written piece, each fixer suggestion (jus
 the "Written from this take" facts, and every row of "Your recent pieces" (the whole piece, so an old one can be copied without opening it; a revision copies the whole fixed song, not only the changed lines — `pieceText`). Free, on the device,
 nothing is sent, and the tooltip says so.
 
+- **It is an icon, not a text button, as in Grok's code blocks** (Corey's call): a 32px copy glyph at the top right, the words in a
+  tooltip on hover and keyboard focus. A press shows "Copied" or the failure sentence in that same bubble for a moment, so a phone, which
+  has no hover, sees the outcome too. A block reserves `pt-10` for it; a card with a button across its width reserves `pr-12`.
 - **It reports what happened.** "Copied" only when it did: the async Clipboard API first, then the old select-and-copy command on a hidden
   textarea (in-app browsers and older phones lack the first), and when both refuse the button says to select the text by hand rather than
   flashing "Copied" over nothing. Empty text disables it.
