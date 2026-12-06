@@ -632,6 +632,8 @@ export default function ToolZMenu() {
         </p>
       </div>
 
+      {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}
+
       {FOCUS_MODE && (
         <>
           <button className="toolz-more-button" aria-expanded={showNeeds} onClick={() => setShowNeeds((v) => !v)}>
