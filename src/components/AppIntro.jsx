@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Info, X } from "lucide-react";
-import { aboutFor, markSeen, readSeen } from "../appAbout.js";
+import { markSeen, readSeen } from "../appAbout.js";
+import { aboutInVoice } from "../appAboutVoice.js";
+import { useVoice } from "../voice.js";
 
 // The card at the top of an app that says what it is. Read from `appAbout.js` and nothing else, and it decides nothing:
 // it never gates an app, never charges, and a missing description simply draws nothing. After it has been read it
 // folds to one quiet line ("What is this?") instead of greeting a member on every open for ever.
 export default function AppIntro({ tab, label, onOpen, labelOf }) {
-  const about = aboutFor(tab);
+  const voice = useVoice();
+  const about = aboutInVoice(tab, voice);
   const storage = typeof window !== "undefined" ? window.localStorage : null;
   const [seen, setSeen] = useState(() => readSeen(storage));
   const [forced, setForced] = useState(null);   // the tab the member re-opened it for
