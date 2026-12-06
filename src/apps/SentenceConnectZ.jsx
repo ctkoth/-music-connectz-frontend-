@@ -637,7 +637,7 @@ export default function SentenceConnectZ() {
           {s.works.map((w) => (
             <CopyBlock key={w.id} text={pieceText(w)} className="">
               <button onClick={() => open(w)}
-                className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 pr-20 text-left text-sm hover:border-white/30">
+                className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 pr-12 text-left text-sm hover:border-white/30">
                 <span className="text-white/80">{w.label}</span>
                 <span className="text-white/55"> — {w.topic.slice(0, 80)}</span>
               </button>
