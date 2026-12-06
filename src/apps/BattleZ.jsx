@@ -750,7 +750,7 @@ export default function BattleZ() {
               <input className="neon-input !py-2 text-xs" placeholder="Title (optional)"
                      value={duel.title} onChange={(e) => setDuel({ ...duel, title: e.target.value })} />
             </div>
-            <RangeGates value={duelGates} onChange={setDuelGates} title="Who you're allowed to call out" />
+            <RangeGates requirements value={duelGates} onChange={setDuelGates} title="Who you can call out" />
             <button className="neon-btn-primary !w-auto px-5" onClick={challenge}
                     disabled={busy || !duel.opponent.trim()}>
               {busy ? <Loader2 className="animate-spin" size={14} /> : <Swords size={14} />} Challenge
@@ -799,7 +799,7 @@ export default function BattleZ() {
             </div>
 
             <MediaFields value={work} onChange={setWork} label="The beat / brief" />
-            <RangeGates value={gates} onChange={setGates} title="Who can enter" />
+            <RangeGates requirements value={gates} onChange={setGates} title="Who can enter" />
 
             <div className="flex items-center gap-2">
               <button className="neon-btn-primary !w-auto px-5" onClick={create}

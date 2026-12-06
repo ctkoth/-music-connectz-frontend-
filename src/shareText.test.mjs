@@ -35,3 +35,17 @@ test("HookZ and FeelZ ride the share sentence when the coach gave them, and only
   assert.equal(shareText({ score: 7, exact: 7.2 }), shareText({ score: 7, exact: 7.2, extras: [] }));
   assert.equal(extrasText([{ label: "FeelZ", value: null }]), "");
 });
+
+test("the BadgeZ rank rides the sentence when the number has earned one, after HookZ and FeelZ, and never otherwise", async () => {
+  const { shareText, rankText } = await import("./shareText.js");
+  const rank = { key: "legendary", name: "Legendary", emoji: "🥇" };
+  assert.equal(rankText(rank), "🥇 Legendary");
+  assert.equal(rankText(null), "");
+  assert.equal(rankText({ emoji: "🥇" }), "", "no name, no rank: an emoji alone is not a badge");
+  assert.match(shareText({ score: 9, exact: 8.9, tier: rank }), /8\.9\/10 \(🥇 Legendary\)/);
+  const ex = [{ label: "HookZ 🪝", value: 8 }, { label: "FeelZ 💗", value: 6.5 }];
+  assert.match(shareText({ score: 9, exact: 8.9, extras: ex, tier: rank }), /\(HookZ 8 · FeelZ 6\.5 · 🥇 Legendary\)/);
+  // a score under the first rung says nothing about a rank, and the old sentence is byte for byte what it was
+  assert.equal(shareText({ score: 5, exact: 5.2, tier: null }), shareText({ score: 5, exact: 5.2 }));
+  assert.doesNotMatch(shareText({ score: 5, exact: 5.2, tier: null }), /Legendary|Alright/);
+});

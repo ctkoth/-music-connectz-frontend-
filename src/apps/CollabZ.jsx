@@ -572,8 +572,8 @@ export default function CollabZ() {
         <MediaFields value={work} onChange={setWork} label="The work" />
         {storage && <p className="text-[10px] text-white/50">{storageNote(storage)}</p>}
 
-        {/* Who can be on it — the same five ranges search and BattleZ use. */}
-        <RangeGates value={gates} onChange={setGates} title="Who can be on this deal" />
+        {/* Who can be on it — RequirementZ: the same ranges and minimum RankZ that search and BattleZ use. */}
+        <RangeGates requirements value={gates} onChange={setGates} title="Who can be on this deal" />
 
         <label className="flex items-start gap-2 text-[11px] text-white/55">
           <input type="checkbox" className="mt-0.5"

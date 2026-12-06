@@ -10,8 +10,12 @@ import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { usePageTitle } from "../pageTitle.js";
 import { RatingRow } from "../components/Rating.jsx";
+import { RadarLegend } from "../components/Radar.jsx";
+import { TierBadge, TierLadder } from "../components/ScoreCard.jsx";
 import { FeelzTips, MixTips } from "../components/FeelTips.jsx";
 import { LOGO } from "../logo.js";
+import { SPINAZ } from "../resources.js";
+import { channel } from "../track.js";
 
 export default function ScoreCard() {
   const { token } = useParams();
@@ -19,6 +23,9 @@ export default function ScoreCard() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [join, setJoin] = useState(null);   // referral amounts, the server's
+  // `?src=` is on THIS address (a share goes out tagged with the channel it left on) and is gone by the time somebody
+  // reaches the trial or the register screen, so it is read and kept now, on the first page of the visit.
+  useEffect(() => { channel(); }, []);
   useEffect(() => {
     api("/api/economy/tiers/", { auth: false }).then((t) => setJoin(t?.join || null)).catch(() => {});
     api(`/api/economy/scores/${encodeURIComponent(token)}/`, { auth: false })
@@ -52,7 +59,30 @@ export default function ScoreCard() {
 
       {d && (
         <div className="space-y-5">
-          <img src={d.image} alt={d.progress ? `${d.progress.label} ${d.progress.was} to ${d.progress.now} on ${d.label}` : `${shown}/10 on ${d.label}`} className="w-full rounded-2xl shadow-neon" />
+          {/* The square: the same card a feed shows, with the breakdown and the rank drawn on it. An older server sends only the wide one. */}
+          <img src={d.image_square || d.image} alt={d.progress ? `${d.progress.label} ${d.progress.was} to ${d.progress.now} on ${d.label}` : `${shown}/10 on ${d.label}${d.card?.tier ? `, ${d.card.tier.name}` : ""}`}
+               className="mx-auto w-full max-w-md rounded-2xl shadow-neon" />
+          {/* The picture's numbers as text: what a screen reader, a search engine and a slow connection get. Every figure
+              is the one the picture draws, from the stored score, and a part the coach did not score is absent, never 0. */}
+          {d.card && !d.progress && !d.recap && (
+            <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-public-breakdown>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <TierBadge tier={d.card.tier} />
+                {d.card.next
+                  ? <p className="text-[12px] text-white/65">Next: <b className="text-white/85">{d.card.next.emoji} {d.card.next.name}</b> at {d.card.next.at}{d.card.next.gap != null && <> — {d.card.next.gap} to go</>}</p>
+                  : d.card.tier && <p className="text-[12px] text-white/65">Top of the ladder.</p>}
+              </div>
+              <TierLadder ladder={d.card.ladder} earned={d.card.tier?.key} next={d.card.next?.key} compact />
+              <RadarLegend parts={d.card.parts} />
+              {d.card.feedback && <p className="text-[13px] font-semibold leading-snug text-white/90">{d.card.feedback}</p>}
+              {d.card.drill?.title && (
+                <p className="text-[12px] leading-relaxed text-white/70">
+                  <span className="font-semibold text-mcz-cyan">Suggested drill · </span>{d.card.drill.title}
+                  {d.card.drill.minutes > 0 && <> · {d.card.drill.minutes} min</>}{d.card.drill.builds && <> · builds {d.card.drill.builds}</>}
+                </p>
+              )}
+            </div>
+          )}
           <div className="neon-frame space-y-2 p-5 text-center">
             <p className="text-sm text-white/60">
               {d.challenge && <span className="mr-1 rounded-full bg-mcz-gold/15 px-2 py-0.5 text-[10px] font-semibold text-mcz-gold">🏁 {d.challenge} challenge</span>}
@@ -113,7 +143,7 @@ export default function ScoreCard() {
               Upload a clip or record one.{" "}
               {member ? `Same coach (${d.label}), so the two scores are comparable. How many takes you get a day is your tier's.`
                 : d.username && join?.joinee_spinaz
-                ? <>Join after through @{d.username}'s link: <span className="text-emerald-300">+{join.joinee_spinaz} 🍥</span> for you, <span className="text-emerald-300">+{join.referrer_spinaz} 🍥</span> for them.</>
+                ? <>Join after through @{d.username}'s link: <span className="text-emerald-300">+{join.joinee_spinaz} {SPINAZ}</span> for you, <span className="text-emerald-300">+{join.referrer_spinaz} {SPINAZ}</span> for them.</>
                 : "Join after to keep it."}
             </p>
           </div>

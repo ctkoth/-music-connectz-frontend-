@@ -30,3 +30,8 @@ test("the classes ride the query as flags, and off leaves no trace", async () =>
   assert.deepEqual(toggleClass({ thuro: true }, "thuro"), {});
   assert.deepEqual(gatesQuery({ thuro: false, sexi: "yes" }), []);
 });
+
+test("all five ranges together make one search, distance included (Social ConnectZ asks for the same five a post gates on)", () => {
+  const q = gatesQuery({ rating: [6, 9], price: [null, 5000], attract: [7, null], age: [18, 30], km: [null, 25] });
+  assert.deepEqual(q.sort(), ["age_max=30", "age_min=18", "attr_min=7", "max_km=25", "price_max=5000", "rating_max=9", "rating_min=6"]);
+});

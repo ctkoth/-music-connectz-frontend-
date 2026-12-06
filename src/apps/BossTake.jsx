@@ -10,17 +10,16 @@ import SendTo from "../components/SendTo.jsx";
 import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
 import { Cost } from "../components/CoachCost.jsx";
 import EnginePick from "../components/EnginePick.jsx";
-import { ENERGY } from "../resources.js";
+import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Loader2, Mic, Play, Share2, Square, Trash2, Upload, Video } from "lucide-react";
+import { AlertTriangle, Loader2, Mic, Play, Square, Trash2, Upload, Video } from "lucide-react";
 import { api } from "../api.js";
 import { beatVerdict } from "../challenge.js";
 import { EmailMe, ExampleCard, JoinWall, PracticeBeat } from "../components/TrialExtras.jsx";
 import { GENRE_GROUPS, GENRES, genreLabel } from "../genres.js";
 import { useRemembered } from "../useRemembered.js";
-import { shareLink, shareText } from "../shareText.js";
-import DeclareHuman, { declareHuman, PlayOnCard, playOnCard } from "../components/DeclareHuman.jsx";
+import ShareScoreCard from "../components/ShareScoreCard.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
 import { RatingBreakdown, RatingGrid, RatingStars } from "./../components/Rating.jsx";
@@ -124,6 +123,28 @@ function XpGain() {
   return <span className="text-[11px] text-emerald-300">+{Math.round(10 * m)}–{Math.round(60 * m)} ⭐ <span className="text-white/55">(more for a higher score)</span></span>;
 }
 
+/** The public tier list (price and allowance per plan), read once per mount. A failed read is null, and every line that
+ *  would quote a plan's price then simply does not render: no tiers means no figure, never an invented one. */
+function useTiers() {
+  const [tiers, setTiers] = useState(null);
+  useEffect(() => {
+    let on = true;
+    api("/api/economy/tiers/", { auth: false }).then((d) => on && setTiers(d?.tiers || null)).catch(() => {});
+    return () => { on = false; };
+  }, []);
+  return tiers;
+}
+
+/** The member's own rung of the allowance ladder and the one above it, with that plan's price from the tier list. */
+function planAfter(price, tiers) {
+  const ladder = price?.allowance_ladder || [];
+  const at = ladder.findIndex((r) => r.tier === price?.tier);
+  const mine = ladder[at];
+  const next = at >= 0 ? ladder[at + 1] : null;
+  const nextTier = next && tiers?.find?.((t) => t.key === next.tier);
+  return { mine, next, nextTier };
+}
+
 /** Out of free takes for today: the three ways on, each with its cost and gain, before
  * anything is pressed. It used to be one grey line listing the ladder, with nothing to
  * press — the moment a member most wants another take was the least helpful screen.
@@ -133,19 +154,11 @@ function XpGain() {
  * Tier prices come from /api/economy/tiers/, never typed here; a price that did not load
  * is a line that does not render. */
 function OutOfTakes({ price }) {
-  const [tiers, setTiers] = useState(null);
-  useEffect(() => {
-    let on = true;
-    api("/api/economy/tiers/", { auth: false }).then((d) => on && setTiers(d?.tiers || null)).catch(() => {});
-    return () => { on = false; };
-  }, []);
+  const tiers = useTiers();
   const ladder = price?.allowance_ladder;
   // Prompts left but not free means the ENGINE isn't covered (the price line says so), not that the member is out.
   if (!ladder?.length || price.free_today || price.daily_remaining > 0) return null;
-  const at = ladder.findIndex((r) => r.tier === price.tier);
-  const mine = ladder[at];
-  const next = at >= 0 ? ladder[at + 1] : null;
-  const nextTier = next && tiers?.find?.((t) => t.key === next.tier);
+  const { mine, next, nextTier } = planAfter(price, tiers);
   const enough = price.promptz >= price.cost_cents;
   const dollars = (c) => `$${(c / 100).toFixed(2)}`;
   return (
@@ -153,7 +166,7 @@ function OutOfTakes({ price }) {
       <p className="text-[13px] font-semibold text-white">Today's free takes are used.</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
         <span className="text-white/70">Keep going now:</span>
-        <span className="text-mcz-ember">−{price.cost_cents} 🏷️</span>
+        <span className="text-mcz-ember">−{price.cost_cents} {PROMPTZ}</span>
         <span className="text-white/60">a take{enough ? ` — you hold ${price.promptz}` : ""}</span>
         {!enough && (
           <button type="button" className="re-link" onClick={() => goToSpot("membershipz", "promptz-door")}>Get PromptZ</button>
@@ -163,7 +176,7 @@ function OutOfTakes({ price }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
           <span className="text-white/70">Or {nextTier.label}:</span>
           <span className="text-emerald-300">+{next.daily - (mine?.daily || 0)} free takes a day</span>
-          <span className="text-mcz-ember">−{dollars(nextTier.month_cents)}/mo 💵</span>
+          <span className="text-mcz-ember">−{dollars(nextTier.month_cents)}/mo {MONEY}</span>
           <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]"
                   onClick={() => goToSpot("membershipz", "membershipz-plans")}>See {nextTier.label}</button>
         </div>
@@ -181,16 +194,22 @@ function OutOfTakes({ price }) {
  * this take is one), that tomorrow's free takes are coming, and one tap to have Lilith keep
  * a daily run. That routine is the server's own starter (`daily_<coach>`): Lilith ticks it
  * from real scored takes, so the streak cannot be typed. Never a guilt line, never a timer. */
-function BeatItTomorrow({ appKey, result, price }) {
+function BeatItTomorrow({ appKey, result, price, canAgain = false }) {
   const [pg, setPg] = useState(null);
   const [added, setAdded] = useState("");
+  const tiers = useTiers();
   useEffect(() => {
     let on = true;
     api(`/api/${appKey}/progress/`).then((d) => on && setPg(d)).catch(() => {});
     return () => { on = false; };
   }, [appKey, result]);
   if (result?.score == null || result.reference) return null;
-  const mine = price?.allowance_ladder?.find?.((r) => r.tier === price.tier);
+  const { mine, next, nextTier } = planAfter(price, tiers);
+  // One free take left is the moment a plan's allowance means something, so it is said once, with the price in front:
+  // the gain, the cost, and that the free ones come back tomorrow (said above). Out of takes is OutOfTakes' job, and a
+  // plan with no price (or no plan above) says nothing, because no figure is better than a made-up one.
+  const left = price?.daily_remaining;
+  const low = left === 1 && next && nextTier?.month_cents > 0;
   const pb = pg?.takes?.[0]?.pb;
   const best = pg?.personal_best;
   const shown = typeof result.score_exact === "number" ? result.score_exact.toFixed(1) : result.score;
@@ -211,9 +230,24 @@ function BeatItTomorrow({ appKey, result, price }) {
       {mine?.daily > 0 && (
         <p className="text-[11px] text-white/50">Your <span className="text-emerald-300">{mine.daily}</span> free takes are back tomorrow.</p>
       )}
-      {added ? <p className="text-[12px] text-emerald-300">{added}</p> : (
-        <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={remind}>Remind me every day</button>
+      {low && (
+        <p className="text-[11px] text-white/60" data-low-takes>
+          <span className="text-white/75">1 free take left today.</span>{" "}
+          {nextTier.label}: <span className="text-emerald-300">+{next.daily - (mine?.daily || 0)} free takes a day</span>{" "}
+          <span className="text-mcz-ember">−${(nextTier.month_cents / 100).toFixed(2)}/mo {MONEY}</span>{" "}
+          <button type="button" className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>See {nextTier.label}</button>
+        </p>
       )}
+      <div className="flex flex-wrap items-center gap-2">
+        {canAgain && (
+          <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={() => spotlight("bosstake-mic")}>
+            Take it again
+          </button>
+        )}
+        {added ? <p className="text-[12px] text-emerald-300">{added}</p> : (
+          <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={remind}>Remind me every day</button>
+        )}
+      </div>
     </div>
   );
 }
@@ -2180,8 +2214,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && (
             <SocialBar item={`score:${result.share_url.replace(/^\/s\//, "")}`} canRate={false} compact />
           )}
-          {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && <ShareScore url={result.share_url} kept={!!result.kept} score={result.score} exact={result.score_exact} extras={[result.hook_score != null && { label: "HookZ", value: result.hook_score }, result.feelz_score != null && { label: "FeelZ", value: result.feelz_score }].filter(Boolean)} />}
-          {!trial && !IN_SHELL_COACH && <BeatItTomorrow appKey={appKey} result={result} price={price} />}
+          {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && <ShareScoreCard key={result.share_url} url={result.share_url} kept={!!result.kept} tier={result.card?.overall?.tier || null} score={result.score} exact={result.score_exact} extras={[result.hook_score != null && { label: "HookZ", value: result.hook_score }, result.feelz_score != null && { label: "FeelZ", value: result.feelz_score }].filter(Boolean)} />}
+          {!trial && !IN_SHELL_COACH && <BeatItTomorrow appKey={appKey} result={result} price={price} canAgain={!refMode} />}
           {!IN_SHELL_COACH && !result.reference && <PostWithRead result={result} blob={blob} appKey={appKey} trial={trial} isVideo={isVideo} takeName={takeName} genre={genre} />}
 
           {!trial && !IN_SHELL_COACH && !result.reference && <CoachVoicePlayer result={result} />}
@@ -2371,47 +2405,6 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           <p className="text-[10px] text-white/30">{price?.caveat}</p>
         </div>
       )}
-    </div>
-  );
-}
-
-
-/** Share the score card. Counts nothing on a cancel — a share sheet somebody
- *  backed out of is not a share. */
-function ShareScore({ url, score, exact, extras, kept = false }) {
-  const [msg, setMsg] = useState("");
-  const [per, setPer] = useState(null);     // referral reward, the server's number
-  useEffect(() => {
-    api("/api/economy/tiers/", { auth: false }).then((t) => setPer(t?.join?.referrer_spinaz || null)).catch(() => {});
-  }, []);
-  const shown = exact != null ? Number(exact).toFixed(1) : score;
-  const [human, setHuman] = useState(false);
-  const [play, setPlay] = useState(false);
-  const go = async () => {
-    // The declaration goes first, so the card the follower opens already says it
-    // (or, unticked, makes no claim about who made it).
-    try { await declareHuman(url, human); } catch { /* the share still goes out, without the claim */ }
-    if (kept) {
-      try { await playOnCard(url, play); }
-      catch (e) { setMsg(e.message || "The card will show the score without the recording."); }
-    }
-    const how = await shareLink({ text: shareText({ score, exact, extras }), url });
-    if (how === "shared") setMsg("Shared.");
-    else if (how === "copied") setMsg("Copied — paste it anywhere.");
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="basis-full"><DeclareHuman checked={human} onChange={setHuman} /></div>
-      {kept && <div className="basis-full"><PlayOnCard checked={play} onChange={setPlay} /></div>}
-      <button type="button" onClick={go}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-mcz-cyan/40 px-3 py-1.5 text-xs text-mcz-cyan hover:bg-mcz-cyan/10">
-        <Share2 size={13} /> Share your {shown}/10
-      </button>
-      <a href={url} target="_blank" rel="noreferrer" className="text-[11px] text-white/60 underline">See the card</a>
-      <a href={`/api/economy/scores/${url.replace(/^\/s\//, "")}/card.png?format=story`} download="coach-score-story.png"
-         target="_blank" rel="noreferrer" className="text-[11px] text-white/60 underline">Story card (TikTok / Reels)</a>
-      {per > 0 && <span className="text-[11px] text-white/60">Anyone who joins from it: <span className="text-emerald-300">+{per} 🍥</span> for you.</span>}
-      {msg && <span className="text-[11px] text-emerald-300">{msg}</span>}
     </div>
   );
 }

@@ -291,6 +291,36 @@ body {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+/* The radar grows out from its centre to the scores it was given. It ends at exactly the real shape: the animation
+   only travels there, so a frame mid-way is never read as a score. Switched off for prefers-reduced-motion. */
+.mcz-radar-grow { animation: mcz-radar-grow 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) both; transform-box: view-box; }
+@keyframes mcz-radar-grow {
+  from { transform: scale(0.04); opacity: 0.15; }
+  to { transform: none; opacity: 1; }
+}
+/* A rank reveal on a fresh score: the rungs of the BadgeZ ladder come up one after another from the bottom to the one
+   earned (the delay on each is the plan's, inline), then ONE soft glow behind that rung and one soft pulse on its name.
+   Each animates a wrapper or a halo, never the rung's own transform or filter, so the lit look underneath is untouched.
+   Nothing repeats. All of it is switched off for prefers-reduced-motion below, and the rung stays lit. */
+.mcz-rung-in { animation: mcz-rung-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes mcz-rung-in {
+  from { opacity: 0.15; transform: translateY(6px) scale(0.82); }
+}
+.mcz-rung-glow {
+  position: absolute; inset: -8px; border-radius: 9999px; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(232, 121, 249, 0.8), rgba(34, 211, 238, 0.28) 62%, transparent 74%);
+  animation: mcz-rung-glow 1.2s ease-out backwards;
+}
+@keyframes mcz-rung-glow {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 0.95; }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.mcz-badge-flash { animation: mcz-badge-flash 1.2s ease-out backwards; }
+@keyframes mcz-badge-flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 121, 249, 0); }
+  35% { box-shadow: 0 0 18px 4px rgba(232, 121, 249, 0.6); }
+}
 .mcz-reveal { animation: mcz-reveal 0.35s ease-out; }
 @keyframes mcz-reveal {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
@@ -300,7 +330,9 @@ body {
 .neon-btn-primary:active:not(:disabled), .re-btn:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.2); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mcz-chip, .mcz-burst i, .mcz-tab-enter, .mcz-reveal { animation: none !important; }
+  .mcz-chip, .mcz-burst i, .mcz-tab-enter, .mcz-reveal, .mcz-radar-grow,
+  .mcz-rung-in, .mcz-rung-glow, .mcz-badge-flash { animation: none !important; }
+  .mcz-rung-glow { display: none; }
   .mcz-burst { display: none; }
   .neon-btn-primary:active, .re-btn:active { transform: none; }
 }

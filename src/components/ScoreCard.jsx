@@ -7,7 +7,9 @@ import { useState } from "react";
 import { goToSpot } from "../goto.js";
 import { shellHas } from "../standalone.js";
 import { RatingNumber, RatingRing } from "./Rating.jsx";
+import { ScoreBreakdown } from "./Radar.jsx";
 import { RUNG_CLASS, rungStates, tierArt, tierClass } from "../scoreCard.js";
+import { useRankReveal } from "../useRankReveal.js";
 
 /** A take that has a card leads with it. A reference listen never does: nothing in it is advice to the listener,
  *  so it keeps the lists it always had. */
@@ -15,11 +17,12 @@ export const hasCardFirst = (r) => !!r?.card && !r.reference;
 
 /** The badge a number has earned: its art when the file loads, its emoji when it does not, and its name beside it.
  *  Nothing when the number has earned no rung yet; the next-rung line says what is short. */
-export function TierBadge({ tier, mark = false }) {
+export function TierBadge({ tier, mark = false, flashAt = null }) {
   const [noArt, setNoArt] = useState(false);
   if (!tier) return null;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierClass(tier.key)}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierClass(tier.key)} ${flashAt != null ? "mcz-badge-flash" : ""}`}
+          style={flashAt != null ? { animationDelay: `${flashAt}ms` } : undefined}>
       {noArt
         ? <span aria-hidden>{tier.emoji}</span>
         : <img src={tierArt(tier.key, mark)} alt="" aria-hidden onError={() => setNoArt(true)}
@@ -50,30 +53,39 @@ function RungArt({ rung, mark = false }) {
   );
 }
 
-/** The whole BadgeZ ladder: all five rungs with their thresholds, so a member sees what Perfect asks for as well as
+/** The whole RankZ ladder: every rung the server sent, with its threshold, so a member sees what Perfect asks for as well as
  *  where they stand. The rung earned is lit, the ones below it are passed, the next one is outlined and the rest
  *  wait. Compact is the row version: the numeral crops and the thresholds, nothing else. */
-export function TierLadder({ ladder = [], earned = null, next = null, compact = false, legend = false }) {
+export function TierLadder({ ladder = [], earned = null, next = null, compact = false, legend = false, reveal = null }) {
   // A legend has no number to place, so every rung reads as the badge it is, at full strength.
   const rungs = rungStates(ladder, earned, next).map((r) => (legend ? { ...r, state: "passed" } : r));
   if (!rungs.length) return null;
   return (
-    <div className={`grid grid-cols-5 items-end ${compact ? "gap-1" : "gap-2"}`} data-badgez-ladder>
-      {rungs.map((r) => (
-        <div key={r.key} className="flex flex-col items-center text-center" title={`${r.name}, at ${Number(r.at).toFixed(1)}`}>
-          <div className={`flex items-center justify-center transition-transform duration-500 ${RUNG_CLASS[r.state]}`}>
-            <RungArt rung={r} mark={compact} />
+    <div className={`grid items-end ${compact ? "gap-1" : "gap-2"}`} data-badgez-ladder
+         style={{ gridTemplateColumns: `repeat(${rungs.length}, minmax(0, 1fr))` }}>
+      {rungs.map((r) => {
+        // `reveal` is the plan for a fresh result: the rungs up to the one earned come up in turn, and the earned one glows
+        // once. A rung the plan does not name (the ones still ahead) is simply drawn, untouched.
+        const at = reveal?.delays?.[r.key];
+        const glows = reveal && r.key === reveal.earned;
+        return (
+          <div key={r.key} className={`relative flex flex-col items-center text-center ${at != null ? "mcz-rung-in" : ""}`}
+               style={at != null ? { animationDelay: `${at}ms` } : undefined} title={`${r.name}, at ${Number(r.at).toFixed(1)}`}>
+            {glows && <span aria-hidden="true" className="mcz-rung-glow" style={{ animationDelay: `${reveal.glowAt}ms` }} />}
+            <div className={`relative flex items-center justify-center transition-transform duration-500 ${RUNG_CLASS[r.state]}`}>
+              <RungArt rung={r} mark={compact} />
+            </div>
+            {!compact && (
+              <span className={`mt-1 text-[10px] font-bold ${r.state === "locked" ? "text-white/40" : "text-white/85"}`}>{r.name}</span>
+            )}
+            <span className={`${compact ? "text-[9px]" : "text-[12px]"} font-extrabold tabular-nums ${r.state === "earned" ? "text-white" : "text-white/55"}`}>
+              {Number(r.at).toFixed(1)}
+            </span>
+            {!compact && r.state === "next" && <span className="text-[9px] font-semibold uppercase tracking-wider text-white/50">next</span>}
+            {!compact && r.state === "earned" && <span className="text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">your badge</span>}
           </div>
-          {!compact && (
-            <span className={`mt-1 text-[10px] font-bold ${r.state === "locked" ? "text-white/40" : "text-white/85"}`}>{r.name}</span>
-          )}
-          <span className={`${compact ? "text-[9px]" : "text-[12px]"} font-extrabold tabular-nums ${r.state === "earned" ? "text-white" : "text-white/55"}`}>
-            {Number(r.at).toFixed(1)}
-          </span>
-          {!compact && r.state === "next" && <span className="text-[9px] font-semibold uppercase tracking-wider text-white/50">next</span>}
-          {!compact && r.state === "earned" && <span className="text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">your badge</span>}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -84,15 +96,18 @@ export function TierLadder({ ladder = [], earned = null, next = null, compact = 
 export function ScoreHero({ card, value, exact, ring = false }) {
   const tier = card?.overall?.tier ?? null;
   const next = card?.overall?.next ?? null;
+  // The big ring is the fresh result: its rank is revealed once, with a flash and (if the member turned sound on) the
+  // badge sound. A history row is not new and gets neither.
+  const reveal = useRankReveal(card, ring);
   if (ring) {
     return (
       <div className="flex flex-col items-center gap-2 text-center">
         <RatingRing value={value} exact={exact} size={208} />
-        <TierBadge tier={tier} />
+        <TierBadge tier={tier} flashAt={reveal ? reveal.glowAt : null} />
         {card?.ladder?.length > 0 && (
           <div className="w-full max-w-xs space-y-1.5 pt-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/55">BadgeZ</p>
-            <TierLadder ladder={card.ladder} earned={tier?.key} next={next?.key} />
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/55">RankZ</p>
+            <TierLadder ladder={card.ladder} earned={tier?.key} next={next?.key} reveal={reveal} />
           </div>
         )}
         {card && <NextRung next={next} tier={tier} />}
@@ -138,7 +153,8 @@ function WorkItem({ item }) {
       )}
       {openable && (
         <button type="button" title={door.note || door.label} onClick={() => goToSpot(door.tab, door.target)}
-                className="text-[11px] font-semibold text-mcz-cyan hover:underline">
+                className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-mcz-cyan/50 bg-mcz-cyan/10 px-3 py-1.5 text-[12px] font-bold text-mcz-cyan transition hover:bg-mcz-cyan/20"
+                data-drill-door>
           {door.label} →
         </button>
       )}
@@ -154,6 +170,13 @@ export function ScoreDetails({ card, appKey, practice = [] }) {
   const work = card.work || [];
   return (
     <div className="space-y-3">
+      {/* The take's own numbers as a radar and a list. Nothing renders for an older server that sends no parts. */}
+      <ScoreBreakdown parts={card.parts} />
+      {card.feedback && (
+        <p className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[13px] font-semibold leading-snug text-white/90" data-score-feedback>
+          {card.feedback}
+        </p>
+      )}
       <div className="space-y-1.5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.04] p-3">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">What's working</p>
         {strengths.length > 0 ? (

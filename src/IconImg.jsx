@@ -297,6 +297,8 @@ export const CUSTOM_ICONS = {
   "badge_brass_blastz.png": "/icons/badge_brass_blastz-neon.svg",
   "badge_royal_ratingz.png": "/icons/badge_royal_ratingz-neon.svg",
   "badge_cut_royaltiez.png": "/icons/badge_cut_royaltiez-neon.svg",
+  "badge_acceptable.png": "/icons/badge_acceptable.jpg",
+  "badge_alright.png": "/icons/badge_alright.jpg",
   "badge_thorough.png": "/icons/badge_thorough.jpg",
   "badge_decent.png": "/icons/badge_decent.jpg",
   "badge_legendary.png": "/icons/badge_legendary.jpg",

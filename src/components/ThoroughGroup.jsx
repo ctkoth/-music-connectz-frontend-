@@ -1,4 +1,4 @@
-// Thorough 💯 — the platform group of everyone wearing a Thorough badge,
+// RankZ 🪜 — the platform group of everyone wearing a rank badge (the file keeps its old name; members read RankZ),
 // grouped by rung, with the group's newest posts on top (Corey's order: the
 // room is its work first, then who is in it).
 //
@@ -17,7 +17,7 @@ export default function ThoroughGroup() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   useEffect(() => {
-    api("/api/economy/thoroughz/").then(setD).catch((e) => setErr(e.message || "Couldn't load Thorough 💯."));
+    api("/api/economy/thoroughz/").then(setD).catch((e) => setErr(e.message || "Couldn't load RankZ."));
   }, []);
 
   if (err) return <section className="neon-frame p-4 text-xs text-white/50">{err}</section>;
@@ -30,21 +30,21 @@ export default function ThoroughGroup() {
         <p className="flex items-center gap-2 font-semibold">
           {/* Placeholder until Corey's icon lands. */}
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-lg" aria-hidden>
-            {d.group?.emoji || "💯"}
+            {d.group?.emoji || "🪜"}
           </span>
-          {d.group?.name || "Thorough 💯"}
+          {d.group?.name || "RankZ"}
           <span className="text-xs font-normal text-white/55">· {d.members} {d.members === 1 ? "member" : "members"}</span>
         </p>
       </div>
       <p className="mb-3 text-[11px] text-white/60">
-        Everyone wearing a Thorough badge, by rung. Not a list you keep — it follows the badge, and a member who hides
+        Everyone wearing a RankZ badge, by rung. Not a list you keep — it follows the badge, and a member who hides
         theirs in BadgeZ isn't listed.
       </p>
 
       <div className="mb-3 rounded-xl bg-black/25 p-3 text-xs text-white/70">
         {mine.rating == null
           ? <>You're not rated yet ({mine.lifts || 0} of {d.min_lifts} lifts in the last 28 days).</>
-          : <>Your Thorough rating: <b className="text-white">{mine.exact ?? mine.rating}/10</b>
+          : <>Your Brolic rating: <b className="text-white">{mine.exact ?? mine.rating}/10</b>
               {mine.wearing ? <> · wearing <ThoroughMark mark={mine.wearing} /></> : mine.tier ? " · your badge is hidden" : ""}</>}
         {mine.next && <> Next: <b>{mine.next.label}</b> at {mine.next.rating}.</>}
         {" "}

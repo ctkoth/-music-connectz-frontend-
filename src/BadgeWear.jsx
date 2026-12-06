@@ -21,6 +21,7 @@
 import { lazy, Suspense, useState } from "react";
 import { CUSTOM_ICONS, IconImg } from "./IconImg.jsx";
 import { asList } from "./shape.js";
+import { SIGN_ART } from "./scoreCard.js";
 
 // The sheet a medal opens (who else wears it). Lazy, so a card that is never
 // tapped never loads it.
@@ -38,9 +39,9 @@ function useHolders(onOpen, holders) {
   return [handler, sheet];
 }
 
-// The Thorough ladder's art is a square neon SIGN (frame, name, the number), not a round medal. A circle crop
+// The RankZ ladder's art is a square neon SIGN (frame, name, the number), not a round medal. A circle crop
 // takes the frame's corners and clips the title and the ">=", so these draw as rounded squares, whole.
-const SIGN_ART = /^badge_(thorough|decent|legendary|supreme|perfect)\.png$/;
+// The list of rungs is scoreCard.js's (SIGN_ART), so a rung added there is drawn whole here too.
 
 export function Medal({ badge, className = "h-16 w-16" }) {
   // The registry guard matters: a badge naming art the frontend hasn't shipped

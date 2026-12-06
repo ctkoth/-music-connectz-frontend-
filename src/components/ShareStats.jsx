@@ -75,7 +75,7 @@ export default function ShareStats({ endpoint, membersToggle = false, defaultDay
                   className={`pill text-[11px] ${vis === k ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{l}</button>
         ))}
       </div>
-      {vis === "restricted" && <RangeGates value={gates} onChange={setGates} title="Which members can see it" />}
+      {vis === "restricted" && <RangeGates requirements value={gates} onChange={setGates} title="Which members can see it" />}
       {snap ? <pre className="whitespace-pre-wrap rounded-lg bg-black/30 p-3 font-sans text-[13px] text-white/80">{snap.text}</pre>
             : !msg && <p className="flex items-center gap-2 text-white/50"><Loader2 size={14} className="animate-spin" /> Reading the numbers…</p>}
       {posted ? (

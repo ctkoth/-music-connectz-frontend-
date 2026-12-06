@@ -404,7 +404,7 @@ export default function PostZ() {
             ))}
           </div>
           {visibility === "restricted" && (
-            <RangeGates value={gates} onChange={setGates} title="Which members can join it" />
+            <RangeGates requirements value={gates} onChange={setGates} title="Which members can join it" />
           )}
           <button data-tour="post-submit" className="re-btn !w-auto px-6" onClick={createPost} disabled={posting || !title.trim()}>
             {posting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
@@ -1437,6 +1437,7 @@ function BuyBar({ post, onChanged, onFlash }) {
               ? quote.paid_to.map((x) => `@${x.username} ${usd(x.cents)}`).join(", ")
               : "the creator"} · platform fee {usd(quote.fee_cents)}. A failed purchase charges nothing.
           </p>
+          {quote.split_note && <p className="text-[11px] text-white/45">{quote.split_note}</p>}
           {quote.balance_cents < quote.price_cents ? (
             <p className="text-mcz-ember">You're {usd(quote.price_cents - quote.balance_cents)} short — top up in your wallet first.</p>
           ) : (

@@ -42,6 +42,9 @@ export default function SocialConnectZ() {
   const [ranges, setRanges] = useState({});
   // The server's line about who a class filter left out, shown unreworded.
   const [classNote, setClassNote] = useState("");
+  // Whether the server had YOUR location to measure from. A distance range is exclusive like the other four, so
+  // without an origin it excludes everybody; the screen says why instead of showing an empty room.
+  const [originShared, setOriginShared] = useState(true);
   // HealthZ: find adults who chose to be findable by a condition. Hidden on iOS 1.0 (platform.js).
   const [condition, setCondition] = useState("");
   const [condTerm, setCondTerm] = useState("");
@@ -57,7 +60,7 @@ export default function SocialConnectZ() {
     if (condition && !HIDE_HEALTH()) qs.push(`condition=${encodeURIComponent(condition)}`);
     if (notCondition && !HIDE_HEALTH()) qs.push(`condition_not=${encodeURIComponent(notCondition)}`);
     return api(`/api/economy/members/${qs.length ? `?${qs.join("&")}` : ""}`)
-      .then((d) => { setRows(d.members || []); setClassNote(d.class_note || ""); })
+      .then((d) => { setRows(d.members || []); setClassNote(d.class_note || ""); setOriginShared(d.origin_shared !== false); })
       // The real error. A directory that quietly shows nobody on a 500 reads
       // as "no members" rather than "the request failed" — the exact
       // distinction the funnel's own `pct: null` rule exists to keep clear.
@@ -118,8 +121,16 @@ export default function SocialConnectZ() {
           <Search size={16} className="text-white/55" />
           <input className="w-full bg-transparent py-2 text-sm text-white placeholder-white/30 outline-none" placeholder="Search name, persona, region…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-      <RangeGates keys={["rating", "price", "attract", "age"]} value={ranges} onChange={setRanges}
-                  title="Your standards — who shows up here" />
+      {/* All five ranges, the same set a CollabZ, VenueZ or BattleZ post gates on: skill rating, skill price,
+          attractiveness, age and distance. This one left distance out, so a member could ask who was near them
+          everywhere but here. */}
+      <RangeGates value={ranges} onChange={setRanges} title="Your standards — who shows up here" />
+      {Array.isArray(ranges.km) && ranges.km[1] != null && !originShared && (
+        <p role="status" className="text-[11px] text-mcz-ember">
+          Distance is measured from your own location, and it is not shared, so nobody can be inside it.{" "}
+          <button type="button" className="re-link" onClick={() => goToSpot("profilez", "visibility")}>Turn it on in ProfileZ</button>
+        </p>
+      )}
       {classNote && <p role="status" className="text-[11px] text-white/55">{classNote}</p>}
         {!HIDE_HEALTH() && (
           <div className="space-y-1" data-tour="social-condition">

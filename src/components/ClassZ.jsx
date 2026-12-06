@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
-import { CLASS_KEYS, toggleClass } from "../gatesQuery.js";
+import { CLASS_KEYS, rankMin, setRankMin, toggleClass } from "../gatesQuery.js";
 
 // ThuroZ and SeXi: a rating above the server's bar, from enough voices, as ONE word.
 //
@@ -55,6 +55,33 @@ export function ClassToggles({ value = {}, onChange }) {
         </p>
       ))}
       {on.length > 0 && <p className="text-[10px] leading-relaxed text-white/50">{d.note}</p>}
+    </div>
+  );
+}
+
+/** The Minimum RankZ requirement: each rung of the ladder as the floor ("Decent or higher"). It is the poster's
+ *  requirement of whoever joins, or a searcher's standard, and the same control on both. The rungs, the rule beside
+ *  them and the wording are the server's (`/api/economy/classz/` `ranks`); a failed fetch draws nothing and the other
+ *  ranges still work. The choice is `{rank: [floor, null]}` on the gates value, like every other range. */
+export function RankMinimum({ value = {}, onChange, label = "Minimum RankZ" }) {
+  const d = useClassZ();
+  const ladder = d?.ranks?.ladder;
+  if (!ladder?.length) return null;
+  const floor = rankMin(value);
+  // The rung the stored floor lands on (a number from an API client need not be a rung's own floor).
+  const chosen = floor == null ? null : ladder.find((r) => r.at >= floor) || null;
+  return (
+    <div className="space-y-1 px-3 pb-2" data-tour="rank-minimum">
+      <label className="flex flex-wrap items-center gap-2 text-[11px] text-white/55">
+        <span className="w-28 shrink-0">{label}</span>
+        <select data-nomemo="true" aria-label={label} className="neon-input !w-auto !py-1.5 text-[11px]"
+                value={chosen ? String(chosen.at) : ""}
+                onChange={(e) => onChange(setRankMin(value, e.target.value))}>
+          <option value="">Any RankZ</option>
+          {ladder.map((r) => <option key={r.key} value={String(r.at)}>{r.emoji} {r.name} or higher · from {r.at}</option>)}
+        </select>
+      </label>
+      {chosen && <p className="text-[10px] leading-relaxed text-white/50">{d.ranks.rule}</p>}
     </div>
   );
 }

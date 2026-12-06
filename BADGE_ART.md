@@ -6,7 +6,9 @@ Nothing else changes. Square works best (512×512 or bigger); the medal is shown
 
 | File to save | Badge | Placeholder emoji | What it means |
 |---|---|---|---|
-| `badgez.thorough.jpg` | Thorough | 💯 | Thorough rating 6 (above 5) — trains thoroughly |
+| `badgez.acceptable.jpg` | Acceptable | 👍 | Brolic rating 4.9 or more — the first rung, "average rating" (art supplied: `badge_acceptable.jpg`, numeral `badge_acceptable_mark.jpg`) |
+| `badgez.alright.jpg` | Alright | 🆗 | Brolic rating 5.9 or more — the second rung (art supplied: `badge_alright.jpg`, numeral `badge_alright_mark.jpg`) |
+| `badgez.thorough.jpg` | Thorough | 💯 | Brolic rating 6.9 or more — trains thoroughly |
 | `badgez.decent.jpg` | Decent | 🥈 | Thorough rating 7 |
 | `badgez.legendary.jpg` | Legendary | 🥇 | Thorough rating 8 |
 | `badgez.supreme.jpg` | Supreme | 🌟 | Thorough rating 9 |
@@ -25,5 +27,5 @@ Nothing else changes. Square works best (512×512 or bigger); the medal is shown
 | `badgez.royalratingz.jpg` | Royal RatingZ | 💰 | A track rated 7+ by 5+ outside members — earns +20% or more per play |
 | `badgez.cutroyaltiez.jpg` | Cut RoyaltieZ | ✂️ | Penalty: a track rated under 5 — earns under the base rate |
 
-Also still placeholders: the Thorough 💯 group icon (`groupz.thorough.jpg` — not wired yet; say
+Also still placeholders: the RankZ 🪜 group icon (`groupz.thorough.jpg` — not wired yet; say
 the word and it's one line) and InventoryZ 🎒 (`inventoryz.jpg`, same).

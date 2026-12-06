@@ -161,7 +161,7 @@ export default function VybeZ() {
     if (ageMin) parts.push(`age_min=${ageMin}`);
     if (ageMax) parts.push(`age_max=${ageMax}`);
     if (maxKm) parts.push(`max_km=${maxKm}`);
-    parts.push(...gatesQuery({ rating: ranges.rating, price: ranges.price, attract: ranges.attract,
+    parts.push(...gatesQuery({ rating: ranges.rating, price: ranges.price, attract: ranges.attract, rank: ranges.rank,
                                thuro: ranges.thuro, sexi: ranges.sexi, thorough: ranges.thorough }));
     if (avoid.length) {
       parts.push(`substances=${avoid.join(",")}`);
@@ -317,7 +317,7 @@ export default function VybeZ() {
                 )}
               </label>
             </div>
-            <RangeGates keys={["rating", "price", "attract"]} value={ranges} onChange={setRanges}
+            <RangeGates keys={["rating", "price", "attract", "rank"]} value={ranges} onChange={setRanges}
                         title="Your standards — rating, price, attractiveness" />
           </div>
         )}

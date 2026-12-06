@@ -3592,3 +3592,23 @@ opened), `src/journalInsight.js` (pure, tested). Everything that counts is the s
 - Driven at 412px against the real stack: the calendar (4 filled days, a star, a count on a two-entry day), a day filter and its chip, the counts, a
   rename preview and apply (`#gig` → `#gigs`, 4 entries), no sideways scroll, no console errors. **Merge the backend first**: an older server answers
   404 and the panel shows its error only once a tab is opened.
+
+## RequirementZ: the poster's side of the range gates (Corey's name)
+
+`RangeGates` has two voices. With `requirements` it is what a POSTER asks of whoever joins (PostZ's members-only join, CollabZ, VenueZ,
+BattleZ's host form and call-out, LessonZ, a restricted stats share): headed **RequirementZ** with the screen's own question beside it, one
+line saying every requirement narrows who can join, and, beside the ranges, a minimum RankZ (`RankMinimum`, each rung as the floor), gender,
+PersonalitieZ letters and a skill type. Without it the same control is a member's own STANDARDS (Social ConnectZ, VybeZ, ChallengeZ filters,
+reach): ranges, classes and the RankZ minimum only. Search carries the rank as `rank_min`.
+
+- **Letters are a mix.** Letters on different axes combine (`E and J`), "+ Or another mix" is an or, pressing a letter again clears the axis,
+  and four letters are a whole type. A blank mix is held in state and asks nothing (`gatesSet` does not count it; the server drops it).
+- **Skill type is a cascading pick** (persona → group → skill) from `PERSONA_SKILLS`, several at once. A persona is "all its skillz", a group
+  is sent with the skill keys it covers (the server has no tree), a skill is one skill. Labels in chips are the catalogue's.
+- **Nothing is typed here that the server owns.** Genders, the rules under each picker and where the member stands come from
+  `/api/economy/requirementz/`, the rungs from `/classz/`, the axes from `/personalityz/`. `genderKeyOf` only picks which chip shows as on.
+- **Gender is declared in the profile fields** (chips, optional) with the server's sentence about what saying nothing or hiding it costs, and
+  ProfileZ shows "RequirementZ — where you stand" beside the class lines.
+- `requirementz.js` is pure and tested (`requirementz.test.mjs`); the pickers are `components/RequirementPickers.jsx`. Driven in a 412px
+  browser on BattleZ's host form: gender, two mixes, a group and a persona, and a RankZ minimum, no sideways scroll. Not driven: a posted
+  requirement refusing a real joiner in the browser (the server tests do that).

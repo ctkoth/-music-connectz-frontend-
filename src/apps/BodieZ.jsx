@@ -3002,8 +3002,8 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                       ? <span className="font-semibold text-emerald-200">Brolic {r.coach_rating}/10</span>
                       : <span className="text-white/50">Brolic: not rated yet</span>}
                     {r.coach_title
-                      ? <span className="ml-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 font-semibold text-emerald-200" title="Thorough is the title you earn at 6.9 or higher.">{r.coach_title.emoji} {r.coach_title.name}</span>
-                      : r.coach_exact != null && <span className="ml-1 text-white/45" title="Thorough is the title you earn at 6.9 or higher.">· Thorough 💯 starts at 6.9</span>}
+                      ? <span className="ml-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 font-semibold text-emerald-200" title={`${r.coach_title.name} is the BadgeZ rung this rating has earned, from ${r.coach_title.at}.`}>{r.coach_title.emoji} {r.coach_title.name}</span>
+                      : r.coach_exact != null && r.coach_next && <span className="ml-1 text-white/45" title="The first BadgeZ rung.">· next: {r.coach_next.label} at {r.coach_next.rating}</span>}
                     {r.coach_why && <span className="text-white/55"> — {r.coach_why}</span>}
                   </p>
                   {asList(r.coach_exercises).length > 0 && (

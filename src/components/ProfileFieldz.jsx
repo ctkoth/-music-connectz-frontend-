@@ -6,6 +6,7 @@ import { LEVELS, modeOf, signs, withMode } from "../inventoriez.js";
 import { useState } from "react";
 import { Clock, Pin, Upload } from "lucide-react";
 import { uploadWork } from "../uploadWork.js";
+import { GenderDeclare } from "./RequirementPickers.jsx";
 
 const LISTS = [
   ["genres", "Genres", "Trap, Lo-fi, Gospel…"],
@@ -65,6 +66,7 @@ export function ProfileFieldsEditor({ value, onChange }) {
   return (
     <div className="space-y-3 rounded-2xl border border-white/10 p-4" data-tour="profile-fields">
       <h3 className="font-display text-sm font-bold text-white/80">About your music</h3>
+      <GenderDeclare value={v.gender} onChange={(g) => set("gender", g)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs text-white/50">Pronouns
           <input className={input} maxLength={24} placeholder="she/her, they/them…"

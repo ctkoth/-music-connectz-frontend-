@@ -644,7 +644,7 @@ function Teach() {
         <label className="flex items-center gap-2"><input type="checkbox" checked={form.in_person_ok} onChange={set("in_person_ok")} /> In person OK</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={form.callz_ok} onChange={set("callz_ok")} /> CallZ (StatZ only)</label>
       </div>
-      <RangeGates value={gates} onChange={setGates} title="Who can book this lesson" />
+      <RangeGates requirements value={gates} onChange={setGates} title="Who can book this lesson" />
       {msg && <p className="text-sm text-mcz-gold">{msg}</p>}
       <button className="neon-btn-primary" disabled={busy || (elig && !elig.can_teach)} onClick={publish}>
         {busy ? <Loader2 className="animate-spin" size={16} /> : null} Publish offer

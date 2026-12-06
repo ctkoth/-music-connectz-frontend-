@@ -1,14 +1,14 @@
-// The Thorough mark beside a name: 💯 Thorough, 🥈 Decent, 🥇 Legendary,
+// The RankZ mark beside a name: 👍 Acceptable, 🆗 Alright, 💯 Thorough, 🥈 Decent, 🥇 Legendary,
 // 🌟 Supreme, 💎 Perfect (Corey's tiers; the emoji are placeholders until his
 // art lands). It decides nothing — the rung, label and where it opens are the
 // server's (`thoroughz.mark_of`), and a member who hid the badge simply has no
-// mark to render. Tapping it lands on the Thorough 💯 group in GroupZ, so the
+// mark to render. Tapping it lands on the RankZ group in GroupZ, so the
 // mark is a door and not a sticker.
 import { useState } from "react";
 import { goToSpot } from "../goto.js";
 
 export const thoroughTitle = (mark) =>
-  `${mark.label}: a Thorough rating of ${mark.rating}/10 — how completely they train, from finished BodieZ sessions in the last 28 days. Not strength, and it pays nothing. Tap to see the Thorough 💯 group.`;
+  `${mark.label}: a Brolic rating of ${mark.rating} or more — how completely they train, from finished BodieZ sessions in the last 28 days. Not strength. It pays only the royalty bonus the badge states, and only on a track people outside the credits have rated. Tap to see the RankZ group.`;
 
 // The mark beside a name is the sign's NUMERAL ("≥8.9"), cropped from the badge art (public/icons/badge_<key>_mark.jpg):
 // the whole sign shrunk to a line of text is an unreadable blob, the glowing number is not. The emoji is the fallback if

@@ -36,6 +36,8 @@ export const MEDALS = [
   ["brass_blastz", "Brass BlastZ", "🎺", C.gold],
   ["royal_ratingz", "Royal RatingZ", "💰", C.emerald],
   ["cut_royaltiez", "Cut RoyaltieZ", "✂️", C.ember],
+  ["acceptable", "Acceptable", "👍", C.ember],
+  ["alright", "Alright", "🆗", C.cyan],
   ["thorough", "Thorough", "💯", C.pink],
   ["decent", "Decent", "🥈", C.silver],
   ["legendary", "Legendary", "🥇", C.gold],

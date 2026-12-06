@@ -179,6 +179,8 @@ const KEYS = {
   "badgez.brassblastz.jpg": "badge_brass_blastz.png",
   "badgez.royalratingz.jpg": "badge_royal_ratingz.png",
   "badgez.cutroyaltiez.jpg": "badge_cut_royaltiez.png",
+  "badgez.acceptable.jpg": "badge_acceptable.png",
+  "badgez.alright.jpg": "badge_alright.png",
   "badgez.thorough.jpg": "badge_thorough.png",
   "badgez.decent.jpg": "badge_decent.png",
   "badgez.legendary.jpg": "badge_legendary.png",

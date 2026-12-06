@@ -15,12 +15,16 @@ export function extrasText(extras) {
   return bits.join(" · ");
 }
 
-export function shareText({ score, exact, progress, pb, extras } = {}) {
+/** The badge a number has earned, as the server named it ("🥇 Legendary"); nothing when it has earned none yet. */
+export const rankText = (tier) => (tier && tier.name ? `${tier.emoji ? `${tier.emoji} ` : ""}${tier.name}` : "");
+
+export function shareText({ score, exact, progress, pb, extras, tier } = {}) {
   if (progress) {
     return `${progress.label}: ${fmt(progress.was)} → ${fmt(progress.now)} in ${progress.days} days with the AI coach 📈 — get your take scored free:`;
   }
   const n = exact ?? score;
-  const x = extrasText(extras);
+  // HookZ and FeelZ, then the BadgeZ rank: all the server's, and each only when it exists.
+  const x = [extrasText(extras), rankText(tier)].filter(Boolean).join(" · ");
   const tail = x ? ` (${x})` : "";
   // A personal best is about THEM, needs no comparison and a beginner can have one:
   // the most shareable thing a score can be that is not a high score.

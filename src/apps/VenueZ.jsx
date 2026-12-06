@@ -847,7 +847,7 @@ function HostForm({ onCreated, onFlash }) {
       <textarea className="neon-input !py-2 text-xs" rows={3} placeholder="Anything else?"
                 value={f.description} onChange={set("description")} />
 
-      <RangeGates value={gates} onChange={setGates} title="Who can ask for a seat" />
+      <RangeGates requirements value={gates} onChange={setGates} title="Who can ask for a seat" />
 
       {/* The host is naming what they want visitors to BRING, not skills they hold, so the
           whole catalogue stays here; every picker that names the member's OWN skills reads
