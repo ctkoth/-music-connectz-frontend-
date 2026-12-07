@@ -90,7 +90,7 @@ export default function PersonalitieZ({ value, onChange, axes: given }) {
   const answered = Object.keys(picked).length;
 
   return (
-    <div>
+    <div data-tour="personalitiez">
       <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
         🧭 PersonalitieZ ({answered} of {axes.length} answered)
       </p>

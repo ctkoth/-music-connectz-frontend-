@@ -24,6 +24,8 @@ import { IconImg } from "./IconImg.jsx";
 // badge have to agree about what a badge looks like, or the same badge reads
 // as two different things depending on where you meet it.
 import { Medal } from "./BadgeWear.jsx";
+import { goToSpot } from "./goto.js";
+import { COLOR_CLASS, mineOf, personalityRows, sharedRule, withoutPersonality } from "./personalityBadges.js";
 
 export default function BadgeZ({ username, onWear }) {
   const [data, setData] = useState(null);
@@ -61,7 +63,9 @@ export default function BadgeZ({ username, onWear }) {
 
   const held = asList(data.badges);
   const heldKeys = new Set(held.map((b) => b.key));
-  const locked = asList(data.catalogue).filter((c) => !heldKeys.has(c.key));
+  // The sixteen PersonalitieZ badges are one section, not fifteen identical rows below.
+  const types = personalityRows(asList(data.catalogue));
+  const locked = withoutPersonality(asList(data.catalogue)).filter((c) => !heldKeys.has(c.key));
 
   return (
     <div className="re-card space-y-3" data-tour="badgez">
@@ -91,6 +95,10 @@ export default function BadgeZ({ username, onWear }) {
                       a live number. */}
                   {b.temporary && (
                     <span className="ml-2 text-[10px] text-mcz-gold">while you hold it</span>
+                  )}
+                  {/* A declared badge is not earned by doing anything: it is what you said. */}
+                  {b.declared && (
+                    <span className="ml-2 text-[10px] text-mcz-gold">follows what you say</span>
                   )}
                 </p>
                 <p className="text-[11px] leading-relaxed text-white/60">{b.desc}</p>
@@ -130,6 +138,10 @@ export default function BadgeZ({ username, onWear }) {
         </div>
       )}
 
+      {data.mine && types.length > 0 && (
+        <PersonalityBadges rows={types} heldKeys={heldKeys} />
+      )}
+
       {data.mine && locked.length > 0 && (
         <div className="space-y-1.5 border-t border-white/[0.08] pt-3">
           <p className="text-[10px] uppercase tracking-widest text-white/50">
@@ -153,6 +165,41 @@ export default function BadgeZ({ username, onWear }) {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+// The sixteen declared types, once. The member's own is lit; the rest are the other fifteen things
+// they could say. Nothing here is a goal to chase — neither side of an axis is better — so there is no
+// "locked" styling, only "yours" and "not yours".
+function PersonalityBadges({ rows, heldKeys }) {
+  const mine = mineOf(rows, heldKeys);
+  const rule = sharedRule(rows);
+  return (
+    <div className="space-y-2 border-t border-white/[0.08] pt-3" data-tour="badgez-personalities">
+      <p className="text-[10px] uppercase tracking-widest text-white/50">
+        PersonalitieZ — the type you say you are
+      </p>
+      <p className="text-[11px] leading-relaxed text-white/60">
+        {mine ? <>You say you are <b className="text-white/85">{mine.personality}</b>. </> : null}
+        {rule.how}
+      </p>
+      <p className="text-[11px] text-emerald-300/80"><b>Does:</b> {rule.does}</p>
+      <ul className="grid grid-cols-4 gap-2">
+        {rows.map((r) => {
+          const yours = heldKeys.has(r.key);
+          return (
+            <li key={r.key} title={`${r.name} — ${r.art || ""}`.trim()}
+                className={`rounded-lg border bg-white/[0.03] p-1 ${COLOR_CLASS[r.color] || "border-white/10"} ${yours ? "ring-2 ring-mcz-gold" : "opacity-55"}`}>
+              <Medal badge={r} className="aspect-square w-full" />
+              <span className="mt-0.5 block truncate text-center text-[10px] text-white/70">{r.personality}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="re-link text-[11px]" onClick={() => goToSpot("profilez", "personalitiez")}>
+        {mine ? "Change what you say in ProfileZ" : "Say your four letters in ProfileZ"}
+      </button>
     </div>
   );
 }

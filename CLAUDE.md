@@ -877,6 +877,23 @@ held the count to) is shown under the text. `hashtags.test.mjs` pins the wire sh
 numbers and their sources are in the backend's CLAUDE.md. They come from secondary sources, not the platforms' own
 help pages, so check them there before changing one anywhere.
 
+## PersonalitieZ BadgeZ: sixteen figures, drawn as one section, never as a goal
+
+Corey's sixteen neon figures are `public/icons/badge_personality_<code>.jpg` (512px), registered in `IconImg.jsx` as
+`badge_personality_<code>.png`; the server's badge key is `personality_<code>`. The art is square with the type spelled in
+the corner, so `Medal` draws it whole (`SIGN_ART`) instead of cropping it round, which cut the name.
+
+- **BadgeZ shows them as ONE section** (`PersonalityBadges`, `data-tour="badgez-personalities"`), not fifteen identical
+  "Not yours yet" rows. The member's own is lit, the other fifteen are dimmed but not "locked": nothing here is something to
+  chase, neither side of an axis is better. The rule sentence is the server's, read off the catalogue (`personalityBadges.js`
+  is the pure half, tested); a server without them renders nothing.
+- **The link lands on the control**: `goToSpot("profilez", "personalitiez")`, and `PersonalitieZ` carries that anchor.
+- A held one reads "follows what you say" (the server's `declared`) instead of "while you hold it". It has no title and
+  appears on a card only to people who may see the member's personality; the screen decides none of that.
+- Driven in a 412px browser as `corey`: declare INTJ through the API, the section lit INTJ in purple, the other three colour
+  groups right, no sideways scroll, the link landing on the toggles. **Merge the backend first**: an older server sends no
+  such badges and the section is simply absent.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via

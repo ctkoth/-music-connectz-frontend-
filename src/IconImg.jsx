@@ -304,6 +304,24 @@ export const CUSTOM_ICONS = {
   "badge_legendary.png": "/icons/badge_legendary.jpg",
   "badge_supreme.png": "/icons/badge_supreme.jpg",
   "badge_perfect.png": "/icons/badge_perfect.jpg",
+  // PersonalitieZ badges: Corey's sixteen neon figures, one per declared type (purple, green, cyan, gold by
+  // the middle letters). The server's badge key is `personality_<code>` and its icon `badge_<key>.png`.
+  "badge_personality_intj.png": "/icons/badge_personality_intj.jpg",
+  "badge_personality_intp.png": "/icons/badge_personality_intp.jpg",
+  "badge_personality_entj.png": "/icons/badge_personality_entj.jpg",
+  "badge_personality_entp.png": "/icons/badge_personality_entp.jpg",
+  "badge_personality_infj.png": "/icons/badge_personality_infj.jpg",
+  "badge_personality_infp.png": "/icons/badge_personality_infp.jpg",
+  "badge_personality_enfj.png": "/icons/badge_personality_enfj.jpg",
+  "badge_personality_enfp.png": "/icons/badge_personality_enfp.jpg",
+  "badge_personality_istj.png": "/icons/badge_personality_istj.jpg",
+  "badge_personality_isfj.png": "/icons/badge_personality_isfj.jpg",
+  "badge_personality_estj.png": "/icons/badge_personality_estj.jpg",
+  "badge_personality_esfj.png": "/icons/badge_personality_esfj.jpg",
+  "badge_personality_istp.png": "/icons/badge_personality_istp.jpg",
+  "badge_personality_isfp.png": "/icons/badge_personality_isfp.jpg",
+  "badge_personality_estp.png": "/icons/badge_personality_estp.jpg",
+  "badge_personality_esfp.png": "/icons/badge_personality_esfp.jpg",
   // Reserved ahead of the artwork. These eight OCC tabs are on their emoji
   // until the art exists; the keys are registered now so dropping the file
   // into public/icons/ is the whole job — nothing here has to change. Missing
