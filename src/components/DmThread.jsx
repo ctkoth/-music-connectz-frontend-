@@ -5,7 +5,9 @@ import { Loader2, Pin, Quote, Flag, Send } from "lucide-react";
 import { api } from "../api.js";
 import { ENERGY } from "../resources.js";
 
-const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const mmss = (s) => s >= 3600
+  ? `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`
+  : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export default function DmThread({ peer, onClose }) {
   const [d, setD] = useState(null);
@@ -97,7 +99,7 @@ export default function DmThread({ peer, onClose }) {
                   act(`/api/economy/messages/${m.id}/report/`, { reason: "other" }, (r) => setNote(r.note))}><Flag size={12} /></button>}
                 {m.mine && left > 0 && !editing && (
                   <button className="text-white/55 hover:text-mcz-cyan" onClick={() => setEditing({ id: m.id, draft: m.body })}>
-                    Edit · {left > 1e8 ? "no time limit" : `${mmss(left)} left`}
+                    Edit · {mmss(left)} left
                   </button>
                 )}
               </div>
