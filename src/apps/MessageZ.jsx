@@ -14,6 +14,7 @@ import { onHandoff } from "../handoff.js";
 import MentionText from "../MentionParser.jsx";
 import KarmaRewards from "../KarmaRewards.jsx";
 import MemberName from "../MemberName.jsx";
+import DmThread from "../components/DmThread.jsx";
 
 export default function MessageZ() {
   const [data, setData] = useState(null);
@@ -26,6 +27,7 @@ export default function MessageZ() {
   // edit_unlock_sec from /api/economy/limits/ (the same edit_window_for the
   // message writer enforces). The messages GET does not carry it, so it is read
   // from there, and nothing is offered while it is unknown.
+  const [chat, setChat] = useState(null);
   const [editing, setEditing] = useState(null);
   const [editMsg, setEditMsg] = useState("");
   const [editWindow, setEditWindow] = useState(null);
@@ -141,12 +143,12 @@ export default function MessageZ() {
         )}
       </form>
 
-      {!data ? (
+      {chat ? <DmThread peer={chat} onClose={() => { setChat(null); load(); }} /> : !data ? (
         <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <MsgList title="Inbox" rows={asList(data.inbox)} who="from" />
-          <MsgList title="Sent" rows={asList(data.sent)} who="to"
+          <MsgList title="Inbox" rows={asList(data.inbox)} who="from" onChat={setChat} />
+          <MsgList title="Sent" rows={asList(data.sent)} who="to" onChat={setChat}
                    editable={{ editing, setEditing, onSave: saveEdit, editMsg, editWindow, now, cl }} />
         </div>
       )}
@@ -154,7 +156,7 @@ export default function MessageZ() {
   );
 }
 
-function MsgList({ title, rows, who, editable }) {
+function MsgList({ title, rows, who, editable, onChat }) {
   const ed = editable;
   return (
     <div>
@@ -170,6 +172,7 @@ function MsgList({ title, rows, who, editable }) {
               <p className="flex items-center gap-1 text-xs text-white/50">
                 {who === "from" ? "From" : "To"}
                 <MemberName username={who === "from" ? m.from : m.to} bare />
+                <button className="ml-2 underline hover:text-mcz-cyan" onClick={() => onChat?.(who === "from" ? m.from : m.to)}>Open chat</button>
               </p>
               {isEditing ? (
                 <div className="mt-2 space-y-2">
