@@ -23,7 +23,10 @@ const coach = (does, gets = "A score for every part of your take, the reason beh
   next: ["postz", "profilez"],
 });
 
+import { ABOUT_REST } from "./appAboutRest.js";
+
 export const ABOUT = {
+  ...ABOUT_REST,
   // ---- Make a video: two different apps, said side by side
   videoconnectz: {
     does: "Makes a NEW video for you with AI, from a written idea, your song or your own photo (FaceZ): music videos, bio videos and promo videos.",

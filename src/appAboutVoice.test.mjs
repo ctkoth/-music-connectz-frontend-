@@ -19,10 +19,21 @@ test("every described app can be read in every voice, and the plain card is the 
   }
 });
 
-test("every described app has a slang line for what it is and what you get", () => {
+// A new app's card may land before its voices: until it is voiced it reads plain in every voice (the floor works). The
+// ceiling is zero now, so the next one that lands bare has to raise it on purpose, which is the point.
+const PLAIN_ONLY_CEILING = 0;
+const voiced = (key) => !!(VOICES[key]?.does?.slang && VOICES[key]?.gets?.slang
+  && ["corey", "lilith", "leemy", "polly"].every((w) => CHARACTERS[w][key]?.does && CHARACTERS[w][key]?.gets));
+
+test("every described app is voiced, or is on the list of cards that read plain until they are", () => {
+  const bare = Object.keys(ABOUT).filter((k) => !voiced(k));
+  assert.ok(bare.length <= PLAIN_ONLY_CEILING, `${bare.length} cards are plain-only: write their voices, do not raise the ceiling`);
+  // a half-voiced card is the dangerous one: a slang line with no character lines (or the reverse) reads differently in each voice
   for (const key of Object.keys(ABOUT)) {
-    assert.ok(VOICES[key]?.does?.slang, `${key} has no slang "what it is"`);
-    assert.ok(VOICES[key]?.gets?.slang, `${key} has no slang "you get"`);
+    const slang = !!VOICES[key]?.does?.slang;
+    const chars = ["corey", "lilith", "leemy", "polly"].filter((w) => CHARACTERS[w][key]);
+    assert.ok(chars.length === 0 || chars.length === 4, `${key} is in ${chars.join(", ")} only`);
+    assert.equal(slang, !!VOICES[key]?.gets?.slang, `${key}: slang does and gets go together`);
   }
   for (const key of Object.keys(VOICES)) assert.ok(ABOUT[key], `${key} is voiced but not described`);
 });
@@ -75,7 +86,7 @@ test("an unknown app has no card in any voice", () => {
 test("every described app is written by hand in Corey, Lilith, Leemy and Polly", () => {
   assert.deepEqual(GUIDE_VOICES, ["standard", "corey", "lilith", "leemy", "polly"]);
   for (const who of ["corey", "lilith", "leemy", "polly"]) {
-    for (const key of Object.keys(ABOUT)) {
+    for (const key of Object.keys(ABOUT).filter(voiced)) {
       assert.ok(CHARACTERS[who][key]?.does, `${who} has no "what it is" for ${key}`);
       assert.ok(CHARACTERS[who][key]?.gets, `${who} has no "you get" for ${key}`);
     }
@@ -101,7 +112,7 @@ test("Lilith, Leemy and Polly never swear, even for a member whose explicit swit
     for (const key of Object.keys(ABOUT)) {
       const c = aboutInVoice(key, EXPLICIT, who);
       assert.ok(!SWEARS.test(`${c.does} ${c.gets} ${c.note || ""}`), `${who} ${key}`);
-      assert.equal(CHARACTERS[who][key].explicit, undefined, `${who} ${key} has an explicit line`);
+      assert.equal(CHARACTERS[who][key]?.explicit, undefined, `${who} ${key} has an explicit line`);
     }
   }
 });
@@ -110,7 +121,7 @@ test("Corey's swear reaches only a member the server cleared for it", () => {
   assert.ok(SWEARS.test(aboutInVoice("collabz", EXPLICIT, "corey").does));
   assert.ok(!SWEARS.test(aboutInVoice("collabz", SLANG, "corey").does));
   assert.ok(!SWEARS.test(aboutInVoice("collabz", { ...SLANG, explicit: false, explicit_allowed: true }, "corey").does));
-  for (const key of Object.keys(ABOUT)) {
+  for (const key of Object.keys(ABOUT).filter(voiced)) {
     const c = CHARACTERS.corey[key];
     for (const f of ["does", "gets"]) assert.ok(!SWEARS.test(c[f]), `corey ${key}.${f} swears without being asked`);
   }

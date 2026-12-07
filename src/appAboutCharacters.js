@@ -22,6 +22,8 @@
 //           not a therapist. Her lines say what the plain card says and add no fact.
 //
 // A coach's line is built from one table so twelve of them cannot drift apart.
+import { REST_VOICES } from "./appAboutRestVoices.js";
+
 
 const COACHES = {
   singz: ["voice", "pitch, tone, breath and more", "🎤"],
@@ -385,5 +387,11 @@ export const CHARACTERS = {
     gamez: { does: "🎮 The games you made in OCC, and games you can play.", gets: "Something to play and share. 🕹️" },
   },
 };
+
+// The cards described later (appAboutRest.js): one line each from appAboutRestVoices.js, merged in here.
+const WHO = { c: "corey", l: "lilith", m: "leemy", p: "polly" };
+for (const [key, r] of Object.entries(REST_VOICES)) {
+  for (const [k, who] of Object.entries(WHO)) CHARACTERS[who][key] = { does: r[k][0], gets: r[k][1] };
+}
 
 export const GUIDE_VOICES = ["standard", "corey", "lilith", "leemy", "polly"];

@@ -11,6 +11,7 @@
 import { say } from "./say.js";
 import { aboutFor } from "./appAbout.js";
 import { CHARACTERS } from "./appAboutCharacters.js";
+import { REST_VOICES } from "./appAboutRestVoices.js";
 
 const coach = (what, slang, explicit) => ({
   does: { slang, explicit },
@@ -169,6 +170,9 @@ export const VOICES = {
     gets: { slang: "Something to play and to share." },
   },
 };
+
+// The cards that were described later (appAboutRest.js) are voiced in appAboutRestVoices.js, one slang line each.
+for (const [key, r] of Object.entries(REST_VOICES)) VOICES[key] = { does: { slang: r.s[0] }, gets: { slang: r.s[1] } };
 
 const FIELDS = ["does", "gets", "note"];
 

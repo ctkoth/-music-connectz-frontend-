@@ -3630,7 +3630,10 @@ for editing or generating video?" and the answer was nowhere on the screen. `src
   held while it renders, handed back if it fails). Each says so and points at the other.
 - **It gets out of the way:** "Got it" folds it to one line ("What is VideoZ?") and that is remembered per app on the device
   (`mcz_about_seen`). An app with no entry shows nothing.
-- Not described yet: every tab outside the up-front list (about seventy). Add an entry and the card appears; no other code changes.
+- **Every tab has a card now** (101 of 101; `appAboutRest.js` holds the sixty that were missing, `appAboutRestVoices.js` their slang line and one line each
+  for Corey, Lilith, Leemy and Polly, merged into `VOICES` and `CHARACTERS`). A cost line there says "Free." only where the app's own code says so and
+  otherwise points at the one thing always true, that a price is beside the button before it is pressed. `appAboutVoice.test.mjs` fails if a card lands
+  without its voices (`PLAIN_ONLY_CEILING`, now 0) or half-voiced. A new tab with no entry shows no card, which is the gap this closed.
 - Driven in a 412px browser as a new member: both video cards, dismiss, reload, re-open, and the Next link. No sideways scroll.
 
 ## App guides: the "what is this app" card in Corey, Lilith, Leemy, Polly, or a voice you made
