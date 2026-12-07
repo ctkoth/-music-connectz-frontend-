@@ -10,6 +10,7 @@
 // has cleared for it (`explicit_allowed`, 18+): `say()` is handed the server's `voice`, never a client guess.
 import { say } from "./say.js";
 import { aboutFor } from "./appAbout.js";
+import { CHARACTERS } from "./appAboutCharacters.js";
 
 const coach = (what, slang, explicit) => ({
   does: { slang, explicit },
@@ -171,15 +172,46 @@ export const VOICES = {
 
 const FIELDS = ["does", "gets", "note"];
 
-/** An app's card in this member's voice. `voice` is the server's (`useVoice()`); the plain card is always the floor. */
-export function aboutInVoice(key, voice) {
+/** The plain card's text, as it is sent to be reworded in a member's own voice (and compared against what came back). */
+export function plainSource(key) {
+  const a = aboutFor(key);
+  if (!a) return null;
+  return { does: a.does, gets: a.gets, ...(a.note ? { note: a.note } : {}) };
+}
+
+/** A kept rewrite is only shown while the plain card still says what it was written from: reworded copy
+ *  that no longer matches the plain wording is shown plain and offered again, never served stale. */
+export function rewriteFits(key, rewrite) {
+  const src = plainSource(key);
+  if (!src || !rewrite?.source || !rewrite?.text) return false;
+  return ["does", "gets", "note"].every((f) => (src[f] || "") === (rewrite.source[f] || "")) && !!rewrite.text.does && !!rewrite.text.gets;
+}
+
+/** An app's card in this member's voice. `voice` is the server's (`useVoice()`); `guide` is the App guides voice they
+ *  picked (standard, corey, lilith or leemy). The plain card is always the floor, and a character with no line for
+ *  a field falls back to the standard voice for that field. Only Corey can be explicit, and only for a member the
+ *  server cleared (`voice.explicit`): Lilith and Leemy have no explicit line at all. */
+export function aboutInVoice(key, voice, guide = "standard", rewrite = null) {
   const plain = aboutFor(key);
   if (!plain) return null;
+  // One of the member's OWN voices: the kept rewrite, when it still fits the plain card. The cost line is never theirs.
+  if (String(guide).startsWith("custom:")) {
+    if (!rewriteFits(key, rewrite)) return { ...plain };
+    const out = { ...plain };
+    for (const f of FIELDS) if (plain[f] && rewrite.text[f]) out[f] = say({ plain: rewrite.text[f] }, voice);
+    return out;
+  }
   const spoken = VOICES[key] || {};
+  const character = guide !== "standard" ? CHARACTERS[guide]?.[key] : null;
   const out = { ...plain };
   for (const f of FIELDS) {
     if (!plain[f]) continue;
-    out[f] = say({ plain: plain[f], ...(spoken[f] || {}) }, voice);
+    if (character?.[f]) {
+      const loud = guide === "corey" && f === "does" && character.explicit ? { explicit: character.explicit } : {};
+      out[f] = say({ plain: character[f], ...loud }, voice);
+    } else {
+      out[f] = say({ plain: plain[f], ...(spoken[f] || {}) }, voice);
+    }
   }
   // `cost` is deliberately never voiced: it is the line that must read the same to everyone.
   return out;

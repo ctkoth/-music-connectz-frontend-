@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { Info, X } from "lucide-react";
 import { markSeen, readSeen } from "../appAbout.js";
-import { aboutInVoice } from "../appAboutVoice.js";
+import { aboutInVoice, plainSource, rewriteFits } from "../appAboutVoice.js";
 import { useVoice } from "../voice.js";
+import { PROMPTZ } from "../resources.js";
+import { useGuideVoice } from "../guideVoice.js";
 
 // The card at the top of an app that says what it is. Read from `appAbout.js` and nothing else, and it decides nothing:
 // it never gates an app, never charges, and a missing description simply draws nothing. After it has been read it
 // folds to one quiet line ("What is this?") instead of greeting a member on every open for ever.
 export default function AppIntro({ tab, label, onOpen, labelOf }) {
   const voice = useVoice();
-  const about = aboutInVoice(tab, voice);
+  const { guide, options, pick, rewrites, price, voiceName, write } = useGuideVoice();
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const own = String(guide).startsWith("custom:");
+  const about = aboutInVoice(tab, voice, guide, rewrites[tab]);
   const storage = typeof window !== "undefined" ? window.localStorage : null;
   const [seen, setSeen] = useState(() => readSeen(storage));
   const [forced, setForced] = useState(null);   // the tab the member re-opened it for
@@ -36,6 +42,38 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
       <p><b className="text-white">You get · </b>{about.gets}</p>
       <p><b className="text-white">Cost · </b>{about.cost}</p>
       {about.note && <p className="text-mcz-gold">{about.note}</p>}
+      {options.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Read this in" data-app-intro-voice>
+          <span className="text-white/50">Read it in:</span>
+          {options.map((o) => (
+            <button key={o.choice} type="button" aria-pressed={o.choice === (own ? guide : `preset:${guide}`)} title={o.result}
+                    onClick={() => { setErr(""); pick(o.choice).catch((e) => setErr(e.message || "Couldn't save that.")); }}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${o.choice === (own ? guide : `preset:${guide}`)
+                      ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/70 hover:border-white/40"}`}>
+              {o.label}
+            </button>
+          ))}
+          <span className="text-[10px] text-white/50">The platform's voices are free. The cost line never changes.</span>
+        </div>
+      )}
+      {own && !rewriteFits(tab, rewrites[tab]) && (
+        <div className="flex flex-wrap items-center gap-2" data-app-intro-write>
+          <button type="button" disabled={busy || price?.configured === false}
+                  onClick={async () => { setErr(""); setBusy(true); try { await write(tab, plainSource(tab)); } catch (e) { setErr(e.message || "Couldn't write that."); } setBusy(false); }}
+                  className="rounded-full border border-mcz-cyan px-3 py-0.5 text-[11px] font-semibold text-white hover:bg-mcz-cyan/15 disabled:opacity-50">
+            {busy ? "Writing…" : `Write this card in ${voiceName || "your voice"}`}
+          </button>
+          {price && (price.free_today
+            ? <span className="text-[11px] text-emerald-300">Free today <span className="text-white/60">(uses one of your free prompts)</span></span>
+            : <span className="text-[11px] text-mcz-ember">−{price.cost_cents} {PROMPTZ}</span>)}
+          <span className="text-[10px] text-white/50">
+            {price?.configured === false
+              ? "Writing in your own voice isn't switched on yet, so this card stays standard. Nothing is charged."
+              : "Written once and kept. Not charged if it fails or would change what the card says."}
+          </span>
+        </div>
+      )}
+      {err && <p role="alert" className="text-mcz-ember">{err}</p>}
       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
         <span className="text-white/50">Next:</span>
         {about.next.map((k) => (

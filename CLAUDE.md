@@ -3632,3 +3632,26 @@ for editing or generating video?" and the answer was nowhere on the screen. `src
   (`mcz_about_seen`). An app with no entry shows nothing.
 - Not described yet: every tab outside the up-front list (about seventy). Add an entry and the card appears; no other code changes.
 - Driven in a 412px browser as a new member: both video cards, dismiss, reload, re-open, and the Next link. No sideways scroll.
+
+## App guides: the "what is this app" card in Corey, Lilith, Leemy, Polly, or a voice you made
+
+`AppIntro` has a **Read it in:** row. The choice is the server's (VoiceZ surface `guide`, `guideVoice.js`), so it follows the member
+to every device and is also set in VoiceZ. It is Standard (the member's slang / emoji / explicit switches through `say()`), one of
+the four characters they have added, or one of their own voices.
+
+- **The four are written by hand** — `appAboutCharacters.js`, one line per app per voice, free, instant. Corey is intuitive (the
+  pattern, where it is going; the only one with an explicit line, and only for a member the server cleared). **Lilith** is emotionally
+  intelligent (names how it might feel first) and intuitive, **Leemy** is observant (says what can be seen and counted, "Here's what I
+  see"), **Polly** is a twelve-year-old INFP polar bear (tentative "maybe… what if", shy, imaginative, tender; short words; a child
+  character, so never explicit and never romantic). None claims to treat or diagnose anything. A line says what the plain card says and
+  adds no fact; `appAboutVoice.test.mjs` holds the digits equal, the cost line untouched, no swear without the server's explicit, and
+  that every app has a line in every voice.
+- **Members pick which of the four they have**, in VoiceZ ("Your voices from us"). The picker on a card offers only those, then their
+  own voices. Taking one out sends the places that used it back to default and says so.
+- **An own voice is reworded by AI, one card at a time, on a button that states its price first** (free today / −1 🏷️, "written once
+  and kept, not charged if it fails or would change what the card says"). The kept text is shown only while the plain card still says what
+  it was written from (`rewriteFits`); otherwise the card is plain and the button is offered again. When the server has no model key the
+  button is off and says so.
+- `say()` and `stripOrnament` moved to `src/say.js` (pure, no `import.meta.env`) so node can test them; `voice.js` re-exports them.
+- Driven in a browser as a Premium member: all four options, unticking two, the picker narrowing, an own voice's write row. Not driven
+  against a real model (none here), so the rewrite itself is pinned by backend tests with a stub.

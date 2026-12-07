@@ -57,6 +57,16 @@ export default function VoiceZ() {
     try { setD(await api("/api/economy/voicez/", { method: "PATCH", body: { surface_voices: { [surface]: choice } } })); }
     catch (e) { setMsg(e.message); }
   }
+  async function setMine(key, on) {
+    setMsg("");
+    const now = d.characters?.mine || [];
+    const next = on ? [...now, key] : now.filter((k) => k !== key);
+    try {
+      const r = await api("/api/economy/voicez/", { method: "PATCH", body: { my_characters: next } });
+      setD(r);
+      if (r.reset_surfaces?.length) setMsg(`Taken out. ${r.reset_surfaces.length} place${r.reset_surfaces.length === 1 ? "" : "s"} that spoke in it went back to the default.`);
+    } catch (e) { setMsg(e.message); }
+  }
   async function save() {
     const problems = formProblems(form, d.caps);
     if (problems.length) { setMsg(problems[0]); return; }
@@ -102,6 +112,25 @@ export default function VoiceZ() {
         </div>
       </header>
       {msg && <p role="alert" className="text-sm text-mcz-ember">{msg}</p>}
+
+      {d.characters?.all?.length > 0 && (
+        <section className="neon-frame space-y-2 p-4" data-tour="voicez-characters">
+          <h3 className="font-semibold">Your voices from us</h3>
+          <p className="text-[11px] text-white/60">{d.characters.note}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {d.characters.all.map((c) => {
+              const on = d.characters.mine.includes(c.key);
+              return (
+                <label key={c.key} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${on ? "border-mcz-cyan bg-mcz-cyan/10" : "border-white/15"}`}>
+                  <input type="checkbox" className="mt-1" checked={on} onChange={(e) => setMine(c.key, e.target.checked)} />
+                  <span className="min-w-0"><b>{c.emoji ? `${c.emoji} ` : ""}{c.label}</b><span className="block text-[11px] text-white/60">{c.desc}</span></span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-white/50">Voices you make yourself are below, and sit beside these wherever you pick one.</p>
+        </section>
+      )}
 
       <section className="neon-frame space-y-4 p-4" data-tour="voicez-surfaces">
         <h3 className="font-semibold">Where each voice speaks</h3>
