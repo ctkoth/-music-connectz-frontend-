@@ -3668,3 +3668,12 @@ INFP) and the same art is on the picker chips, VoiceZ's "Your voices from us" ca
 `from_us`, not rows, never counted against the plan's characters). A voice with no art (Standard, a member's own) gets none rather than
 a borrowed face. `voiceArt.test.mjs` fails if a file is missing. Driven in a browser: a fresh member reads Corey, four art cards in
 VoiceZ and in CharacterZ, no console errors.
+
+## Free writes voices in place of ours: four places in all (Corey, Dec 2026)
+
+VoiceZ draws the server's `limits.shared` ({slots, kept, own, room}), `shared_note` and `give_up`; the screen decides nothing. On Free the
+four from us and the voices a member writes share four places, so **New voice** reads "uses one of your four places" before it is pressed, and with
+no place free it is disabled and says to leave one of ours out (the checkbox above it). An unticked character cannot be put back while the places
+are full, and the tooltip says to delete one of your own first. Premium and StatZ have no `shared` and see the old count. The "what is VoiceZ" card
+and its five voices say the same (`appAboutRest.js`, `appAboutRestVoices.js`). Merge the backend first: an older server sends no `shared` and the
+screen reads as before. Driven in a 900px browser as a Free member: all four ticked → give up Polly → "3 of ours, 0 of yours, 1 place free".

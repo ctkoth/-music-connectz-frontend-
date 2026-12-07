@@ -42,9 +42,9 @@ export const ABOUT_REST = {
 
   // ---- Say who you are, and how
   voicez: {
-    does: "Sets how the app talks to you: plain, slang, emoji, and for adults who choose it, explicit. You also pick which of the four voices from us you keep (Corey, Lilith, Leemy, Polly) and, on a plan that allows it, write voices of your own.",
+    does: "Sets how the app talks to you: plain, slang, emoji, and for adults who choose it, explicit. You also pick which of the four voices from us you keep (Corey, Lilith, Leemy, Polly) and write voices of your own.",
     gets: "The coach, the writer, OCC and every app's what-is-this card, all in the voice you picked.",
-    cost: "Free to choose a voice. Writing your own voice is part of the paid plans, and the plan page says how many you get.",
+    cost: "Free to choose a voice and to write your own. On Free the four from us and yours share four places, so writing one means leaving one of ours out; Premium and StatZ keep all four and add theirs on top, and the plan page says how many.",
     next: ["characterz", "settingz", "membershipz"],
   },
   characterz: {

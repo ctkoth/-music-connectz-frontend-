@@ -52,6 +52,9 @@ export default function VoiceZ() {
   if (!d) return <p className="text-sm text-white/50">{err || "Loading VoiceZ…"}</p>;
   const can = d.limits.can_use_custom;
   const readOnly = !can;
+  // Free: the four we made and the voices you write share four places (the server's rule, `limits.shared`). Paid plans have none.
+  const shared = d.limits.shared;
+  const noPlaceToPutBack = !!shared && shared.kept + shared.own >= shared.slots;
 
   async function pick(surface, choice) {
     setMsg("");
@@ -123,13 +126,16 @@ export default function VoiceZ() {
               const on = d.characters.mine.includes(c.key);
               return (
                 <label key={c.key} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${on ? "border-mcz-cyan bg-mcz-cyan/10" : "border-white/15"}`}>
-                  <input type="checkbox" className="mt-1" checked={on} onChange={(e) => setMine(c.key, e.target.checked)} />
+                  <input type="checkbox" className="mt-1" checked={on} disabled={!on && noPlaceToPutBack}
+                    title={!on && noPlaceToPutBack ? "No place free: delete one of your own voices first." : undefined}
+                    onChange={(e) => setMine(c.key, e.target.checked)} />
                   {voiceArt(c.key) && <img src={voiceArt(c.key)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />}
                   <span className="min-w-0"><b>{c.emoji ? `${c.emoji} ` : ""}{c.label}</b>{c.type && <span className="ml-1 text-[11px] text-white/55">({c.type})</span>}<span className="block text-[11px] text-white/60">{c.desc}</span></span>
                 </label>
               );
             })}
           </div>
+          {shared && <p className="text-[11px] text-mcz-gold">{d.limits.shared_note} You hold {shared.kept} of ours and {shared.own} of yours, so {shared.room} {shared.room === 1 ? "place is" : "places are"} free.</p>}
           <p className="text-[11px] text-white/50">Voices you make yourself are below, and sit beside these wherever you pick one.</p>
         </section>
       )}
@@ -150,7 +156,7 @@ export default function VoiceZ() {
       </section>
 
       <section className="neon-frame space-y-3 p-4">
-        <h3 className="font-semibold">Your voices ({d.limits.used} / {d.limits.voices == null ? "unlimited" : d.limits.voices})</h3>
+        <h3 className="font-semibold">Your voices ({d.limits.used}{shared ? "" : ` / ${d.limits.voices == null ? "unlimited" : d.limits.voices}`})</h3>
         {d.custom_paused && <p className="text-sm text-mcz-gold">Your {d.voices.length} voice{d.voices.length === 1 ? " is" : "s are"} paused, not deleted.</p>}
         {!d.voices.length && <p className="text-xs text-white/50">None yet. Make one below.</p>}
         {d.voices.map((v) => (
@@ -175,16 +181,16 @@ export default function VoiceZ() {
 
       <section className="neon-frame space-y-4 p-4">
         <h3 className="font-semibold">Make a voice</h3>
-        {readOnly && (
+        {shared && (
           <p className="text-sm text-white/70">
-            Writing in a voice other than Corey's is Premium's and StatZ's: describe who is talking, set the dials, paste something you wrote, then point the coach, the writer or OCC at it
-            (Premium keeps {d.limits.premium_voices ?? "more"}, StatZ {d.limits.statz_voices == null ? "unlimited" : d.limits.statz_voices}). Corey's voice and the built-in voices stay yours.{" "}
+            {d.limits.shared_note} Premium keeps all four of ours and adds {d.limits.premium_voices ?? "more"} of your own, StatZ {d.limits.statz_voices == null ? "unlimited" : d.limits.statz_voices}.{" "}
             {!IN_SHELL && <button className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>See plans</button>}
           </p>
         )}
+        {shared && !d.limits.can_make && !d.custom_paused && <p role="status" className="text-sm text-mcz-gold">{d.limits.give_up} <span className="text-white/60">Untick one of the four above, then write yours here.</span></p>}
         {!form && !readOnly && <button className="re-btn !w-auto px-4" disabled={!d.limits.can_make}
-          onClick={() => setForm({ ...blankForm(d.dials) })}>{d.limits.can_make ? "New voice" : `You hold ${d.limits.used} — delete one to make room`}</button>}
-        {(form || readOnly) && (() => {
+          onClick={() => setForm({ ...blankForm(d.dials) })}>{d.limits.can_make ? (shared ? "New voice (uses one of your four places)" : "New voice") : shared ? "No place free: leave one of ours out first" : `You hold ${d.limits.used} — delete one to make room`}</button>}
+        {(form || (readOnly && !shared)) && (() => {
           const f = form || blankForm(d.dials);
           return (
             <fieldset disabled={readOnly} className="space-y-3">
