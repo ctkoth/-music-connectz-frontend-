@@ -1561,6 +1561,25 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             <Upload size={15} /> Upload their track
           </button>
         )}
+        {/* Trial only: no mic prompt, no file of their own. A real take the owner kept is loaded as the clip, so the
+            visitor still gets a fresh read from the real coach in one tap. It uses one of their free takes (the line
+            says so) and the screen never claims the take is theirs. */}
+        {trial && !blob && !recording && !refMode && !blocked && price?.example?.audio && (
+          <button type="button" disabled={busy} data-tour="trial-sample"
+                  className="w-full rounded-xl border border-mcz-gold/30 bg-mcz-gold/[0.06] px-3 py-2 text-left text-[12px] text-white/85"
+                  onClick={async () => {
+                    try {
+                      setMsg("");
+                      const r = await fetch(price.example.audio);
+                      if (!r.ok) throw new Error("load");
+                      const b = await r.blob();
+                      attach(b, "sample-take", (b.type || "").startsWith("video/"));
+                    } catch { setMsg("The sample clip didn't load. Upload a clip or record one instead."); }
+                  }}>
+            🎧 <span className="font-semibold">No mic, no file? Score a sample clip.</span>
+            <span className="block text-[11px] text-white/60">A real take we kept, read fresh by the coach — you see the score and what to fix. It uses one of your free takes.</span>
+          </button>
+        )}
         {/* The coach watches as well as listens. On camera it can mark delivery, breath and posture,
             which sound alone can't show. */}
         <div className="flex flex-wrap items-center gap-2">
