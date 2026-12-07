@@ -894,6 +894,15 @@ the corner, so `Medal` draws it whole (`SIGN_ART`) instead of cropping it round,
   groups right, no sideways scroll, the link landing on the toggles. **Merge the backend first**: an older server sends no
   such badges and the section is simply absent.
 
+## The finished test shows the badge, and the CTA is the join
+
+`PersonalityTest.jsx` shows the type's badge at the result (`keepOffer`, `personalityBadges.js`; the art, name and
+"pays nothing" sentence are the server's `result.badge`) with **Keep your badge, discover others' PersonalitieZ**, which is
+`JoinLink`, so the signup reward is stated beside it before it is pressed. The result already rides into signup
+(`keepQuizResult`), and the backend's profile save then grants exactly that badge. A member who just took it is told they
+hold it, with no button. No badge from the server (partial result, older server) renders nothing. Driven at 412px logged out.
+Merge the backend first.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via
