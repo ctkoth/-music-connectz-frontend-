@@ -97,7 +97,7 @@ export default function DmThread({ peer, onClose }) {
                   act(`/api/economy/messages/${m.id}/report/`, { reason: "other" }, (r) => setNote(r.note))}><Flag size={12} /></button>}
                 {m.mine && left > 0 && !editing && (
                   <button className="text-white/55 hover:text-mcz-cyan" onClick={() => setEditing({ id: m.id, draft: m.body })}>
-                    Edit · {mmss(left)} left
+                    Edit · {left > 1e8 ? "no time limit" : `${mmss(left)} left`}
                   </button>
                 )}
               </div>
