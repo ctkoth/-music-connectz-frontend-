@@ -12,7 +12,8 @@ import { Check, ExternalLink, MessageSquare, Share2, Smile, Star, ThumbsDown, Th
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { ENERGY } from "../resources.js";
-import { commentPrice, moodRows, nextMood, rateState, shareUrl, shownMoods, whyOff } from "../socialBar.js";
+import MoodPicker from "./MoodPicker.jsx";
+import { commentPrice, nextMood, rateState, shareUrl, shownMoods, whyOff } from "../socialBar.js";
 
 const CHIP = "inline-flex items-center gap-1 rounded px-2 py-1 disabled:opacity-40";
 
@@ -97,13 +98,8 @@ export default function SocialBar({ item, canRate = true, compact = false }) {
       {panel === "mood" && moods && (
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            {moodRows(moods).map((m) => (
-              <button key={m.key} disabled={!canRate} title={!canRate ? "You can't react to your own work" : m.label}
-                      className={`${CHIP} ${m.mine ? "bg-mcz-cyan/25 text-white" : "bg-white/5 text-white/80"}`}
-                      onClick={() => act("mood", { mood: nextMood(moods, m.key) })}>
-                <span className="text-base leading-none">{m.emoji}</span> {m.label}{m.count > 0 ? ` ${m.count}` : ""}
-              </button>
-            ))}
+            <MoodPicker cat={moods} selected={moods.mine ? [moods.mine] : []} disabled={!canRate}
+                        counts={moods.counts} onPick={(k) => act("mood", { mood: nextMood(moods, k) })} />
             <span className="text-emerald-300">Free</span>
           </div>
           <p className="text-white/55">How it made you feel. One mood each; press yours again to clear it. It pays nothing and never changes a rating.</p>

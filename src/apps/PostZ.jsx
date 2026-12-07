@@ -76,6 +76,8 @@ import LeaderboardZ from "./LeaderboardZ.jsx";
 import { useRemembered } from "../useRemembered.js";
 import { remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
+import MoodPicker from "../components/MoodPicker.jsx";
+import { toggleKey } from "../moodPick.js";
 
 const SORTS = [["hot", "Hot"], ["new", "New"], ["top", "Top rated"]];
 
@@ -141,6 +143,11 @@ export default function PostZ() {
   const { user } = useAuth();
   const [posts, setPosts] = useState(null);
   const [sort, setSort] = useState("hot");
+  // Moods: the server's list of fifty; the artist declares up to song_max on a post; the feed can filter by one.
+  const [moodCat, setMoodCat] = useState(null);
+  const [songMoods, setSongMoods] = useState([]);
+  const [moodFilter, setMoodFilter] = useState("");
+  useEffect(() => { api("/api/economy/moods/").then(setMoodCat).catch(() => {}); }, []);
   const [loadErr, setLoadErr] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -227,7 +234,7 @@ export default function PostZ() {
   async function load({ quiet } = {}) {
     if (!quiet) setRefreshing(true);
     try {
-      const data = await api(`/api/economy/postz/?sort=${sort}`);
+      const data = await api(`/api/economy/postz/?sort=${sort}${moodFilter ? `&mood=${encodeURIComponent(moodFilter)}` : ""}`);
       if (data?.rating_reward) RATING_REWARD = data.rating_reward;
       setPosts(asList(data?.posts).map(mapPost));
       setLoadErr("");
@@ -251,7 +258,7 @@ export default function PostZ() {
     const t = setInterval(() => load({ quiet: true }), 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort]);
+  }, [sort, moodFilter]);
 
   const flash = (msg) => { setToast(msg); setTimeout(() => setToast(""), 3200); };
 
@@ -270,7 +277,7 @@ export default function PostZ() {
       const s = await api("/api/economy/postz/", {
         method: "POST",
         body: {
-          title: t, description: description.trim(), genre, freestyle, visibility,
+          title: t, description: description.trim(), genre, freestyle, visibility, moods: songMoods,
           gates: visibility === "restricted" ? gates : {},
           skills_used: skillsUsed,
           ...(derived ? { derived: { id: derived.id, kind: derived.kind } } : {}),
@@ -285,7 +292,7 @@ export default function PostZ() {
 
       playSound("post");
       setPosts((cur) => [mapPost(s), ...(cur || [])]);
-      setTitle(""); setDescription(""); setSkillsUsed([]); setWork({}); setDerived(null);
+      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setWork({}); setDerived(null);
       flash("Posted. Rating opens in 30s, comments in 60s.");
       setJustPosted(true);
     } catch (e) {
@@ -375,6 +382,15 @@ export default function PostZ() {
                   className={`pill !text-[12px] ${freestyle ? "!text-mcz-gold !border-mcz-gold/60" : ""}`}>
             🆓 Freestyle
           </button>
+          {moodCat && (
+            <div className="w-full space-y-1">
+              <div className="text-[11px] text-white/60">
+                How it feels — up to {moodCat.song_max || 3} ({songMoods.length} picked). A tag people can filter by; it never changes a rating. <span className="text-emerald-300">Free</span>
+              </div>
+              <MoodPicker cat={moodCat} selected={songMoods}
+                          onPick={(k) => setSongMoods((cur) => toggleKey(cur, k, moodCat.song_max || 3))} />
+            </div>
+          )}
           {derived && (
             <div className="w-full rounded-xl border border-mcz-cyan/30 bg-black/30 p-2 text-[11px] text-white/70">
               {derived.kind === "cover" ? "🫴🏼 Cover" : "🔄 Remix"} of "{derived.title}" — credited to the original on your post.
@@ -495,6 +511,13 @@ export default function PostZ() {
             {label}
           </button>
         ))}
+        {moodCat && (
+          <select aria-label="Filter by mood" data-nomemo="true" className="neon-input !w-auto text-[12px]"
+                  value={moodFilter} onChange={(e) => setMoodFilter(e.target.value)}>
+            <option value="">Any mood</option>
+            {moodCat.list.map((m) => <option key={m.key} value={m.key}>{m.emoji} {m.label}</option>)}
+          </select>
+        )}
       </div>
 
       {justPosted && <PushAsk />}
