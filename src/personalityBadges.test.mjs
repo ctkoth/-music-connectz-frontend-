@@ -38,3 +38,21 @@ test("the member's own is whichever one they hold, and none is none", () => {
 test("every colour the server can send has a class", () => {
   for (const c of ["purple", "green", "cyan", "gold"]) assert.ok(COLOR_CLASS[c], c);
 });
+
+import { keepOffer } from "./personalityBadges.js";
+
+test("a visitor is offered the badge with the join wording, a member is told they hold it", () => {
+  const badge = { key: "personality_intj", name: "Architect INTJ", icon: "badge_personality_intj.png", emoji: "♟️" };
+  const v = keepOffer({ badge, saved: false });
+  assert.equal(v.cta, "Keep your badge, discover others' PersonalitieZ");
+  assert.match(v.title, /Architect INTJ/);
+  const m = keepOffer({ badge, saved: true });
+  assert.equal(m.cta, "");
+  assert.match(m.title, /You hold/);
+});
+
+test("no badge from the server means no offer, never an invented one", () => {
+  assert.equal(keepOffer({ saved: false }), null);
+  assert.equal(keepOffer({ badge: null }), null);
+  assert.equal(keepOffer(null), null);
+});

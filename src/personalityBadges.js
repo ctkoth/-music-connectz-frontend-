@@ -34,3 +34,20 @@ export function sharedRule(rows) {
 export function mineOf(rows, heldKeys) {
   return rows.find((r) => heldKeys.has(r.key)) || null;
 }
+
+/** What the finished test says about the badge it gives. Everything about the badge itself (name, art, what
+ *  it does and does not do) is the server's `result.badge`; this only words the offer. null when the server
+ *  sent none (a partial result, or an older server), so the screen shows nothing rather than an invented badge. */
+export function keepOffer(result) {
+  const b = result?.badge;
+  if (!b || !b.key) return null;
+  if (result.saved) {
+    return { badge: b, title: `You hold ${b.name}`, cta: "", note: "It is on your profile now, and shown only to people who may see your personality." };
+  }
+  return {
+    badge: b,
+    title: `Your badge: ${b.name}`,
+    cta: "Keep your badge, discover others' PersonalitieZ",
+    note: "Free account. It is yours the moment you join, with the letters you just answered.",
+  };
+}

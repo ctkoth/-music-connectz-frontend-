@@ -23,6 +23,8 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { api } from "../api.js";
 import { track } from "../track.js";
 import { LOGO } from "../logo.js";
+import { Medal } from "../BadgeWear.jsx";
+import { keepOffer } from "../personalityBadges.js";
 
 const LABEL = { basic: "the short one", advanced: "the long one" };
 
@@ -131,6 +133,25 @@ export default function PersonalityTest() {
               worse result than a 95%.
             </p>
           </div>
+
+          {(() => {
+            const offer = keepOffer(result);
+            if (!offer) return null;
+            return (
+              <div className="flex items-center gap-3 rounded-xl border border-mcz-gold/40 bg-mcz-gold/10 p-3 text-left" data-tour="personality-badge-offer">
+                <Medal badge={offer.badge} className="h-24 w-24" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white">{offer.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-white/70">{offer.badge.desc}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-emerald-300/80">{offer.badge.effect_note}</p>
+                  {!result.saved && (
+                    <JoinLink className="re-btn mt-2 !w-auto px-4 text-[12px]">{offer.cta}</JoinLink>
+                  )}
+                  <p className="mt-1 text-[10px] text-white/55">{offer.note}</p>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="rounded-xl border border-mcz-ember/30 bg-mcz-ember/10 p-4 text-center">
             {/* The server's count of members who declared the same four letters — never
