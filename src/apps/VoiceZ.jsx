@@ -7,6 +7,7 @@ import { IN_SHELL } from "../standalone.js";
 import { PROMPTZ } from "../resources.js";
 import { IconImg } from "../IconImg.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
+import { voiceArt } from "../voiceArt.js";
 import VoiceCard from "../components/VoiceCard.jsx";
 import { blankForm, countAgainst, dialOption, formProblems, fromVoice, surfaceResult, toBody } from "../voicez.js";
 
@@ -123,7 +124,8 @@ export default function VoiceZ() {
               return (
                 <label key={c.key} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${on ? "border-mcz-cyan bg-mcz-cyan/10" : "border-white/15"}`}>
                   <input type="checkbox" className="mt-1" checked={on} onChange={(e) => setMine(c.key, e.target.checked)} />
-                  <span className="min-w-0"><b>{c.emoji ? `${c.emoji} ` : ""}{c.label}</b><span className="block text-[11px] text-white/60">{c.desc}</span></span>
+                  {voiceArt(c.key) && <img src={voiceArt(c.key)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />}
+                  <span className="min-w-0"><b>{c.emoji ? `${c.emoji} ` : ""}{c.label}</b>{c.type && <span className="ml-1 text-[11px] text-white/55">({c.type})</span>}<span className="block text-[11px] text-white/60">{c.desc}</span></span>
                 </label>
               );
             })}

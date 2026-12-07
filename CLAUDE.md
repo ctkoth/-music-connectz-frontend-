@@ -3655,3 +3655,13 @@ the four characters they have added, or one of their own voices.
 - `say()` and `stripOrnament` moved to `src/say.js` (pure, no `import.meta.env`) so node can test them; `voice.js` re-exports them.
 - Driven in a browser as a Premium member: all four options, unticking two, the picker narrowing, an own voice's write row. Not driven
   against a real model (none here), so the rewrite itself is pinned by backend tests with a stub.
+
+### Corey first, and the four in CharacterZ with their art (Corey, Dec 2026)
+
+`guideVoice.js` assumes **Corey** until the server says otherwise, and the server defaults the App guides surface to him, so a card
+reads in Corey's voice from the first open and the picker lists him first. Corey, Lilith, Leemy and Polly are every member's:
+`voiceArt.js` maps each to its neon portrait (`public/icons/voice_<key>.jpg`, 512px, with the type the art prints: ENTJ, INFJ, ESTJ,
+INFP) and the same art is on the picker chips, VoiceZ's "Your voices from us" cards and CharacterZ's **From us** section (the server's
+`from_us`, not rows, never counted against the plan's characters). A voice with no art (Standard, a member's own) gets none rather than
+a borrowed face. `voiceArt.test.mjs` fails if a file is missing. Driven in a browser: a fresh member reads Corey, four art cards in
+VoiceZ and in CharacterZ, no console errors.

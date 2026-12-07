@@ -4,6 +4,7 @@ import { markSeen, readSeen } from "../appAbout.js";
 import { aboutInVoice, plainSource, rewriteFits } from "../appAboutVoice.js";
 import { useVoice } from "../voice.js";
 import { PROMPTZ } from "../resources.js";
+import { voiceArt } from "../voiceArt.js";
 import { useGuideVoice } from "../guideVoice.js";
 
 // The card at the top of an app that says what it is. Read from `appAbout.js` and nothing else, and it decides nothing:
@@ -50,6 +51,7 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
                     onClick={() => { setErr(""); pick(o.choice).catch((e) => setErr(e.message || "Couldn't save that.")); }}
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${o.choice === (own ? guide : `preset:${guide}`)
                       ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/70 hover:border-white/40"}`}>
+              {voiceArt(o.choice) && <img src={voiceArt(o.choice)} alt="" loading="lazy" className="mr-1 inline-block h-4 w-4 rounded-full object-cover align-[-3px]" />}
               {o.label}
             </button>
           ))}

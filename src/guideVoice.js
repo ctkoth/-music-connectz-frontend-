@@ -17,7 +17,9 @@ let cache = null;           // { choice, options, price }
 let rewritesFor = {};       // "custom:7" -> { app: { source, text } }
 let inflight = null;
 
-const keyOf = (choice) => String(choice || "preset:standard").replace(/^preset:/, "");
+// Corey is the voice until a member picks another: the server defaults the surface to him, and so does the screen before the
+// server has answered, so a card never flashes Standard and then changes.
+const keyOf = (choice) => String(choice || "preset:corey").replace(/^preset:/, "");
 
 function broadcast(row) {
   cache = row;
@@ -50,7 +52,7 @@ export function useGuideVoice() {
     return () => window.removeEventListener("mcz-guide-voice", h);
   }, []);
   const row = cache;
-  const choice = row?.choice || "preset:standard";
+  const choice = row?.choice || "preset:corey";
   const mineRewrites = rewritesFor[choice];
   return {
     guide: keyOf(choice),                       // "standard" | "corey" | … | "custom:7"

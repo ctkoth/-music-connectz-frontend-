@@ -4,6 +4,7 @@
 // /api/economy/characterz/. A look is a drawing or your own face, never another real
 // person's, and the screen says so before anything is picked.
 import { useEffect, useState } from "react";
+import { voiceArt } from "../voiceArt.js";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
@@ -139,6 +140,25 @@ export default function CharacterZ() {
         <p className="text-[11px] text-white/55">{d.characters.length} / {d.limit} on your plan
           {d.tiers?.statz > d.limit ? ` · StatZ holds ${d.tiers.statz}` : ""}{d.tiers?.statz > d.limit && <> <PlansLink /></>}</p>
       </div>
+      {d.from_us?.length > 0 && (
+        <div className="re-card space-y-2" data-tour="characterz-from-us">
+          <p className="text-xs font-semibold uppercase tracking-widest text-white/60">From us · everybody has these</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {d.from_us.map((c) => (
+              <div key={c.key} className="flex gap-3">
+                {voiceArt(c.key) ? <img src={voiceArt(c.key)} alt={c.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+                                 : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-white/5 text-2xl">{c.emoji || "🎭"}</div>}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="font-semibold">{c.name} {c.type && <span className="text-[11px] font-normal text-white/55">({c.type})</span>}</p>
+                  <p className="line-clamp-3 text-[12px] text-white/60">{c.bio}</p>
+                  <button className="re-link text-xs" onClick={() => goToSpot("voicez", "voicez-characters")}>Pick where they speak →</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {d.from_us_note && <p className="text-[11px] text-white/55">{d.from_us_note}</p>}
+        </div>
+      )}
       {edit ? (
         <Editor d={d} start={edit === "new" ? null : edit} onCancel={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />
       ) : (
