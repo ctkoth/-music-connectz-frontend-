@@ -102,7 +102,7 @@ test("a run with no price served is not live", () => {
   assert.equal(priceView({ configured: true, can_run: true }).canRun, false);
 });
 
-test("a run the allowance covers is free prompts, never a 🏷️ price", () => {
+test("a run the allowance covers is free PromptZ, never a 🏷️ price", () => {
   const v = priceView({ ...base, free_today: true, daily_remaining: 2, can_run: true });
   assert.equal(v.state, "free");
   assert.equal(v.left, 2);
@@ -121,7 +121,7 @@ test("a paid run carries the split when the member's holdings were served", () =
   assert.equal(bare.cost, 3);
 });
 
-test("free prompts left that do not cover the run are a different reason from none left", () => {
+test("free PromptZ left that do not cover the run are a different reason from none left", () => {
   assert.equal(priceView({ ...base, can_run: true, daily_remaining: 2 }).freeLeft, true);
   assert.equal(priceView({ ...base, can_run: true, daily_remaining: 0 }).freeLeft, false);
 });

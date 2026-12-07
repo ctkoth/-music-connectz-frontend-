@@ -69,7 +69,7 @@ test("the missing line is a sentence, or nothing", () => {
 
 test("whether the run was charged is the server's fact, or only what is certain", () => {
   assert.equal(chargeLine({ charged_cents: 3 }), `Charged as a normal run: −3 ${PROMPTZ}.`);
-  assert.equal(chargeLine({ charged_cents: 0 }), "Not charged — a free prompt covered it.");
+  assert.equal(chargeLine({ charged_cents: 0 }), "Not charged — a free PromptZ covered it.");
   assert.equal(chargeLine({}), "It counted as a normal run.");
   assert.equal(chargeLine(null), "It counted as a normal run.");
 });

@@ -86,10 +86,10 @@ function Price({ price, daily, appKey }) {
         −{price.cost_cents} {PROMPTZ}
         <span className="text-white/60">
           {left > 0
-            ? " a run — this costs more than a free prompt covers"
+            ? " a run — this costs more than a free PromptZ covers"
             : IN_SHELL
-              ? " a run from PromptZ you already hold — today's free prompts are used and renew tomorrow"
-              : " a run — today's free prompts are used"}
+              ? " a run from PromptZ you already hold — today's free PromptZ are used and renew tomorrow"
+              : " a run — today's free PromptZ are used"}
         </span>
         {engine}
       </span>
@@ -220,7 +220,7 @@ export default function IntelligenceZ() {
 
       {daily && daily.allowance > 0 && (
         <p className="rounded-lg bg-white/5 px-3 py-2 text-sm text-white/75" data-tour="iz-daily">
-          <span className="font-semibold text-emerald-300">{daily.remaining} of {daily.allowance}</span> free prompts left today.
+          <span className="font-semibold text-emerald-300">{daily.remaining} of {daily.allowance}</span> free PromptZ left today.
           They are shared by every AI screen here and renew every day. A run that fails or comes back empty isn't charged.
         </p>
       )}

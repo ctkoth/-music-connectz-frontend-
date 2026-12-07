@@ -66,7 +66,7 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
             {busy ? "Writing…" : `Write this card in ${voiceName || "your voice"}`}
           </button>
           {price && (price.free_today
-            ? <span className="text-[11px] text-emerald-300">Free today <span className="text-white/60">(uses one of your free prompts)</span></span>
+            ? <span className="text-[11px] text-emerald-300">Free today <span className="text-white/60">(uses one of your free PromptZ)</span></span>
             : <span className="text-[11px] text-mcz-ember">−{price.cost_cents} {PROMPTZ}</span>)}
           <span className="text-[10px] text-white/50">
             {price?.configured === false

@@ -1394,7 +1394,7 @@ export default function ImageZ() {
               <p className="text-white/50">{cutState?.what_it_does || "Finds the subject and puts it on a layer mask."}</p>
               {cutState && !cutState.allowed ? <StatzSample what="AI background removal" /> : cutState && (
                 <button className="re-btn" disabled={!!busy || !cutState.configured} onClick={cutout}>
-                  Remove background <span className="text-mcz-ember">−{cutState.cost_min_cents}–{cutState.cost_cents} 🏷️ or a free prompt · −{cutState.energy_cost} ⚡</span>
+                  Remove background <span className="text-mcz-ember">−{cutState.cost_min_cents}–{cutState.cost_cents} 🏷️ or a free PromptZ · −{cutState.energy_cost} ⚡</span>
                 </button>
               )}
               {cutState && !cutState.configured && <p className="text-white/50">The AI isn&apos;t switched on yet.</p>}

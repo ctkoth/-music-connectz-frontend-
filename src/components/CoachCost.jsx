@@ -50,7 +50,7 @@ function CostLine({ price, trial }) {
       <span className="text-[11px] text-mcz-ember">
         −{price.cost_cents} 🏷️{" "}
         <span className="text-white/50">
-          from your {fromPromptz ? `${price.promptz} PromptZ` : "balance"} — today's free prompts don't cover {engine.name};
+          from your {fromPromptz ? `${price.promptz} PromptZ` : "balance"} — today's free PromptZ don't cover {engine.name};
           pick a lower engine below to use one of your {price.daily_remaining}
         </span>
       </span>
@@ -63,8 +63,8 @@ function CostLine({ price, trial }) {
     return (
       <span className="text-[11px] text-mcz-ember">
         {price.promptz >= price.cost_cents
-          ? <>−{price.cost_cents} 🏷️ <span className="text-white/50">from the {price.promptz} PromptZ you hold — today's free prompts are used and renew tomorrow</span></>
-          : <><span className="text-white/55">Today's free prompts are used. They renew tomorrow.</span></>}
+          ? <>−{price.cost_cents} 🏷️ <span className="text-white/50">from the {price.promptz} PromptZ you hold — today's free PromptZ are used and renew tomorrow</span></>
+          : <><span className="text-white/55">Today's free PromptZ are used. They renew tomorrow.</span></>}
       </span>
     );
   }
@@ -72,7 +72,7 @@ function CostLine({ price, trial }) {
     <span className="text-[11px] text-mcz-ember">
       −{price.cost_cents} 🏷️{" "}
       <span className="text-white/50">
-        from your {fromPromptz ? `${price.promptz} PromptZ` : "balance"} — no free prompts left today
+        from your {fromPromptz ? `${price.promptz} PromptZ` : "balance"} — no free PromptZ left today
       </span>
     </span>
   );

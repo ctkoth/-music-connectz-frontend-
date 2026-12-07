@@ -47,7 +47,7 @@ export default function InstrumentalInspiration({ info, onApply }) {
                   className="rounded-full border border-mcz-cyan bg-mcz-cyan/15 px-4 py-1.5 font-semibold text-white disabled:opacity-40">
             {busy ? <Loader2 size={14} className="animate-spin" /> : "Suggest a setup"}
           </button>
-          <span className="text-mcz-ember">{info.free_today ? "Free today — uses 1 free prompt" : `−${info.cost_cents} ${PROMPTZ}`}</span>
+          <span className="text-mcz-ember">{info.free_today ? "Free today — uses 1 free PromptZ" : `−${info.cost_cents} ${PROMPTZ}`}</span>
           <span className="text-white/55">Not charged if it fails · then Compose is priced separately</span>
         </div>
         {err && <p className="text-mcz-ember">{err}</p>}

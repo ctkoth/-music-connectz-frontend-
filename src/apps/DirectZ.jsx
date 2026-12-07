@@ -259,7 +259,7 @@ export default function DirectZ() {
             <span>
               Get a craft rating{" "}
               {/* NOT "+1 🏷️". Nothing arrives — a rating SPENDS one of the
-                  day's free prompts. A green plus on something that costs you
+                  day's free PromptZ. A green plus on something that costs you
                   is the paradigm pointing the wrong way. */}
               {spec.craft.free_today
                 ? <span className="text-emerald-300">

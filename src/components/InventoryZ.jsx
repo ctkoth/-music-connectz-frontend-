@@ -25,7 +25,7 @@ function AiPrice({ ai }) {
   return (
     <span className="text-[11px]">
       {ai.free_today
-        ? <span className="text-emerald-300">Free today <span className="text-white/60">— uses 1 of your {ai.daily_prompts_left} free prompts</span></span>
+        ? <span className="text-emerald-300">Free today <span className="text-white/60">— uses 1 of your {ai.daily_prompts_left} free PromptZ</span></span>
         : <span className="font-semibold text-mcz-ember">−{ai.cost_cents} {PROMPTZ}</span>}
       <span className="text-white/60"> · {ai.cost_note}</span>
     </span>
@@ -201,7 +201,7 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
                     <AiPrice ai={d.ai} />
                   </div>
                   {tooMany && <p className="text-xs text-mcz-gold">Up to {d.ai.max_pieces} pieces in one run — untick some.</p>}
-                  {!d.ai.affordable && d.ai.configured && <p className="text-xs text-mcz-ember">Today's free prompts are spent and you don't have the {PROMPTZ} for a run.</p>}
+                  {!d.ai.affordable && d.ai.configured && <p className="text-xs text-mcz-ember">Today's free PromptZ are spent and you don't have the {PROMPTZ} for a run.</p>}
                   <p className="text-[11px] text-white/55">{d.ai.show_note}</p>
                 </>
               )}

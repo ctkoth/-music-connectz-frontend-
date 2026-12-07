@@ -39,7 +39,7 @@ function Price({ s }) {
   return (
     <span className="text-[11px]">
       <span className="font-semibold text-mcz-ember">−{s.cost_cents} {PROMPTZ}</span>
-      {!s.affordable && <span className="ml-1 text-white/60">— today's free prompts are spent</span>}
+      {!s.affordable && <span className="ml-1 text-white/60">— today's free PromptZ are spent</span>}
     </span>
   );
 }
@@ -562,7 +562,7 @@ export default function LookmaxZ() {
                     {res.working?.length > 0 && (
                       <ul className="list-disc space-y-0.5 pl-5 text-[12px] text-emerald-200/90">{res.working.map((w, i) => <li key={i}>{w}</li>)}</ul>
                     )}
-                    <p className="text-[11px] text-emerald-300">Charged {res.cost_cents} {PROMPTZ} once — or covered by a free prompt — however many sectors.</p>
+                    <p className="text-[11px] text-emerald-300">Charged {res.cost_cents} {PROMPTZ} once — or covered by a free PromptZ — however many sectors.</p>
                   </section>
                   {Object.keys(res.sectors).map((k) => (
                     <Sector key={k} k={k} meta={meta[k]} data={res.sectors[k]} shop={res.shop?.[k]} affiliate={res.affiliate_note} />

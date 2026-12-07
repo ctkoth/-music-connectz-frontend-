@@ -98,7 +98,7 @@ export default function VoiceZ() {
   const price = (
     <span className="text-[11px]">
       {d.free_today
-        ? <span className="text-emerald-300">Free today <span className="text-white/60">— uses 1 of your {d.daily_remaining} free prompts left</span></span>
+        ? <span className="text-emerald-300">Free today <span className="text-white/60">— uses 1 of your {d.daily_remaining} free PromptZ left</span></span>
         : <span className="text-mcz-ember">−{d.preview_cost_cents} {PROMPTZ}</span>} <AiEnergy />
       <span className="text-white/55"> · A reply that fails isn't charged.</span>
     </span>
@@ -251,7 +251,7 @@ function SampleBox({ s }) {
   return (
     <div className="mt-2 rounded-lg bg-white/5 p-3 text-sm text-white/80">
       <p>{s.text}</p>
-      <p className="mt-1 text-[11px] text-white/55">{s.note} {s.free_prompt ? "Used a free prompt." : `Charged ${s.charged_cents} ${PROMPTZ}.`}</p>
+      <p className="mt-1 text-[11px] text-white/55">{s.note} {s.free_prompt ? "Used a free PromptZ." : `Charged ${s.charged_cents} ${PROMPTZ}.`}</p>
     </div>
   );
 }

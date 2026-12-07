@@ -84,7 +84,7 @@ export default function StagePanel({ tracks, measure, apply, busy }) {
             <button type="button" className="re-btn !w-auto px-3 !py-1.5" disabled={applied} onClick={() => { apply(res.moves.filter((m) => m.id)); setApplied(true); }}>
               {applied ? "Applied — Undo puts it back" : "Apply to the faders"}
             </button>
-            {res.charged_cents > 0 ? <span className="text-mcz-ember">Charged −{res.charged_cents} {PROMPTZ}</span> : <span className="text-white/50">Covered by a free prompt.</span>}
+            {res.charged_cents > 0 ? <span className="text-mcz-ember">Charged −{res.charged_cents} {PROMPTZ}</span> : <span className="text-white/50">Covered by a free PromptZ.</span>}
           </div>
         </div>
       )}

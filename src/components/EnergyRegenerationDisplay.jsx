@@ -38,13 +38,10 @@ export default function EnergyRegenerationDisplay() {
   useEffect(() => {
     if (perHour == null) return;
 
-    // Calculate next refill time (on the hour)
+    // Energy resets once a day at 00:00 UTC (the server's day). Unused Energy does not carry over.
     const updateNextRefill = () => {
       const now = new Date();
-      const nextHour = new Date(now.getTime() + (60 - now.getMinutes()) * 60000);
-      nextHour.setSeconds(0);
-      nextHour.setMilliseconds(0);
-      setNextRefillTime(nextHour);
+      setNextRefillTime(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)));
     };
 
     updateNextRefill();
@@ -60,16 +57,16 @@ export default function EnergyRegenerationDisplay() {
   return (
     <div
       className="flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/5 px-3 py-2 text-xs"
-      title={`Energy regenerates ${perHour}${ENERGY}/hour on your plan. Next refill at ${nextRefillTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+      title={`Your day's Energy is ${perHour * 24}${ENERGY} on your plan. It resets at ${nextRefillTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} and what is left unused is lost.`}
     >
       <Zap size={14} className="text-emerald-300 shrink-0" />
       <span className="text-emerald-300">
-        +{perHour}{ENERGY}/hr
+        {perHour * 24}{ENERGY}/day
       </span>
-      {minsUntilRefill > 0 && minsUntilRefill < 60 && (
+      {minsUntilRefill > 0 && minsUntilRefill < 600 && (
         <>
           <Clock size={12} className="text-white/30 ml-1 shrink-0" />
-          <span className="text-white/50">{minsUntilRefill}m</span>
+          <span className="text-white/50">{Math.floor(minsUntilRefill / 60)}h {minsUntilRefill % 60}m</span>
         </>
       )}
     </div>

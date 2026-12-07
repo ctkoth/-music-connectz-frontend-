@@ -41,7 +41,7 @@ export default function RunPrice({ s, noun = "runs", inShell = false, failed = f
       <span className="text-[11px] text-emerald-300">
         Free today <AiEnergy />{" "}
         <span className="text-white/60">
-          — uses 1 of your {v.left} free prompt{v.left === 1 ? "" : "s"} left{v.allowance ? ` (${v.allowance} a day)` : ""}
+          — uses 1 of your {v.left} free PromptZ{v.left === 1 ? "" : "s"} left{v.allowance ? ` (${v.allowance} a day)` : ""}
         </span>
       </span>
     );
@@ -57,7 +57,7 @@ export default function RunPrice({ s, noun = "runs", inShell = false, failed = f
           </>
         ) : <>−{v.cost} {PROMPTZ}</>} <AiEnergy />{" "}
         <span className="text-white/50">
-          — {v.freeLeft ? "a free prompt doesn't cover a run this size" : "no free prompts left today"}
+          — {v.freeLeft ? "a free PromptZ doesn't cover a run this size" : "no free PromptZ left today"}
           {v.split && v.split.cents > 0 ? `, so ${PROMPTZ} first, then your balance` : ""}
         </span>
       </span>
@@ -71,7 +71,7 @@ export default function RunPrice({ s, noun = "runs", inShell = false, failed = f
   return (
     <div role="status" className="w-full space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/70">
       <p>
-        {v.freeLeft ? "Your free prompts don't cover a run this size" : "No free prompts left today"}
+        {v.freeLeft ? "Your free PromptZ don't cover a run this size" : "No free PromptZ left today"}
         {", and you don't have enough to pay for this one: it costs "}
         <span className="text-mcz-ember">−{v.cost} {PROMPTZ}</span>
         {v.holds ? (

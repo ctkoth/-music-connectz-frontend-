@@ -288,7 +288,7 @@ export default function Register() {
                 {t.key === "premium" && <li>✓ Everything in Free</li>}
                 <li>✓ Keep all your takes</li>
                 <li>✓ {t.daily_prompts} AI runs/day — coach, OCC, DirectZ</li>
-                <li>✓ {t.energy_per_hour} ⚡/hour</li>
+                <li>✓ {t.energy_per_hour * 24} ⚡ every day</li>
                 <li>✓ {t.upload_mb >= 1024 ? `${Math.round(t.upload_mb / 1024)}GB` : `${t.upload_mb}MB`} per upload</li>
                 <li>✓ Post, rate and earn 🍥</li>
               </ul>

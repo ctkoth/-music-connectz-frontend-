@@ -62,10 +62,10 @@ function Price({ price, daily }) {
       −{price.cost_cents} {PROMPTZ}
       <span className="text-white/60">
         {left > 0
-          ? " a take — this costs more than a free prompt covers"
+          ? " a take — this costs more than a free PromptZ covers"
           : IN_SHELL
-            ? " a take from PromptZ you already hold — today's free prompts are used and renew tomorrow"
-            : " a take — today's free prompts are used"}
+            ? " a take from PromptZ you already hold — today's free PromptZ are used and renew tomorrow"
+            : " a take — today's free PromptZ are used"}
       </span>
     </span>
   );

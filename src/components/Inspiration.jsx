@@ -236,7 +236,7 @@ function BuildPlan({ blueprint, plan, note }) {
 // brief and its price beside it before it is pressed. On the trial there is no writer, so no door.
 function FactorTable({ title, rows, doors, note, trial, track, against, picked, onPick }) {
   if (!rows?.length) return null;
-  const price = (c) => (c ? (c.free_today ? "Free today — uses 1 free prompt" : `−${c.amount} ${PROMPTZ}`) : "");
+  const price = (c) => (c ? (c.free_today ? "Free today — uses 1 free PromptZ" : `−${c.amount} ${PROMPTZ}`) : "");
   return (
     <div className="space-y-1.5 rounded border border-white/10 p-2">
       <p className="font-semibold text-white">{title}</p>
@@ -412,7 +412,7 @@ export function InspirationResult({ res, scores, genre, trial = false }) {
             </button>
             {fixDoor.cost && (
               <span className="text-[11px] text-mcz-ember">
-                {fixDoor.cost.free_today ? "Free today — uses 1 free prompt" : `−${fixDoor.cost.amount} ${PROMPTZ}`} when you press Write
+                {fixDoor.cost.free_today ? "Free today — uses 1 free PromptZ" : `−${fixDoor.cost.amount} ${PROMPTZ}`} when you press Write
               </span>
             )}
           </div>
@@ -434,7 +434,7 @@ export function InspirationResult({ res, scores, genre, trial = false }) {
               {/* The writer's price, beside the door, before it is pressed (charged in Sentence ConnectZ on Write). */}
               {door?.cost && (
                 <span className="text-[11px] text-mcz-ember">
-                  {door.cost.free_today ? "Free today — uses 1 free prompt" : `−${door.cost.amount} ${PROMPTZ}`} when you press Write
+                  {door.cost.free_today ? "Free today — uses 1 free PromptZ" : `−${door.cost.amount} ${PROMPTZ}`} when you press Write
                 </span>
               )}
             </div>
@@ -516,7 +516,7 @@ export default function Inspiration({ appKey, genre, hostBlob, hostName }) {
         </button>
         {/* Price beside the control, before it is pressed; a failed run is free. */}
         <span className="text-mcz-ember">
-          {info.free_today ? "Free today — uses 1 free prompt" : `−${info.cost_cents} ${PROMPTZ}`}
+          {info.free_today ? "Free today — uses 1 free PromptZ" : `−${info.cost_cents} ${PROMPTZ}`}
           {needsEnergy && <> · −{info.post_energy_cost} {ENERGY} for using a post</>}
         </span>
         <span className="text-white/55">Not charged if it fails · nothing saved</span>

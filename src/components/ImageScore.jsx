@@ -64,7 +64,7 @@ export default function ImageScore({ getImage, busy }) {
           </button>
           {res.caveat && res.purpose === "profile" && <p className="text-white/55">{res.caveat}</p>}
           {res.purpose !== "profile" && <LooksDoor />}
-          <p className="text-white/55">{res.charged_cents ? `Charged −${res.charged_cents} ${PROMPTZ}.` : "Covered by a free prompt."}</p>
+          <p className="text-white/55">{res.charged_cents ? `Charged −${res.charged_cents} ${PROMPTZ}.` : "Covered by a free PromptZ."}</p>
         </div>
       )}
     </div>

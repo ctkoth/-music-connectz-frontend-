@@ -75,7 +75,7 @@ export function missingLine(work, labelOf) {
 export function chargeLine(run) {
   const c = run?.charged_cents;
   if (typeof c === "number") {
-    return c > 0 ? `Charged as a normal run: −${c} ${PROMPTZ}.` : "Not charged — a free prompt covered it.";
+    return c > 0 ? `Charged as a normal run: −${c} ${PROMPTZ}.` : "Not charged — a free PromptZ covered it.";
   }
   return "It counted as a normal run.";
 }

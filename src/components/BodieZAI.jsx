@@ -154,7 +154,7 @@ export function AskAI({ scope, id, disabled = false }) {
         <ReadPrice /> <span className="text-white/50">· not charged if it can't be done</span>
       </span>
       {!state.configured && <p className="text-[11px] text-mcz-gold">The AI coach isn't switched on yet.</p>}
-      {!state.affordable && <p className="text-[11px] text-mcz-ember">Today's free prompts are spent and a read costs more than you hold.</p>}
+      {!state.affordable && <p className="text-[11px] text-mcz-ember">Today's free PromptZ are spent and a read costs more than you hold.</p>}
       {msg && <p role="alert" className="text-[11px] text-mcz-ember">{msg}</p>}
       {row && (
         <div className="space-y-2 rounded-xl border border-mcz-cyan/25 bg-white/[0.03] p-3">
@@ -284,7 +284,7 @@ export function AICoachView({ exercises }) {
           <li><span className="text-white/85">AI read</span> — {state?.read_note || "reads what you logged."} It's on every workout and routine in RoutineZ and every muscle in BodyMap.</li>
           <li><span className="text-white/85">Form check</span> — {state?.form_note || "watches one video of one set."}</li>
         </ul>
-        {state && <p className="text-[11px]">One read: <ReadPrice /> <span className="text-white/55">· {state.daily_prompts_left} of {state.daily_prompts} free prompts left today</span></p>}
+        {state && <p className="text-[11px]">One read: <ReadPrice /> <span className="text-white/55">· {state.daily_prompts_left} of {state.daily_prompts} free PromptZ left today</span></p>}
       </div>
       <FormCheck exercises={exercises} />
       <AIReads />

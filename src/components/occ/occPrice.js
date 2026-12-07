@@ -44,7 +44,7 @@ export function sendPrice(engine, state = {}) {
   if (engine.free_today) {
     return {
       kind: "free", canSend: true,
-      text: `Free today — uses 1 of your ${allowance} free prompts`,
+      text: `Free today — uses 1 of your ${allowance} free PromptZ`,
       note: `${left} left today.`,
     };
   }
@@ -55,8 +55,8 @@ export function sendPrice(engine, state = {}) {
   const max = Number(state.daily_prompt_max_cents ?? 0);
   let note = "";
   if (allowance > 0) {
-    if (cost > max) note = `A free prompt covers engines up to ${amount(max, PROMPTZ)}.`;
-    else if (left <= 0) note = "Today's free prompts are spent.";
+    if (cost > max) note = `A free PromptZ covers engines up to ${amount(max, PROMPTZ)}.`;
+    else if (left <= 0) note = "Today's free PromptZ are spent.";
   }
   if (engine.affordable === false) {
     const have = Number(state.promptz ?? 0) + Number(state.money_cents ?? 0);

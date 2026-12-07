@@ -48,7 +48,7 @@ export default function ShotDirector({ trackId, startAt, count, look, reference,
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
 
-  const cost = d.free_today ? "Free today — uses one of your daily free prompts"
+  const cost = d.free_today ? "Free today — uses one of your daily free PromptZ"
     : `−${d.cost_cents} ${PROMPTZ}`;
 
   return (

@@ -16,7 +16,7 @@ test("an engine the allowance covers says Free today, and which allowance", () =
   const p = sendPrice(haiku, state);
   assert.equal(p.kind, "free");
   assert.equal(p.canSend, true);
-  assert.equal(p.text, "Free today — uses 1 of your 3 free prompts");
+  assert.equal(p.text, "Free today — uses 1 of your 3 free PromptZ");
   assert.match(p.note, /2 left today/);
 });
 
@@ -32,10 +32,10 @@ test("a paid message states −N 🏷️ using the shared mark, not a typed one"
 });
 
 test("why a dear engine is not covered is said while there is time to switch", () => {
-  assert.match(sendPrice(opus, state).note, /free prompt covers engines up to 3/);
+  assert.match(sendPrice(opus, state).note, /free PromptZ covers engines up to 3/);
   const spent = sendPrice({ ...haiku, free_today: false }, { ...state, daily_prompts_left: 0 });
   assert.equal(spent.kind, "paid");
-  assert.match(spent.note, /free prompts are spent/);
+  assert.match(spent.note, /free PromptZ are spent/);
 });
 
 test("a wallet that cannot cover it turns Send off and says by how much", () => {
@@ -137,7 +137,7 @@ test("the per-second rate is read from the server's number, with the shared mark
 const answered = (status, data) => Object.assign(new Error(data?.detail || "x"), { status, data });
 
 test("the server's sentence is shown unreworded when the server answered", () => {
-  const e = answered(402, { detail: "Opus costs 8 🏷️ a message and today's free prompts are spent.",
+  const e = answered(402, { detail: "Opus costs 8 🏷️ a message and today's free PromptZ are spent.",
     open_in: "occ", target: "occ-chat", buy_in: "membershipz", buy_target: "promptz-door" });
   const f = chatFailure(e);
   assert.equal(f.kind, "payment");

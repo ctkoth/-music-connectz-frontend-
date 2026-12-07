@@ -26,7 +26,7 @@ const PERK_ROWS = [
   { label: "Characters — bio, posts, DMs, AI prompts", key: "char_limit", fmt: fmtChars },
   { label: "Per-upload size", key: "upload_mb", fmt: fmtMb },
   { label: "Storage", key: "storage_mb", fmt: fmtMb },
-  { label: "Energy per hour (before reach)", key: "energy_per_hour", fmt: (v) => `${v} ⚡` },
+  { label: "Energy each day (before reach)", key: "energy_per_hour", fmt: (v) => `${v * 24} ⚡` },
   { label: "Platform fee on your sales", key: "platform_fee_pct", fmt: (v) => `${v}%` },
   { label: "Energy per $1 topped up", key: "energy_per_dollar", fmt: (v) => `${v}×` },
   { label: "Daily free AI prompts", key: "daily_prompts", fmt: (v) => String(v) },
