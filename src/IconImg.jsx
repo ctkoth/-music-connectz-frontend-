@@ -304,6 +304,8 @@ export const CUSTOM_ICONS = {
   "badge_legendary.png": "/icons/badge_legendary.jpg",
   "badge_supreme.png": "/icons/badge_supreme.jpg",
   "badge_perfect.png": "/icons/badge_perfect.jpg",
+  // PersonalitieZ itself (Corey's art, filed under SocialiZ): the ProfileZ block and the test page header.
+  "personalitiez.png": "/icons/socializez.personalitiez.png",
   // PersonalitieZ badges: Corey's sixteen neon figures, one per declared type (purple, green, cyan, gold by
   // the middle letters). The server's badge key is `personality_<code>` and its icon `badge_<key>.png`.
   "badge_personality_intj.png": "/icons/badge_personality_intj.jpg",

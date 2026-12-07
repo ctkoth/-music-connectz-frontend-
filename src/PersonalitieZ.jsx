@@ -11,6 +11,7 @@
 // answered stays unanswered rather than defaulting to a side — which is why
 // every control below has three states and not two.
 import { useEffect, useState } from "react";
+import { IconImg } from "./IconImg.jsx";
 import { api } from "./api.js";
 
 /** The four axes, or [] until they arrive. A failed fetch renders nothing —
@@ -92,7 +93,7 @@ export default function PersonalitieZ({ value, onChange, axes: given }) {
   return (
     <div data-tour="personalitiez">
       <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-        🧭 PersonalitieZ ({answered} of {axes.length} answered)
+        <IconImg icon="personalitiez.png" alt="" className="h-6 w-6 rounded object-cover" fallback={<span>🧭</span>} /> PersonalitieZ ({answered} of {axes.length} answered)
       </p>
       <p className="mb-3 text-[11px] leading-relaxed text-white/55">
         Four axes, and neither side of any of them is better — this is something you say
@@ -123,7 +124,7 @@ export function PersonalityFilter({ value = {}, onChange, note }) {
   return (
     <div className="space-y-2">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-        🧭 PersonalitieZ {on ? `· ${on} axis${on === 1 ? "" : "es"} on` : ""}
+        <IconImg icon="personalitiez.png" alt="" className="h-6 w-6 rounded object-cover" fallback={<span>🧭</span>} /> PersonalitieZ {on ? `· ${on} axis${on === 1 ? "" : "es"} on` : ""}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {axes.map((a) => (

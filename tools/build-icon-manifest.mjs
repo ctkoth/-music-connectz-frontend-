@@ -164,6 +164,17 @@ const KEYS = {
   "intelligencez.animeconnectz.jpg": "animeconnectz.png",
   "designz.characterz.jpg": "characterz.png",
   "personaz.designer.jpg": "personaz_designer.png",
+  // Wired by an audit of the unplaced files: each matches ONE registry key that had no supplied art, by name.
+  "skillz.breathz.jpg": "breathz.png",
+  "skillz.clarinetz.jpg": "clarinetz.png",
+  "skillz.flutez.jpg": "flutez.png",
+  "skillz.saxz.jpg": "saxz.png",
+  "skillz.trumpetz.jpg": "trumpetz.png",
+  "personaz.producer.png": "personaz_producer.png",
+  "personaz.weightlifter.png": "personaz_weightlifter.png",
+  "lilith.anytime.png": "lilith_anytime.png",
+  "intelligence.ratez.jpg": "ratez.png",
+  "socializez.personalitiez.png": "personalitiez.png",
   // BadgeZ art Corey is drawing: drop badgez.<name>.jpg into public/icons and
   // rebuild; it replaces that badge's neon medal (tools/make-neon-badges.mjs).
   "badgez.highnotez.jpg": "badge_high_notez.png",
