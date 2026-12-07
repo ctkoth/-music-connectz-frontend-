@@ -197,9 +197,9 @@ export const ABOUT_REST = {
     next: ["postz", "viewz", "membershipz"],
   },
   soundcloudengagementz: {
-    does: "Report likes, reposts and comments you have made on your own SoundCloud tracks and earn ⚡. There are daily limits so it cannot be gamed.",
-    gets: "A little Energy for the SoundCloud engagement you bring.",
-    cost: "Free. The amounts are on the control, and they are the server's, not typed on the screen.",
+    does: "Earn 🍥 on tracks other members are promoting by really listening or leaving a real comment, and put a budget behind your own post to get it heard. You can also report likes, reposts and comments from your own SoundCloud tracks for a little ⚡, with daily limits so it cannot be gamed.",
+    gets: "Spendable 🍥 from listening, real listeners and comments for your own track, and a little Energy for the SoundCloud engagement you bring.",
+    cost: "Earning is free. Promoting your own post spends 🍥 from your balance, and the budget is on the button before you press it; what is not spent comes back. The amounts are the server's, not typed on the screen.",
     next: ["postz", "profilez", "logz"],
   },
 

@@ -64,6 +64,8 @@ import { P } from "../phrases.js";
 import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import ShareSheet from "../components/ShareSheet.jsx";
+import PromoteButton from "../components/PromoteButton.jsx";
+import PromoLine from "../components/PromoLine.jsx";
 import CoachReadCard, { CoachReadSetting } from "../components/CoachReadCard.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
 import PostParts from "../components/PostParts.jsx";
@@ -909,6 +911,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
             </span>
           )}
           {post.mine && post.visibility === "public" && <BoostButton post={post} onChanged={onChanged} onFlash={onFlash} />}
+          {post.mine && post.visibility === "public" && <PromoteButton post={post} onFlash={onFlash} />}
           {post.mine && post.visibility === "public" && <PinButton id={post.id} />}
           {canEdit && (
             <button onClick={remove} disabled={busy}
@@ -993,6 +996,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
             </p>
           )}
           <ChallengeButton post={post} />
+          <PromoLine promo={post.promo} />
           {post.description && (
             <p className="mt-1 whitespace-pre-wrap text-sm text-white/80"><MentionText text={post.description} /></p>
           )}

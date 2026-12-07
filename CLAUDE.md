@@ -3703,3 +3703,15 @@ no place free it is disabled and says to leave one of ours out (the checkbox abo
 are full, and the tooltip says to delete one of your own first. Premium and StatZ have no `shared` and see the old count. The "what is VoiceZ" card
 and its five voices say the same (`appAboutRest.js`, `appAboutRestVoices.js`). Merge the backend first: an older server sends no `shared` and the
 screen reads as before. Driven in a 900px browser as a Free member: all four ticked → give up Polly → "3 of ours, 0 of yours, 1 place free".
+
+## Promote a post: the price and the gain are on the control (Corey, Dec 2026)
+
+`components/PromoteButton.jsx` (owner, beside Boost, public posts only), `components/PromoLine.jsx` (the "📣 Promoted — +1 🍥 for
+listening 30 seconds, +2 🍥 for a comment of 20+ characters" line under a post's title, before play is pressed) and
+`components/PromoOpen.jsx` (the Earn list, on the SoundCloudEngagementZ page, with a jump to each post and the member's own
+campaigns). The words are `src/promoz.js` (pure, tested in `promoz.test.mjs`); every number, range and refusal is the server's
+(`apps/economy/promoz.py`), so none is typed here. The start button reads `Start for −N 🍥` in ember and the stop button
+`+N 🍥` in green; a member who may not earn is told why in the server's own sentence. A failed fetch of the Earn list says so,
+because the member went there looking. **Ratings are not paid** and the popover says so. Merge the backend first: an older
+server sends no `promo` and answers 404 to the endpoints, so the card shows no line and the popover shows its error.
+Driven in a browser: not yet.

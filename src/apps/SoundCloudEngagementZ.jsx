@@ -6,6 +6,7 @@
 // gaming: 20 likes, 2 reposts, 5 comments per day.
 
 import SoundCloudEngagement from "../SoundCloudEngagement.jsx";
+import PromoOpen from "../components/PromoOpen.jsx";
 
 export default function SoundCloudEngagementZ() {
   return (
@@ -21,6 +22,7 @@ export default function SoundCloudEngagementZ() {
         </div>
 
         <div className="grid gap-4">
+          <PromoOpen />
           <SoundCloudEngagement />
 
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
