@@ -23,6 +23,7 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { api } from "../api.js";
 import { track } from "../track.js";
 import { LOGO } from "../logo.js";
+import { IconImg } from "../IconImg.jsx";
 
 const LABEL = { basic: "the short one", advanced: "the long one" };
 
@@ -170,6 +171,7 @@ export default function PersonalityTest() {
       ) : (
         <>
           <div className="mb-4">
+            <IconImg icon="personalitiez.png" alt="PersonalitieZ" className="mb-2 h-14 w-14 rounded-xl object-cover shadow-neon" fallback={null} />
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
               What kind of collaborator are you?
             </h1>
