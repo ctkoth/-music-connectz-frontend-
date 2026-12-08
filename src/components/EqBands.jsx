@@ -3,7 +3,10 @@
 // How many is the tier's (`eq_bands`, served: src/eqbands.js); an EQ already over the count keeps every
 // band and can still change or remove them, it just cannot add. `above` is the words for the plans above
 // the member, built from the served numbers (`bandsAbove`), so the line never names a number nobody sent.
+import { useState } from "react";
 import { Lock, Plus, X } from "lucide-react";
+import EqGraph from "./EqGraph.jsx";
+import EqPresets from "./EqPresets.jsx";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL } from "../standalone.js";
 import { BAND_TYPES, F, Q, SLOPES, bandRoom, fmtHz, hasGain, hasWidth, isCut, newBand } from "../eqbands.js";
@@ -15,8 +18,12 @@ const sdb = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Number(v)).toF
 export default function EqBands({ bands, onChange, gainMax = 12, cap, above = "", name = "EQ", note = "", compact = false }) {
   const room = bandRoom(bands.length, cap);
   const set = (i, patch) => onChange(bands.map((b, k) => (k === i ? { ...b, ...patch } : b)));
+  const [graphNote, setGraphNote] = useState("");
   return (
     <div className="space-y-2">
+      <EqPresets bands={bands} onChange={onChange} gainMax={gainMax} cap={cap} name={name} />
+      <EqGraph bands={bands} onChange={onChange} gainMax={gainMax} cap={cap} name={name} onNote={setGraphNote} />
+      {graphNote && <p className="text-[10px] text-mcz-gold" role="status">{graphNote}</p>}
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-[11px] text-white/50">
         <span>EQ bands</span>
         <span className="tabular-nums">
