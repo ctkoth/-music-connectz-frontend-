@@ -26,6 +26,7 @@ import { matchesApp, purposeOf } from "./appPurpose.js";
 import { FOCUS_MODE, inFocus } from "./focus.js";
 
 import { loadLimits } from "./limits.js";
+import { reportTabOpen } from "./tabOpen.js";
 import { LAST_KEY, PINS_KEY, USAGE_KEY, frecency, readSeeds } from "./yourApps.js";
 const HIDDEN_KEY = "mcz_hidden_apps";
 const AI_PICK_COUNT = 5;
@@ -91,6 +92,8 @@ export function usePickConnectZ(currentKey) {
     });
     // When it was last opened, so an app a member stopped using fades (yourApps.js).
     writeStore(LAST_KEY, { ...(readStore(LAST_KEY) || {}), [currentKey]: Date.now() });
+    // An anonymous count for the owner (tabOpen.js): one slug, never who. Outside the guards above on purpose.
+    reportTabOpen(currentKey);
   }, [currentKey]);
 
   const togglePin = useCallback((key) => {
