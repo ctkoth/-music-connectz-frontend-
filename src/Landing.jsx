@@ -8,6 +8,7 @@ import DownloadTile, { AabLink } from "./components/DownloadTile.jsx";
 import { recommendedBuild, aabOnDesktop } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 import { LOGO } from "./logo.js";
+import { ExampleCard } from "./components/TrialExtras.jsx";
 
 // One mark per glossary word, kept HERE and not in glossary.js: that list also
 // feeds the <Term> tooltips, which print a definition inside a sentence, and an
@@ -251,6 +252,17 @@ export default function Landing() {
     return () => { on = false; };
   }, []);
   useEffect(() => { track("landing_view"); }, []);
+  // A real scored take, shown before anything is asked of the visitor: the owner's own kept take on the lead coach,
+  // scored by the same coach they would get. Never an invented card; no example means nothing renders.
+  const [example, setExample] = useState(null);
+  const leadKey = coaches[0]?.app_key || "singz";
+  useEffect(() => {
+    let on = true;
+    api(`/api/${leadKey}/trial/`, { auth: false })
+      .then((d) => on && setExample(d?.example || null))
+      .catch(() => {});
+    return () => { on = false; };
+  }, [leadKey]);
   const build = recommendedBuild();
   return (
     <div className="mx-auto min-h-screen max-w-3xl px-5 py-10">
@@ -269,6 +281,9 @@ export default function Landing() {
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Get your take scored out of 10.<br className="hidden sm:block" /> Free, in about a minute.
         </h1>
+        <p className="mt-2 text-sm font-semibold text-mcz-cyan">Human-made, AI-scored.</p>
+        <p className="text-[12px] text-white/65">You perform it. A real coach marks it and says what to fix.</p>
+        {example && <div className="mx-auto mt-4 max-w-md"><ExampleCard example={example} title="See a real scored take first" /></div>}
         {/* No instrument line here: the comparison's instrument buttons are the
             server's list and the choice at once. A typed line said seven for as long
             as eleven coaches existed. */}
