@@ -65,6 +65,7 @@ import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import ShareSheet from "../components/ShareSheet.jsx";
 import PromoteButton from "../components/PromoteButton.jsx";
+import { promoPaidLine } from "../promoz.js";
 import PromoLine from "../components/PromoLine.jsx";
 import CoachReadCard, { CoachReadSetting } from "../components/CoachReadCard.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
@@ -797,11 +798,15 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
     const body = commentDraft.trim();
     if (!body) return;
     try {
-      setSocial(await api("/api/economy/social/comment/", { method: "POST", body: { item, body } }));
+      const r = await api("/api/economy/social/comment/", { method: "POST", body: { item, body } });
+      setSocial(r);
       playSound("comment");
       setCommentDraft("");
       draft.current = "";
-      onFlash(talk(P.postz_commented));
+      // What the promoted post ACTUALLY paid, as the server reported it (0 / absent = nothing, say nothing).
+      const paid = promoPaidLine(r?.promo_paid);
+      onFlash(talk(P.postz_commented) + (paid ? ` ${paid}` : ""));
+      if (paid) celebrate("spinaz", r.promo_paid, { label: "for the comment" });
     } catch (e) {
       onFlash(e.message || "Couldn't comment.");
       loadSocial();

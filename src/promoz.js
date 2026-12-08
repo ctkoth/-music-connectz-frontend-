@@ -43,3 +43,11 @@ export function genresFrom(text) {
   }
   return out.slice(0, 5);
 }
+
+// After a comment or a listen: what the server SAYS it paid out of a promotion. Nothing paid (0, absent,
+// not a number) says nothing — the gain was stated before the press, so silence is not a loss to explain.
+export function promoPaidLine(paid) {
+  const n = Number(paid);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return `Promoted post: +${n} ${SPINAZ} paid out of its budget.`;
+}

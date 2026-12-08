@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { earnLine, statusLine, cleanBudget, genresFrom } from "./promoz.js";
+import { earnLine, statusLine, cleanBudget, genresFrom, promoPaidLine } from "./promoz.js";
 
 const promo = { listen: 1, comment: 2, comment_min_chars: 20, left: 90, eligible: true, why: "", earned: [], mine: false };
 
@@ -39,4 +39,9 @@ test("a budget is a whole number inside the server's range", () => {
 test("genres are trimmed, lower-cased, unique and at most five", () => {
   assert.deepEqual(genresFrom(" Drill, drill ,Jazz\nTrap"), ["drill", "jazz", "trap"]);
   assert.equal(genresFrom("a,b,c,d,e,f,g").length, 5);
+});
+
+test("only what the server says it paid is shown, and nothing is said for nothing", () => {
+  assert.match(promoPaidLine(2), /\+2 /);
+  for (const none of [0, null, undefined, "", "x", -1]) assert.equal(promoPaidLine(none), "");
 });
