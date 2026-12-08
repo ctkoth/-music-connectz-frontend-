@@ -4,6 +4,8 @@ import { Zap, Music, X, Loader2, Bell, Globe, Volume2, ChevronRight } from "luci
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { track } from "../track.js";
+import ScheduleEditor from "./ScheduleEditor.jsx";
+import { scheduleBody } from "../habitSchedule.js";
 
 /**
  * Quick onboarding modal to get new users to set a daily habit.
@@ -14,6 +16,8 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
   const [step, setStep] = useState("intro"); // intro → confirm → done → preferences
   const [habitTitle, setHabitTitle] = useState("Daily vocal practice");
   const [frequency, setFrequency] = useState("daily");
+  // Starting plan: 7am, 3pm and 11pm every day. Changed freely in the form and later in the notifications panel.
+  const [schedule, setSchedule] = useState({ weekdays: [], times: [7, 15, 23] });
   const [creating, setCreating] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [language, setLanguage] = useState("en");
@@ -43,6 +47,7 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
         app_key: appKey,
         frequency,
         repeat: frequency,
+        ...(frequency === "daily" ? scheduleBody(schedule.weekdays, schedule.times) : {}),
         notifications_enabled: notificationsEnabled,
         language,
         sound_enabled: soundEnabled,
@@ -122,11 +127,18 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
             </div>
           </div>
 
+          {frequency === "daily" && (
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+              <ScheduleEditor weekdays={schedule.weekdays} times={schedule.times} onChange={setSchedule} />
+            </div>
+          )}
+
           <div className="flex gap-2">
             <button onClick={skip} className="flex-1 re-btn">
               Skip for now
             </button>
-            <button onClick={() => setStep("confirm")} className="flex-1 neon-btn-primary">
+            <button onClick={() => setStep("confirm")} disabled={frequency === "daily" && !schedule.times.length}
+              className="flex-1 neon-btn-primary disabled:opacity-40">
               <Music size={14} /> Set habit
             </button>
           </div>
