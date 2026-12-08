@@ -6,7 +6,7 @@
 import { Lock, Plus, X } from "lucide-react";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL } from "../standalone.js";
-import { BAND_TYPES, F, Q, bandRoom, fmtHz, newBand } from "../eqbands.js";
+import { BAND_TYPES, F, Q, SLOPES, bandRoom, fmtHz, hasGain, hasWidth, isCut, newBand } from "../eqbands.js";
 
 const toLog = (f) => Math.log(f / F.min) / Math.log(F.max / F.min);
 const fromLog = (x) => Math.round(F.min * Math.pow(F.max / F.min, x));
@@ -35,20 +35,41 @@ export default function EqBands({ bands, onChange, gainMax = 12, cap, above = ""
               aria-label={`${name} band ${i + 1} frequency`} aria-valuetext={fmtHz(b.f)}
               onChange={(e) => set(i, { f: fromLog(Number(e.target.value)) })} />
           </label>
-          <label className="block min-w-0 text-[11px] text-white/60">
-            <span className="flex justify-between"><span>Gain</span><span className="tabular-nums text-white/80">{sdb(b.gain)}</span></span>
-            <input type="range" className="w-full" min={-gainMax} max={gainMax} step={0.5} value={b.gain}
-              aria-label={`${name} band ${i + 1} gain`} onChange={(e) => set(i, { gain: Number(e.target.value) })}
-              onDoubleClick={() => set(i, { gain: 0 })} />
-            {b.type === "peaking" && (
-              <span className="mt-1 flex items-center gap-2">
-                <span className="shrink-0">Width</span>
-                <input type="range" className="w-full" min={Q.min} max={Q.max} step={0.1} value={b.q}
-                  aria-label={`${name} band ${i + 1} width (Q)`} onChange={(e) => set(i, { q: Number(e.target.value) })} />
-                <span className="shrink-0 whitespace-nowrap tabular-nums text-white/80">Q {Number(b.q).toFixed(1)}</span>
-              </span>
-            )}
-          </label>
+          {hasGain(b.type) ? (
+            <label className="block min-w-0 text-[11px] text-white/60">
+              <span className="flex justify-between"><span>Gain</span><span className="tabular-nums text-white/80">{sdb(b.gain)}</span></span>
+              <input type="range" className="w-full" min={-gainMax} max={gainMax} step={0.5} value={b.gain}
+                aria-label={`${name} band ${i + 1} gain`} onChange={(e) => set(i, { gain: Number(e.target.value) })}
+                onDoubleClick={() => set(i, { gain: 0 })} />
+            </label>
+          ) : (
+            <div className="block min-w-0 text-[11px] text-white/60">
+              {isCut(b.type) ? (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="shrink-0">Slope</span>
+                  {SLOPES.map((sl) => (
+                    <button key={sl} type="button" aria-pressed={(b.slope ?? 12) === sl}
+                      aria-label={`${name} band ${i + 1} slope ${sl} dB per octave`}
+                      onClick={() => set(i, { slope: sl })}
+                      className={`rounded border px-2 py-0.5 tabular-nums ${(b.slope ?? 12) === sl ? "border-mcz-cyan bg-mcz-cyan/20 text-mcz-cyan" : "border-white/15 text-white/70"}`}>
+                      {sl} dB/oct
+                    </button>
+                  ))}
+                  <span className="text-white/50">steeper cuts more</span>
+                </span>
+              ) : (
+                <span className="text-white/50">A notch cuts this frequency only.</span>
+              )}
+            </div>
+          )}
+          {hasWidth(b.type) && (
+            <span className="flex items-center gap-2 text-[11px] text-white/60 sm:col-span-4">
+              <span className="shrink-0">Width</span>
+              <input type="range" className="w-full" min={Q.min} max={Q.max} step={0.1} value={b.q}
+                aria-label={`${name} band ${i + 1} width (Q)`} onChange={(e) => set(i, { q: Number(e.target.value) })} />
+              <span className="shrink-0 whitespace-nowrap tabular-nums text-white/80">Q {Number(b.q).toFixed(1)}</span>
+            </span>
+          )}
           <button className="justify-self-end text-white/55 hover:text-mcz-ember" aria-label={`Remove ${name} band ${i + 1}`}
             onClick={() => onChange(bands.filter((_, k) => k !== i))}><X size={14} /></button>
         </div>

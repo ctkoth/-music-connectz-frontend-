@@ -11,7 +11,7 @@
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
 import { nativeReductionDb } from "./meters.js";
-import { bandOn, cleanBands, defaultBands } from "../eqbands.js";
+import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
 export const MAX_INSERTS = 8;
 
@@ -104,7 +104,7 @@ export const PLUGINS = {
   },
   filter: {
     label: "Filter", emoji: "🌗", what: "High-pass cuts rumble below the frequency; low-pass cuts fizz above it.",
-    params: { mode: P("Low-pass ← 0 · 1 → High-pass", 0, 1, 1, "", 1), freq: P("Frequency", 20, 20000, 80, "Hz"), q: P("Resonance (Q)", 0.1, 12, 0.7, "") },
+    params: { mode: P("Low-pass ← 0 · 1 → High-pass", 0, 1, 1, "", 1), freq: P("Frequency", 20, 20000, 80, "Hz"), q: P("Resonance (Q)", 0.1, 12, 0.7, ""), slope: P("Slope", 12, 24, 12, "dB/oct", 12) },
   },
   gain: {
     label: "Gain", emoji: "🔊", what: "Turns the signal up or down before the next effect.",
@@ -180,6 +180,10 @@ let seq = 0;
 
 export const EQ_GAIN = 18;
 // An EQ from before bands: low shelf, one bell, high shelf, at the frequencies it was saved with.
+/** Web Audio takes Q for a low-pass or high-pass in DECIBELS (the spec's rule; a bell and a notch take it linear). The rest of
+ *  the model is linear, so a cut's Q is converted here: 0.7071 linear is −3.01 dB, which is the Butterworth response. */
+export const cutQ = (q) => 20 * Math.log10(Math.max(1e-6, q));
+
 const legacyEqBands = (p = {}) => [
   { type: "lowshelf", f: num(p.lowFreq, 100), gain: num(p.lowGain, 0), q: 1 },
   { type: "peaking", f: num(p.midFreq, 1000), gain: num(p.midGain, 0), q: num(p.midQ, 1) },
@@ -267,9 +271,14 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const nyq = ctx.sampleRate * 0.45;
       let at = input;
       for (const b of cleanBands(insert.bands ?? legacyEqBands(p), { gain: EQ_GAIN }).filter(bandOn)) {
+        // A cut is one filter at 12 dB/oct, or two in series at 24 (the same Butterworth Qs the strip uses, so both engines agree).
+        if (b.type === "highpass" || b.type === "lowpass") {
+          for (const q of slopeQs(b.slope)) { const f = ctx.createBiquadFilter(); f.type = b.type; f.frequency.value = Math.min(b.f, nyq); f.Q.value = cutQ(q); at.connect(f); at = f; }
+          continue;
+        }
         const f = ctx.createBiquadFilter();
         f.type = b.type; f.frequency.value = Math.min(b.f, nyq); f.gain.value = b.gain;
-        if (b.type === "peaking") f.Q.value = b.q;
+        if (b.type === "peaking" || b.type === "notch") f.Q.value = b.q;
         at.connect(f); at = f;
       }
       at.connect(output);
@@ -312,9 +321,15 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       return { input, output, update };
     }
     case "filter": {
-      const f = ctx.createBiquadFilter();
-      input.connect(f).connect(output);
-      const update = (q) => { f.type = q.mode >= 0.5 ? "highpass" : "lowpass"; f.frequency.value = q.freq; f.Q.value = q.q; };
+      // 12 dB/oct is one filter; 24 is two in series. A slope change rebuilds the graph (it is a choice, not a lane).
+      const sections = (Number(p.slope) === 24 ? [0, 1] : [0]).map(() => ctx.createBiquadFilter());
+      let at = input;
+      for (const f of sections) { at.connect(f); at = f; }
+      at.connect(output);
+      const update = (q) => {
+        const qs = slopeQs(q.slope, q.q);
+        sections.forEach((f, i) => { f.type = q.mode >= 0.5 ? "highpass" : "lowpass"; f.frequency.value = q.freq; f.Q.value = cutQ(qs[i]); });
+      };
       update(p);
       return { input, output, update };
     }

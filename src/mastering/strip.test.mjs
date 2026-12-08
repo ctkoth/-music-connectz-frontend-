@@ -83,3 +83,28 @@ test("any number of bands runs, each where it says", () => {
   const out = applyStrip([x, x], fs, { bands });
   assert.ok(Math.abs(rmsDb(out.channels[0]) - rmsDb(x) - eqAt({ bands }, fs, 800)) < 0.15);
 });
+
+test("a 24 dB/oct cut is steeper than 12 and both are −3 dB at their frequency (Butterworth)", () => {
+  const fs = 48000;
+  const cut = (slope) => cleanStrip({ bands: [{ type: "highpass", f: 100, slope }] });
+  const at = (s, f) => eqAt(s, fs, f);
+  // At the corner a Butterworth cut is 3 dB down, whatever its slope.
+  assert.ok(Math.abs(at(cut(12), 100) + 3) < 0.2, `12 dB/oct at 100 Hz: ${at(cut(12), 100)}`);
+  assert.ok(Math.abs(at(cut(24), 100) + 3) < 0.2, `24 dB/oct at 100 Hz: ${at(cut(24), 100)}`);
+  // An octave below, 24 dB/oct is cut about twice as hard (Butterworth: 12 vs 24 dB per octave of the stopband).
+  const d12 = at(cut(12), 50), d24 = at(cut(24), 50);
+  assert.ok(d24 < d12 - 8, `an octave down: 12 gives ${d12}, 24 gives ${d24}`);
+  // Far above, nothing is cut.
+  assert.ok(Math.abs(at(cut(24), 5000)) < 0.1);
+});
+
+test("a low cut takes the highs away, and a notch removes only its own frequency", () => {
+  const fs = 48000;
+  const lp = cleanStrip({ bands: [{ type: "lowpass", f: 4000, slope: 12 }] });
+  assert.ok(eqAt(lp, fs, 12000) < -8, "the highs are cut");
+  assert.ok(Math.abs(eqAt(lp, fs, 200)) < 0.5, "the lows are left alone");
+  const notchS = cleanStrip({ bands: [{ type: "notch", f: 1000, q: 4 }] });
+  assert.ok(eqAt(notchS, fs, 1000) < -40, `the notch is deep at its centre: ${eqAt(notchS, fs, 1000)}`);
+  assert.ok(Math.abs(eqAt(notchS, fs, 300)) < 0.5, "a far-away frequency is untouched");
+  assert.ok(Math.abs(eqAt(notchS, fs, 3000)) < 0.5, "and so is one a few octaves up");
+});

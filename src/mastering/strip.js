@@ -7,8 +7,8 @@
 // many tracks and how many EQ BANDS (tracks Free 3 / Premium 6 / StatZ unlimited; bands Free 3 / Premium 6 / StatZ 12, the band count applied
 // where a band is added — src/eqbands.js); it never says whether a track may have an EQ. The low cut is
 // a filter, not a band, and is not counted.
-import { dbToGain, highPass, lowShelf, highShelf, peaking, biquadInPlace, responseDb } from "./dsp.js";
-import { bandOn, bandWords, cleanBands, defaultBands } from "../eqbands.js";
+import { dbToGain, highPass, lowPass, notch, lowShelf, highShelf, peaking, biquadInPlace, responseDb } from "./dsp.js";
+import { bandOn, bandWords, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
 export const EQ_MIN = -12;
 export const EQ_MAX = 12;
@@ -73,6 +73,12 @@ export function eqCascade(raw, fs) {
   for (const b of s.bands) {
     if (!bandOn(b)) continue;
     const f = Math.min(b.f, fs * 0.45);
+    if (b.type === "highpass" || b.type === "lowpass") {
+      // A cut is one section at 12 dB/oct, or two cascaded at 24 (their Qs make the Butterworth response).
+      for (const q of slopeQs(b.slope)) out.push(b.type === "highpass" ? highPass(fs, f, q) : lowPass(fs, f, q));
+      continue;
+    }
+    if (b.type === "notch") { out.push(notch(fs, f, b.q)); continue; }
     out.push(b.type === "lowshelf" ? lowShelf(fs, f, b.gain, 1) : b.type === "highshelf" ? highShelf(fs, f, b.gain, 1) : peaking(fs, f, b.gain, b.q));
   }
   return out;

@@ -77,6 +77,15 @@ export function lowPass(fs, f0, q = Math.SQRT1_2) {
   };
 }
 
+/** A notch: cuts one frequency, narrow at a high Q and wide at a low one. Unity everywhere else (RBJ). */
+export function notch(fs, f0, q = Math.SQRT1_2) {
+  const w = (2 * Math.PI * f0) / fs;
+  const alpha = Math.sin(w) / (2 * q);
+  const c = Math.cos(w);
+  const a0 = 1 + alpha;
+  return { b0: 1 / a0, b1: (-2 * c) / a0, b2: 1 / a0, a1: (-2 * c) / a0, a2: (1 - alpha) / a0 };
+}
+
 // Transposed direct form II, in place. Returns the array for chaining.
 export function biquadInPlace(x, co) {
   const { b0, b1, b2, a1, a2 } = co;

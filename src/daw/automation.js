@@ -21,7 +21,7 @@ export const PARAMS = {
   pan: { label: "Pan", min: -1, max: 1, unit: "", rest: 0 },
 };
 export const FX_STEP = 0.025;
-const NOT_AUTOMATABLE = new Set(["decay", "type", "sync", "mode"]);
+const NOT_AUTOMATABLE = new Set(["decay", "type", "sync", "mode", "slope"]);
 
 export const fxKey = (ins, p) => `fx:${ins.type}:${ins.id}:${p}`;
 /** { type, id, p } for an effect lane's key, or null for volume / pan / junk. */
