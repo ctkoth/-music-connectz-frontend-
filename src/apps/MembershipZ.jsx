@@ -12,6 +12,7 @@ import { IconImg } from "../IconImg.jsx";
 import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
 import PlanMonth from "../components/PlanMonth.jsx";
+import SpinazPlans from "../components/SpinazPlans.jsx";
 import { APP_BENEFITS, TIER_BLURB, TIER_MATRIX, TIER_ORDER } from "../tierBenefits.js";
 
 const ANDROID_BUILD = BUILDS.find((b) => b.key === "android");
@@ -191,6 +192,9 @@ function MembershipZInner() {
           </a>
         )}
       </div>
+
+      {/* The same plans, paid in 🍥 (100 🍥 = $1), with the founding discount. Priced and explained by the server. */}
+      <SpinazPlans onBought={() => { api("/api/auth/me/").then(setMe).catch(() => {}); loadMem(); api("/api/economy/founding/").then(setFounding).catch(() => {}); }} />
 
       {/* Tier comparison. Same story as the founding anchor above:
           `offerz_engine.py`'s "Compare the tiers" prompt-wall offer has
