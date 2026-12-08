@@ -3721,3 +3721,16 @@ button and ran off the LEFT edge of a phone (it is a fixed full-width panel unde
 put in…") to the person earning (the server serves `earn_note`, worded for the earner) with its rows crammed into one line (stacked now). No sideways
 scroll, no console errors of ours (the 404s are `StorageNotice` asking the Vite origin for `/`, local only). Not seen: a listen paying (needs a real
 30 s of audio), and the comment answer now carries `promo_paid` (what the server ACTUALLY paid, absent when nothing), which the screen shows as a flash and a `+2 🍥 for the comment` toast (`promoPaidLine`; driven at 412px). The listen heartbeat carries the same key, not yet shown.
+
+### A comment's 🍥 are held ten minutes, and the promoter may decline one that isn't a comment
+
+Corey asked how to stop people typing nonsense to farm. No AI judge (the backend CLAUDE.md says why); a comment pays **after a hold, if it
+still stands**. The card says so before the press (`+2 🍥 for a comment of 20+ characters, held 10 min`), the answer after a comment says
+`+2 🍥 held for 10 min, paid if your comment stands` (`promoHeldLine`; **no celebration**, nothing has arrived) or, when the server refused
+it as filler, its sentence (`promo_why`: "…No 🍥 were reserved for it."). The promoter's popover lists **Comments waiting to be paid** with
+who, what they said and **Decline · +2 🍥 back to you** (the comment stays on the post; the server's `hold_note` says so), and the card shows
+"The promoter declined N of M comments" once any were, so declining everything to take the budget back is visible before somebody comments.
+The receipt says what is held and declined (`statusLine`). Driven at 412px: nonsense reserved nothing, a real comment was held (flash text
+read), the promoter saw it and declined another (budget back, comment still on the post, "1 comment declined"), no sideways scroll, no
+errors. Not seen: a hold actually ending in the browser (unit-tested with the clock moved; ten real minutes were not waited). Merge the backend first.
+

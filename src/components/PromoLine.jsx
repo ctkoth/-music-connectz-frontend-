@@ -13,6 +13,7 @@ export default function PromoLine({ promo }) {
         </span>
       )) : <span>{l.why}</span>}
       {l.eligible && <span className="text-white/40">{l.left} left</span>}
+      {l.eligible && l.declined && <span className="text-white/40">{l.declined}</span>}
     </p>
   );
 }
