@@ -2,12 +2,13 @@
 // list opens it on a click, so an effect looks and behaves the same from either place, the way a plugin window does.
 import { X } from "lucide-react";
 import EqBands from "../components/EqBands.jsx";
+import InsertMeter from "./InsertMeter.jsx";
 import { EQ_GAIN, PLUGINS, presetParams } from "./plugins.js";
 
 /** A control's value as it reads: its own name where it has one (sync: "1/8"), otherwise the number and its unit. */
 const shown = (p, v) => (p.fmt ? p.fmt(v) : `${v}${p.unit ? ` ${p.unit}` : ""}`);
 
-export default function InsertEditor({ insert, onChange, onClose, bands }) {
+export default function InsertEditor({ insert, onChange, onClose, bands, read }) {
   const spec = PLUGINS[insert.type];
   if (!spec) return null;
   return (
@@ -17,6 +18,7 @@ export default function InsertEditor({ insert, onChange, onClose, bands }) {
         <button type="button" onClick={onClose} aria-label="Close"><X size={12} /></button>
       </div>
       <p className="text-white/50">{spec.what}</p>
+      {read && <InsertMeter insertId={insert.id} type={insert.type} read={read} />}
       {spec.presets && (
         <div className="flex flex-wrap gap-1" role="group" aria-label={`${spec.label} presets`}>
           {spec.presets.map((pr) => (

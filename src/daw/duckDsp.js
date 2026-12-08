@@ -38,7 +38,7 @@ class McDuck extends AudioWorkletProcessor {
       { name: "depth", defaultValue: 18, minValue: 0, maxValue: 60, automationRate: "k-rate" },
     ];
   }
-  constructor() { super(); this.core = createDuckCore(sampleRate); this.dead = false; this.zero = new Float32Array(128); this.port.onmessage = (e) => { if (e.data === "stop") this.dead = true; }; }
+  constructor() { super(); this.core = createDuckCore(sampleRate); this.dead = false; this.zero = new Float32Array(128); this.t = 0; this.port.onmessage = (e) => { if (e.data === "stop") this.dead = true; }; }
   process(inputs, outputs, p) {
     if (this.dead) return false;
     const inp = inputs[0], sc = inputs[1], out = outputs[0];
@@ -46,7 +46,10 @@ class McDuck extends AudioWorkletProcessor {
     const l = inp[0], r = inp[1] || inp[0];
     const sl = sc && sc.length ? sc[0] : this.zero, sr = sc && sc.length ? (sc[1] || sc[0]) : this.zero;
     const o2 = out[1] || new Float32Array(l.length);
-    this.core.process(l, r, sl, sr, out[0], o2, l.length, p.threshold[0], p.ratio[0], p.attack[0], p.release[0], p.depth[0]);
+    const gr = this.core.process(l, r, sl, sr, out[0], o2, l.length, p.threshold[0], p.ratio[0], p.attack[0], p.release[0], p.depth[0]);
+    // The page's meter reads this: how far the ducker is turning the track down right now (dB, 0 = not at all).
+    this.t += l.length;
+    if (this.t > sampleRate / 20) { this.t = 0; this.port.postMessage({ gr }); }
     // A mono track comes out as two equal channels. The pan after it treats stereo at full level where it would have put mono
     // at -3 dB a side, so without this, adding the ducker would make a mono track 3 dB louder even when nothing ducks.
     if (inp.length === 1) { const k = Math.SQRT1_2; for (let i = 0; i < l.length; i++) { out[0][i] *= k; o2[i] *= k; } }

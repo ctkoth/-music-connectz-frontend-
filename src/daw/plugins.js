@@ -10,6 +10,7 @@
 // running inside this page with the member's sign-in — so outside plugins wait for the Windows app,
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
+import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands } from "../eqbands.js";
 
 export const MAX_INSERTS = 8;
@@ -254,7 +255,7 @@ export function buildInsert(ctx, insert, opts = {}) {      // opts: { bpm, sidec
   return { ...core, input, output };
 }
 
-function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
+function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = {}) {
   const input = ctx.createGain();
   const output = ctx.createGain();
   if (!insert.on) { input.connect(output); return { input, output, update() {} }; }
@@ -272,6 +273,8 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
         at.connect(f); at = f;
       }
       at.connect(output);
+      // A read-only tap for the EQ's spectrum: live only, so a bounce never carries an analyser it does not need.
+      if (live) { const spectrum = ctx.createAnalyser(); spectrum.fftSize = 2048; spectrum.smoothingTimeConstant = 0.6; output.connect(spectrum); return { input, output, update() {}, spectrum }; }
       return { input, output, update() {} };
     }
     case "comp": {
@@ -282,7 +285,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
         c.attack.value = q.attack / 1000; c.release.value = q.release / 1000; mk.gain.value = dbToGain(q.makeup);
       };
       update(p);
-      return { input, output, update };
+      return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "delay": {
       const d = ctx.createDelay(4); const fb = ctx.createGain();
@@ -359,7 +362,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       input.connect(hi1).connect(hi2).connect(c).connect(output);
       const update = (q) => { const f = Math.min(q.freq, ctx.sampleRate * 0.45); [lo1, lo2, hi1, hi2].forEach((x) => { x.frequency.value = f; }); c.threshold.value = q.threshold; c.ratio.value = q.ratio; };
       update(p);
-      return { input, output, update };
+      return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "limiter": {
       // The real one: a lookahead limiter in an AudioWorklet (limiterDsp.js), which turns the gain down BEFORE a
@@ -369,6 +372,8 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       if (ctx.__mczLimiter && typeof AudioWorkletNode !== "undefined") {
         const node = new AudioWorkletNode(ctx, "mcz-limiter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: "explicit" });
         input.connect(node).connect(output);
+        let gr = 0;   // the worklet posts how far it is limiting, about 20 times a second (dB, positive)
+        node.port.onmessage = (e) => { if (typeof e.data?.gr === "number") gr = e.data.gr; };
         const update = (q) => {
           node.parameters.get("drive").value = dbToGain(q.drive);
           node.parameters.get("ceiling").value = dbToGain(q.ceiling);
@@ -377,7 +382,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
         update(p);
         // `dispose` ends the processor. Without it every Play left one more limiter running in the audio thread, and after a few presses
         // the audio engine was out of time and NOTHING played, not even tracks with no effects.
-        return { input, output, update, meter: node.port, dispose: () => { try { node.port.postMessage("stop"); node.disconnect(); } catch { /* already gone */ } } };
+        return { input, output, update, reduction: () => gr, dispose: () => { try { node.port.postMessage("stop"); node.disconnect(); } catch { /* already gone */ } } };
       }
       const drive = ctx.createGain(), c = ctx.createDynamicsCompressor(), ceil = ctx.createGain();
       c.ratio.value = 20; c.knee.value = 0; c.attack.value = 0.001;
@@ -397,7 +402,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
         }
       };
       update(p);
-      return { input, output, update };
+      return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "duck": {
       // Needs the worklet module on this context (`loadDsp`) and a sidechain track; without either it passes the sound
@@ -405,11 +410,13 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       if (!ctx.__mczDuck || typeof AudioWorkletNode === "undefined" || !sidechain) { input.connect(output); return { input, output, update() {} }; }
       const node = new AudioWorkletNode(ctx, "mcz-duck", { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2], channelCountMode: "max" });
       input.connect(node, 0, 0); sidechain.connect(node, 0, 1); node.connect(output);
+      let gr = 0;   // how far the sidechain is turning this track down, posted by the worklet (dB, positive)
+      node.port.onmessage = (e) => { if (typeof e.data?.gr === "number") gr = e.data.gr; };
       const update = (q) => {
         for (const k of ["threshold", "ratio", "attack", "release", "depth"]) node.parameters.get(k).value = q[k];
       };
       update(p);
-      return { input, output, update, dispose: () => { try { node.port.postMessage("stop"); node.disconnect(); } catch { /* already gone */ } } };
+      return { input, output, update, reduction: () => gr, dispose: () => { try { node.port.postMessage("stop"); node.disconnect(); } catch { /* already gone */ } } };
     }
     case "glue": {
       const c = ctx.createDynamicsCompressor(); const mk = ctx.createGain(); c.knee.value = 6;
@@ -417,7 +424,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null } = {}) {
       const setMix = wetDry(ctx, input, output, { in: tap, out: mk }, p.mix);
       const update = (q) => { c.threshold.value = q.threshold; c.ratio.value = q.ratio; c.attack.value = q.attack / 1000; c.release.value = q.release / 1000; mk.gain.value = dbToGain(q.makeup); setMix(q.mix); };
       update(p);
-      return { input, output, update };
+      return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "proverb": {
       // The same seeded room as the free reverb (so preview = bounce), shaped by type: a plate is dense and bright

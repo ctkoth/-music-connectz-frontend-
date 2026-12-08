@@ -253,7 +253,7 @@ export default function EditWindow({
                           <button type="button" className="rounded border border-white/20 px-1.5 text-[10px] text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[i.type]?.label}`} onClick={() => onInserts(t.id, t.inserts.filter((_, k) => k !== n))}>Remove</button>
                         </li>
                         {editFx?.owner === t.id && editFx?.id === i.id && (
-                          <li className="list-none"><InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} /></li>
+                          <li className="list-none"><InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} read={daw.readInsert} /></li>
                         )}
                         </Fragment>
                       ))}

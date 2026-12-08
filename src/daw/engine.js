@@ -134,7 +134,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     let tail = sum;
     const fx = [];
     for (const ins of t.inserts || []) {
-      const node = buildInsert(ctx, ins, { bpm: session.bpm, sidechain: ins.type === "duck" ? sums[ins.source] || null : null });
+      const node = buildInsert(ctx, ins, { bpm: session.bpm, live, sidechain: ins.type === "duck" ? sums[ins.source] || null : null });
       if (node.dispose) disposers.push(node.dispose);
       if (ins.on) { fx.push({ id: ins.id, node }); if (readsFx(t)) node.update(fxParamsAt(t, ins, from)); }
       tail.connect(node.input);
@@ -494,6 +494,23 @@ export function createDaw() {
   }
   const resetPeak = () => { peakHold = -Infinity; };
 
+  /** What a track's effect is doing right now, read from the live graph: `reduction` (dB turned down, or null when the effect
+   *  does not report one) and, for an EQ, `bins` + `sampleRate` + `fftSize` for its spectrum. Null when nothing is playing
+   *  or the effect is not in the live graph. Free, and never part of the bounce. */
+  function readInsert(insertId) {
+    if (!graph) return null;
+    let node = null;
+    for (const n of Object.values(graph.tracks)) { const hit = n.fx?.find((f) => f.id === insertId); if (hit) { node = hit.node; break; } }
+    if (!node) return null;
+    const out = { reduction: typeof node.reduction === "function" ? node.reduction() : null };
+    if (node.spectrum) {
+      const an = node.spectrum; const bins = new Float32Array(an.frequencyBinCount);
+      an.getFloatFrequencyData(bins);
+      out.bins = bins; out.sampleRate = an.context.sampleRate; out.fftSize = an.fftSize;
+    }
+    return out;
+  }
+
   function meters() {
     const out = {};
     if (!graph) return out;
@@ -754,7 +771,7 @@ export function createDaw() {
   const outputCanChange = () => typeof (typeof AudioContext !== "undefined" ? AudioContext.prototype.setSinkId : undefined) === "function";
   return {
     inputMeter, monitorOn, monitorOff, setOutput, setLatencyMode, latencyMode, outputCanChange, audioInfo, testTone, context: () => audio(),
-    decode, adopt, countIn, play, stop, position, setLive, meters, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
+    decode, adopt, countIn, play, stop, position, setLive, meters, readInsert, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
     buffer: (id) => buffers.get(id), peaks: (id) => peaks.get(id), isPlaying: () => !!playing, isRecording: () => !!rec?.parts,
     sampleRate: () => ctx?.sampleRate || 48000,
   };

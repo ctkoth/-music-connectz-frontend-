@@ -43,7 +43,7 @@ function Meter({ db }) {
 
 // The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "" }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "", readInsert }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -73,7 +73,7 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
                 <button type="button" aria-label={`Remove ${PLUGINS[ins.type].label}`} className="text-white/55 hover:text-mcz-ember"
                         onClick={() => onInserts(inserts.filter((x) => x.id !== ins.id))}><X size={11} /></button>
               </div>
-              {open === ins.id && <InsertEditor insert={ins} onChange={setInsert} onClose={() => setOpen(null)} bands={bands} />}
+              {open === ins.id && <InsertEditor insert={ins} onChange={setInsert} onClose={() => setOpen(null)} bands={bands} read={readInsert} />}
             </div>
           ))}
           {inserts.length < MAX_INSERTS && (
@@ -194,7 +194,7 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
       <div className="flex gap-2 overflow-x-auto pb-2">
         {session.tracks.map((t) => (
           <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} vca={vcaDb(session, t)} group={t.group} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
-                 auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands}
+                 auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands} readInsert={daw.readInsert}
                  meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
                  onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
         ))}
