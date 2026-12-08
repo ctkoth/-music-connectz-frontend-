@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { earnLine, statusLine, cleanBudget, genresFrom, promoPaidLine } from "./promoz.js";
+import { earnLine, statusLine, cleanBudget, genresFrom, promoPaidLine, promoHeldLine, declinedLine } from "./promoz.js";
 
 const promo = { listen: 1, comment: 2, comment_min_chars: 20, left: 90, eligible: true, why: "", earned: [], mine: false };
 
@@ -44,4 +44,25 @@ test("genres are trimmed, lower-cased, unique and at most five", () => {
 test("only what the server says it paid is shown, and nothing is said for nothing", () => {
   assert.match(promoPaidLine(2), /\+2 /);
   for (const none of [0, null, undefined, "", "x", -1]) assert.equal(promoPaidLine(none), "");
+});
+
+test("a held comment says how much, for how long, and that it can be refused", () => {
+  assert.match(promoHeldLine(2, 10), /\+2 .* held for 10 min, paid if your comment stands/);
+  assert.equal(promoHeldLine(0, 10), "");
+  assert.equal(promoHeldLine(undefined, 10), "");
+});
+
+test("the card says how many comments the promoter declined, and nothing when none", () => {
+  assert.match(declinedLine({ comments_declined: 2, comments_total: 5 }), /declined 2 of 5 comments/);
+  assert.equal(declinedLine({ comments_declined: 0, comments_total: 5 }), "");
+  assert.equal(declinedLine({}), "");
+});
+
+test("the card's comment line states the hold, and the receipt names what is held and declined", () => {
+  const l = earnLine({ ...promo, hold_minutes: 10, comments_declined: 1, comments_total: 3 });
+  assert.match(l.bits[1].what, /held 10 min/);
+  assert.match(l.declined, /declined 1 of 3/);
+  const t = statusLine({ paid: 1, budget: 200, people: 1, listens: 1, comments: 1, held: 2, declined: 1, left: 197 });
+  assert.match(t, /2 .* held for comments/);
+  assert.match(t, /1 comment declined/);
 });

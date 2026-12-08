@@ -36,6 +36,14 @@ export default function PromoteButton({ post, onFlash }) {
     } catch (e) { setErr(e.message || "Couldn't stop it."); }
     finally { setBusy(false); }
   };
+  const decline = async (id) => {
+    setBusy(true); setErr("");
+    try {
+      const r = await api(`/api/economy/postz/${post.id}/promote/decline/`, { method: "POST", body: { payout: id } });
+      setQ(r); onFlash?.(r.detail);
+    } catch (e) { setErr(e.message || "Couldn't decline that."); }
+    finally { setBusy(false); }
+  };
   const camp = q?.campaign;
   return (
     <span className="relative">
@@ -51,6 +59,22 @@ export default function PromoteButton({ post, onFlash }) {
             <>
               <p className="text-white/85">{statusLine(camp)}</p>
               <p>Ends {new Date(camp.ends_at).toLocaleDateString()}. Stopping hands back what is left.</p>
+              {q.held_comments?.length > 0 && (
+                <div className="space-y-1.5 border-t border-white/10 pt-2" data-testid="promo-held">
+                  <p className="text-white/80">Comments waiting to be paid</p>
+                  <p>{q.hold_note}</p>
+                  {q.held_comments.map((h) => (
+                    <div key={h.id} className="rounded-lg bg-white/[0.04] p-2">
+                      <p className="text-white/50">@{h.user} · <span className="text-emerald-300">+{h.amount} {SPINAZ}</span> held</p>
+                      <p className="break-words text-white/85" data-ugc="true">{h.body || "(comment removed)"}</p>
+                      <button className="neon-btn !w-auto px-2 py-0.5 text-[11px]" onClick={() => decline(h.id)} disabled={busy}
+                              title="Not a real comment: its 🍥 go back to your campaign. The comment stays on the post.">
+                        Decline · <span className="text-emerald-300">+{h.amount} {SPINAZ}</span> back to you
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <button className="neon-btn-primary !w-auto px-3 py-1 text-xs" onClick={stop} disabled={busy}>
                 Stop and take back <span className="text-emerald-300">+{camp.left} {SPINAZ}</span>
               </button>
