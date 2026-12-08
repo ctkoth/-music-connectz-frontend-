@@ -22,6 +22,28 @@ const DAY_OPTIONS = [7, 14, 30, 90];
 // decision, and reading it off the rows means doing arithmetic every time —
 // which is how a funnel gets looked at once and never again. The server
 // computes them (`headline`); this only renders.
+// The one number to watch before launch. Lean Analytics' rule: at any stage there is one metric that matters, and the
+// rest are context. Before strangers reliably get a score nothing downstream (accounts, offers, retention) can move,
+// so it is trial opened → scored, read straight off the headline row the server computed. It decides nothing.
+function StageMetric({ rows }) {
+  const r = (rows || []).find((x) => x.key === "try_scored");
+  if (!r) return null;
+  return (
+    <div className="re-card space-y-1 border-mcz-cyan/40" data-tour="funnelz-stage-metric">
+      <p className="text-[10px] uppercase tracking-widest text-mcz-cyan">The number to watch right now</p>
+      <p className="font-display text-4xl font-extrabold text-white">
+        {r.pct == null ? "—" : `${r.pct}%`}
+        <span className="ml-2 text-sm font-normal text-white/60">{r.to.toLocaleString()} of {r.from.toLocaleString()} trial browsers got a score</span>
+      </p>
+      <p className="text-[11px] leading-relaxed text-white/60">
+        Until strangers get a score, nothing after it can move: accounts, offers and return visits all sit downstream.
+        The rows below are context. {r.pct == null ? "Nobody has opened a trial in this window, so there is nothing to measure yet." : ""}
+      </p>
+      <p className="text-[11px] text-white/45">Week-2 return is the next stage metric, but it is not measured yet, so it is not shown.</p>
+    </div>
+  );
+}
+
 function Headline({ rows }) {
   if (!rows?.length) return null;
   return (
@@ -441,6 +463,7 @@ export default function FunnelZ() {
         </p>
       )}
 
+      {steps && !loading && <StageMetric rows={data.headline} />}
       {steps && !loading && <Headline rows={data.headline} />}
       {/* After the funnel: of the accounts made in the window, how many got a scored take within a day.
           The number the first screen (OnboardZ) is built to move; the server counts it. */}
