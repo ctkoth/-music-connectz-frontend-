@@ -150,6 +150,7 @@ export default function PostZ() {
   const [moodCat, setMoodCat] = useState(null);
   const [songMoods, setSongMoods] = useState([]);
   const [moodFilter, setMoodFilter] = useState("");
+  const [notMine, setNotMine] = useState(false);
   useEffect(() => { api("/api/economy/moods/").then(setMoodCat).catch(() => {}); }, []);
   const [loadErr, setLoadErr] = useState("");
   const [title, setTitle] = useState("");
@@ -280,7 +281,7 @@ export default function PostZ() {
       const s = await api("/api/economy/postz/", {
         method: "POST",
         body: {
-          title: t, description: description.trim(), genre, freestyle, visibility, moods: songMoods,
+          title: t, description: description.trim(), genre, freestyle, visibility, moods: songMoods, not_mine: notMine,
           gates: visibility === "restricted" ? gates : {},
           skills_used: skillsUsed,
           ...(derived ? { derived: { id: derived.id, kind: derived.kind } } : {}),
@@ -295,7 +296,7 @@ export default function PostZ() {
 
       playSound("post");
       setPosts((cur) => [mapPost(s), ...(cur || [])]);
-      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setWork({}); setDerived(null);
+      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setNotMine(false); setWork({}); setDerived(null);
       flash("Posted. Rating opens in 30s, comments in 60s.");
       setJustPosted(true);
     } catch (e) {
@@ -385,6 +386,11 @@ export default function PostZ() {
                   className={`pill !text-[12px] ${freestyle ? "!text-mcz-gold !border-mcz-gold/60" : ""}`}>
             🆓 Freestyle
           </button>
+          <label className="flex w-full items-start gap-2 text-[12px] text-white/80">
+            <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} className="mt-0.5" />
+            <span>This isn't my work — I'm sharing it. <span className="text-white/55">The post says so, shows no score as yours,
+              never counts toward your scores or earns you as its author. Free. You can change this later.</span></span>
+          </label>
           {moodCat && (
             <div className="w-full space-y-1">
               <div className="text-[11px] text-white/60">
@@ -841,6 +847,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
             <span>{relTime}</span>
             {post.genre && <span>· {genreLabel(post.genre)}</span>}
             {post.freestyle && <span className="text-mcz-gold">· 🆓 Freestyle</span>}
+            {post.not_mine && <span className="pill !px-1.5 !py-0 !text-[9px] !text-mcz-gold" title={post.not_mine_note}>Not my work — shared, not made by the poster</span>}
             {post.visibility !== "public" && (
               <span className="pill !px-1.5 !py-0 !text-[9px]">{post.visibility}</span>
             )}
