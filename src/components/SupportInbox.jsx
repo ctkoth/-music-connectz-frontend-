@@ -1,3 +1,4 @@
+import ModerationQueue from "./ModerationQueue.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, LifeBuoy } from "lucide-react";
 import { api } from "../api.js";
@@ -112,6 +113,7 @@ export default function SupportInbox() {
           )}
         </div>
       )}
+      {data.is_owner && <ModerationQueue />}
     </div>
   );
 }

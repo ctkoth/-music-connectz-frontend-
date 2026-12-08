@@ -1,3 +1,4 @@
+import { editedLabel } from "../ownerTools.js";
 import { goToSpot } from "../goto.js";
 import Empty from "../components/Empty.jsx";
 import { useCallback, useEffect, useState } from "react";
@@ -188,7 +189,7 @@ function MsgList({ title, rows, who, editable, onChat }) {
               ) : (
                 <p><MentionText text={m.body} /></p>
               )}
-              {m.edited_at && !isEditing && <p className="text-[10px] text-white/30">· edited</p>}
+              {m.edited_at && !isEditing && <p className="text-[10px] text-white/30">· {editedLabel(m)}</p>}
               {ed && m.mine && !isEditing && canEdit && (
                 <button className="mt-1 text-[11px] text-white/55 hover:text-mcz-cyan"
                         onClick={() => ed.setEditing({ id: m.id, draft: m.body })}>
