@@ -46,7 +46,7 @@ export default function PromoteButton({ post, onFlash }) {
       </button>
       {open && (
         <div role="dialog" aria-label="Promote this post"
-             className="absolute right-0 z-20 mt-1 w-72 space-y-2 rounded-xl border border-white/10 bg-black/90 p-3 text-xs text-white/70">
+             className="fixed inset-x-3 top-20 z-40 max-h-[75vh] space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-black/95 p-3 text-xs text-white/70 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:z-20 sm:mt-1 sm:max-h-none sm:w-72 sm:overflow-visible">
           {!q ? <p>Checking…</p> : camp ? (
             <>
               <p className="text-white/85">{statusLine(camp)}</p>

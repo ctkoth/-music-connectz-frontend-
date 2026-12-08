@@ -3714,4 +3714,10 @@ campaigns). The words are `src/promoz.js` (pure, tested in `promoz.test.mjs`); e
 `+N 🍥` in green; a member who may not earn is told why in the server's own sentence. A failed fetch of the Earn list says so,
 because the member went there looking. **Ratings are not paid** and the popover says so. Merge the backend first: an older
 server sends no `promo` and answers 404 to the endpoints, so the card shows no line and the popover shows its error.
-Driven in a browser: not yet.
+Driven at 412px against the real stack (corey promotes, hostie earns): the popover states the pays line, the budget range, the balance and
+`Start for −200 🍥` before the press; the card showed the "📣 Promoted +1 🍥 … +2 🍥 …" line; a real comment by hostie paid +2 🍥 and took the
+campaign from 200 to 198; Stop and take back refunded +198 🍥 (balance 998). Two things the drive found and fixed: the popover was anchored to the
+button and ran off the LEFT edge of a phone (it is a fixed full-width panel under `sm` now), and the Earn list showed the PROMOTER's sentence ("a budget you
+put in…") to the person earning (the server serves `earn_note`, worded for the earner) with its rows crammed into one line (stacked now). No sideways
+scroll, no console errors of ours (the 404s are `StorageNotice` asking the Vite origin for `/`, local only). Not seen: a listen paying (needs a real
+30 s of audio), and the member's screen does not yet confirm "+2 🍥 paid" after a comment — the line afterwards only reflects `left`.
