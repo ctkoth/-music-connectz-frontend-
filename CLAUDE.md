@@ -3765,3 +3765,20 @@ are not recorded, so it is a share of joins and not a viral coefficient). `pct` 
 An organic join (a manager of a human-directed, generative-AI music project) asked whether VideoZ edits or generates, and came to "see if there's any way
 to get a little support for our tracks". The intent chips for Manager had only Write and Collab, and Videographer and Director had no editor. Manager now
 offers Promo and VideoZ, Videographer and Director offer VideoZ. The "what is this app" card for VideoZ already says it edits and does not generate.
+
+## Owner tools: give resources from a profile, and a report queue that can act (Corey, Dec 2026)
+
+Rendered only for the owner, and the server (`owner/grant/`, `owner/moderate/`) is the lock; the screens decide nothing and show its refusals unreworded.
+`src/ownerTools.js` is the pure half (tested): request bodies, the "+500 🍥 +$2.50 💵" summary, the labels.
+
+- **`OwnerPanel`** at the top of another member's profile modal: **Give resources** (⚡ 🍥 🏷️ and money typed in dollars, a 160-character message) with the
+  gain in green on the button before it is pressed, "Costs you nothing", what the member holds now, and the server's sentence on why XP is not on the list.
+  Under it, **Edit this profile's text** (name, headline, bio, location), where Save needs a reason because the member is told it. Never shown on your own profile.
+- **`ModerationQueue`** in ProfileZ's support area (owner only): every open report with what it points at, and Edit, Remove or Dismiss. Edit and Remove require a
+  reason; a private message appears only because somebody reported it, and one the server has locked offers only Dismiss. The log of what the owner did is one
+  tap away. **A failed load says so**: the owner went looking for it, so silence would read as "no reports".
+- **`OwnerCommentFix`** on every comment in PostZ for the owner: Edit as owner / Remove as owner, at any age. An owner edit reads "edited by the platform
+  owner" (`editedLabel`, the server's `edited_by_owner`), here and on a message, never as the author's own edit.
+- Driven at 412px as the owner against the real stack: a gift of 500 🍥 and $2.50 with a message (confirm text, balances moved), a bio edit with a reason, the queue
+  showing a reported comment and a reported private message, removing the comment and editing the message, and the log listing all three; no sideways scroll, no console
+  errors. **Merge the backend first**: an older server answers 404 and the queue shows its error.

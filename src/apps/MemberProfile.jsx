@@ -4,6 +4,7 @@
 // same payload Social ConnectZ uses, so whatever a member fills in on ProfileZ
 // shows up here.
 import InventoryZ from "../components/InventoryZ.jsx";
+import OwnerPanel from "../components/OwnerPanel.jsx";
 import SuperfanZ from "../components/SuperfanZ.jsx";
 import CoachBest from "../components/CoachBest.jsx";
 import { useViewTracker } from "../viewz.js";
@@ -247,6 +248,7 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
 
         {data && (
           <div className="space-y-4">
+            {isOwner && username !== currentUsername && <OwnerPanel username={username} />}
             <div className="flex flex-wrap gap-2 text-xs">
               {data.tier && <Pill className="uppercase !text-mcz-cyan">{data.tier}</Pill>}
               {data.sign && <SignLink sign={data.sign} />}

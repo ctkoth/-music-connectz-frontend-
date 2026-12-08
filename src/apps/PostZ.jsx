@@ -58,6 +58,8 @@ import MediaFields from "../MediaFields.jsx";
 import { hasBlobs, mediaItems, primaryMedia, storageNote, uploadWork } from "../uploadWork.js";
 import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
 import { labelForSkill, skillQuoteLine } from "../personaSkills.js";
+import OwnerCommentFix from "../components/OwnerCommentFix.jsx";
+import { editedLabel } from "../ownerTools.js";
 import { playSound } from "../sound.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
@@ -1217,7 +1219,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
                 {/* SuperfanZ: one of this artist's top fans — the server pins them first. */}
                 {c.superfan && <span className="ml-1 text-[11px]" title={`One of @${post.author}'s SuperfanZ — counted from plays, ratings, comments and shares`}>🫶</span>}{" "}
                 <span className="text-white/80" data-ugc="true">{c.body}</span>
-                {c.edited_at && <span className="ml-1 text-[10px] text-white/30">· edited</span>}
+                {c.edited_at && <span className="ml-1 text-[10px] text-white/30">· {editedLabel(c)}</span>}
               </div>
             )}
             {/* Up and down on a comment. Both pay the voter the SAME +1 ⚡ —
@@ -1265,6 +1267,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
                   Edit · {editWindowLeft(c.at, editWindow, now)}s left
                 </button>
               )}
+              {isOwner && <OwnerCommentFix id={c.id} body={c.body} onDone={loadSocial} />}
             </div>
           </div>
         ))}
