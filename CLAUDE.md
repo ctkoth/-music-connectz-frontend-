@@ -3734,3 +3734,34 @@ The receipt says what is held and declined (`statusLine`). Driven at 412px: nons
 read), the promoter saw it and declined another (budget back, comment still on the post, "1 comment declined"), no sideways scroll, no
 errors. Not seen: a hold actually ending in the browser (unit-tested with the clock moved; ten real minutes were not waited). Merge the backend first.
 
+
+
+## Pay for a membership with SpinaZ, at 100 🍥 = $1 (Corey, Dec 2026)
+
+`components/SpinazPlans.jsx` in MembershipZ (`data-tour="membershipz-spinaz"`), words in `src/spinazPlans.js` (pure, tested). It decides
+nothing: every price, period, discount, seat count and refusal is `GET/POST /api/economy/membership/spinaz/` (backend `spinaz_membership.py`).
+
+- **The cost is on the button in ember and what it buys beside it in green, before the press** ("−1,050 🍥" / "+ StatZ until Jan 7, 2027"). A plan
+  that can't be bought says why on its own row (a card plan, a lifetime seat, a downgrade) or how far short the member is, never a dead button.
+  A confirm repeats the exact price and gain and says it is not refunded, because a spent 🍥 has no charge to return.
+- **A 🍥 purchase is a fixed period** (30 days a month, 365 a year), not a subscription, and renewing the same plan adds to the end. Going up says
+  how many days of the lower plan are not credited; going down is refused.
+- **The Founding 50 discount is payable in 🍥** while a seat is left (30% off StatZ, the seat claimed by the purchase), and a member who already
+  holds a seat sees the founding price on every StatZ plan. The seat banner is hidden once you hold one.
+- **A failed fetch renders nothing** (an older server): the card plans above it still work. Play builds hide MembershipZ entirely (`HIDE_PURCHASES`).
+- **Merge the backend first.** Driven at 412px as a free member with 2,000 🍥: the founding month took 1,050, the member became StatZ until the date
+  shown, the balance read 950, no sideways scroll, no console errors.
+
+## FunnelZ: after the account
+
+`AfterAccount` (FunnelZ, under the activation line): median minutes from joining to the first scored take (with how many are still waiting), who was
+still around a week after joining, who came on a member's invite, and who is on a paid plan today. All server counts of accounts, each with the
+server's note saying what the figure IS ("seen" is the last time the app was open; "paid" is where they are now, not when they upgraded; invites SENT
+are not recorded, so it is a share of joins and not a viral coefficient). `pct` null renders "—". Merge the backend first: an older server sends no
+`after_account` and the block is simply absent.
+
+## A manager, a videographer and a director are offered the free video editor
+
+An organic join (a manager of a human-directed, generative-AI music project) asked whether VideoZ edits or generates, and came to "see if there's any way
+to get a little support for our tracks". The intent chips for Manager had only Write and Collab, and Videographer and Director had no editor. Manager now
+offers Promo and VideoZ, Videographer and Director offer VideoZ. The "what is this app" card for VideoZ already says it edits and does not generate.

@@ -383,6 +383,39 @@ function ExcludeThisBrowser({ data, onChanged }) {
   );
 }
 
+// After the account: time to value, who is still around, who came on an invite, who pays. Counts of accounts, never who.
+function AfterAccount({ a }) {
+  const t = a.time_to_value;
+  const rows = [a.came_back, a.invited, a.paid].filter(Boolean);
+  const pct = (r) => (r.pct == null ? "—" : `${r.pct}%`);
+  return (
+    <div className="space-y-2" data-tour="funnelz-after-account">
+      <p className="text-[11px] uppercase tracking-widest text-white/55">After the account</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {t && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm">
+            <p className="font-semibold text-white">{t.label}</p>
+            <p className="text-white/70">
+              <b className="text-mcz-cyan">{t.median_minutes == null ? "—" : `${t.median_minutes} min`}</b>{" "}
+              — {t.scored.toLocaleString()} scored, {t.waiting.toLocaleString()} still waiting
+            </p>
+            <p className="text-[11px] text-white/55">{t.note}</p>
+          </div>
+        )}
+        {rows.map((r) => (
+          <div key={r.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm">
+            <p className="font-semibold text-white">{r.label}</p>
+            <p className="text-white/70">
+              <b className="text-mcz-cyan">{pct(r)}</b> — {r.to.toLocaleString()} of {r.from.toLocaleString()} accounts
+            </p>
+            <p className="text-[11px] text-white/55">{r.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function FunnelZ() {
   const { user } = useAuth();
   const isOwner = !!user?.is_owner;
@@ -479,6 +512,9 @@ export default function FunnelZ() {
           <p className="text-[11px] text-white/55">{data.activation.note}</p>
         </div>
       )}
+      {/* Past "account created": the book's other measures, each read off a row that already exists. The server says
+          what each IS (a figure whose definition is hidden is the substance rule's failure case), so the note is shown. */}
+      {steps && !loading && data.after_account && <AfterAccount a={data.after_account} />}
       {/* Each rate above counts only browsers that did BOTH steps. This is the
           group the landing rate cannot see, and it has been most of the trial's
           traffic: people who came by a link straight to a trial door. */}
