@@ -96,6 +96,7 @@ const ROLES = [
     ] },
   { key: "videographer", label: "Videographer", emoji: "🎥",
     predicates: [
+      { label: "Edit it", desc: "Cut the video — VideoZ, free, on your device", tab: "videoz", target: "" },
       { label: "Prove my SkillZ", desc: "A scored collaborative video", tab: "directz", target: "directz-releases" },
       { label: "Collab", desc: "Start a deal with someone", tab: "collabz", target: "collabz-partner" },
       { label: "Sell", desc: "List on MercheZ", tab: "merchz", target: "merchz-sell" },
@@ -118,10 +119,13 @@ const ROLES = [
     predicates: [
       { label: "Write", desc: "A treatment, resume or bio", tab: "sentenceconnectz", target: "sentencez-write" },
       { label: "Prove my SkillZ", desc: "A scored collaborative video", tab: "directz", target: "directz-releases" },
+      { label: "Edit it", desc: "Cut the video — VideoZ, free, on your device", tab: "videoz", target: "" },
       { label: "Collab", desc: "Start a deal with someone", tab: "collabz", target: "collabz-partner" },
     ] },
   { key: "manager", label: "Manager", emoji: "📋",
     predicates: [
+      { label: "Promo", desc: "Post it, or reach your followers", tab: "postz", target: "composer" },
+      { label: "Edit it", desc: "Cut the video — VideoZ, free, on your device", tab: "videoz", target: "" },
       { label: "Write", desc: "A resume, bio or cover letter", tab: "sentenceconnectz", target: "sentencez-write" },
       { label: "Collab", desc: "Start a deal with someone", tab: "collabz", target: "collabz-partner" },
     ] },
