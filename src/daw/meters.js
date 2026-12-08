@@ -26,6 +26,18 @@ export function reductionLabel(db, { verb = "Gain reduction" } = {}) {
 }
 
 /**
+ * The words under the bar, for every state the panel can be in. `reading` is undefined before the first look, null when
+ * nothing is playing, otherwise what the engine reported. Pure on purpose: the FIRST render has no reading yet, and the
+ * panel once threw on exactly that (it read `reading.reduction` on undefined), so that case is tested here.
+ */
+export function meterText(reading, { type, verb } = {}) {
+  if (reading === null) return "Press Play to see this move.";
+  const db = reading?.reduction;
+  if (reading && db == null && type === "duck") return "Pick a sidechain track to see it duck.";
+  return reductionLabel(db ?? null, { verb });
+}
+
+/**
  * Spectrum bins (dB per bin, from AnalyserNode.getFloatFrequencyData) as canvas points on a LOG frequency axis
  * between fMin and fMax, with the level between minDb (bottom) and maxDb (top). Bins below fMin or above fMax are left out.
  * Returns [[x, y], ...] in the width and height given.

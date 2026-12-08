@@ -1,7 +1,7 @@
 // Live meter for one effect: how far a dynamics processor is turning the sound down, or an EQ's spectrum.
 // It reads the engine while the editor is open and draws nothing into the bounce. Free; the number is always shown.
 import { useEffect, useRef, useState } from "react";
-import { binsToPoints, reductionFraction, reductionLabel } from "./meters.js";
+import { binsToPoints, meterText, reductionFraction } from "./meters.js";
 
 /** Each dynamics effect says what its reduction means, in its own words. */
 export const METER_WORDS = {
@@ -48,7 +48,6 @@ export default function InsertMeter({ insertId, type, read }) {
 
   if (!read || (!isEq && !isDynamics)) return null;
 
-  const notPlaying = reading === null;
   return (
     <div className="space-y-1 rounded-lg border border-white/10 bg-black/40 p-2">
       {isEq ? (
@@ -61,9 +60,7 @@ export default function InsertMeter({ insertId, type, read }) {
                  style={{ width: `${Math.round(reductionFraction(reading?.reduction) * 100)}%` }} />
           </div>
           <p className="tabular-nums text-white/80">
-            {notPlaying ? "Press Play to see this move." : reading.reduction == null && type === "duck"
-              ? "Pick a sidechain track to see it duck."
-              : reductionLabel(reading?.reduction ?? null, { verb: METER_WORDS[type] })}
+            {meterText(reading, { type, verb: METER_WORDS[type] })}
           </p>
         </>
       )}

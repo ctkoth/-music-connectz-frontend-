@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nativeReductionDb, reductionFraction, reductionLabel, binsToPoints } from "./meters.js";
+import { nativeReductionDb, reductionFraction, reductionLabel, binsToPoints, meterText } from "./meters.js";
 
 test("a compressor's negative reduction reads as a positive amount turned down", () => {
   assert.equal(nativeReductionDb(-6), 6);
@@ -63,4 +63,13 @@ test("levels outside the range are clamped to the bottom or the top, and a missi
 test("nothing to draw without the inputs", () => {
   assert.deepEqual(binsToPoints(null, { sampleRate: 48000, fftSize: 2048, width: 300, height: 100 }), []);
   assert.deepEqual(binsToPoints(new Float32Array(10), { sampleRate: 48000, fftSize: 2048, width: 0, height: 100 }), []);
+});
+
+test("the meter has words for every state, including before the first look (which once threw)", () => {
+  assert.equal(meterText(undefined, { type: "comp", verb: "Gain reduction" }), "Not reporting yet", "undefined = not looked yet");
+  assert.equal(meterText(null, { type: "comp" }), "Press Play to see this move.", "null = nothing is playing");
+  assert.equal(meterText({ reduction: 3.25 }, { type: "comp", verb: "Gain reduction" }), "Gain reduction 3.3 dB");
+  assert.equal(meterText({ reduction: null }, { type: "comp", verb: "Gain reduction" }), "Not reporting yet");
+  assert.equal(meterText({ reduction: null }, { type: "duck" }), "Pick a sidechain track to see it duck.");
+  assert.equal(meterText(undefined, { type: "duck" }), "Not reporting yet", "no reading yet is not 'pick a sidechain'");
 });
