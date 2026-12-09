@@ -172,7 +172,7 @@ const TOOLZ_MENU = {
     {
       group: 'Editors',
       apps: [
-        { key: 'sentencez', label: 'SentenceZ', color: 'cyan', desc: 'Text editor — write, and the writing coach scores your lyrics' },
+        { key: 'sentencez', label: 'SentenceZ', color: 'cyan', desc: 'Notes with Word-style formatting, plus the writing coach' },
         { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
         IMAGEZ,
         IMAGEZ,
@@ -357,6 +357,7 @@ const CATEGORIES = [
 
 // Labels for the focus tiles that no ToolZ category names (see focus.js).
 const FOCUS_LABEL = {
+  sentencez: 'SentenceZ',
   singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', bassz: 'BassZ', keyz: 'KeyZ',
   drumz: 'DrumZ', producez: 'ProduceZ', violinz: 'ViolinZ', flutez: 'FluteZ', saxz: 'SaxZ', clarinetz: 'ClarinetZ', trumpetz: 'TrumpetZ', postz: 'PostZ', profilez: 'ProfileZ',
   messagez: 'MessageZ', battlez: 'BattleZ', metz: 'MetZ', tunerz: 'TunerZ',
@@ -667,12 +668,13 @@ export default function ToolZMenu() {
             {/* ToolZ and DawZ lead. The coaches live in SkillZ now (a tab on the profile), so they are not tiles here. */}
             <ParentTile categoryKey="ToolZ" onOpen={setSelectedCategory} big />
             <FocusTile appKey="dawz" onOpen={openFocus} big />
+            <FocusTile appKey="sentencez" onOpen={openFocus} big />
             <ParentTile categoryKey="IntelligenceZ" onOpen={setSelectedCategory} big />
           </div>
           <div className="category-grid" style={{ margin: '14px 0' }}>
             {FOCUS_PARENTS.filter((k) => k !== "ToolZ" && k !== "IntelligenceZ").map((k) => <ParentTile key={k} categoryKey={k} onOpen={setSelectedCategory} />)}
             {/* Lilith and BodieZ are in ToolZ ("Plan & train"), so they are not tiles here. */}
-            {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "lilith"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
+            {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "lilith", "sentencez"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
           </div>
           <button className="toolz-more-button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
             {showMore ? 'Hide the other apps' : `More apps (${CATEGORIES.length} categories)`}

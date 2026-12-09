@@ -43,6 +43,7 @@ export const FOCUS_SUPPORT = [
   "bodiez", "lilith",
   "lookmaxz",                  // Corey: up front too; opens for anybody (an example reading, no account or ID)
   "imagez", "dawz", "gamez",   // Corey: up front on the home screen (DawZ is also in StudioZ)
+  "sentencez",                 // Corey: his notes, up front
 ];
 
 // Corey's home screen: always shown at the top, whatever else folds away. Categories open their screen;

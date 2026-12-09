@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergeNotes, noteDocument, noteHtml, noteName, wordCount } from "./notes.js";
+
+test("an old plain-text note keeps its lines, escaped", () => {
+  assert.equal(noteHtml({ text: "a <b>\n\nc" }), "<p>a &lt;b&gt;</p><p></p><p>c</p>");
+  assert.equal(noteHtml({ html: "<p>x</p>" }), "<p>x</p>");
+  assert.equal(noteHtml(null), "");
+});
+
+test("the list holds each note once, newest first, and searches titles", () => {
+  const list = mergeNotes([{ wid: "a", name: "Old", updated: 1 }, { wid: "b", name: "Verse", updated: 2 }], [{ wid: "a", name: "New", updated: 3 }]);
+  assert.deepEqual(list.map((n) => n.name), ["New", "Verse"]);
+  assert.deepEqual(mergeNotes(list, [], "ver").map((n) => n.wid), ["b"]);
+});
+
+test("names, counts and the document", () => {
+  assert.equal(noteName("", "first line\nsecond"), "first line");
+  assert.equal(noteName("", ""), "Untitled");
+  assert.equal(wordCount("  two   words\n"), 2);
+  assert.match(noteDocument("<x>", "<p>y</p>"), /<h1>&lt;x&gt;<\/h1><p>y<\/p>/);
+});

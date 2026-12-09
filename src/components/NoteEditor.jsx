@@ -1,0 +1,111 @@
+// One SentenceZ note: a title and a formatted page. Saved as it is typed, on the device and the account (src/workSave.js).
+import { useEffect, useState } from "react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import TextAlign from "@tiptap/extension-text-align";
+import Highlight from "@tiptap/extension-highlight";
+import { useWorkSave } from "../workSave.js";
+import { readDevice } from "../workSaveCore.js";
+import WorkSaveBar from "./WorkSaveBar.jsx";
+import { noteDocument, noteHtml, noteName, wordCount } from "../notes.js";
+
+const plain = (editor) => editor.getText({ blockSeparator: "\n" });
+
+const TOOLS = [
+  ["↶", "Undo", (c) => c.undo()],
+  ["↷", "Redo", (c) => c.redo()],
+  ["B", "Bold", (c) => c.toggleBold(), ["bold"], "font-extrabold"],
+  ["I", "Italic", (c) => c.toggleItalic(), ["italic"], "italic"],
+  ["U", "Underline", (c) => c.toggleUnderline(), ["underline"], "underline"],
+  ["S", "Strikethrough", (c) => c.toggleStrike(), ["strike"], "line-through"],
+  ["🖍", "Highlight", (c) => c.toggleHighlight(), ["highlight"]],
+  ["H1", "Heading 1", (c) => c.toggleHeading({ level: 1 }), ["heading", { level: 1 }]],
+  ["H2", "Heading 2", (c) => c.toggleHeading({ level: 2 }), ["heading", { level: 2 }]],
+  ["H3", "Heading 3", (c) => c.toggleHeading({ level: 3 }), ["heading", { level: 3 }]],
+  ["• List", "Bulleted list", (c) => c.toggleBulletList(), ["bulletList"]],
+  ["1. List", "Numbered list", (c) => c.toggleOrderedList(), ["orderedList"]],
+  ["❝", "Quote", (c) => c.toggleBlockquote(), ["blockquote"]],
+  ["⇤", "Align left", (c) => c.setTextAlign("left"), [{ textAlign: "left" }]],
+  ["↔", "Center", (c) => c.setTextAlign("center"), [{ textAlign: "center" }]],
+  ["⇥", "Align right", (c) => c.setTextAlign("right"), [{ textAlign: "right" }]],
+  ["⌫", "Clear formatting", (c) => c.unsetAllMarks().clearNodes().unsetTextAlign()],
+];
+
+const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 text-base leading-relaxed focus:outline-none "
+  + "[&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold "
+  + "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3";
+
+function download(name, type, body) {
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** `onChange({ title, text })` follows the note; `onSaved(name)` fires when the member changes it; `onDelete()` removes it. */
+export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
+  const [kept] = useState(() => readDevice("sentencez", wid)?.data || {});
+  const [note, setNote] = useState(() => ({ title: String(kept.title || ""), html: noteHtml(kept), text: String(kept.text || "") }));
+  const [msg, setMsg] = useState("");
+  const editor = useEditor({
+    extensions: [StarterKit, Highlight, TextAlign.configure({ types: ["heading", "paragraph"] })],
+    content: note.html,
+    editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
+    onUpdate: ({ editor: e }) => setNote((n) => ({ ...n, html: e.getHTML(), text: plain(e) })),
+  });
+  const on = useEditorState({ editor, selector: ({ editor: e }) => TOOLS.map(([, , , active]) => !!(active && e?.isActive(...active))) });
+
+  const empty = !note.title.trim() && !note.text.trim();
+  const name = noteName(note.title, note.text);
+  // A note emptied by hand is saved empty; a brand new one that was never typed in is not saved at all.
+  const keeping = useWorkSave({
+    app: "sentencez", wid, name, data: empty && !kept.html && !kept.text ? null : note,
+    apply: (d) => {
+      const html = noteHtml(d);
+      editor?.commands.setContent(html, { emitUpdate: false });
+      setNote({ title: String(d.title || ""), html, text: editor ? plain(editor) : String(d.text || "") });
+    },
+  });
+
+  const [opened] = useState(note);
+  useEffect(() => { onChange({ title: note.title, text: note.text }); if (note !== opened) onSaved(name); }, [note]); // eslint-disable-line
+
+  const file = name.replace(/[^\p{L}\p{N} _.-]/gu, "").trim() || "note";
+  function print() {
+    const w = window.open("", "_blank");
+    if (!w) { setMsg("Allow pop-ups for this site, then press Save as PDF again."); return; }
+    w.document.write(noteDocument(note.title, note.html));
+    w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch { /* the window stays open to print from */ } }, 250);
+  }
+
+  return (
+    <div className="re-card space-y-2" data-tour="sentencez-editor">
+      <WorkSaveBar work={keeping} what="note" />
+      <input className="neon-input !py-2 font-display text-base font-bold" placeholder="Title" maxLength={120}
+             value={note.title} onChange={(e) => setNote((n) => ({ ...n, title: e.target.value }))} aria-label="Title" />
+      <div className="sticky top-0 z-10 flex flex-wrap gap-1 rounded-lg bg-neutral-900/95 p-1" role="toolbar" aria-label="Formatting">
+        {TOOLS.map(([face, label, run, , style], i) => (
+          <button key={label} type="button" title={label} aria-label={label} aria-pressed={on?.[i] || false}
+                  className={`h-9 min-w-9 shrink-0 rounded px-2 text-sm ${style || ""} ${on?.[i] ? "bg-cyan-400/30 text-cyan-100" : "text-white/80"}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => run(editor.chain().focus()).run()}>
+            {face}
+          </button>
+        ))}
+      </div>
+      <EditorContent editor={editor} />
+      <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>
+        <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={print}>📄 PDF</button>
+        <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.txt`, "text/plain", `${note.title}\n\n${note.text}`)}>Text</button>
+        <button type="button" className="rounded border border-white/15 px-3 text-sm text-mcz-ember"
+                onClick={() => { if (window.confirm(`Delete "${name}"? This removes it from this device and your account.`)) { keeping.cancel(); onDelete(); } }}>
+          🗑 Delete
+        </button>
+      </div>
+      {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
+    </div>
+  );
+}

@@ -27,7 +27,7 @@ export const APP_PURPOSE = {
   mangaz:      { does: "Make manga pages with AI",       words: "manga comic page panels draw story characters ai" },
   animez:      { does: "Put anime episodes together",    words: "anime episode motion comic subtitles manga video edit" },
   animeconnectz: { does: "Make anime with AI",          words: "anime ai animate cartoon reel episode movie characters video" },
-  sentencez:   { does: "Write, and get it coached",      words: "text editor lyrics writing coach score rhyme punchline verse write notes" },
+  sentencez:   { does: "Notes, with formatting",          words: "notes note taking word processor document text editor lyrics writing coach score rhyme punchline verse write notes" },
   filez:       { does: "Every file you've uploaded",      words: "files uploads gallery images storage avatar picture" },
   playlistz:   { does: "Collect tracks into a playlist", words: "playlist collection album mixtape queue" },
   social:      { does: "Find and follow members",        words: "social follow friends people discover network community" },

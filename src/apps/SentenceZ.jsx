@@ -1,4 +1,4 @@
-// SentenceZ — the text editor in ToolZ, with a writing coach. Write or paste lyrics; get them scored on the same five
+// SentenceZ — notes with word-processor formatting, on the home screen, with a writing coach. A note can be scored on the same five
 // lyric dimensions the voice coach uses, each with its reason and the one fix. Any
 // dimension under the server's `fix_below` (6) gets a door into the Sentence ConnectZ
 // fixer for that dimension, carrying your words.
@@ -8,10 +8,9 @@
 import { useEffect, useState } from "react";
 import { Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
-import { useWorkSave } from "../workSave.js";
-import WorkSaveBar from "../components/WorkSaveBar.jsx";
-import { readDevice } from "../workSaveCore.js";
-import { savePiecePdf } from "../pieceDocument.js";
+import { readDevice, writeDevice } from "../workSaveCore.js";
+import NoteEditor from "../components/NoteEditor.jsx";
+import { INDEX_KEY, mergeNotes, noteName } from "../notes.js";
 import { handOff } from "../handoff.js";
 import { PROMPTZ } from "../resources.js";
 import { Price } from "../components/Price.jsx";
@@ -20,24 +19,61 @@ import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
 
+const readIndex = () => { try { return JSON.parse(localStorage.getItem(INDEX_KEY) || "[]"); } catch { return []; } };
+const writeIndex = (list) => { try { localStorage.setItem(INDEX_KEY, JSON.stringify(list)); } catch { /* the account still lists them */ } };
+// The one document SentenceZ kept before it held notes was "lyrics": it is listed as the member's first note.
+const localNotes = () => {
+  const list = readIndex();
+  const old = readDevice("sentencez", "lyrics");
+  return old && !list.some((n) => n.wid === "lyrics") ? [...list, { wid: "lyrics", name: noteName(old.data?.title, old.data?.text), updated: old.updated }] : list;
+};
+
 export default function SentenceZ() {
   const [s, setS] = useState(null);
   const [loadErr, setLoadErr] = useState("");
-  // What the editor held when it was last changed on this device (src/workSave.js): put back at once, so a reload keeps it.
-  const [keptText] = useState(() => readDevice("sentencez", "lyrics")?.data || {});
-  const [title, setTitle] = useState(() => String(keptText.title || ""));
-  const [text, setText] = useState(() => String(keptText.text || ""));
+  const [remote, setRemote] = useState([]);
+  const [local, setLocal] = useState(localNotes);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(null);       // the wid on screen, or null for the list
+  const [opening, setOpening] = useState("");
+  const [{ title, text }, setNote] = useState({ title: "", text: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  // StatZ keeps the lyrics on the account too (src/workSave.js). A restored copy puts them back in the editor.
-  const keeping = useWorkSave({ app: "sentencez", wid: "lyrics", name: title, data: text.trim() || title.trim() ? { title, text } : null,
-    apply: (d) => { setTitle(String(d.title || "")); setText(String(d.text || "")); } });
   const [res, setRes] = useState(null);
   const ae = useAiEnergy();
 
   const load = () => api("/api/economy/writecoach/").then((d) => { setS(d); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "The writing coach didn't load."));
-  useEffect(() => { load(); }, []);
+  const loadNotes = () => api("/api/economy/works/?app=sentencez").then((d) => setRemote(d.works || []))
+    .catch(() => { /* signed out or offline: this device's notes are still listed */ });
+  useEffect(() => { load(); loadNotes(); }, []);
+
+  const keepLocal = (list) => { writeIndex(list); setLocal(list); };
+
+  // A note this device has never held is fetched first, so nobody types over an empty page that has an account copy.
+  async function openNote(wid) {
+    setMsg(""); setRes(null); setNote({ title: "", text: "" });
+    if (!readDevice("sentencez", wid) && remote.some((n) => n.wid === wid)) {
+      setOpening(wid);
+      try {
+        const r = await api(`/api/economy/works/sentencez/${wid}/`);
+        writeDevice("sentencez", wid, { updated: r.updated, name: r.name, data: r.data });
+      } catch (e) { setMsg(e.message || "That note didn't open."); return; }
+      finally { setOpening(""); }
+    }
+    setOpen(wid);
+  }
+  const saved = (name) => keepLocal([{ wid: open, name, updated: Date.now() }, ...readIndex().filter((n) => n.wid !== open)]);
+  const back = () => { setOpen(null); setMsg(""); setRes(null); loadNotes(); };
+  async function remove() {
+    const wid = open;
+    try { await api(`/api/economy/works/sentencez/${wid}/`, { method: "DELETE" }); }
+    catch (e) { setMsg(e.message || "Couldn't delete it from your account. Try again."); return; }
+    try { localStorage.removeItem(`mcz_work:sentencez:${wid}`); } catch { /* blocked */ }
+    keepLocal(readIndex().filter((n) => n.wid !== wid));
+    setRemote((r) => r.filter((n) => n.wid !== wid));
+    setOpen(null); setRes(null);
+  }
 
   async function score() {
     setBusy(true); setMsg(""); setRes(null);
@@ -51,43 +87,59 @@ export default function SentenceZ() {
     handOff("sentenceconnectz", "", { kind: d.fixer, text });
   }
 
-  if (!s) return <LoadGate error={loadErr} what="the writing coach" onRetry={load} />;
-  const over = text.length > s.max_chars;
+  const notes = mergeNotes(remote, local, query);
+  const over = !!s && text.length > s.max_chars;
   const m = ae?.xp_multiplier || 1;
+
+  if (!open) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-3 p-4">
+        <div className="flex items-center gap-3">
+          <h2 className="flex-1 font-display text-xl font-extrabold">SentenceZ</h2>
+          <button className="neon-btn-primary !w-auto px-4" onClick={() => openNote(`n${Date.now().toString(36)}`)}>＋ New note</button>
+        </div>
+        <input className="neon-input !py-2 text-sm" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
+        {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
+        {notes.map((n) => (
+          <button key={n.wid} type="button" className="re-card block w-full text-left" disabled={!!opening} onClick={() => openNote(n.wid)}>
+            <span className="block truncate font-bold">{n.name || "Untitled"}</span>
+            <span className="text-[11px] text-white/55">{opening === n.wid ? "Opening…" : new Date(n.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+          </button>
+        ))}
+        {!notes.length && <p className="text-sm text-white/55">{query ? "No note has that in its title." : "No notes yet. Press New note."}</p>}
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div className="re-card space-y-2">
-        <h2 className="font-display text-xl font-extrabold">SentenceZ</h2>
-        <p className="text-sm text-white/60">
-          Your lyrics, scored on {Object.values(s.dimensions).join(", ")} — each with the reason and the one fix.
-          Anything under {s.fix_below} opens the Sentence ConnectZ writer for that, with your words.
-        </p>
-        <p className="text-[11px] text-white/55">{s.caveat}</p>
-      </div>
+      <button type="button" className="re-link text-sm" onClick={back}>← All notes</button>
+      <NoteEditor key={open} wid={open} onChange={setNote} onSaved={saved} onDelete={remove} />
+      {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
 
-      <div className="re-card space-y-2" data-tour="sentencez-editor">
-        <WorkSaveBar work={keeping} what="lyrics" />
-        <input className="neon-input !py-2 text-sm" placeholder="Title (optional)" maxLength={120}
-               value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
-        <textarea className="neon-input min-h-[14rem] font-mono text-sm" placeholder="Write or paste your lyrics…"
-                  value={text} onChange={(e) => setText(e.target.value)} aria-label="Lyrics" />
-        <p className={`text-[11px] ${over ? "text-mcz-ember" : "text-white/50"}`}>{text.length.toLocaleString()} / {s.max_chars.toLocaleString()}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button className="re-btn !w-auto px-4" disabled={!text.trim()} onClick={() => { if (!savePiecePdf({ title, text })) setMsg("Allow pop-ups for this site, then press Save as PDF again."); }}>📄 Save as PDF</button>
-          <button className="neon-btn-primary !w-auto px-5" disabled={busy || !text.trim() || over || !s.configured || !s.affordable} onClick={score}>
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />} Score my writing
-          </button>
-          <span className="text-[11px]">
-            <Price amount={s.cost_cents} emoji={PROMPTZ} freeToday={s.free_today} /> <AiEnergy />{" "}
-            <span className="text-emerald-300">+{Math.round(10 * m)}–{Math.round(60 * m)} ⭐</span>
-            <span className="text-white/55"> · an unreadable answer isn't charged</span>
-          </span>
+      {!s ? <LoadGate error={loadErr} what="the writing coach" onRetry={load} /> : (
+        <div className="re-card space-y-2">
+          <p className="text-sm text-white/60">
+            Writing coach: your note scored on {Object.values(s.dimensions).join(", ")}. Anything under {s.fix_below} opens
+            the Sentence ConnectZ writer for that, with your words.
+          </p>
+          <p className="text-[11px] text-white/55">{s.caveat}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="neon-btn-primary !w-auto px-5" disabled={busy || !text.trim() || over || !s.configured || !s.affordable} onClick={score}>
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />} Score my writing
+            </button>
+            <span className="text-[11px]">
+              <Price amount={s.cost_cents} emoji={PROMPTZ} freeToday={s.free_today} /> <AiEnergy />{" "}
+              <span className="text-emerald-300">+{Math.round(10 * m)}–{Math.round(60 * m)} ⭐</span>
+              <span className="text-white/55"> · an unreadable answer isn't charged</span>
+            </span>
+          </div>
+          {over && <p className="text-xs text-mcz-ember">The coach reads up to {s.max_chars.toLocaleString()} characters.</p>}
+          {!s.configured && <p className="text-xs text-mcz-ember">The writing coach isn't switched on yet.</p>}
         </div>
-        {!s.configured && <p className="text-xs text-mcz-ember">The writing coach isn't switched on yet.</p>}
-        {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
-      </div>
+      )}
 
-      {res && (
+      {res && s && (
         <div className="re-card space-y-3">
           <div className="flex items-baseline gap-3">
             <RatingNumber value={res.score} exact={res.score_exact} outOf />
@@ -109,7 +161,7 @@ export default function SentenceZ() {
         </div>
       )}
 
-      {s.history?.length > 0 && (
+      {s?.history?.length > 0 && (
         <div className="space-y-1">
           <p className="re-label">Your reads</p>
           {s.history.map((h) => (

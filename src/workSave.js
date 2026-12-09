@@ -110,5 +110,11 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
       sendNow(snap);
     }
   };
-  return { offer, restore, dismiss, status };
+  // For a delete: nothing still waiting may put the work back on the account afterwards.
+  const cancel = useCallback(() => {
+    clearTimeout(sendTimer.current);
+    clearTimeout(retryTimer.current);
+    pending.current = null;
+  }, []);
+  return { offer, restore, dismiss, status, cancel };
 }
