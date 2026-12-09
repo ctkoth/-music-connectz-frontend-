@@ -204,3 +204,22 @@ export function findRhymes(dict, query, { limit = 60, rare = false } = {}) {
   return { known: true, syllables: syl, unknown: [],
            perfect: perfect.sort(by).slice(0, limit), near: near.sort(by).slice(0, limit), multi: multi.sort(by).slice(0, limit) };
 }
+
+/** From an `analyze` result: the rhyme sets already written, and each line's last word (newest first, no repeats). */
+export function noteRhymes(a) {
+  const sets = a.families.map(() => new Map());
+  const ends = new Map();
+  for (const l of a.lines) {
+    for (const w of l.words) if (w.family >= 0) {
+      const word = l.text.slice(w.start, w.end);
+      sets[w.family].set(word.toLowerCase(), word);
+    }
+    const last = l.words[l.words.length - 1];
+    if (last) {
+      const word = l.text.slice(last.start, last.end);
+      ends.delete(word.toLowerCase());
+      ends.set(word.toLowerCase(), word);
+    }
+  }
+  return { sets: sets.map((m) => [...m.values()]), ends: [...ends.values()].reverse() };
+}

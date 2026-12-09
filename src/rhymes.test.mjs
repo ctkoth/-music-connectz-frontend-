@@ -75,3 +75,12 @@ test("the finder answers in reasonable time on a phone-sized budget", () => {
   findRhymes(dict, "pressure");
   assert.ok(performance.now() - t < 3000, `${Math.round(performance.now() - t)}ms`);
 });
+
+test("a note's rhyme sets and line endings, newest ending first", async () => {
+  const { noteRhymes } = await import("./rhymes.js");
+  const a = { families: [{}], lines: [
+    { text: "the cat", words: [{ start: 4, end: 7, family: 0 }] },
+    { text: "a Hat", words: [{ start: 2, end: 5, family: 0 }] },
+  ] };
+  assert.deepEqual(noteRhymes(a), { sets: [["cat", "Hat"]], ends: ["Hat", "cat"] });
+});

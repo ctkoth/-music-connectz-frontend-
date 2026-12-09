@@ -15,7 +15,7 @@ const OPEN_KEY = "mcz_rhyme_pad_open";
 const DICT_URL = "/rhymes/words.txt";
 
 let dictPromise = null;
-function loadDict() {
+export function loadDict() {
   dictPromise ||= fetch(DICT_URL).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.text(); })
     .then(parseDict).catch((e) => { dictPromise = null; throw e; });
   return dictPromise;

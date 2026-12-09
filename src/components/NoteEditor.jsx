@@ -1,5 +1,5 @@
 // One SentenceZ note: a title and a formatted page. Saved as it is typed, on the device and the account (src/workSave.js).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -7,6 +7,7 @@ import Highlight from "@tiptap/extension-highlight";
 import { useWorkSave } from "../workSave.js";
 import { readDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
+import NoteRhymes from "./NoteRhymes.jsx";
 import { noteDocument, noteHtml, noteName, wordCount } from "../notes.js";
 
 const plain = (editor) => editor.getText({ blockSeparator: "\n" });
@@ -47,10 +48,12 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
   const [kept] = useState(() => readDevice("sentencez", wid)?.data || {});
   const [note, setNote] = useState(() => ({ title: String(kept.title || ""), html: noteHtml(kept), text: String(kept.text || "") }));
   const [msg, setMsg] = useState("");
+  const placed = useRef(false);   // has the member put a cursor in the page yet
   const editor = useEditor({
     extensions: [StarterKit, Highlight, TextAlign.configure({ types: ["heading", "paragraph"] })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
+    onFocus: () => { placed.current = true; },
     onUpdate: ({ editor: e }) => setNote((n) => ({ ...n, html: e.getHTML(), text: plain(e) })),
   });
   const on = useEditorState({ editor, selector: ({ editor: e }) => TOOLS.map(([, , , active]) => !!(active && e?.isActive(...active))) });
@@ -69,6 +72,13 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
 
   const [opened] = useState(note);
   useEffect(() => { onChange({ title: note.title, text: note.text }); if (note !== opened) onSaved(name); }, [note]); // eslint-disable-line
+
+  function addWord(word) {
+    if (!editor) return;
+    const at = placed.current ? editor.state.selection.from : editor.state.doc.content.size - 1;
+    const before = editor.state.doc.textBetween(Math.max(0, at - 1), at);
+    editor.chain().insertContentAt(placed.current ? editor.state.selection : at, `${before && !/\s/.test(before) ? " " : ""}${word}`).run();
+  }
 
   const file = name.replace(/[^\p{L}\p{N} _.-]/gu, "").trim() || "note";
   function print() {
@@ -96,6 +106,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
       </div>
       <EditorContent editor={editor} />
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
+      <NoteRhymes text={note.text} onPick={addWord} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={print}>📄 PDF</button>
