@@ -3361,13 +3361,20 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
               </div>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
-              <button className="neon-btn-primary !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
-                      disabled={sessionOpen || sets.length === 0}
-                      title={sessionOpen ? "Finish your open session first"
-                        : routine ? `Start ${title} again` : "Saves this workout as a routine, then starts it"}
-                      onClick={begin}>
-                <Play size={12} /> {routine ? "Begin" : "Save & begin"}
-              </button>
+              {/* One session at a time. A greyed button with its reason in a tooltip says nothing on a phone, so an
+                  open session turns this into the way to it. */}
+              {sessionOpen ? (
+                <button className="neon-btn-primary !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1" onClick={onOpenToday}>
+                  <Play size={12} /> Continue open session
+                </button>
+              ) : (
+                <button className="neon-btn-primary !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                        disabled={sets.length === 0}
+                        title={routine ? `Start ${title} again` : "Saves this workout as a routine, then starts it"}
+                        onClick={begin}>
+                  <Play size={12} /> {routine ? "Begin" : "Save & begin"}
+                </button>
+              )}
               <button className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
                       onClick={() => setEditingId(editingId === h.id ? null : h.id)}>
                 <Pencil size={12} /> {editingId === h.id ? "Close" : "Edit"}
