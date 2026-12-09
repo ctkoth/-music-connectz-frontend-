@@ -18,7 +18,10 @@ import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
 import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
+import { goToSpot } from "../goto.js";
 
+const LENS_KEY = "mcz_ghost_lens";
+const readLens = () => { try { return localStorage.getItem(LENS_KEY) || ""; } catch { return ""; } };
 const readIndex = () => { try { return JSON.parse(localStorage.getItem(INDEX_KEY) || "[]"); } catch { return []; } };
 const writeIndex = (list) => { try { localStorage.setItem(INDEX_KEY, JSON.stringify(list)); } catch { /* the account still lists them */ } };
 // The one document SentenceZ kept before it held notes was "lyrics": it is listed as the member's first note.
@@ -41,6 +44,8 @@ export default function SentenceZ() {
   const [msg, setMsg] = useState("");
   const [res, setRes] = useState(null);
   const ae = useAiEnergy();
+  const [lens, setLens] = useState(readLens);   // whose ears: "" (the page), "rapz" or "singz"
+  const pickLens = (k) => { setLens(k); setRes(null); try { localStorage.setItem(LENS_KEY, k); } catch { /* private window */ } };
 
   const load = () => api("/api/economy/writecoach/").then((d) => { setS(d); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "The writing coach didn't load."));
@@ -78,7 +83,7 @@ export default function SentenceZ() {
   async function score() {
     setBusy(true); setMsg(""); setRes(null);
     try {
-      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title } });
+      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens } });
       setRes(r); load();
     } catch (e) { setMsg(e.message || "Couldn't score that. Nothing was charged."); }
     finally { setBusy(false); }
@@ -119,14 +124,24 @@ export default function SentenceZ() {
 
       {!s ? <LoadGate error={loadErr} what="the writing coach" onRetry={load} /> : (
         <div className="re-card space-y-2">
+          <h3 className="text-sm font-semibold text-white">✍️ Ghostwriter coach</h3>
           <p className="text-sm text-white/60">
-            Writing coach: your note scored on {Object.values(s.dimensions).join(", ")}. Anything under {s.fix_below} opens
-            the Sentence ConnectZ writer for that, with your words.
+            This song's lyrics scored out of 10 on {Object.values(s.dimensions).join(", ")}, each with what, why and how.
+            Anything under {s.fix_below} opens the Sentence ConnectZ writer for that, with your words.
           </p>
+          {s.lenses && (
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Read it as">
+              <span className="text-[11px] text-white/55">Read it as</span>
+              {[["", "Lyrics ✍️"], ...Object.entries(s.lenses)].map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={lens === k} onClick={() => pickLens(k)}
+                        className={`rounded-full px-2.5 py-1 text-[12px] ring-1 ${lens === k ? "bg-mcz-cyan/20 text-mcz-cyan ring-mcz-cyan/40" : "bg-white/5 text-white/60 ring-white/10"}`}>{label}</button>
+              ))}
+            </div>
+          )}
           <p className="text-[11px] text-white/55">{s.caveat}</p>
           <div className="flex flex-wrap items-center gap-2">
             <button className="neon-btn-primary !w-auto px-5" disabled={busy || !text.trim() || over || !s.configured || !s.affordable} onClick={score}>
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />} Score my writing
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />} Rate my lyrics
             </button>
             <span className="text-[11px]">
               <Price amount={s.cost_cents} emoji={PROMPTZ} freeToday={s.free_today} /> <AiEnergy />{" "}
@@ -148,8 +163,10 @@ export default function SentenceZ() {
           {res.xp_awarded > 0 && <p className="text-[12px] text-emerald-300">+{res.xp_awarded} ⭐ XP</p>}
           {res.dimensions.map((d) => (
             <div key={d.key} className="space-y-1 rounded-lg bg-white/5 p-2.5">
-              <RatingRow value={d.score} label={d.label} detail={d.why} />
-              {d.fix && <p className="text-[12px] text-white/60">Fix: {d.fix}</p>}
+              <RatingRow value={d.score} label={d.label} />
+              {d.what && <p className="text-[12px] text-white/60"><b className="text-white/80">What:</b> {d.what}</p>}
+              {d.why && <p className="text-[12px] text-white/60"><b className="text-white/80">Why:</b> {d.why}</p>}
+              {d.fix && <p className="text-[12px] text-white/60"><b className="text-white/80">How:</b> {d.fix}</p>}
               {d.fixer && (
                 <button type="button" className="re-link text-[12px]" onClick={() => fix(d)}>
                   Fix {d.label.split(" ")[0].toLowerCase()} in Sentence ConnectZ →
@@ -157,6 +174,11 @@ export default function SentenceZ() {
               )}
             </div>
           ))}
+          <div className="flex flex-wrap gap-3">
+            {[["rapz", "Rap it for RapZ →"], ["singz", "Sing it for SingZ →"]].map(([k, label]) => (
+              <button key={k} type="button" className="re-link text-[13px]" onClick={() => goToSpot(k)}>{label}</button>
+            ))}
+          </div>
           <Doors item={{ title: title || "My lyrics", text, kind: "text" }} />
         </div>
       )}
