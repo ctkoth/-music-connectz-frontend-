@@ -1,21 +1,17 @@
-import { editedLabel } from "../ownerTools.js";
-import { goToSpot } from "../goto.js";
-import Empty from "../components/Empty.jsx";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Send, Zap } from "lucide-react";
+import { Loader2, Send, SquarePen, Zap } from "lucide-react";
 import { api } from "../api.js";
 import { ENERGY } from "../resources.js";
 import { playSound } from "../sound.js";
-import { loadLimits, useCharLimit } from "../limits.js";
-import { editWindowLeft } from "../editing.js";
+import { useCharLimit } from "../limits.js";
 import CharLimit, { TierCharTable } from "../CharLimit.jsx";
 import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { onHandoff } from "../handoff.js";
-import MentionText from "../MentionParser.jsx";
 import KarmaRewards from "../KarmaRewards.jsx";
-import MemberName from "../MemberName.jsx";
+import Empty from "../components/Empty.jsx";
 import DmThread from "../components/DmThread.jsx";
+import { findChats, listTime } from "../chat.js";
 
 export default function MessageZ() {
   const [data, setData] = useState(null);
@@ -24,49 +20,24 @@ export default function MessageZ() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const cl = useCharLimit();
-  // Editing my own sent message: { id, draft }. The window is the server's
-  // edit_unlock_sec from /api/economy/limits/ (the same edit_window_for the
-  // message writer enforces). The messages GET does not carry it, so it is read
-  // from there, and nothing is offered while it is unknown.
   const [chat, setChat] = useState(null);
-  const [editing, setEditing] = useState(null);
-  const [editMsg, setEditMsg] = useState("");
-  const [editWindow, setEditWindow] = useState(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [composing, setComposing] = useState(false);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(() => {
     api("/api/economy/messages/").then(setData).catch((e) => setMsg(e.message));
   }, []);
-  useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    loadLimits().then((d) => setEditWindow(d?.edit_unlock_sec ?? null)).catch(() => {});
-    // Re-read the clock so the Edit control closes on its own, not on the next
-    // reload. The server still refuses after the window; that refusal is shown.
-    const t = setInterval(() => setNow(Date.now()), 5000);
+    load();
+    const t = setInterval(() => document.hidden || load(), 15000);
     return () => clearInterval(t);
-  }, []);
-
-  async function saveEdit() {
-    if (!editing) return;
-    const text = editing.draft.trim();
-    if (!text) return setEditMsg("A message can't be empty. Nothing was saved.");
-    setEditMsg("");
-    try {
-      await api("/api/economy/messages/", { method: "POST", body: { edit_id: editing.id, body: text } });
-      setEditing(null);
-      setEditMsg("Message edited.");
-      load();
-    } catch (err) {
-      // The server's own sentence, unreworded (edit_window_passed included).
-      setEditMsg(err.message || "Couldn't edit that message.");
-      if (/edit_window_passed/.test(err.message || "")) { setEditing(null); load(); }
-    }
-  }
+  }, [load]);
 
   // A jump that arrives empty-handed is a tab switch wearing a handoff's
   // clothes. JournalZ sends "message the people on this entry" here, so the
   // recipient and the words are already in the form when it lands.
   useEffect(() => onHandoff("messagez", (p) => {
+    setChat(null); setComposing(true);
     const first = asList(p.people)[0];
     if (first) setTo(first);
     setBody([p.title, p.description].filter(Boolean).join("\n\n").slice(0, 4000));
@@ -88,6 +59,7 @@ export default function MessageZ() {
       setMsg(r.cost_energy ? `Sent · −${r.cost_energy} ⚡ Energy` : "Sent · reply = free ⚡");
       playSound(r.cost_energy ? "energy_spend" : "message");
       setBody(""); setQuote(null); load();
+      setComposing(false); setChat(to.trim()); setTo("");
     } catch (err) { setMsg(err.message); } finally { setBusy(false); }
   }
 
@@ -105,102 +77,90 @@ export default function MessageZ() {
         </div>
       </header>
 
-      {/* Answering somebody who has never messaged you pays, and sending does
-          not — which is exactly backwards from what anybody assumes, so it is
-          said here rather than discovered. */}
-      <KarmaRewards />
-
-      <form onSubmit={send} className="neon-frame space-y-3 p-4" data-tour="messagez-compose">
-        <input className="neon-input" placeholder="To (username)" value={to}
-          onChange={(e) => { setTo(e.target.value); setQuote(null); }} onBlur={askPrice} required />
-        {/* Enter sends, Shift+Enter breaks the line — what every messaging app
-            does, so doing anything else here is the surprise. A textarea's
-            default is the opposite, hence the handler.
-            `isComposing` matters and is easy to miss: typing Japanese, Chinese
-            or Korean, Enter CONFIRMS the character being composed. Sending on
-            that would fire mid-word, every word, for those members only. */}
-        <textarea className="neon-input" rows={2} placeholder="Say something worth their time…"
-          value={body} maxLength={cl.unlimited ? undefined : cl.limit}
-          onChange={(e) => setBody(cl.clamp(e.target.value))}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            if (!busy && to.trim() && body.trim()) send(e);
-          }}
-          required />
-        <CharLimit cl={cl} value={body} />
-        <TierCharTable current={cl.tier} />
-        {msg && <p className="text-sm text-mcz-gold">{msg}</p>}
-        <button className="neon-btn-primary" disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />} Send
-          {quote && (quote.cost_energy
-            ? <span className="ml-2 text-mcz-ember">−{quote.cost_energy} {ENERGY}</span>
-            : <span className="ml-2 text-emerald-300">Free</span>)}
-        </button>
-        {quote?.cost_energy > 0 && (
-          <p className="text-xs text-white/50">
-            First message to someone new. You have {quote.energy} {ENERGY}. Not sent means not charged.
-          </p>
-        )}
-      </form>
-
-      {chat ? <DmThread peer={chat} onClose={() => { setChat(null); load(); }} /> : !data ? (
-        <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <MsgList title="Inbox" rows={asList(data.inbox)} who="from" onChat={setChat} />
-          <MsgList title="Sent" rows={asList(data.sent)} who="to" onChat={setChat}
-                   editable={{ editing, setEditing, onSave: saveEdit, editMsg, editWindow, now, cl }} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-3">
+          <div className="flex gap-2">
+            <input className="neon-input flex-1" placeholder="Search chats" aria-label="Search chats" data-noemoji
+              value={search} onChange={(e) => setSearch(e.target.value)} />
+            <button className="neon-btn-primary !w-auto shrink-0" onClick={() => { setChat(null); setComposing(!composing); }}>
+              <SquarePen size={16} /> New
+            </button>
+          </div>
+          <ChatList data={data} search={search} open={chat} onOpen={(user) => { setComposing(false); setChat(user); }}
+            onNew={() => setComposing(true)} />
         </div>
-      )}
+        <div className="min-w-0 space-y-3">
+          {composing && (
+            <form onSubmit={send} className="neon-frame space-y-3 p-4" data-tour="messagez-compose">
+              <input className="neon-input" placeholder="To (username)" value={to}
+                onChange={(e) => { setTo(e.target.value); setQuote(null); }} onBlur={askPrice} required />
+              {/* Enter sends, Shift+Enter breaks the line — what every messaging app
+                  does, so doing anything else here is the surprise. A textarea's
+                  default is the opposite, hence the handler.
+                  `isComposing` matters and is easy to miss: typing Japanese, Chinese
+                  or Korean, Enter CONFIRMS the character being composed. Sending on
+                  that would fire mid-word, every word, for those members only. */}
+              <textarea className="neon-input" rows={2} placeholder="Say something worth their time…"
+                value={body} maxLength={cl.unlimited ? undefined : cl.limit}
+                onChange={(e) => setBody(cl.clamp(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  if (!busy && to.trim() && body.trim()) send(e);
+                }}
+                required />
+              <CharLimit cl={cl} value={body} />
+              <TierCharTable current={cl.tier} />
+              {msg && <p className="text-sm text-mcz-gold">{msg}</p>}
+              <button className="neon-btn-primary" disabled={busy}>
+                {busy ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />} Send
+                {quote && (quote.cost_energy
+                  ? <span className="ml-2 text-mcz-ember">−{quote.cost_energy} {ENERGY}</span>
+                  : <span className="ml-2 text-emerald-300">Free</span>)}
+              </button>
+              {quote?.cost_energy > 0 && (
+                <p className="text-xs text-white/50">
+                  First message to someone new. You have {quote.energy} {ENERGY}. Not sent means not charged.
+                </p>
+              )}
+            </form>
+          )}
+          {chat ? <DmThread key={chat} peer={chat} onClose={() => { setChat(null); load(); }} />
+            : !composing && <p className="hidden p-8 text-center text-sm text-white/40 lg:block">Pick a chat, or start a new one.</p>}
+        </div>
+      </div>
+
+      {/* Answering somebody who has never messaged you pays, and sending does
+          not, which is backwards from what anybody assumes, so it is said here. */}
+      <KarmaRewards />
     </div>
   );
 }
 
-function MsgList({ title, rows, who, editable, onChat }) {
-  const ed = editable;
+function ChatList({ data, search, open, onOpen, onNew }) {
+  if (!data) return <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>;
+  const all = asList(data.conversations);
+  const rows = findChats(all, search);
   return (
-    <div>
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/60">{title}</h3>
-      <div className="neon-frame divide-y divide-white/5">
-        {rows.length === 0 && <Empty className="p-4" text="Nothing yet." action="Write one" onAction={() => goToSpot("messagez", "messagez-compose")} />}
-        {rows.map((m) => {
-          const left = ed && m.mine ? editWindowLeft(m.at, ed.editWindow, ed.now) : null;
-          const canEdit = left != null && left > 0;
-          const isEditing = ed?.editing?.id === m.id;
-          return (
-            <div key={m.id} className="px-4 py-3 text-sm">
-              <p className="flex items-center gap-1 text-xs text-white/50">
-                {who === "from" ? "From" : "To"}
-                <MemberName username={who === "from" ? m.from : m.to} bare />
-                <button className="ml-2 underline hover:text-mcz-cyan" onClick={() => onChat?.(who === "from" ? m.from : m.to)}>Open chat</button>
-              </p>
-              {isEditing ? (
-                <div className="mt-2 space-y-2">
-                  <textarea className="neon-input" rows={2} aria-label="Edit your message"
-                    value={ed.editing.draft}
-                    maxLength={ed.cl.unlimited ? undefined : ed.cl.limit}
-                    onChange={(e) => ed.setEditing({ ...ed.editing, draft: ed.cl.clamp(e.target.value) })} />
-                  <div className="flex items-center gap-2 text-[11px]">
-                    <button className="pill text-[11px]" onClick={ed.onSave}>Save changes · Free</button>
-                    <button className="pill text-[11px]" onClick={() => ed.setEditing(null)}>Cancel</button>
-                  </div>
-                </div>
-              ) : (
-                <p><MentionText text={m.body} /></p>
-              )}
-              {m.edited_at && !isEditing && <p className="text-[10px] text-white/30">· {editedLabel(m)}</p>}
-              {ed && m.mine && !isEditing && canEdit && (
-                <button className="mt-1 text-[11px] text-white/55 hover:text-mcz-cyan"
-                        onClick={() => ed.setEditing({ id: m.id, draft: m.body })}>
-                  Edit · {left}s left
-                </button>
-              )}
-            </div>
-          );
-        })}
-        {ed?.editMsg && <p className="px-4 py-2 text-[11px] text-mcz-gold">{ed.editMsg}</p>}
-      </div>
+    <div className="neon-frame divide-y divide-white/5">
+      {all.length === 0 && <Empty className="p-4" text="No chats yet." action="Write one" onAction={onNew} />}
+      {all.length > 0 && rows.length === 0 && <p className="p-4 text-sm text-white/50">No chat matches that.</p>}
+      {rows.map((c) => (
+        <button key={c.user} onClick={() => onOpen(c.user)}
+          className={`flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-white/5 ${open === c.user ? "bg-white/10" : ""}`}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mcz-purple/30 font-bold uppercase">{c.user[0]}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2">
+              <span className={`truncate text-sm ${c.unread ? "font-bold" : "font-semibold"}`}>@{c.user}</span>
+              <span className={`shrink-0 text-[11px] ${c.unread ? "text-mcz-cyan" : "text-white/40"}`}>{listTime(c.at)}</span>
+            </span>
+            <span className="flex items-center justify-between gap-2">
+              <span className={`truncate text-xs ${c.unread ? "text-white/90" : "text-white/50"}`}>{c.last || "📎 Attachment"}</span>
+              {c.unread > 0 && <span className="shrink-0 rounded-full bg-mcz-cyan px-1.5 text-[11px] font-bold text-black">{c.unread}</span>}
+            </span>
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
