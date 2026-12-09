@@ -738,7 +738,9 @@ export default function BodieZ() {
                              onOpenRoutineZ={() => { setTab("routinez"); }}
                              routinePlan={routines.find((r) => r.id === summary.routine_id)?.plan} onImprove={jumpToImprove}
                              onUpdateRoutine={(rid) => updateRoutineFromSession(summary.session_id, rid)}
-                             onSaveExercises={saveRoutineExercises} onSaveNew={saveNewRoutine} />
+                             onSaveExercises={saveRoutineExercises} onSaveNew={saveNewRoutine}
+                             onStartAgain={!session && routines.some((r) => r.id === summary.routine_id)
+                               ? () => { setSummary(null); startSession(summary.routine_id); } : null} />
             )}
             </>
           )}
@@ -992,7 +994,7 @@ function AICoachRead({ sessionId }) {
   );
 }
 
-function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine, onSaveExercises, onSaveNew }) {
+function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine, onSaveExercises, onSaveNew, onStartAgain = null }) {
   const unit = useUnit();
   const [note, setNote] = useState("");
   // A custom session has no routine behind it. Ending it is the moment to keep it: the server turns each lift into a
@@ -1104,7 +1106,15 @@ function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRou
         // A session that sat open with nothing logged — the most likely story
         // behind a 0-set, hours-long "workout" — has no record to report and
         // nothing honest to share. Say so, and lead with the fix.
-        <p className="text-xs text-white/60">Nothing was logged. Edit it to add what you actually did, or delete it below.</p>
+        <div className="space-y-2">
+          <p className="text-xs text-white/60">Nothing was logged. Edit it to add what you actually did, or delete it below.</p>
+          {/* The start controls sit under this whole card, so the way back in is on it. */}
+          {onStartAgain && (
+            <button type="button" className="neon-btn-primary !w-auto px-4 py-1.5 text-xs inline-flex items-center gap-1" onClick={onStartAgain}>
+              <Play size={12} /> Start this routine again
+            </button>
+          )}
+        </div>
       ) : sm.records.length > 0 ? (
         <div className="space-y-1">
           <p className="re-label text-amber-200">🏆 {sm.records.length} new record{sm.records.length === 1 ? "" : "s"}</p>
