@@ -19,6 +19,7 @@ import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
 import { DeviceList, DeviceRead, Gain } from "../components/Devices.jsx";
+import GhostBoard from "../components/GhostBoard.jsx";
 import { improvePayload } from "../improve.js";
 import { goToSpot } from "../goto.js";
 
@@ -50,6 +51,10 @@ export default function SentenceZ() {
   const pick = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const [lens, setLens] = useState(readLens);   // whose ears: "" (the page), "rapz" or "singz"
   const pickLens = (k) => { setLens(k); setRes(null); try { localStorage.setItem(LENS_KEY, k); } catch { /* private window */ } };
+
+  const [genre, setGenre] = useState("");
+  const [ranked, setRanked] = useState(false);
+  const [boardV, setBoardV] = useState(0);
 
   const load = () => api("/api/economy/writecoach/").then((d) => { setS(d); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "The writing coach didn't load."));
@@ -87,10 +92,16 @@ export default function SentenceZ() {
   async function score() {
     setBusy(true); setMsg(""); setRes(null); setPicked([]);
     try {
-      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens } });
-      setRes(r); load();
+      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens, genre } });
+      setRes(r); setRanked(!!r.ranked); load();
     } catch (e) { setMsg(e.message || "Couldn't score that. Nothing was charged."); }
     finally { setBusy(false); }
+  }
+  async function rank() {
+    try {
+      const r = await api(`/api/economy/writecoach/${res.id}/rank/`, { method: "POST", body: { on: !ranked } });
+      setRanked(r.ranked); setBoardV((v) => v + 1); setMsg("");
+    } catch (e) { setMsg(e.message || "That didn't save."); }
   }
   function fix(d) {
     handOff("sentenceconnectz", "", { kind: d.fixer, text });
@@ -115,6 +126,7 @@ export default function SentenceZ() {
             <span className="text-[11px] text-white/55">{opening === n.wid ? "Opening…" : new Date(n.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
           </button>
         ))}
+        <GhostBoard />
         {!notes.length && <p className="text-sm text-white/55">{query ? "No note has that in its title." : "No notes yet. Press New note."}</p>}
       </div>
     );
@@ -142,6 +154,12 @@ export default function SentenceZ() {
               ))}
             </div>
           )}
+          {s.genres && (
+            <select className="neon-input !py-1.5 text-sm" value={genre} onChange={(e) => { setGenre(e.target.value); setRes(null); }} aria-label="Genre">
+              <option value="">Genre (optional)</option>
+              {s.genres.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          )}
           <p className="text-[11px] text-white/55">{s.caveat}</p>
           {s.devices && <DeviceList devices={s.devices} />}
           <div className="flex flex-wrap items-center gap-2">
@@ -159,11 +177,20 @@ export default function SentenceZ() {
         </div>
       )}
 
+      <GhostBoard version={boardV} />
+
       {res && s && (
         <div className="re-card space-y-3">
           <div className="flex items-baseline gap-3">
             <RatingNumber value={res.score} exact={res.score_exact} outOf />
             <p className="flex-1 text-[13px] text-white/75">{res.verdict}</p>
+          </div>
+          <div>
+            <button type="button" className="re-btn !w-auto px-3" aria-pressed={ranked} onClick={rank}>
+              {ranked ? "🏆 On the leaderboards · take off" : "🏆 Put on the leaderboards · free"}
+            </button>
+            {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
+            <p className="text-[11px] text-white/55">Shows your handle, score and genre, never your words. Only put up your own writing.</p>
           </div>
           {res.cached && <p className="text-[12px] text-emerald-300">Same words as before: your saved read, nothing spent.</p>}
           {res.potential > res.score_exact && <p className="text-[12px] text-emerald-300">Estimated {res.potential}/10 with the fixes made (now {res.score_exact}).</p>}

@@ -8,6 +8,8 @@ import { useWorkSave } from "../workSave.js";
 import { readDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
 import NoteRhymes from "./NoteRhymes.jsx";
+import NoteTools from "./NoteTools.jsx";
+import { SECTIONS } from "../noteTools.js";
 import { noteDocument, noteHtml, noteName, wordCount } from "../notes.js";
 
 const plain = (editor) => editor.getText({ blockSeparator: "\n" });
@@ -104,8 +106,16 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Add a section">
+        {SECTIONS.map((s) => (
+          <button key={s} type="button" className="rounded-full bg-white/5 px-2.5 py-1 text-[12px] text-white/75 ring-1 ring-white/10"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => editor?.chain().focus(placed.current ? undefined : "end").insertContent(`<h3>${s}</h3><p></p>`).run()}>＋ {s}</button>
+        ))}
+      </div>
       <EditorContent editor={editor} />
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
+      <NoteTools text={note.text} />
       <NoteRhymes text={note.text} onPick={addWord} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>
