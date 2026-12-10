@@ -18,6 +18,7 @@ import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
 import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
+import { DeviceList, DeviceRead } from "../components/Devices.jsx";
 import { goToSpot } from "../goto.js";
 
 const LENS_KEY = "mcz_ghost_lens";
@@ -139,6 +140,7 @@ export default function SentenceZ() {
             </div>
           )}
           <p className="text-[11px] text-white/55">{s.caveat}</p>
+          {s.devices && <DeviceList devices={s.devices} />}
           <div className="flex flex-wrap items-center gap-2">
             <button className="neon-btn-primary !w-auto px-5" disabled={busy || !text.trim() || over || !s.configured || !s.affordable} onClick={score}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />} Rate my lyrics
@@ -174,6 +176,7 @@ export default function SentenceZ() {
               )}
             </div>
           ))}
+          {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} />}
           <div className="flex flex-wrap gap-3">
             {[["rapz", "Rap it for RapZ →"], ["singz", "Sing it for SingZ →"]].map(([k, label]) => (
               <button key={k} type="button" className="re-link text-[13px]" onClick={() => goToSpot(k)}>{label}</button>
