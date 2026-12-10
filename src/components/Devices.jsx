@@ -7,9 +7,16 @@ const Line = ({ label, text }) => (text ? <p className="text-[12px] text-white/6
 // An estimate from the same read, said as one. Nothing when the server gave none.
 export const Gain = ({ points, on }) => (points > 0 ? <span className="text-[11px] font-semibold text-emerald-300">+{points} {on} (estimate)</span> : null);
 
-export function DeviceRead({ used = [], ideas = [], picked = [], onPick }) {
+export function DeviceRead({ used = [], ideas = [], combos = [], picked = [], onPick }) {
   return (
     <div className="space-y-2">
+      {combos.length > 0 && <p className="re-label">Combos ({combos.length})</p>}
+      {combos.map((c, i) => (
+        <div key={i} className="rounded-lg border border-emerald-300/30 p-2.5">
+          <RatingRow value={Math.round(c.score)} exact={c.score} label={c.names.join(" + ")} detail={`“${c.quote}”`} />
+          <p className="text-[11px] text-white/60">Best device {c.base}, <span className="text-emerald-300">+{c.bonus} for stacking</span></p>
+        </div>
+      ))}
       <p className="re-label">Literary devices you used ({used.length})</p>
       {!used.length && <p className="text-xs text-white/55">None the coach could point to in these words.</p>}
       {used.map((d, i) => (

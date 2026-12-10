@@ -182,7 +182,7 @@ export default function SentenceZ() {
               )}
             </div>
           ))}
-          {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} picked={picked} onPick={pick} />}
+          {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} combos={res.combos} picked={picked} onPick={pick} />}
           <div className="space-y-1">
             <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => handOff("sentenceconnectz", "", improvePayload(text, res, picked))}>
               Export &amp; improve in Sentence ConnectZ →
