@@ -18,7 +18,8 @@ import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
 import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
-import { DeviceList, DeviceRead } from "../components/Devices.jsx";
+import { DeviceList, DeviceRead, Gain } from "../components/Devices.jsx";
+import { improvePayload } from "../improve.js";
 import { goToSpot } from "../goto.js";
 
 const LENS_KEY = "mcz_ghost_lens";
@@ -45,6 +46,8 @@ export default function SentenceZ() {
   const [msg, setMsg] = useState("");
   const [res, setRes] = useState(null);
   const ae = useAiEnergy();
+  const [picked, setPicked] = useState([]);     // the unused devices the member wants worked in
+  const pick = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const [lens, setLens] = useState(readLens);   // whose ears: "" (the page), "rapz" or "singz"
   const pickLens = (k) => { setLens(k); setRes(null); try { localStorage.setItem(LENS_KEY, k); } catch { /* private window */ } };
 
@@ -82,7 +85,7 @@ export default function SentenceZ() {
   }
 
   async function score() {
-    setBusy(true); setMsg(""); setRes(null);
+    setBusy(true); setMsg(""); setRes(null); setPicked([]);
     try {
       const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens } });
       setRes(r); load();
@@ -148,7 +151,7 @@ export default function SentenceZ() {
             <span className="text-[11px]">
               <Price amount={s.cost_cents} emoji={PROMPTZ} freeToday={s.free_today} /> <AiEnergy />{" "}
               <span className="text-emerald-300">+{Math.round(10 * m)}–{Math.round(60 * m)} ⭐</span>
-              <span className="text-white/55"> · an unreadable answer isn't charged</span>
+              <span className="text-white/55"> · unchanged words are re-shown free · an unreadable answer isn't charged</span>
             </span>
           </div>
           {over && <p className="text-xs text-mcz-ember">The coach reads up to {s.max_chars.toLocaleString()} characters.</p>}
@@ -162,6 +165,8 @@ export default function SentenceZ() {
             <RatingNumber value={res.score} exact={res.score_exact} outOf />
             <p className="flex-1 text-[13px] text-white/75">{res.verdict}</p>
           </div>
+          {res.cached && <p className="text-[12px] text-emerald-300">Same words as before: your saved read, nothing spent.</p>}
+          {res.potential > res.score_exact && <p className="text-[12px] text-emerald-300">Estimated {res.potential}/10 with the fixes made (now {res.score_exact}).</p>}
           {res.xp_awarded > 0 && <p className="text-[12px] text-emerald-300">+{res.xp_awarded} ⭐ XP</p>}
           {res.dimensions.map((d) => (
             <div key={d.key} className="space-y-1 rounded-lg bg-white/5 p-2.5">
@@ -169,6 +174,7 @@ export default function SentenceZ() {
               {d.what && <p className="text-[12px] text-white/60"><b className="text-white/80">What:</b> {d.what}</p>}
               {d.why && <p className="text-[12px] text-white/60"><b className="text-white/80">Why:</b> {d.why}</p>}
               {d.fix && <p className="text-[12px] text-white/60"><b className="text-white/80">How:</b> {d.fix}</p>}
+              <Gain points={d.gain} on={`on ${d.label.split(" ")[0].toLowerCase()}`} />
               {d.fixer && (
                 <button type="button" className="re-link text-[12px]" onClick={() => fix(d)}>
                   Fix {d.label.split(" ")[0].toLowerCase()} in Sentence ConnectZ →
@@ -176,7 +182,15 @@ export default function SentenceZ() {
               )}
             </div>
           ))}
-          {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} />}
+          {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} picked={picked} onPick={pick} />}
+          <div className="space-y-1">
+            <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => handOff("sentenceconnectz", "", improvePayload(text, res, picked))}>
+              Export &amp; improve in Sentence ConnectZ →
+            </button>
+            <p className="text-[11px] text-white/55">
+              Free to open. Your words, the weak parts{picked.length ? ` and ${picked.length} picked device${picked.length === 1 ? "" : "s"}` : ""} go with you. Writing shows its price before you press.
+            </p>
+          </div>
           <div className="flex flex-wrap gap-3">
             {[["rapz", "Rap it for RapZ →"], ["singz", "Sing it for SingZ →"]].map(([k, label]) => (
               <button key={k} type="button" className="re-link text-[13px]" onClick={() => goToSpot(k)}>{label}</button>

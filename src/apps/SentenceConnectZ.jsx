@@ -269,6 +269,7 @@ export default function SentenceConnectZ() {
   // never kept the member's words, so they paste the ones they want fixed.
   useEffect(() => (IN_SHELL ? undefined : onHandoff("sentenceconnectz", (p) => {
     if (p.kind) setKind(String(p.kind));
+    if (p.kind === "revise") setGoal(String(p.goal || ""));
     if (Array.isArray(p.factors)) setFixFactors(p.factors.map(String));
     if (p.notes && typeof p.notes === "object") setFixNotes(p.notes);
     // WriteZ has the member's own words, so they arrive in the brief.
@@ -469,7 +470,7 @@ export default function SentenceConnectZ() {
             )}
             {kind === "revise" && goal && (
               <p className="rounded-lg border border-mcz-cyan/30 bg-mcz-cyan/5 px-3 py-2 text-xs text-white/80">
-                <span className="font-semibold text-mcz-cyan">🎯 Rewriting toward the inspiration:</span> {goal}{" "}
+                <span className="font-semibold text-mcz-cyan">🎯 Rewriting toward:</span> {goal}{" "}
                 <button type="button" className="text-white/55 underline" onClick={() => setGoal("")}>remove</button>
               </p>
             )}
