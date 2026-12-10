@@ -182,6 +182,15 @@ export default function SentenceZ() {
               )}
             </div>
           ))}
+          {res.corrections?.length > 0 && (
+            <div className="space-y-1 rounded-lg bg-white/5 p-2.5">
+              <p className="re-label">Spelling &amp; grammar ({res.corrections.length})</p>
+              {res.corrections.map((c) => (
+                <p key={c.wrong} className="text-[13px] text-white/75"><s className="text-white/45">{c.wrong}</s> → <b>{c.right}</b></p>
+              ))}
+              <p className="text-[11px] text-white/55">{res.spelling_note}</p>
+            </div>
+          )}
           {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} combos={res.combos} picked={picked} onPick={pick} />}
           <div className="space-y-1">
             <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => handOff("sentenceconnectz", "", improvePayload(text, res, picked))}>
