@@ -16,6 +16,7 @@
 //   * The whole catalogue is shown, including what you haven't earned, so
 //     nothing is a surprise and the locked ones read as goals.
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "./api.js";
 import { asList } from "./shape.js";
@@ -173,6 +174,7 @@ export default function BadgeZ({ username, onWear }) {
 // they could say. Nothing here is a goal to chase — neither side of an axis is better — so there is no
 // "locked" styling, only "yours" and "not yours".
 function PersonalityBadges({ rows, heldKeys }) {
+  const navigate = useNavigate();
   const mine = mineOf(rows, heldKeys);
   const rule = sharedRule(rows);
   return (
@@ -197,6 +199,12 @@ function PersonalityBadges({ rows, heldKeys }) {
           );
         })}
       </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="neon-btn-primary !w-auto px-4 py-2 text-xs" onClick={() => navigate("/test")}>
+          {mine ? "Retake the test" : "Find your type"}
+        </button>
+        <span className="text-[11px] text-white/55">Free · pays nothing · you choose what to keep</span>
+      </div>
       <button type="button" className="re-link text-[11px]" onClick={() => goToSpot("profilez", "personalitiez")}>
         {mine ? "Change what you say in ProfileZ" : "Say your four letters in ProfileZ"}
       </button>
