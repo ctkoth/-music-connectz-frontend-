@@ -123,6 +123,19 @@ const COACH_GROUPS = [
 ];
 
 const TOOLZ_MENU = {
+  // Corey: the video formats are their own parent on the home screen. DirectZ posts a video into its
+  // length band; the three children are the bands the server enforces, each opening DirectZ on its preset.
+  'CinemaZ': [
+    {
+      group: 'Video formats',
+      apps: [
+        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
+        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
+        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
+        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
+      ]
+    },
+  ],
   'SocialiZeZ': [
     {
       group: 'Discovery',
@@ -175,19 +188,12 @@ const TOOLZ_MENU = {
         { key: 'sentencez', label: 'SentenceZ', color: 'cyan', desc: 'Notes with Word-style formatting, plus the writing coach' },
         { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
         IMAGEZ,
-        IMAGEZ,
         { key: 'arsenal', label: 'Arsenal', color: 'yellow', desc: 'Multitrack DAW like Pro Tools — record takes, playlists, edit, mix with built-in effects, bounce a WAV; free' },
-        { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW we are building — open one, vote for the next' },
       ]
     },
     {
-      group: 'DirectZ',
+      group: 'Characters & voices',
       apps: [
-        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
-        // DirectZ's children BY LENGTH — the three bands the server enforces.
-        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
-        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
-        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
         CHARACTERZ,
         VOICEZ_STYLEZ,
       ]
@@ -334,7 +340,7 @@ const CATEGORY_ICON_KEY = {
   SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
   GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
   ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
-  Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png",
+  Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png", CinemaZ: "cinemaz.png",
 };
 
 // Category info for the main grid
@@ -353,6 +359,7 @@ const CATEGORIES = [
   { key: 'Lilith', label: 'Lilith', color: 'magenta' },
   { key: 'BodieZ', label: 'BodieZ', color: 'orange' },
   { key: 'StudioZ', label: 'StudioZ', color: 'cyan' },
+  { key: 'CinemaZ', label: 'CinemaZ', color: 'magenta' },
 ];
 
 // Labels for the focus tiles that no ToolZ category names (see focus.js).

@@ -98,6 +98,7 @@ export const CUSTOM_ICONS = {
   "bassz.png": "/icons/bassz.png",
   "keyz.png": "/icons/keyz-neon.svg",
   "directz.png": "/icons/directz-neon.svg",
+  "cinemaz.png": "/icons/cinemaz.jpg",
   "distributez.png": "/icons/distributez.png",
   "energy.png": "/icons/energy.png",
   "facez.png": "/icons/facez.png",
