@@ -3007,6 +3007,12 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                     {items.length > 0 && <>: {items.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).slice(0, 4).map((e) => nameOf(e.exercise_id)).join(", ")}{items.length > 4 ? "…" : ""}</>}
                   </p>
                   {r.description && <p className="text-[11px] text-white/55">{r.description}</p>}
+                  <button type="button" className="neon-btn-primary !w-auto mt-1.5 inline-flex items-center gap-1 px-4 py-2 text-xs"
+                        disabled={sessionOpen || items.length === 0}
+                        title={sessionOpen ? "Finish your open session first" : items.length === 0 ? "Add a lift first" : "Start a session from this routine"}
+                        onClick={() => onStart(r.id)}>
+                  <Play size={14} /> Begin
+                </button>
                   <p className="text-[11px]" title={bodymap?.rating_caveat}>
                     {r.coach_rating != null
                       ? <span className="font-semibold text-emerald-200">Brolic {r.coach_rating}/10</span>
