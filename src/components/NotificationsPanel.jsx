@@ -3,6 +3,7 @@ import { Bell, X, Check, Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import PushSettings from "./PushSettings.jsx";
 import HabitSchedules from "./HabitSchedules.jsx";
+import NextTakeToggle from "./NextTakeToggle.jsx";
 
 /**
  * Displays user's in-app notifications (habit reminders, etc).
@@ -105,6 +106,7 @@ export default function NotificationsPanel({ isOpen, onClose }) {
 
         {/* When each habit reminds you, on its own days and times. */}
         <div className="px-1 pb-2"><HabitSchedules /></div>
+        <NextTakeToggle />
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto space-y-2">
