@@ -3,6 +3,7 @@ import VersionBadge from "./VersionBadge.jsx";
 import React, { useEffect, useState } from 'react';
 import NeedsView from './NeedsView.jsx';
 import { goToSpot } from '../goto.js';
+import { handOff } from '../handoff.js';
 import { presetDirectzFormat } from '../directzPreset.js';
 import { canMini, pathFor } from '../App.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -149,9 +150,14 @@ const TOOLZ_MENU = {
   ],
   'CollabZ': [
     { key: 'collabz', label: 'CollabZ', color: 'cyan', desc: 'Build together, get better' },
+    { key: 'coverz', tab: 'postz', label: 'CoverZ 🫴🏼', color: 'cyan', desc: 'Covers of songs and redraws of existing art — press "Cover this" on a public post' },
+    { key: 'remixez', tab: 'postz', label: 'RemixeZ 🔄', color: 'cyan', desc: 'Remix posts and songz — press "Remix this" on a public post' },
   ],
   'BattleZ': [
     { key: 'battlez', label: 'BattleZ', color: 'red', desc: 'Face off & level up' },
+    { key: 'freestyle', tab: 'battlez', battleKind: 'freestyle', label: 'Freestyle 🆓', color: 'red', desc: 'Live sporadic battles' },
+    { key: '1v1', tab: 'battlez', battleKind: '1v1', label: '1v1 1⃣', color: 'red', desc: 'One artist versus one artist' },
+    { key: 'cypher', tab: 'battlez', battleKind: 'cypher', label: 'Battle Cypher 🧑‍🤝‍🧑', color: 'red', desc: 'More than one artist versus more than one artist' },
   ],
   'GroupZ': [
     { key: 'groupz', label: 'GroupZ', color: 'cyan', desc: 'Belong & grow together' },
@@ -512,6 +518,7 @@ export default function ToolZMenu() {
   const handleAppClick = (app) => {
     if (app.category) { setSelectedCategory(app.category); return; }
     if (app.preset) presetDirectzFormat(app.preset);
+    if (app.battleKind) { handOff('battlez', 'battlez:main', { kind: app.battleKind }); return; }
     goToSpot(tabOf(app), `${tabOf(app)}:main`);
   };
 
