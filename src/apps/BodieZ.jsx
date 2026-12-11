@@ -3066,11 +3066,6 @@ function RoutineZView({ routines, exercises, pickable, demoCredit, coach, bodyma
                           onClick={() => togglePublish(r)}>
                     <Globe size={12} /> {(published[r.id] ?? r.published) ? "Published · take down" : "Publish"}
                   </button>
-                  <button className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
-                          disabled={sessionOpen} title={sessionOpen ? "Finish your open session first" : "Start a session from this routine"}
-                          onClick={() => onStart(r.id)}>
-                    <Play size={12} /> Start
-                  </button>
                   {/* Trained this with pen and paper? Log it after the fact —
                       opens "Log a past workout" on Today, already filled in
                       with this routine's exercises, sets and reps, rather
