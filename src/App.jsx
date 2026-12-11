@@ -42,6 +42,8 @@ import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.js
 import { SPINAZ } from "./resources.js";
 import { IconImg, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
 import { slugFor, pathFor, goTo } from "./tabPaths.js";
+import { CHILD_ROUTES } from "./childRoutes.js";
+import { handInPlace } from "./handoff.js";
 // Re-exported: many screens still import these from here, and a re-export costs nothing.
 export { IconImg, CUSTOM_ICONS, iconSources, slugFor, pathFor, goTo };
 
@@ -451,6 +453,12 @@ function TrialOrApp({ tabKey, children }) {
 function TabAlias({ tabKey }) {
   const loc = useLocation();
   return <Navigate to={`${pathFor(tabKey)}${loc.search}`} replace />;
+}
+
+// A child app's own address: park what it needs for its parent, then open the parent.
+function ChildAlias({ tab, kind }) {
+  if (kind) handInPlace("battlez", { kind });
+  return <Navigate to={pathFor(tab)} replace />;
 }
 
 function LandOnce({ to }) {
@@ -1453,6 +1461,7 @@ export default function App() {
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />
       <Route path="/" element={<RootRoute />} />
+      {CHILD_ROUTES.map((r) => <Route key={r.path} path={r.path} element={<ChildAlias tab={r.tab} kind={r.kind} />} />)}
       {/* LogicZ: one address per tab. Listed explicitly rather than as a
           catch-all so an unknown path still falls through to the redirect
           below instead of rendering an app shell with no tab in it. */}
