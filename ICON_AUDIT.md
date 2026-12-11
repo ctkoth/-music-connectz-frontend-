@@ -34,7 +34,7 @@ show committed dotted files the tree picked up from public/icons.
 | `collabz.coverz.png` | `collabz.coverz.png` |  |
 | `Collabz.originalz.png` | `collabz.originalz.png` | on disk as "Collabz.originalz.png"; commit it as collabz.originalz.png; replaces the generated glyph /icons/collabz.originalz-neon.svg |
 | `collabz.png` | `collabz.png` |  |
-| `collabz.remixez.png` | `collabz.remixez.png` | replaces the generated glyph /icons/collabz.remixez-neon.svg |
+| `collabz.remixez.png` | `collabz.remixez.png` |  |
 | `dawz.arsenal.jpg` | `arsenal.png` |  |
 | `dawz.azrael.png` | `azrael.png` |  |
 | `dawz.fruity.png` | `fruity_mobius.png` |  |
