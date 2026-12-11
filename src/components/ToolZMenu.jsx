@@ -1,4 +1,4 @@
-import { purposeOf } from '../appPurpose.js';
+import { purposeOf, matchesApp } from '../appPurpose.js';
 import VersionBadge from "./VersionBadge.jsx";
 import React, { useEffect, useState } from 'react';
 import NeedsView from './NeedsView.jsx';
@@ -372,6 +372,40 @@ const FOCUS_LABEL = {
   bodiez: 'BodieZ', healthz: 'HealthZ', filez: 'FileZ', lilith: 'Lilith', imagez: 'ImageZ', mangaz: 'MangaZ', animez: 'AnimeZ', dawz: 'DawZ', gamez: 'GameZ', lookmaxz: 'LookZMaxZ',
 };
 
+// Search every app by its name or by what a person would type to describe it ("record", "money", "resume"). The words
+// are appPurpose.js's; this only ranks (a name that starts with the typing first) and opens the app. Free.
+function HomeAppSearch({ onOpen }) {
+  const [q, setQ] = useState('');
+  const term = q.trim().toLowerCase();
+  const all = [...tabKeys()].filter((k) => k !== 'toolz').map((k) => ({ key: k, label: String(tabMeta(k)?.label || k) }));
+  const rows = term
+    ? all.filter((a) => matchesApp(a, term))
+        .sort((a, b) => (b.label.toLowerCase().startsWith(term) - a.label.toLowerCase().startsWith(term)) || a.label.localeCompare(b.label))
+        .slice(0, 12)
+    : [];
+  return (
+    <div style={{ margin: '8px 0' }} data-tour="home-app-search">
+      <input className="neon-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} data-noemoji
+        placeholder="🔎 Search apps by name or what you want to do" aria-label="Search apps by name or keyword" />
+      {term && rows.length === 0 && <p style={{ fontSize: 12, opacity: 0.7, margin: '6px 2px' }}>No app matches “{q.trim()}”. Try a different word, like “record”, “money” or “write”.</p>}
+      {rows.length > 0 && (
+        <div className="neon-frame" style={{ marginTop: 6, padding: 4 }}>
+          {rows.map((a) => (
+            <button key={a.key} type="button" onClick={() => { setQ(''); onOpen(a.key); }}
+                    style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '8px 10px', textAlign: 'left' }}>
+              <IconImg icon={tabMeta(a.key)?.icon} alt="" className="category-icon-img" style={{ width: 28, height: 28, flex: 'none' }} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontWeight: 700 }}>{a.label}</span>
+                {purposeOf(a.key) && <span style={{ display: 'block', fontSize: 12, opacity: 0.7 }}>{purposeOf(a.key)}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FocusTile({ appKey, onOpen, big }) {
   return (
     <button className={`category-card ${big ? 'cyan coach-card' : 'magenta'}`} onClick={() => onOpen(appKey)}>
@@ -642,6 +676,8 @@ export default function ToolZMenu() {
       </div>
 
       {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}
+
+      <HomeAppSearch onOpen={openFocus} />
 
       {FOCUS_MODE && (
         <>
