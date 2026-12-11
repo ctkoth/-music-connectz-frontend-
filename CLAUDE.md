@@ -3782,3 +3782,21 @@ Rendered only for the owner, and the server (`owner/grant/`, `owner/moderate/`) 
 - Driven at 412px as the owner against the real stack: a gift of 500 🍥 and $2.50 with a message (confirm text, balances moved), a bio edit with a reason, the queue
   showing a reported comment and a reported private message, removing the comment and editing the message, and the log listing all three; no sideways scroll, no console
   errors. **Merge the backend first**: an older server answers 404 and the queue shows its error.
+
+## The apps inside a tab: icons on the tab's page, a modal in Corey's voice, and a status that is true
+
+Corey's tab list has "+" lines: apps that live inside a tab (CoverZ and RemixeZ in CollabZ, Freestyle / 1v1 / Battle Cypher in BattleZ,
+Key ConnectZ and the rest under ToolZ, the DAWs under DawZ, and so on). `src/tabApps.js` is the one list and `components/TabApps.jsx`
+draws it under the tab's "What is this" card: one icon each, and pressing it opens a modal with the app's name, a status badge and
+a description in Corey's voice.
+
+- **Status is `live`, `partial` or `soon`, and the modal says it.** A `soon` app has art and a name and no screen (CoverZ, RemixeZ, Inferno,
+  BoardZ, Builder, the AI half of CallZ, Incognito, 2FA at the time of writing). Its line says "Not built yet" and it is offered NO Open
+  button, the same rule LogicZ's "not built" flag and appAbout's `PENDING` follow: a door to something that cannot do the thing is worse than none.
+  When an app ships, change its status, its line and its `opens` in the same commit; `tabApps.test.mjs` fails if a live line still says it isn't built.
+- **Open lands on the control** (`goToSpot(tab, target)`), and a `target` must be a `data-tour` anchor that is drawn somewhere. The test checks that.
+- **A line adds no price.** A price sits on the control that spends it. The test fails on `$5` or `3 ⚡` in a description.
+- **Icons still owed** are listed in `NO_ART_YET` in the test (Incognito, Security). A name there that gains art fails the test until it is taken off.
+- **Addresses are not here.** A tab opens at its key without a trailing z (`battlez` → `/battle`, `singz` → `/sing`, `gamez` → `/game`,
+  `settingz` → `/setting`, `lilith` → `/lilith`, `trumptoupee` → `/trumptoupee`; the router ignores case) from `tabPaths.js`. Home is the bare
+  domain, and `/home` opens it and rewrites to `/`. The test pins the examples and that no two tabs share an address.
