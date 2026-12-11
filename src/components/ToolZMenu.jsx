@@ -224,6 +224,7 @@ const TOOLZ_MENU = {
       apps: [
         { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
         { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
+        { key: 'healthz', label: 'HealthZ', color: 'green', desc: 'Your own sleep log and conditions — private, typed by you, never a diagnosis' },
         { key: 'sonday', label: 'Sonday', color: 'gold', desc: 'Boards for your projects — drafts to released, shared with your team' },
       ],
     },
@@ -329,17 +330,13 @@ const TOOLZ_MENU = {
     { key: 'mangaz', label: 'MangaZ', color: 'magenta', desc: 'Manga pages from your CharacterZ and your idea' },
     { key: 'animez', label: 'AnimeZ', color: 'cyan', desc: 'Episodes from your manga pages and anime pieces — subtitles, camera moves, cut in VideoZ' },
   ],
-  'BodieZ': [
-    { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
-    { key: 'healthz', label: 'HealthZ', color: 'green', desc: 'Your own sleep log and conditions — private, typed by you, never a diagnosis' },
-  ],
 };
 
 const CATEGORY_ICON_KEY = {
   SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
   GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
   ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
-  Lilith: "lilithz.png", BodieZ: "bodiez.png", DawZ: "dawz.png", CinemaZ: "cinemaz.png",
+  Lilith: "lilithz.png", DawZ: "dawz.png", CinemaZ: "cinemaz.png",
 };
 
 // Category info for the main grid
@@ -356,7 +353,6 @@ const CATEGORIES = [
   { key: 'VenueZ', label: 'VenueZ', color: 'orange' },
   { key: 'MercheZ', label: 'MercheZ', color: 'magenta' },
   { key: 'Lilith', label: 'Lilith', color: 'magenta' },
-  { key: 'BodieZ', label: 'BodieZ', color: 'orange' },
   { key: 'DawZ', label: 'DawZ', color: 'cyan' },
   { key: 'CinemaZ', label: 'CinemaZ', color: 'magenta' },
 ];
