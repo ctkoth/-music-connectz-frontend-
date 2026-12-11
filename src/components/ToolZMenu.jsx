@@ -129,6 +129,7 @@ const TOOLZ_MENU = {
     {
       group: 'Video formats',
       apps: [
+        { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
         { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
         { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
         { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
@@ -186,30 +187,6 @@ const TOOLZ_MENU = {
       group: 'Editors',
       apps: [
         { key: 'sentencez', label: 'SentenceZ', color: 'cyan', desc: 'Notes with Word-style formatting, plus the writing coach' },
-        { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
-        IMAGEZ,
-      ]
-    },
-    {
-      group: 'Characters & voices',
-      apps: [
-        CHARACTERZ,
-        VOICEZ_STYLEZ,
-      ]
-    },
-    {
-      group: 'Release & Earn',
-      apps: [
-        { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'License beats from producers, or sell your own' },
-        { key: 'distributez', label: 'DistributeZ', color: 'cyan', desc: 'Your posts and collabs become releases — Free sends 1 a month' },
-        { key: 'royaltiez', label: 'RoyaltieZ', color: 'gold', desc: 'What your releases earn, and cashing it out' },
-      ]
-    },
-    {
-      group: 'Progress & Analytics',
-      apps: [
-        { key: 'logz', label: 'LogZ', color: 'yellow', desc: 'Transaction history & ledger' },
-        { key: 'viewz', label: 'ViewZ', color: 'cyan', desc: 'Who viewed your posts & profile — a DAW timeline (StatZ)' },
       ]
     },
     {
@@ -222,7 +199,6 @@ const TOOLZ_MENU = {
     {
       group: 'Plan & train',
       apps: [
-        { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
         { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
         { key: 'healthz', label: 'HealthZ', color: 'green', desc: 'Your own sleep log and conditions — private, typed by you, never a diagnosis' },
         { key: 'sonday', label: 'Sonday', color: 'gold', desc: 'Boards for your projects — drafts to released, shared with your team' },
@@ -321,8 +297,23 @@ const TOOLZ_MENU = {
   'MercheZ': [
     { key: 'merchz', label: 'MercheZ', color: 'magenta', desc: 'Sell and buy from other creators — and design your own towels, shirts, hoodies, bandanas, wave caps, durags, baseball caps, mugs, phone cases, stickers, posters, tote bags, hats, beanies, tank tops, skirts, dresses, backpacks, crewnecks, long sleeves, sweatpants, socks, fanny packs, crop tops, shorts, pillows and blankets' },
   ],
-  'Lilith': [
-    { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
+  // Corey's split of ToolZ: release, earning and the numbers behind them, on their own parent.
+  'Earn & track': [
+    {
+      group: 'Release & Earn',
+      apps: [
+        { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'License beats from producers, or sell your own' },
+        { key: 'distributez', label: 'DistributeZ', color: 'cyan', desc: 'Your posts and collabs become releases — Free sends 1 a month' },
+        { key: 'royaltiez', label: 'RoyaltieZ', color: 'gold', desc: 'What your releases earn, and cashing it out' },
+      ]
+    },
+    {
+      group: 'Progress & Analytics',
+      apps: [
+        { key: 'logz', label: 'LogZ', color: 'yellow', desc: 'Transaction history & ledger' },
+        { key: 'viewz', label: 'ViewZ', color: 'cyan', desc: 'Who viewed your posts & profile — a DAW timeline (StatZ)' },
+      ]
+    },
   ],
   // Corey: DawZ, MangaZ and AnimeZ on one screen — make music, draw it, animate it.
   'DawZ': [
@@ -336,7 +327,7 @@ const CATEGORY_ICON_KEY = {
   SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
   GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
   ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
-  Lilith: "lilithz.png", DawZ: "dawz.png", CinemaZ: "cinemaz.png",
+  DawZ: "dawz.png", CinemaZ: "cinemaz.png", 'Earn & track': "royaltiez.png",
 };
 
 // Category info for the main grid
@@ -352,9 +343,9 @@ const CATEGORIES = [
   { key: 'DesignZ', label: 'DesignZ', color: 'magenta' },
   { key: 'VenueZ', label: 'VenueZ', color: 'orange' },
   { key: 'MercheZ', label: 'MercheZ', color: 'magenta' },
-  { key: 'Lilith', label: 'Lilith', color: 'magenta' },
   { key: 'DawZ', label: 'DawZ', color: 'cyan' },
   { key: 'CinemaZ', label: 'CinemaZ', color: 'magenta' },
+  { key: 'Earn & track', label: 'Earn & track', color: 'gold' },
 ];
 
 // Labels for the focus tiles that no ToolZ category names (see focus.js).
@@ -676,7 +667,7 @@ export default function ToolZMenu() {
           <div className="category-grid" style={{ margin: '14px 0' }}>
             {FOCUS_PARENTS.filter((k) => k !== "ToolZ" && k !== "IntelligenceZ").map((k) => <ParentTile key={k} categoryKey={k} onOpen={setSelectedCategory} />)}
             {/* Lilith and BodieZ are in ToolZ ("Plan & train"), so they are not tiles here. */}
-            {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "lilith", "sentencez"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
+            {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "sentencez"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
           </div>
           <button className="toolz-more-button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
             {showMore ? 'Hide the other apps' : `More apps (${CATEGORIES.length} categories)`}
