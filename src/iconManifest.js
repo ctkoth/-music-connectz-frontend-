@@ -607,7 +607,7 @@ export const ICON_TREE = [
         "art": "/icons/collabz.remixez.png",
         "key": "collabz.remixez.png",
         "status": "live",
-        "note": "replaces the generated glyph /icons/collabz.remixez-neon.svg",
+        "note": "",
         "also": []
       }
     ]

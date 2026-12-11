@@ -64,7 +64,7 @@ export const CUSTOM_ICONS = {
   "coachz.jpg": "/icons/coachz-neon.svg",
   "collabz.coverz.png": "/icons/collabz.coverz.png",
   "collabz.originalz.png": "/icons/collabz.originalz-neon.svg",
-  "collabz.remixez.png": "/icons/collabz.remixez-neon.svg",
+  "collabz.remixez.png": "/icons/collabz.remixez.png",
   "collabz.png": "/icons/collabz.jpg",
   "collabz_originalz.png": "/icons/collabz_originalz.png",
   "collabz_remixez.png": "/icons/collabz_remixez.png",
