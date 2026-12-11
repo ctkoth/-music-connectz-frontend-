@@ -23,7 +23,10 @@
 //   * No copy of its own for the ways out. It renders what the server lists.
 //     A second list of ways to earn, written into a screen, is how "20 free
 //     prompts" reached nine files.
+import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { api } from "./api.js";
+import { ladderLine } from "./energyLadder.js";
 import EarnInstead from "./EarnInstead.jsx";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ } from "./resources.js";
 import { labelForSkill } from "./personaSkills.js";
@@ -38,6 +41,17 @@ export const isInsufficient = (err) => Boolean(bodyOf(err)?.insufficient);
 
 export default function Refused({ err, title = "" }) {
   const d = bodyOf(err);
+  const isEnergy = Boolean(d?.insufficient) && (d.resource || "energy") === "energy";
+  // What the next plans refill to each day, said at the wall (the server's rates, never typed here).
+  const [ladder, setLadder] = useState("");
+  useEffect(() => {
+    if (!isEnergy) return undefined;
+    let on = true;
+    api("/api/economy/tiers/", { auth: false })
+      .then((t) => on && setLadder(ladderLine(t?.tiers, ENERGY)))
+      .catch(() => {});
+    return () => { on = false; };
+  }, [isEnergy]);
   if (!d?.insufficient) return null;
 
   const res = d.resource || "energy";
@@ -81,6 +95,8 @@ export default function Refused({ err, title = "" }) {
           ))}
         </ul>
       )}
+
+      {ladder && <p className="text-[11px] text-white/60">{ladder}</p>}
 
       <EarnInstead resource={res} title="Close the gap" />
     </div>
