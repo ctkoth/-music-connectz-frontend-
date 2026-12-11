@@ -226,6 +226,15 @@ export default function BodieZ() {
   }, []);
   const [board, setBoard] = useState(null);
   const [session, setSession] = useState(null);
+  // While a workout is open and this screen is showing, say so once a minute: the server ends a session nobody has touched
+  // for 5 minutes (a rest on this screen is not idle). Hidden tab = no ping, which is what idle means.
+  useEffect(() => {
+    if (!session?.id || session.ended_at) return undefined;
+    const ping = () => { if (document.visibilityState === "visible") api(`/api/economy/bodiez/sessions/${session.id}/ping/`, { method: "POST" }).catch(() => {}); };
+    ping();
+    const t = setInterval(ping, 60000);
+    return () => clearInterval(t);
+  }, [session?.id, session?.ended_at]);
   // Keep a live session on screen over other apps (the server's `bodiez_float`: Free 3, Premium 6, StatZ 12 a
   // day). Pressing it marks the session on the server (`floated_at`, counted once); turning it off and on again is
   // this device's, per session, and free. The shell keeps this app mounted while the hold stands.
@@ -2090,6 +2099,9 @@ function TodayView({ keepOnScreen = null, session, routines, exercises, pickable
           <p className="text-xs text-white/60">
             Started {new Date(session.started_at).toLocaleTimeString()} ·{" "}
             <span className="font-mono text-mcz-cyan"><Elapsed since={session.started_at} /></span>
+          </p>
+          <p className="text-[11px] text-white/45">
+            Ends itself after 5 minutes with no set logged and this screen closed. Free · what you logged is kept.
           </p>
         </div>
         <button className="neon-btn-ghost !w-auto px-3 py-2 text-xs inline-flex items-center gap-1"
