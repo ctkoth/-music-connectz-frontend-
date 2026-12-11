@@ -33,6 +33,7 @@ const NAMES = {
   location: "Location", substances: "SubstanceZ",
   superfan: "On artists' SuperfanZ 🫶 lists",
   coach_best: "My CoachZ best scores, and the coach's feedback on each",
+  last_active: "When I was last active (today, this week, this month — never a time)",
   inventory_value: "What my InVenTorieZ is worth",
 };
 const nameOf = (f) => NAMES[f] || f.replace(/_/g, " ");

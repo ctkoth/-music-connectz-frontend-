@@ -29,6 +29,8 @@ export default function EarnInstead({
   const [spend, setSpend] = useState([]);
   // The other way to get more of something: be paid more per hour for it.
   const [raise, setRaise] = useState(null);
+  // The most ⚡ the repeatable ways can pay in a day, and what is left of it (the server's).
+  const [ceiling, setCeiling] = useState(null);
 
   useEffect(() => {
     api("/api/economy/earn/")
@@ -36,6 +38,7 @@ export default function EarnInstead({
         setWays(Array.isArray(d?.available) ? d.available : []);
         setSpend(Array.isArray(d?.spend) ? d.spend : []);
         setRaise(d?.raise_rate || null);
+        setCeiling(d?.earn_ceiling && Number.isFinite(d.earn_ceiling.daily) ? d.earn_ceiling : null);
       })
       .catch(() => setWays([]));
   }, []);
@@ -59,6 +62,12 @@ export default function EarnInstead({
     <div className="space-y-2">
       {rows.length > 0 && (
       <p className="text-[11px] font-semibold uppercase tracking-widest text-white/60">{title}</p>
+      )}
+      {ceiling && (!resource || resource === "energy") && rows.length > 0 && (
+        <p className="text-[11px] text-white/60" title={ceiling.note}>
+          Up to <span className="font-bold text-emerald-300">+{ceiling.daily} ⚡</span> a day from these ·{" "}
+          {ceiling.left} left today. {ceiling.note}
+        </p>
       )}
       <ul className="space-y-1.5">
         {rows.map((w) => (
