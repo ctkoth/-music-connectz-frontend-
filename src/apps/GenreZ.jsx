@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import MemberName from "../MemberName.jsx";
+import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import { GENRE_GROUPS, genreLabel } from "../genres.js";
 import { goToTab } from "../goto.js";
 
@@ -91,7 +92,9 @@ export default function GenreZ() {
       <div className="grid gap-2 sm:grid-cols-2">
         {rows.map((m) => (
           <div key={m.username} className="re-card space-y-1.5">
+            <MemberStatus m={m} />
             <MemberName username={m.username} />
+            <FollowToggle m={m} />
             {!!(m.genres || []).length && (
               <p className="text-[11px] text-white/50">{m.genres.slice(0, 6).map(genreLabel).join(" · ")}</p>
             )}

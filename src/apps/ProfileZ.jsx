@@ -545,7 +545,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
   // SubstanceZ already holds for "what, and how often".
   const [languages, setLanguages] = useState({});
   // Popular-site fields (pronouns, headline, genres…), one object, one save.
-  const PF_KEYS = ["gender", "pronouns", "headline", "genres", "influences", "gear", "inventory", "label", "timezone", "pinned_post_id", "cover_url"];
+  const PF_KEYS = ["gender", "pronouns", "headline", "status", "genres", "influences", "gear", "inventory", "label", "timezone", "pinned_post_id", "cover_url"];
   const [pf, setPf] = useState(null);
   const [partners, setPartners] = useState([]); // PreferenceZ keys
   const [saved, setSaved] = useState(false);    // true briefly after a real save

@@ -17,6 +17,7 @@ import { Loader2, Search, SlidersHorizontal, UserRound } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
+import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import { PersonalityFilter, personalityQuery } from "../PersonalitieZ.jsx";
 import { ReligionFilter, religionQuery, useReligions } from "../ReligionZ.jsx";
 import { LanguageFilter, languageQuery, useLanguages } from "../LanguageZ.jsx";
@@ -94,7 +95,9 @@ function MemberCard({ m, religionLabel, languageLabel }) {
           second implementation of "open this member" would be the thing that
           drifts from it. */}
       <div className="flex flex-wrap items-center gap-2 pt-1">
+        <MemberStatus m={m} />
         <MemberName username={m.username} />
+        <FollowToggle m={m} />
         <ClassMarks classes={m.classes} />
       </div>
     </div>

@@ -77,6 +77,15 @@ export function ProfileFieldsEditor({ value, onChange }) {
                  value={v.label || ""} onChange={(e) => set("label", e.target.value)} />
         </label>
       </div>
+      <label className="block text-xs text-white/50">Status <span className="text-white/30">(what you're up to right now, change it any time)</span>
+        <input className={input} maxLength={60} placeholder="In the studio until late"
+               value={v.status || ""} onChange={(e) => set("status", e.target.value)} />
+        <span className="mt-1 flex flex-wrap gap-1">
+          {["🎧 In the studio", "🎤 Open to collabs", "🔥 Looking for a feature", "😴 Taking a break"].map((t) => (
+            <button key={t} type="button" className="pill hover:!text-white" onClick={() => set("status", t)}>{t}</button>
+          ))}
+        </span>
+      </label>
       <label className="block text-xs text-white/50">Headline
         <input className={input} maxLength={100} placeholder="Producer & mix engineer · open to features"
                value={v.headline || ""} onChange={(e) => set("headline", e.target.value)} />

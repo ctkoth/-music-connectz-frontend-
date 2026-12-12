@@ -3,6 +3,7 @@ import { Loader2, Lock, UserRound } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
+import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import { goToSpot } from "../goto.js";
 import { SignLink, openHoroscope } from "../components/Horoscope.jsx";
 import ShareSheet from "../components/ShareSheet.jsx";
@@ -37,7 +38,9 @@ function Card({ m, freq }) {
           </div>
         </div>
       </div>
+      <MemberStatus m={m} />
       <MemberName username={m.username} />
+      <FollowToggle m={m} />
     </div>
   );
 }

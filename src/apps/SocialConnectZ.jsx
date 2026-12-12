@@ -23,6 +23,7 @@ import { MapPin, Search, UserRound } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
+import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import RangeGates from "../RangeGates.jsx";
 import { ClassMarks } from "../components/ClassZ.jsx";
 import { gatesQuery } from "../gatesQuery.js";
@@ -196,6 +197,7 @@ export default function SocialConnectZ() {
                 <MapPin size={12} /> {m.regions.join(", ")}
               </div>
             )}
+            <div className="mt-1"><MemberStatus m={m} /></div>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {(m.nationalities || []).map((n) => (
                 <button
@@ -212,6 +214,7 @@ export default function SocialConnectZ() {
                 list on this platform uses, not a second implementation. */}
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <MemberName username={m.username} />
+              <FollowToggle m={m} />
               <ClassMarks classes={m.classes} />
             </div>
           </article>
