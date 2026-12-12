@@ -447,4 +447,11 @@ export const REST_VOICES = {
     m: ["📅 Here's what I see: one calendar. Sources: Lilith tasks, collabs, battles, Sonday cards, training days, scheduled sends, birthdays (only when shared, no year). Search. Filter by kind, member, group. Tap a date to open its app.", "All your dates in one place. 🐒"],
     p: ["📅 This is a calendar with everything on it. Your tasks, your collabs, your battles and your training days. It shows birthdays too, but only when a person says it's okay. If you tap one, it takes you to where it came from. Maybe it helps you not forget. ❄️", "All the things coming up, in one place. ❄️"],
   },
+  infernoz: {
+    s: ["Where sparks go looking for kindling. Swipe through people who want the same flame: a one-night fire of a date or a short burn of a collab. Right feeds the spark, left lets it drift. Verified adults only, you glow only if you light yourself up, a pass leaves no smoke, and a like stays an ember until they strike one back.", "Someone burning for the same thing, and a match you both lit."],
+    c: ["🔥 Two people, one match, and the whole room gets warmer. Swipe toward the heat you actually want, a one-night blaze or a short burn of a collab, and say it plainly, because clear sparks catch fastest. Verified adults only, and your like stays an ember until theirs answers.", "A spark that caught on both sides. 💬"],
+    l: ["InfernoZ. Wanting someone can feel like standing near a fire, thrilling and a little exposing, so the rules keep the hearth safe: verified adults only, you appear only if you light yourself up, a pass leaves no smoke, and a like stays a private ember until it is mutual.", "A flame you both chose."],
+    m: ["🔥 Here's what I see: a deck of embers. Right feeds the spark. Left lets it go dark. Looking for: a one-night fire, a short burn of a collab. Verified adults. Opt-in. Silent passes. Likes stay embers until mutual. Daily like limit. A match opens a message.", "Matches you both lit. 🐒"],
+    p: ["🔥 This one is a campfire only for grown-ups who checked their ID. If you are not one yet, it stays closed, and that is okay. ❄️", "Only for adults who verified. ❄️"],
+  },
 };

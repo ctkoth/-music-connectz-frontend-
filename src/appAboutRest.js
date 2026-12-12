@@ -399,4 +399,10 @@ export const ABOUT_REST = {
     cost: "Free, and it pays nothing. A birthday shows only if its owner lets you see it, and never the year.",
     next: ["lilith", "collabz", "groupz"],
   },
+  infernoz: {
+    does: "Where sparks go looking for kindling. Swipe through members who want the same flame you do: a one-night fire of a date, or a short burn of a collab. Right feeds the spark, left lets it drift off. Only adults who passed the ID check can enter, you glow only if you light yourself up, a pass leaves no smoke, and a like stays an ember until the other person strikes one back. When both catch, a message opens.",
+    gets: "Someone burning for the same thing, and a match you both lit.",
+    cost: "Free, and it pays nothing. There is a daily limit on likes, shown on the screen; passing is not limited.",
+    next: ["messagez", "collabz", "profilez"],
+  },
 };

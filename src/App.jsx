@@ -124,6 +124,7 @@ const Sonday = lazy(lazyRoute(() => import("./apps/Sonday.jsx")));
 const ParcelPrimate = lazy(lazyRoute(() => import("./apps/ParcelPrimate.jsx")));
 const MerchZ = lazy(lazyRoute(() => import("./apps/MerchZ.jsx")));
 const OCC = lazy(lazyRoute(() => import("./apps/OCC.jsx")));
+const InfernoZ = lazy(lazyRoute(() => import("./apps/InfernoZ.jsx")));
 const CalendarZ = lazy(lazyRoute(() => import("./apps/CalendarZ.jsx")));
 const BoardZ = lazy(lazyRoute(() => import("./apps/BoardZ.jsx")));
 const SocialConnectZ = lazy(lazyRoute(() => import("./apps/SocialConnectZ.jsx")));
@@ -234,6 +235,7 @@ const TABS = [
   { key: "postz", label: "PostZ", icon: "postz.png", el: <PostZ /> },
   { key: "filez", label: "FileZ", icon: "filez.png", el: <FileZ /> },
   { key: "playlistz", label: "PlaylistZ", icon: "playlistz.png", el: <PlaylistZ /> },
+  { key: "infernoz", label: "InfernoZ", icon: "infernoz.png", el: <InfernoZ /> },
   { key: "calendarz", label: "CalendarZ", icon: "calendarz.png", el: <CalendarZ /> },
   { key: "boardz", label: "BoardZ", icon: "boardz.png", el: <BoardZ /> },
   { key: "social", label: "SocialiZeZ", icon: "social_connectz.png", el: <SocialConnectZ /> },

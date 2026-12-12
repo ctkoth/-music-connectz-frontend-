@@ -139,7 +139,7 @@ const TOOLZ_MENU = {
     {
       group: 'Quick Connect',
       apps: [
-        { key: 'infernoz', label: 'InfernoZ', color: 'orange', desc: 'Short-term projects, and dating for 18+', soon: true },
+        { key: 'infernoz', label: 'InfernoZ', color: 'orange', desc: 'Swipe for a one-time date or a short-term collab (verified 18+)' },
       ]
     },
     {
