@@ -27,7 +27,7 @@ const ICON_KEY = {
   flutez: "flutez.png", saxz: "saxz.png", clarinetz: "clarinetz.png", trumpetz: "trumpetz.png",
   coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
   battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
-  socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", postz: "postz.png",
+  socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
   messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "coachz.jpg",
   onboardz: "onboardz.png", logz: "logz.png", profilez: "profilez.png", voicez: "voicez.png",
   widgetz: "playlistz.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
@@ -46,7 +46,7 @@ const ICON_KEY = {
 };
 const EMOJI = {
   singz: "🎤", rapz: "🎙️", guitarz: "🎸", bassz: "🎸", keyz: "🎹", drumz: "🥁", producez: "🎚️", violinz: "🎻", flutez: "🪈", saxz: "🎷", clarinetz: "🎼", trumpetz: "🎺",
-  battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", boardz: "🪧", postz: "📝",
+  battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", boardz: "🪧", calendarz: "📅", postz: "📝",
   messagez: "💬", skillz: "⭐", occ: "👨‍🏫", bosttake: "🎬", onboardz: "🚀", logz: "📊",
   profilez: "👤", voicez: "🎙️", widgetz: "🔗", keyconnectz: "🔑", venuez: "🎪", directz: "🎥", statez: "📈",
   budgetz: "💰", funnelz: "📉", groupz: "👫", merchz: "🛍️", beatz: "🎹", lilith: "💃", bodiez: "💪", healthz: "💚", lookmaxz: "✨", journalz: "📔",
@@ -131,6 +131,7 @@ const TOOLZ_MENU = {
       apps: [
         { key: 'socialiZeZ', tab: 'social', label: 'SocialiZeZ', color: 'magenta', desc: 'Connect & find your level' },
         { key: 'vybez', label: 'VybeZ', color: 'cyan', desc: 'Find your frequency' },
+        { key: 'calendarz', label: 'CalendarZ', color: 'cyan', desc: 'Every date you have, from every app' },
         { key: 'boardz', label: 'BoardZ', color: 'purple', desc: 'Message boards, by topic and by service' },
         { key: 'ratez', label: 'Rate ConnectZ', color: 'gold', desc: 'Rate work and earn ⚡ — and see every rating you have, by kind' },
       ]

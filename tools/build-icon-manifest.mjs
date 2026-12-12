@@ -67,6 +67,7 @@ const KEYS = {
   "battlez.freestyle.png": "battlez.freestyle.png",
   "battlez.png": "battlez.png",
   "boardz.jpg": "boardz.png",
+  "calendarz.jpg": "calendarz.png",
   "bodiez.png": "bodiez.png",
   "bugz.png": "bugz.png",
   "builder.png": "builder.png",

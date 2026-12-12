@@ -2055,6 +2055,7 @@ export const TAB_ICONS_WITHOUT_ART = [
   "bassz.png",
   "beatz.png",
   "budgetz.jpg",
+  "calendarz.png",
   "callz.png",
   "designz.png",
   "dupez.png",

@@ -42,6 +42,7 @@ export const CUSTOM_ICONS = {
   "battlez.freestyle.png": "/icons/battlez.freestyle-neon.svg",
   "battlez.png": "/icons/battlez-main.webp",
   "boardz.png": "/icons/boardz.png",
+  "calendarz.png": "/icons/calendarz.jpg",
   "bodiez.png": "/icons/bodiez.png",
   "bugz.png": "/icons/bugz-neon.svg",
   "callz.png": "/icons/callz-neon.svg",
