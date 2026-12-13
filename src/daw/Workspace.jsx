@@ -19,6 +19,7 @@ import { mediaError } from "../recorder.js";
 import { useRecordingHold, useTabActive } from "../useRecordingHold.js";
 import { createDaw } from "./engine.js";
 import ChannelRack from "./ChannelRack.jsx";
+import SlicerPanel from "./SlicerPanel.jsx";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -96,7 +97,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", midi: "MIDI", loops: "Loops", perform: "Perform", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", actions: "Actions", vst: "VST", synth: "Synth" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -1329,7 +1330,7 @@ export default function Workspace({ workflow }) {
   // A MIDI file handed over (Instrumental ConnectZ's .mid) opens in the MIDI window; anything else is audio.
   const [midiIn, setMidiIn] = useState(null);
   useEffect(() => onHandoff(workflow.app, (p) => {
-    if (p?.sessionId) { refreshList().then(() => open(p.sessionId)); return; }       // a saved session opened from FileZ
+    if (p?.sessionId) { refreshList().then(() => open(p.sessionId, !!p.copy)); return; }       // a saved session opened from FileZ
     if (p?.midi) { setMidiIn({ url: p.midi, name: p.name || "Imported.mid", sounds: p.sounds }); setView("midi"); return; }
     if (p?.url) fromFileZ({ url: p.url, name: p.title || p.name || "Imported audio" });
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2088,6 +2089,12 @@ export default function Workspace({ workflow }) {
           <option value="">Open a session…</option>
           {saved.map((r) => <option key={r.id} value={r.id}>{[r.genre, r.key, r.name].filter(Boolean).join(" - ")}{r.skills?.length ? ` · ${r.skills.length} skill${r.skills.length === 1 ? "" : "s"}` : ""} · {new Date(r.updated).toLocaleDateString()}{originNote(r)}</option>)}
         </select>
+        <select className="neon-input !w-auto !py-1.5" value="" data-nomemo="true" aria-label="Open this session in another DAW" disabled={isBlank(session) || recording}
+                title="Saves this session, then opens a COPY in the DAW you pick. This one stays here, unchanged. Tracks, clips, effects, automation, markers and tempo travel; a DAW's own extras (the Channel Rack's patterns, the Slicer) stay where they were made."
+                onChange={async (e) => { const to = e.target.value; if (!to) return; dirty.current = true; await flushNow(); handOff(to, "", { sessionId: sidRef.current, copy: true }); }}>
+          <option value="">Open in another DAW…</option>
+          {Object.entries(DAW_NAMES).filter(([k]) => k !== workflow.app).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </select>
         {others.length > 0 && (
           <select className="neon-input !w-auto !py-1.5" value="" data-nomemo="true" aria-label="Copy in a session from another DAW"
                   title="Opens a copy here. The original stays in its own DAW, unchanged."
@@ -2356,7 +2363,11 @@ export default function Workspace({ workflow }) {
         )}
       </div>
 
-      {view === "perform" ? (
+      {view === "slicer" ? (
+        <SlicerPanel daw={daw} bpm={bpmHere} busy={busy}
+                     selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
+                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
+      ) : view === "perform" ? (
         <PerformancePanel daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
                           onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
       ) : view === "loops" ? (

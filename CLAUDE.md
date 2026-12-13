@@ -3840,3 +3840,17 @@ its logic (pure, `launch.test.mjs`). Twelve pads each hold a loop from the libra
 - Not built (the compare row says "in part"): scenes (a row of pads launching together), and launching from a MIDI controller or the computer keyboard.
 - Driven in headless Chromium: pad press booked for the next bar, playing, a second pad queued, stop recording, two clips placed (the bass starting at bar 3) on two tracks,
   no page errors. **Not heard by ear**; timing is booked on the AudioContext clock.
+
+## Fruity Möbius's Slicer, and opening a session in another DAW
+
+**Slicer** (`src/daw/SlicerPanel.jsx`, window `slicer`; the logic is `slicer.js`, tested): Fruity Slicer's idea. A file, or the clip selected in the Playlist, is cut into up to
+`MAX_SLICES` (16) slices, by equal parts or at its hits (the hit detector is `transients.js`; more hits than 16 widen the minimum gap until it fits, and none is one whole slice,
+never an invented cut). A 16-step grid plays the slices in any order (click a step to cycle slices, right-click backwards), with Original order, Reverse, a seeded Shuffle, swing and
+"Cut each slice at the next step" (a drum loop behaves; off, slices ring out and overlap). Every slice edge is faded (1 ms in, 4 ms out), so a cut is never a click. "Fit to N bars"
+changes playback SPEED, so pitch follows, and the screen says so beside it. Send to the Playlist renders 1, 2, 4 or 8 bars to a WAV on its own track.
+- Free at every tier and on the device: the recording is never uploaded and the original is never changed. The 16-slice and 60-second bounds are the engine's, not a tier's.
+- Driven in headless Chromium: a generated loop sliced into 4, reversed, played (step highlight moved), sent, and the clip landed on the Playlist. Not heard by ear; the compare row says "in part" (no keyboard-mapped sampler, no time-stretch).
+
+**Open this session in another DAW** (Workspace header, beside "Copy in from another DAW…"): saves the session now, then hands `{sessionId, copy: true}` to the chosen DAW, which opens it as a NEW session named
+"… (from X)". The original is never moved or changed, and the audio is shared by id, so nothing is duplicated. What travels is the session (tracks, clips, effects, automation, markers, tempo map); a DAW's
+own extras (the Channel Rack's patterns, the Slicer) are kept in that DAW and do not. Disabled on a blank session and while recording.

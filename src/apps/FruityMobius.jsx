@@ -10,7 +10,7 @@ export const FRUITY_MOBIUS = {
   emoji: "🍑",
   icon: "fruity_mobius.png",
   tagline: "Pattern-first beat machine — tap the steps, loop it, clone it, send it to the Playlist.",
-  windows: ["rack", "edit", "mix"],
+  windows: ["rack", "slicer", "edit", "mix"],
   windowNames: { edit: "Playlist", mix: "Mixer" },
   editMode: "grid",
 };
