@@ -70,6 +70,7 @@ import { useViewTracker } from "./viewz.js";
 import { HoroscopeLayer } from "./components/Horoscope.jsx";
 import TierPanel from "./components/TierPanel.jsx";
 import { LOGO } from "./logo.js";
+import GuidePage from "./GuidePage.jsx";
 
 const Login = lazy(lazyRoute(() => import("./auth/Login.jsx")));
 const Register = lazy(lazyRoute(() => import("./auth/Register.jsx")));
@@ -1449,6 +1450,7 @@ export default function App() {
              pitch="In tune and ready? Play a take and an AI coach scores it — what's working and what to fix. Free, no account."
              cta="Get your take scored" />} />
       <Route path="/pl/:id" element={<PublicPlaylist />} />
+      <Route path="/guide" element={<GuidePage />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />
