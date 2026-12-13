@@ -33,6 +33,8 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
+import { Checklist, DueField } from "../components/LilithTaskParts.jsx";
+import { byDue, checkText, dueText, searchAll } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -72,6 +74,7 @@ export default function Lilith() {
   // Task/routine tagging
   const [expandedTask, setExpandedTask] = useState(null);
   const [tags, setTags] = useState([]);
+  const [q, setQ] = useState("");
   const [tagDraft, setTagDraft] = useState({ to_app_key: "", to_target: "", visibility: "private" });
 
   const load = () => {
@@ -90,7 +93,12 @@ export default function Lilith() {
   const rewards = asList(board?.rewards);
   const today = asDict(board?.today);
   const limits = asDict(board?.limits);
-  const rows = asList(buckets[bucket]);
+  const searching = q.trim().length > 0;
+  const rows = searching
+    ? searchAll(buckets, labels.map((b) => b.key), q)
+    : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]);
+  // A task opened from the list keeps what the server just said about its due date and checklist.
+  const patchOpen = (out) => { setExpandedTask((cur) => (cur ? { ...cur, ...out } : cur)); load(); };
 
   async function call(path, opts) {
     try { const out = await api(path, opts); setErr(""); return out; }
@@ -370,6 +378,11 @@ export default function Lilith() {
           <button onClick={emptyTrash} className="ml-auto text-mcz-ember hover:underline">Empty the Trash now</button>
         </p>
       )}
+      <div className="flex items-center gap-2">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} data-nomemo="true"
+               placeholder="Search every list" aria-label="Search your tasks" className="neon-input flex-1" />
+        {searching && <span className="text-[11px] text-white/55">{rows.length} found · the Trash isn't searched</span>}
+      </div>
       <ul className="space-y-1.5">
         {rows.length === 0 && (
           <li className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-[12px] text-white/55">
@@ -403,6 +416,11 @@ export default function Lilith() {
                     one average price would be a price nobody can check. */}
                 {!t.done_at && <Gain {...asDict(t.pays)} />}
                 {t.source === "platform" && <span className="text-white/30">pays where you do it</span>}
+                {searching && t._in && <span className="text-white/40">in {labels.find((b) => b.key === t._in)?.label || t._in}</span>}
+                {!t.done_at && dueText(t) && (
+                  <span className={dueText(t).late ? "text-mcz-ember" : "text-white/60"}>{dueText(t).text}</span>
+                )}
+                {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
               </div>
@@ -465,6 +483,12 @@ export default function Lilith() {
                     <span className="text-[11px] text-white/55">BudgetZ can say yes and bring it to Today when it fits.</span>
                   </form>
                 )}
+              </div>
+
+              {/* Due date and checklist — progress, never pay */}
+              <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
+                <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
+                <Checklist task={expandedTask} limit={limits.checklist_lines} onChange={patchOpen} />
               </div>
 
               {/* Tagged with section */}

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { byDue, checkText, dueBody, dueText, lineHint, matches, searchAll } from "./lilithTasks.js";
+
+const today = new Date(Date.UTC(2026, 11, 13));
+
+test("a due date reads relative to today and late is the server's word", () => {
+  assert.equal(dueText({}, today), null);
+  assert.deepEqual(dueText({ due_day: "2026-12-13" }, today), { late: false, text: "Due today" });
+  assert.equal(dueText({ due_day: "2026-12-14" }, today).text, "Due tomorrow");
+  assert.equal(dueText({ due_day: "2026-12-17" }, today).text, "Due in 4 days");
+  assert.equal(dueText({ due_day: "2027-02-01" }, today).text, "Due 2027-02-01");
+  assert.deepEqual(dueText({ due_day: "2026-12-10", overdue: true }, today), { late: true, text: "Due 3 days ago" });
+  // not marked late by the server means not late here, even for an old date (a finished task)
+  assert.equal(dueText({ due_day: "2026-12-10", overdue: false }, today).late, false);
+});
+
+test("a checklist is a count, absent when empty", () => {
+  assert.equal(checkText({ check_total: 0 }), null);
+  assert.equal(checkText({ check_done: 2, check_total: 5 }), "2/5");
+});
+
+test("search wants every word and reads lines too", () => {
+  const t = { title: "Mix album", note: "", checklist: [{ text: "Fix the snare" }] };
+  assert.ok(matches(t, "mix snare"));
+  assert.ok(!matches(t, "mix guitar"));
+  assert.ok(matches(t, "   "));
+});
+
+test("search runs over every list but the trash and says where each hit is", () => {
+  const b = { today: [{ id: 1, title: "alpha" }], trash: [{ id: 2, title: "alpha old" }], inbox: [{ id: 3, title: "Alpha" }] };
+  const r = searchAll(b, ["today", "inbox", "trash"], "alpha");
+  assert.deepEqual(r.map((t) => [t.id, t._in]), [[1, "today"], [3, "inbox"]]);
+});
+
+test("Upcoming is soonest first, undated last, ties stay put", () => {
+  const rows = [{ id: 1 }, { id: 2, due_day: "2026-12-20" }, { id: 3, due_day: "2026-12-14" }, { id: 4, due_day: "2026-12-14" }];
+  assert.deepEqual(byDue(rows).map((t) => t.id), [3, 4, 2, 1]);
+});
+
+test("the due body clears on blank and the hint says where the member stands", () => {
+  assert.deepEqual(dueBody("  "), { due: "" });
+  assert.deepEqual(dueBody("2026-12-31"), { due: "2026-12-31" });
+  assert.equal(lineHint({ checklist: [1, 2] }, 12), "2 of 12 lines");
+  assert.match(lineHint({ checklist: new Array(12).fill(1) }, 12), /stays/);
+  assert.equal(lineHint({}, 0), "");
+});

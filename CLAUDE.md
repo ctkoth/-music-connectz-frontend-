@@ -3929,3 +3929,18 @@ there is followed), hear it looped, and **Send to Tracks** renders it, times thr
 - **Compare row is "part"**: bass and keys only (no strings or guitar), and they follow chords the member picked, not a song they recorded. The Songwriter's
   own synth plays them (`synthNote` is exported from chords.js for it).
 - Driven in headless Chromium: the Session Players tab, Hear the bass playing, Keys sent to a track. Not heard by ear.
+
+## Lilith wave 1: due dates, checklists and search on the task panel
+
+`components/LilithTaskParts.jsx` (`DueField`, `Checklist`) sit in the opened task, `src/lilithTasks.js` (pure, tested) words them.
+The server decides: what is late (`overdue`), the day (`due_day`), every ceiling (`limits.checklist_lines`) and every refusal, shown unreworded.
+
+- **A due date shows what is late and pays nothing**, and the field says so. A row shows "Due tomorrow" / "Due 3 days ago" (ember only
+  when the SERVER says `overdue`; a finished task is never red) and "☑ 2/5".
+- **A checklist step pays nothing and finishing them does not tick the task**; the control says both before anything is added. The
+  count ("2 of 12 lines") is the server's; at the ceiling it says what is there stays.
+- **Search runs over every list** (title, note and checklist lines, every word, the Trash left out) and each hit says which list it is in.
+  Upcoming reads soonest-due first, undated last.
+- Driven at 412px as Free: a task, a past due date (ember "Due 2538 days ago"), two steps with one ticked (row shows ☑ 1/2), search; no
+  sideways scroll, no console errors. **Merge the backend first**: an older server sends no `checklist`, so the panel shows an empty list
+  and Add answers its 404 sentence.
