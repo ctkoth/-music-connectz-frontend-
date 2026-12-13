@@ -222,7 +222,7 @@ export const ABOUT = {
     next: ["profilez"],
   },
   gamez: {
-    does: "The games you built in OCC, and the ones you can play.",
+    does: "Games made from an OCC project, and the ones you can play.",
     gets: "Something to play, and to share.",
     cost: "Building costs Energy by the second, and the price shows before you build.",
     next: ["occ", "postz"],

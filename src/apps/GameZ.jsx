@@ -30,6 +30,42 @@ import { inCategory, tally } from "../gamezCategories.js";
 import TierUpgradePrompt from "../components/TierUpgradePrompt.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 
+// The wire from OCC to GameZ. OCC writes the project's files; this makes the game
+// out of them. Says what it will hold before anything is pressed. Making a game is
+// free, and a game with no build step is free to build too.
+function FromOccCard({ proj, title, setTitle, busy, err, onMake }) {
+  if (!proj) return null;
+  const existing = proj.existing_game;
+  return (
+    <div className="re-card space-y-2">
+      <p className="font-display text-sm font-extrabold">Your OCC project · {proj.project}</p>
+      {existing ? (
+        <p className="text-[13px] text-white/70">
+          Already in GameZ as <span className="font-semibold text-white">{existing.title}</span>.
+          Build and play it from the list below.
+        </p>
+      ) : (
+        <p className="text-[13px] text-white/60">{proj.detail}</p>
+      )}
+      {!existing && proj.can_make && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input className="neon-input min-w-0 flex-1" value={title} maxLength={160}
+            placeholder="Game title" onChange={(e) => setTitle(e.target.value)} aria-label="Game title" />
+          <button className="re-btn re-btn-cyan !w-auto px-4" disabled={busy} onClick={onMake}>
+            {busy && <Loader2 size={14} className="animate-spin" />} Make it a game · free
+          </button>
+        </div>
+      )}
+      {!existing && !proj.can_make && (
+        <button className="re-btn !w-auto px-4" onClick={() => goToTab("occ")}>
+          Build it in OCC <ArrowRight size={14} />
+        </button>
+      )}
+      {err && <p className="text-[12px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
 const STATUS_TONE = {
   playable: "text-emerald-300",
   building: "text-mcz-cyan",
@@ -47,10 +83,45 @@ export default function GameZ() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [playing, setPlaying] = useState(null);   // the game in the frame
+  const [playLink, setPlayLink] = useState(null);  // { id, url } the frame opens, once asked for
+  const [playErr, setPlayErr] = useState("");
   const [cat, setCat] = useState({ genre: "", sub: "" });   // the category being browsed
   const [quote, setQuote] = useState({});          // id -> build cost
   const [showUploadLimitPrompt, setShowUploadLimitPrompt] = useState(false);
   const pollRef = useRef(null);
+  // A frame cannot send the login header, so the game's link is asked for first:
+  // free, for this game only, good for two hours. The frame opens that address.
+  const openGame = async (g) => {
+    playSound("game_start");
+    setPlaying(g);
+    setPlayLink(null);
+    setPlayErr("");
+    try {
+      const r = await api(`/api/economy/gamez/${g.id}/play-link/`, { method: "POST", body: {} });
+      setPlayLink({ id: g.id, url: r.url });
+    } catch (e) {
+      setPlayErr(e.message || "Couldn't open the game. Try again.");
+    }
+  };
+  // The OCC project this member would make a game from (GET states it, POST makes it).
+  const [proj, setProj] = useState(null);
+  const [projTitle, setProjTitle] = useState("My OCC game");
+  const [projBusy, setProjBusy] = useState(false);
+  const [projErr, setProjErr] = useState("");
+  const loadProject = useCallback(() =>
+    api("/api/economy/gamez/from-project/").then(setProj).catch(() => setProj(null)), []);
+  useEffect(() => { loadProject(); }, [loadProject]);
+  const makeGame = async () => {
+    setProjBusy(true); setProjErr("");
+    try {
+      await api("/api/economy/gamez/from-project/", { method: "POST", body: { title: projTitle.trim() } });
+      load();
+      loadProject();
+    } catch (e) {
+      setProjErr(e.message || "Couldn't make the game from that project.");
+      loadProject();
+    } finally { setProjBusy(false); }
+  };
 
   const load = useCallback(() =>
     api("/api/economy/gamez/")
@@ -180,12 +251,18 @@ export default function GameZ() {
               CSP) — this attribute is the belt to that braces. allow-scripts
               without allow-same-origin means the game runs but cannot reach
               the member's session. */}
-          <iframe
-            title={playing.title}
-            src={`/api/economy/gamez/${playing.id}/play/`}
-            sandbox="allow-scripts allow-pointer-lock"
-            className="h-[70vh] w-full rounded-lg border border-white/10 bg-black"
-          />
+          {playLink?.id === playing.id ? (
+            <iframe
+              title={playing.title}
+              src={playLink.url}
+              sandbox="allow-scripts allow-pointer-lock"
+              className="h-[70vh] w-full rounded-lg border border-white/10 bg-black"
+            />
+          ) : (
+            <p className="flex h-[70vh] items-center justify-center text-center text-[12px] text-white/60">
+              {playErr || <><Loader2 size={14} className="mr-1.5 animate-spin" /> Opening the game…</>}
+            </p>
+          )}
         </div>
       )}
 
@@ -234,12 +311,15 @@ export default function GameZ() {
         </div>
       )}
 
+      <FromOccCard proj={proj} title={projTitle} setTitle={setProjTitle} busy={projBusy}
+        err={projErr} onMake={makeGame} />
+
       {games.length === 0 ? (
         <div className="re-card space-y-2">
           <p className="font-display text-base font-extrabold">No games yet</p>
           <p className="text-[13px] text-white/60">
-            A game is an OCC project that builds to web. Make the project in OCC,
-            then it shows up here to build and play.
+            A game is an OCC project that builds to web. Build it in OCC, then make it
+            a game above and it shows up here to build and play.
           </p>
           <button className="re-btn re-btn-cyan !w-auto px-4" onClick={() => goToTab("occ")}>
             Open OCC <ArrowRight size={14} />
@@ -293,7 +373,7 @@ export default function GameZ() {
                       never offered with nothing behind it. */}
                   {g.playable && (
                     <button className="neon-btn-primary !w-auto px-4"
-                            onClick={() => { playSound("game_start"); setPlaying(g); }}>
+                            onClick={() => openGame(g)}>
                       <Play size={15} /> Play
                     </button>
                   )}

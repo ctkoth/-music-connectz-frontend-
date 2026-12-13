@@ -168,7 +168,7 @@ export const CHARACTERS = {
       does: "🪞 Adults only: an AI read on your own photo for the parts you can change, hair and skin and teeth and styling, with how to improve each, and anybody can look at an example first.",
       gets: "A score with a reason for each part, and where to shop for what would help. 🛍️",
     },
-    gamez: { does: "🎮 The games you built in OCC, and the ones you can play.", gets: "Something to play and to share. 🕹️" },
+    gamez: { does: "🎮 Games made from an OCC project, and the ones you can play.", gets: "Something to play and to share. 🕹️" },
   },
 
   lilith: {
@@ -254,7 +254,7 @@ export const CHARACTERS = {
       does: "For adults only: an AI reading of your own photo on the parts you can change, like hair, skin, teeth and styling, with how to improve each. Anyone can look at an example first.",
       gets: "A score with a reason for each part, and where to shop for what would help.",
     },
-    gamez: { does: "The games you built in OCC, and the ones you can play.", gets: "Something to play, and to share." },
+    gamez: { does: "Games made from an OCC project, and the ones you can play.", gets: "Something to play, and to share." },
   },
 
   leemy: {
@@ -298,7 +298,7 @@ export const CHARACTERS = {
     lilith: { does: "🌙 The planner: tasks and routines, daily, weekly, monthly, with streaks. Some are ticked for you from what you actually did.", gets: "A short next-steps list and streaks that count real actions." },
     journalz: { does: "📓 Journal. Private unless you choose otherwise. Journals, stars, tags, calendar.", gets: "A private place to write and look back." },
     lookmaxz: { does: "🪞 Adults only. AI reading of your own photo on parts you can change: hair, skin, teeth, styling. Includes how to improve each. Example available first.", gets: "A score with a reason per part, and where to shop for what helps." },
-    gamez: { does: "🎮 Games you built in OCC, and games you can play.", gets: "Something to play and share." },
+    gamez: { does: "🎮 Games made from an OCC project, and games you can play.", gets: "Something to play and share." },
   },
 
   polly: {

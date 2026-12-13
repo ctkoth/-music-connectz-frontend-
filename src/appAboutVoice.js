@@ -166,7 +166,7 @@ export const VOICES = {
     gets: { slang: "A score with a reason for each part, and where to shop for what would help." },
   },
   gamez: {
-    does: { slang: "The games you built in OCC, and the ones you can play." },
+    does: { slang: "Games made from an OCC project, and the ones you can play." },
     gets: { slang: "Something to play and to share." },
   },
 };
