@@ -3871,3 +3871,19 @@ where the clip sits moved. `Workspace` re-renders after 700 ms of quiet, once pe
   **Not heard by ear.** Not built: a clip longer than its pattern render (place again or Repeat), per-clip variations, FL's song/pattern mode switch (still "not yet" on the compare list).
 - **Razor edits (engine only, not on a screen yet):** `session.js` also has `cleanRazor`, `razorSplit`, `razorCut`, `razorRipple` and `razorTouches` (Reaper's area edit across tracks and time), tested in `razor.test.mjs`
   and called by nothing, because the drag-to-draw UI is not built. Azrael's compare row stays "not yet" until it is.
+
+## Who made what: part labels on any work, confirmed by the member named
+
+Backend first (`apps/economy/partcredit.py`; its CLAUDE.md has the rules). `src/daw/partby.js` (pure, tested) is the label model: `track.by` / `region.by` = `[{u, role}]`, up to 8 a part, kept in the session
+(`session.js` cleans them; a part with none carries no key), roles from the server's closed list. **A label is the owner's declaration and says "not sent yet" until asked, "waiting for them" until the member
+answers, "confirmed" or "declined" after** (`labelState`), so a screen never shows a name as the maker on the owner's word alone; `confirmedPeople` is what an app may treat as people.
+
+- **`components/PartLabels.jsx` is generic** (`app`, `work`, `parts: [{key, name, by, onChange}]`): the DAWs mount it first (every track and the selected clip, in "Who made what" beside Project details), and
+  CollabZ, BattleZ or any other app can hand it its own parts. It decides nothing: the 8-a-part, waiting and daily bounds, the age wall and every refusal are the server's and shown unreworded
+  (driven: an unknown username came back "No member has that username." beside the one that was sent). Sending is one press ("Ask N to confirm · free"), says nothing is charged, and is disabled until
+  the work is saved on this device (a blank session has nothing to point at).
+- **`components/CreditsWaiting.jsx`** is the other half: credits waiting on ME with **Yes, that's me / No**, and the ones I confirmed with **Take it back**. It sits at the top of every DAW, CollabZ and BattleZ, renders
+  nothing when nothing waits or the fetch fails (the member did not ask for it), and says the server's note: naming is not consent, a credit changes no rating, royalty or price.
+- A copy of a session keeps its labels but has a new session id, so its credits must be asked again; the statuses belong to the work they were sent for.
+- Driven in headless Chromium against a mock of the endpoints: named two members, sent (one accepted by the mock, one refused with the server's sentence), answered a waiting credit, no page errors.
+  **Merge the backend first.** Not built: CollabZ filling a deal from confirmed credits, BattleZ and the coach reading them (`accepted_for` is the seam).

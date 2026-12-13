@@ -14,6 +14,7 @@
 // Every money figure is stated BEFORE the button that moves it, per the
 // cost/gain rule — a price you discover by paying it is a bill.
 import Term from "../components/Term.jsx";
+import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import PartnerzMark from "../components/PartnerzMark.jsx";
 import DealCard, { dealGroup } from "../components/DealCard.jsx";
@@ -478,6 +479,7 @@ export default function CollabZ() {
 
   return (
     <div className="space-y-6">
+      <CreditsWaiting />
       <header className="flex items-center gap-4">
         <IconImg icon="collabz.png" alt="CollabZ" className="h-16 w-16 rounded-2xl shadow-neon" />
         <div>

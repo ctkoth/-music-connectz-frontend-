@@ -34,6 +34,9 @@ import { STARTERS, chainNeedsStatz, chainToInserts } from "./tonePresets.js";
 import { PLUGINS } from "./plugins.js";
 import CoachMix from "../components/CoachMix.jsx";
 import SendToCoach from "../components/SendToCoach.jsx";
+import PartLabels from "../components/PartLabels.jsx";
+import CreditsWaiting from "../components/CreditsWaiting.jsx";
+import { partKey, labelsOf } from "./partby.js";
 import { registerTemp } from "./synth/userPatches.js";
 import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
@@ -2161,6 +2164,17 @@ export default function Workspace({ workflow }) {
             {others.map((r) => <option key={r.id} value={r.id}>{DAW_NAMES[r.app] || r.app} · {r.name} · {new Date(r.updated).toLocaleDateString()}{originNote(r)}</option>)}
           </select>
         )}
+        <CreditsWaiting className="basis-full" />
+        <details className="basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-credits">
+          <summary className="cursor-pointer text-white/80">Who made what: <b>{labelsOf(session).length ? `${labelsOf(session).length} named` : "no one named yet"}</b></summary>
+          <div className="mt-2">
+            <PartLabels app="dawz" work={isBlank(session) ? "" : sessionId} disabled={recording}
+                        parts={[
+                          ...session.tracks.map((tr) => ({ key: partKey("track", tr.id), name: tr.name, by: tr.by, onChange: (by) => commit((x) => setTrack(x, tr.id, { by })) })),
+                          ...(sel ? [{ key: partKey("clip", sel.region.id), name: `Clip: ${sel.region.name || "selected clip"}`, by: sel.region.by, onChange: (by) => commit((x) => updateRegion(x, sel.region.id, { by })) }] : []),
+                        ]} />
+          </div>
+        </details>
         <details className="basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-project-details">
           <summary className="cursor-pointer text-white/80">Project details: <b>{projectTitle(session) || "not set"}</b>{session.skills?.length ? ` · ${session.skills.length} skill${session.skills.length === 1 ? "" : "s"} used` : ""}</summary>
           <div className="mt-2 space-y-2">

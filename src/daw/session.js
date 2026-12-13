@@ -24,6 +24,7 @@
 import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
 import { cleanPat, cleanSnapshots } from "./patlink.js";
+import { cleanBy } from "./partby.js";
 import { barsBeatsOf, barsBetween, beatAt, beatsBetween, cleanTempos, meterAt, snapToGrid, tempoAt, timeAtBeat } from "./tempoMap.js";
 // The engine's own bound on one session, not a tier: how many tracks a member may have is the tier's
 // (`addTrack`'s `cap`, Free 3 / Premium 6 / StatZ unlimited), and StatZ's "unlimited" runs up to this.
@@ -481,6 +482,7 @@ export function setTrack(s, id, patch) {
     if (out.frozen) out.armed = false;
     if ("soloSafe" in out) out.soloSafe = !!out.soloSafe;
     if ("semis" in out) out.semis = clamp(Math.round(num(out.semis, 0) * 100) / 100, -12, 12);   // pitch, to a hundredth of a semitone
+    if ("by" in out) { const by = cleanBy(out.by); if (by) out.by = by; else delete out.by; }      // who made it (partby.js): a declaration, confirmed on the server
     return out;
   });
 }
@@ -580,6 +582,7 @@ export function updateRegion(s, id, patch) {
   if (!hit) return s;
   const r = { ...hit.region, ...patch };
   r.name = String(r.name || "").slice(0, 80);
+  if ("by" in r) { const by = cleanBy(r.by); if (by) r.by = by; else delete r.by; }
   r.gain = clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max);
   r.at = Math.max(0, num(r.at, hit.region.at));
   const len = lenOf(r);
@@ -985,6 +988,7 @@ export function cleanSession(raw) {
         gain: clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max), fadeIn: clamp(num(r.fadeIn, 0), 0, FADE_MAX), fadeOut: clamp(num(r.fadeOut, 0), 0, FADE_MAX),
         ...(r.curve === "power" ? { curve: "power" } : {}),
         ...(r.mute ? { mute: true } : {}),
+        ...(cleanBy(r.by) ? { by: cleanBy(r.by) } : {}),
         // A live pattern clip (livepat.js): linked to a rack pattern the session carries a snapshot of; the link is dropped when its snapshot is gone.
         ...(cleanPat(r.pat, snaps) ? { pat: cleanPat(r.pat, snaps) } : {}),
         // A transposed region plays a shifted copy; `orig` is the recording it was made from, so a
@@ -1011,6 +1015,7 @@ export function cleanSession(raw) {
     if (fz && typeof fz === "object" && playlists.some((p) => p.id === fz.from) && playlists.some((p) => p.id === fz.to)) {
       cleaned.frozen = { from: String(fz.from), to: String(fz.to), inserts: Array.isArray(fz.inserts) ? fz.inserts.slice(0, 8) : [] };
     } else delete cleaned.frozen;
+    { const by = cleanBy(t?.by); if (by) cleaned.by = by; else delete cleaned.by; }
     if (t?.recSafe) cleaned.recSafe = true; else delete cleaned.recSafe;
     if (t?.soloSafe) cleaned.soloSafe = true; else delete cleaned.soloSafe;
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;

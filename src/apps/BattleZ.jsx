@@ -21,6 +21,7 @@ import {
   ArrowLeft, Check, Coins, Crown, Loader2, Lock, Plus, Star, Swords, Timer,
   Trophy, Users, X,
 } from "lucide-react";
+import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { api } from "../api.js";
 import Refused, { isInsufficient } from "../Refused.jsx";
 import { useSay } from "../voice.js";
@@ -665,6 +666,7 @@ export default function BattleZ() {
 
   return (
     <div className="space-y-5">
+      <CreditsWaiting />
       <header className="flex items-center gap-3">
         <IconImg icon="battlez.png" alt="BattleZ" className="h-11 w-11 rounded-xl" />
         <div>
