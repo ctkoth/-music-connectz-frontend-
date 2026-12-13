@@ -19,6 +19,8 @@ import { mediaError } from "../recorder.js";
 import { useRecordingHold, useTabActive } from "../useRecordingHold.js";
 import { createDaw } from "./engine.js";
 import ChannelRack from "./ChannelRack.jsx";
+import { renderPattern } from "./rack.js";
+import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
 import SlicerPanel from "./SlicerPanel.jsx";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
@@ -1244,6 +1246,62 @@ export default function Workspace({ workflow }) {
     setBusy("");
     return landedIds;
   };
+  // ---- Live patterns (livepat.js): a Playlist clip that stays linked to a Channel Rack pattern ----
+  const rackNow = useRef(null);                       // the rack as the Channel Rack last reported it
+  const [rackTick, setRackTick] = useState(0);
+  const [adoptReq, setAdoptReq] = useState(null);     // { pattern, n }: "Edit pattern" on a clip hands its pattern to the rack
+  const syncing = useRef(false);
+  const patFailed = useRef(new Set());
+  const renderLive = async (pattern, swing, bars, bpm, name) => {
+    const buf = await renderPattern(pattern, { bpm, swing, bars, rate: daw.sampleRate() });
+    const blob = daw.toWav(buf, 24);
+    const meta = await daw.decode(await blob.arrayBuffer(), `${name}.wav`);
+    try { await putSource(meta.id, blob); } catch { setStoreErr("This pattern's sound couldn't be kept on the device — it plays now but won't be here after the tab closes."); }
+    return meta;
+  };
+  const placeLiveClip = async (pattern, swing, bars) => {
+    setErr(""); setMsg(""); setBusy(`Making ${pattern.name}…`);
+    try {
+      const bpm = tempoAt(sRef.current, playhead);
+      const meta = await renderLive(pattern, swing, bars, bpm, `${pattern.name} ×${bars}`);
+      let placed = false;
+      commit((s) => { const next = placeLive(s, { pattern, swing, bars, bpm, meta, at: playhead, name: pattern.name, tierCap }); placed = next !== s; return next; });
+      setMsg(placed ? `${pattern.name} is on the Playlist at ${minSec(playhead)}, live: change the pattern in the Channel Rack and this clip follows. Undo takes it off.` : "Couldn't add the clip — the session holds the most clips or live patterns it can.");
+    } catch (e) { setErr(e.message || "Couldn't make the pattern clip."); } finally { setBusy(""); }
+  };
+  // Keep live clips in step: the session's snapshot of a pattern follows the rack, and a clip whose pattern or tempo moved is rendered again.
+  // This is housekeeping, not an edit of the member's, so it does not add an Undo step (a step would just be put back by the next pass).
+  useEffect(() => {
+    if (recording || playing || syncing.current) return undefined;
+    const timer = setTimeout(async () => {
+      let s = sRef.current;
+      if (rackNow.current) {
+        const next = refreshSnapshots(s, rackNow.current.patterns, rackNow.current.swing);
+        if (next !== s) { put(next); s = next; }
+      }
+      const need = stalePatterns(s).filter((n) => !patFailed.current.has(n.key));
+      if (!need.length) return;
+      syncing.current = true; setBusy("Updating live patterns…");
+      try {
+        for (const n of need) {
+          try {
+            const meta = await renderLive(n.pattern, n.swing, n.bars, n.bpm, `${n.pattern.name} ×${n.bars}`);
+            const cur = stalePatterns(sRef.current).find((x) => x.key === n.key);
+            if (cur) { put(applyRender(sRef.current, cur, meta)); bump((k) => k + 1); }
+          } catch { patFailed.current.add(n.key); setErr(`Couldn't update the live clips of ${n.pattern.name}. They keep their last sound.`); }
+        }
+      } finally { syncing.current = false; setBusy(""); setRackTick((k) => k + 1); }
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [session, rackTick, recording, playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liveUse = useMemo(() => liveCounts(session), [session]);
+  const editLivePattern = (region) => {
+    const snap = sRef.current.patterns?.[region.pat?.id];
+    if (!snap) return;
+    setAdoptReq((a) => ({ pattern: snap, n: (a?.n || 0) + 1 }));
+    setView("rack");
+  };
+
   // ---- Studio Dragon: drag and drop, and the arranger ----
   const [dragonTones, setDragonTones] = useState(null);
   const savedToneIds = (dragonTones?.presets || []).filter((p) => p.kind === "tone").map((p) => p.id);
@@ -2404,6 +2462,8 @@ export default function Workspace({ workflow }) {
                     onSend={async (blob, name, mix) => { await bring([{ name, blob }], { own: true, mix }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead${mix && (mix.gain !== 0 || mix.pan !== 0) ? `, with its gain and pan set on the track's fader and pan` : ""}.`); }} />
       ) : view === "rack" ? (
         <ChannelRack app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
+                     onRack={(r) => { rackNow.current = r; setRackTick((k) => k + 1); }} liveUse={liveUse} adopt={adoptReq}
+                     onLive={(pattern, swing, bars) => placeLiveClip(pattern, swing, bars)}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on the Playlist at the playhead, on its own track.`); }} />
       ) : view === "song" ? (
         <Songwriter app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
@@ -2566,6 +2626,14 @@ export default function Workspace({ workflow }) {
             </select>
             <span className="text-white/50">to {session.grid}</span>
           </span>
+          {sel.region.pat && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-300/30 bg-emerald-300/5 px-2 py-1.5 text-xs">
+              <span className="text-emerald-200">🔗 Live pattern: {session.patterns?.[sel.region.pat.id]?.name || "pattern"}</span>
+              <span className="text-white/60">follows the Channel Rack; the sound is made again when the pattern or the tempo changes. Free.</span>
+              <button type="button" className="re-btn !w-auto px-2" onClick={() => editLivePattern(sel.region)}>Edit pattern</button>
+              <button type="button" className="re-btn !w-auto px-2" title="Keeps the sound as it is now and cuts the link, so the clip can be edited like any recording." onClick={() => { commit((x) => unlinkRegion(x, sel.region.id)); setMsg("That clip is plain audio now: the pattern no longer changes it. Undo puts the link back."); }}>Make it audio</button>
+            </div>
+          )}
           <WarpEditor session={session} region={sel.region} busy={!!busy || recording} proLeft={proLeft("warp")}
                       strength={warpStrength} setStrength={setWarpStrength}
                       onApply={(m) => warpClip(sel.region.id, m)} onWarpToGrid={warpToGrid} onUnwarp={unwarpClip} />

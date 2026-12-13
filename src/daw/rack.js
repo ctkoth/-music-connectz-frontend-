@@ -31,6 +31,7 @@ export const noteHz = (n) => 440 * 2 ** ((n - 69) / 12);
 
 let seq = 0;
 const cid = () => `ch${Date.now().toString(36)}${(seq++).toString(36)}`;
+const pid = () => `pt${Date.now().toString(36)}${(seq++).toString(36)}`;
 const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 export function newChannel(voice = "kick", steps = []) {
@@ -45,7 +46,7 @@ const on = (...idx) => Array.from({ length: STEPS }, (_, i) => idx.includes(i));
 
 export function newPattern(name = "Pattern 1", { starter = false } = {}) {
   return {
-    name,
+    id: pid(), name,
     channels: starter
       // Something that already sounds like a beat: an empty grid teaches nobody what the grid is.
       ? [newChannel("kick", on(0, 6, 8)), newChannel("snare", on(4, 12)),
@@ -56,10 +57,10 @@ export function newPattern(name = "Pattern 1", { starter = false } = {}) {
 
 export const newRack = () => ({ patterns: [newPattern("Pattern 1", { starter: true })], current: 0, swing: 0 });
 
-/** Whatever was stored, as a rack that cannot break the screen. */
-export function cleanRack(raw) {
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.patterns) || !raw.patterns.length) return newRack();
-  const patterns = raw.patterns.slice(0, MAX_PATTERNS).map((p, i) => ({
+/** One stored pattern, repaired. It carries a stable id (older racks had none), which is what a live Playlist clip links to. */
+export function cleanPattern(p, i = 0) {
+  return {
+    id: typeof p?.id === "string" && p.id ? p.id.slice(0, 40) : pid(),
     name: String(p?.name || `Pattern ${i + 1}`).slice(0, 30),
     channels: (Array.isArray(p?.channels) ? p.channels : []).slice(0, MAX_CHANNELS).map((c) => ({
       id: typeof c?.id === "string" && c.id ? c.id : cid(),
@@ -68,7 +69,13 @@ export function cleanRack(raw) {
       note: Math.round(clamp(c?.note, NOTES[0], NOTES.at(-1), 60)),
       steps: Array.from({ length: STEPS }, (_, s) => !!c?.steps?.[s]),
     })),
-  }));
+  };
+}
+
+/** Whatever was stored, as a rack that cannot break the screen. */
+export function cleanRack(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.patterns) || !raw.patterns.length) return newRack();
+  const patterns = raw.patterns.slice(0, MAX_PATTERNS).map((p, i) => cleanPattern(p, i));
   return { patterns, current: Math.round(clamp(raw.current, 0, patterns.length - 1, 0)), swing: clamp(raw.swing, 0, 0.6, 0) };
 }
 
@@ -104,8 +111,16 @@ export function addPattern(rack, { copy = false } = {}) {
   if (rack.patterns.length >= MAX_PATTERNS) return rack;
   const src = currentPattern(rack);
   const name = `Pattern ${rack.patterns.length + 1}`;
-  const next = copy ? { name, channels: src.channels.map((c) => ({ ...c, id: cid(), steps: [...c.steps] })) } : newPattern(name);
+  const next = copy ? { id: pid(), name, channels: src.channels.map((c) => ({ ...c, id: cid(), steps: [...c.steps] })) } : newPattern(name);
   return { ...rack, patterns: [...rack.patterns, next], current: rack.patterns.length };
+}
+/** Bring a pattern into the rack (a live clip's, from a session made elsewhere) and select it. One already there by id is just selected; a full rack is left alone (null). */
+export function adoptPattern(rack, raw) {
+  const p = cleanPattern(raw, rack.patterns.length);
+  const at = rack.patterns.findIndex((x) => x.id === p.id);
+  if (at >= 0) return selectPattern(rack, at);
+  if (rack.patterns.length >= MAX_PATTERNS) return null;
+  return { ...rack, patterns: [...rack.patterns, p], current: rack.patterns.length };
 }
 export function removePattern(rack) {
   if (rack.patterns.length <= 1) return rack;

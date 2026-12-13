@@ -3854,3 +3854,20 @@ changes playback SPEED, so pitch follows, and the screen says so beside it. Send
 **Open this session in another DAW** (Workspace header, beside "Copy in from another DAW…"): saves the session now, then hands `{sessionId, copy: true}` to the chosen DAW, which opens it as a NEW session named
 "… (from X)". The original is never moved or changed, and the audio is shared by id, so nothing is duplicated. What travels is the session (tracks, clips, effects, automation, markers, tempo map); a DAW's
 own extras (the Channel Rack's patterns, the Slicer) are kept in that DAW and do not. Disabled on a blank session and while recording.
+
+## Live patterns: a Playlist clip that stays linked to its Channel Rack pattern (Fruity Möbius)
+
+"Place on the Playlist · live" (Channel Rack) puts a pattern at the playhead as a clip that FOLLOWS the pattern; "Send as audio" is still the plain recording. The engine still plays regions over
+audio, so a live clip is a region over a render of its pattern with a link, `region.pat = {id, bars, bpm, hash}`, and the session carries a snapshot of each pattern it uses
+(`session.patterns`, up to 16, `patlink.js`). `livepat.js` (pure, tested) decides when a render is stale: the pattern's notes or swing changed (`patHash`: a rename is not a change), or the tempo
+where the clip sits moved. `Workspace` re-renders after 700 ms of quiet, once per (pattern, bars, tempo) however many clips share it, and swaps every clip's audio.
+
+- **Housekeeping is not an edit.** The snapshot update and the swap use `put`, not `commit`, so they add no Undo step (a step would just be put back by the next pass). Placing a clip, "Make it audio" and
+  every other change are ordinary Undo steps. It waits while playing or recording, and a render that failed is remembered and not retried in a loop (the clips keep their last sound and say so).
+- **The rack wins for a pattern it holds** (same stable id; racks gained ids, older ones get them on load, a copy gets a new one). A session opened in another DAW or on another device carries its snapshots, so
+  "Edit pattern" on a clip brings the pattern into that rack (`adoptPattern`; a full rack of 8 says so and changes nothing).
+- **A link only lives while its snapshot does** (`cleanSession` drops a `pat` whose pattern is gone: still audio, never broken). A trimmed clip keeps its trim, clamped to the new length. "Make it audio" keeps the sound and cuts the link.
+- Free and on the device; nothing is uploaded. Driven in headless Chromium: placed live, toggled a step, the clip's audio was re-rendered by itself (new source, old one pruned, one clip), Edit pattern returned to the rack.
+  **Not heard by ear.** Not built: a clip longer than its pattern render (place again or Repeat), per-clip variations, FL's song/pattern mode switch (still "not yet" on the compare list).
+- **Razor edits (engine only, not on a screen yet):** `session.js` also has `cleanRazor`, `razorSplit`, `razorCut`, `razorRipple` and `razorTouches` (Reaper's area edit across tracks and time), tested in `razor.test.mjs`
+  and called by nothing, because the drag-to-draw UI is not built. Azrael's compare row stays "not yet" until it is.

@@ -2,9 +2,9 @@
 // send the pattern to the Playlist as audio. The model and the synth are rack.js;
 // this is the screen and the loop that plays it.
 import { useEffect, useRef, useState } from "react";
-import { Copy, Eraser, Play, Plus, Send, Square, Trash2 } from "lucide-react";
+import { Copy, Eraser, Link2, Play, Plus, Send, Square, Trash2 } from "lucide-react";
 import {
-  MAX_CHANNELS, MAX_PATTERNS, NOTES, STEPS, VOICES, addChannel, addPattern, barSeconds, cleanRack, clearPattern,
+  MAX_CHANNELS, MAX_PATTERNS, NOTES, STEPS, VOICES, addChannel, adoptPattern, addPattern, barSeconds, cleanRack, clearPattern,
   currentPattern, hasNotes, noteName, removeChannel, removePattern, renderPattern, selectPattern, setChannel, setSwing,
   toggleStep,
 } from "./rack.js";
@@ -12,7 +12,7 @@ import {
 const KEY = (app) => `mcz_rack_${app}`;
 const load = (app) => { try { return cleanRack(JSON.parse(localStorage.getItem(KEY(app)) || "null")); } catch { return cleanRack(null); } };
 
-export default function ChannelRack({ app, daw, bpm, busy, onSend }) {
+export default function ChannelRack({ app, daw, bpm, busy, onSend, onRack = null, liveUse = {}, onLive = null, adopt = null }) {
   const [rack, setRack] = useState(() => load(app));
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
@@ -23,6 +23,14 @@ export default function ChannelRack({ app, daw, bpm, busy, onSend }) {
   const pattern = currentPattern(rack);
 
   useEffect(() => { try { localStorage.setItem(KEY(app), JSON.stringify(rack)); } catch { /* this session only */ } }, [app, rack]);
+  // The Workspace keeps live Playlist clips in step with this rack, so it is told about every change.
+  useEffect(() => { onRack?.(rack); }, [rack]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Edit pattern" on a live clip brings that pattern here (a session made on another device or in another DAW may not have it) and selects it.
+  useEffect(() => {
+    if (!adopt?.n) return;
+    const next = adoptPattern(rack, adopt.pattern);
+    if (next) { setRack(next); setErr(""); } else setErr(`This rack already holds ${MAX_PATTERNS} patterns, so "${adopt.pattern.name}" couldn't be brought in. Delete one, then press Edit pattern again.`);
+  }, [adopt?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const silence = () => {
     const l = live.current;
@@ -82,6 +90,11 @@ export default function ChannelRack({ app, daw, bpm, busy, onSend }) {
     } catch (e) { setErr(e.message || "Couldn't render the pattern."); } finally { setSending(false); }
   };
 
+  const placeLive = async () => {
+    setErr(""); setSending(true);
+    try { await onLive(pattern, rack.swing, bars); } catch (e) { setErr(e.message || "Couldn't place the pattern."); } finally { setSending(false); }
+  };
+  const used = liveUse[pattern.id] || 0;
   const empty = !hasNotes(pattern);
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-3" aria-label="Channel Rack">
@@ -154,14 +167,24 @@ export default function ChannelRack({ app, daw, bpm, busy, onSend }) {
               {[1, 2, 4, 8, 16].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <button type="button" className="neon-btn-primary !w-auto px-3" onClick={send} disabled={empty || sending || !!busy}>
-            <Send size={13} /> {sending ? "Rendering…" : "Send to Playlist"}
+          {onLive && (
+            <button type="button" className="neon-btn-primary !w-auto px-3" onClick={placeLive} disabled={empty || sending || !!busy}
+                    title="A clip that stays linked to this pattern: edit the pattern here and every clip of it changes.">
+              <Link2 size={13} /> {sending ? "Rendering…" : "Place on the Playlist · live"}
+            </button>
+          )}
+          <button type="button" className={`${onLive ? "re-btn" : "neon-btn-primary"} !w-auto px-3`} onClick={send} disabled={empty || sending || !!busy}>
+            <Send size={13} /> {sending ? "Rendering…" : onLive ? "Send as audio" : "Send to Playlist"}
           </button>
         </span>
       </div>
       <p className="text-[11px] text-white/60">
-        <span className="text-emerald-300">Free.</span> Send to Playlist drops this pattern at the playhead as {bars} bar{bars === 1 ? "" : "s"} of audio
-        ({Math.round(barSeconds(bpm) * bars * 10) / 10}s) on its own track — arrange it there, mix it in the Mixer. Every sound is made on your device.
+        <span className="text-emerald-300">Free.</span>{" "}
+        {onLive
+          ? <>Place live drops this pattern at the playhead as a clip that stays linked to it: change the steps and the clips on the Playlist follow ({bars} bar{bars === 1 ? "" : "s"}, {Math.round(barSeconds(bpm) * bars * 10) / 10}s at {bpm} BPM). Send as audio makes a plain recording instead.</>
+          : <>Send to Playlist drops this pattern at the playhead as {bars} bar{bars === 1 ? "" : "s"} of audio ({Math.round(barSeconds(bpm) * bars * 10) / 10}s) on its own track — arrange it there, mix it in the Mixer.</>}
+        {" "}Every sound is made on your device.
+        {used > 0 && <span className="ml-1 text-emerald-300">This pattern is on the Playlist {used} time{used === 1 ? "" : "s"}, live.</span>}
       </p>
       {err && <p className="text-xs text-mcz-ember">{err}</p>}
     </section>

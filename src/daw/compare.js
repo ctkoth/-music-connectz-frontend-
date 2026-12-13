@@ -67,7 +67,7 @@ export const COMPARE = {
     rows: [
       { f: "Channel Rack step sequencer", s: "yes", how: "16 steps per channel with drum, 808 and pluck sounds, and swing.", proof: { window: "rack" } },
       { f: "Patterns", s: "yes", how: "Up to 8 patterns you clone and vary.", proof: { mod: "rack", name: "addPattern" } },
-      { f: "Playlist", s: "part", how: "Patterns are sent to the Playlist as audio; they don't stay live, editable patterns there.", proof: { window: "edit" } },
+      { f: "Playlist", s: "yes", how: "Place a pattern live and the clip stays linked: change the steps (or the tempo) and every clip of it is made again. \"Send as audio\" still makes a plain recording.", proof: { mod: "livepat", name: "stalePatterns" } },
       { f: "Piano roll", s: "yes", how: "Draw, quantize with swing, velocity.", proof: { mod: "pianoroll", name: "quantize" } },
       { f: "Mixer", s: "yes", how: "A strip per track with inserts and sends.", proof: { window: "mix" } },
       { f: "Automation clips", s: "part", how: "Volume, pan and effect-setting lanes on a track, not free-standing automation clips.", proof: { mod: "automation", name: "cleanLane" } },

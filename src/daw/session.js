@@ -23,6 +23,7 @@
 
 import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
+import { cleanPat, cleanSnapshots } from "./patlink.js";
 import { barsBeatsOf, barsBetween, beatAt, beatsBetween, cleanTempos, meterAt, snapToGrid, tempoAt, timeAtBeat } from "./tempoMap.js";
 // The engine's own bound on one session, not a tier: how many tracks a member may have is the tier's
 // (`addTrack`'s `cap`, Free 3 / Premium 6 / StatZ unlimited), and StatZ's "unlimited" runs up to this.
@@ -973,6 +974,7 @@ export function dropIfEmptied(s, trackId, playlistId) {
 export function cleanSession(raw) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.tracks)) return newSession();
   const base = setSession({ ...newSession(raw.name), ...raw, overlap: raw.overlap, sources: raw.sources && typeof raw.sources === "object" ? raw.sources : {} }, {});
+  const snaps = cleanSnapshots(raw.patterns);
   const tracks = raw.tracks.slice(0, MAX_TRACKS).map((t, i) => {
     const d = newTrack(i + 1);
     const playlists = (Array.isArray(t?.playlists) && t.playlists.length ? t.playlists : d.playlists).slice(0, MAX_PLAYLISTS).map((p) => ({
@@ -983,6 +985,8 @@ export function cleanSession(raw) {
         gain: clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max), fadeIn: clamp(num(r.fadeIn, 0), 0, FADE_MAX), fadeOut: clamp(num(r.fadeOut, 0), 0, FADE_MAX),
         ...(r.curve === "power" ? { curve: "power" } : {}),
         ...(r.mute ? { mute: true } : {}),
+        // A live pattern clip (livepat.js): linked to a rack pattern the session carries a snapshot of; the link is dropped when its snapshot is gone.
+        ...(cleanPat(r.pat, snaps) ? { pat: cleanPat(r.pat, snaps) } : {}),
         // A transposed region plays a shifted copy; `orig` is the recording it was made from, so a
         // new key is always made from the original and 0 gives the original back exactly.
         ...(r.from ? { from: String(r.from).slice(0, 60) } : {}),
@@ -1012,5 +1016,95 @@ export function cleanSession(raw) {
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
     return cleaned;
   });
-  return { ...base, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop) };
+  return { ...base, patterns: snaps, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop) };
 }
+
+// ---- Razor edits (Reaper's signature): one rectangle across time AND tracks ----
+
+export const RAZOR_MIN = 0.02;   // seconds; a narrower drag is a click, not an area
+
+/** A razor area, cleaned: start before end, snapped to the session length floor, only tracks that exist (in lane order). Null if it holds no span or no track. */
+export function cleanRazor(s, raw) {
+  if (!raw) return null;
+  const a = Math.max(0, num(raw.start, NaN)), b = num(raw.end, NaN);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  const start = Math.min(a, b), end = Math.max(a, b);
+  if (end - start < RAZOR_MIN) return null;
+  const want = new Set(Array.isArray(raw.trackIds) ? raw.trackIds : []);
+  const trackIds = s.tracks.filter((t) => want.has(t.id)).map((t) => t.id);
+  return trackIds.length ? { start, end, trackIds } : null;
+}
+
+/** How many clips the razor touches (on every take, so a take lane that is not playing counts too) — said on the buttons before they are pressed. */
+export function razorTouches(s, razor) {
+  const z = cleanRazor(s, razor);
+  if (!z) return { clips: 0, crossing: 0 };
+  let clips = 0, crossing = 0;
+  for (const t of s.tracks) {
+    if (!z.trackIds.includes(t.id)) continue;
+    for (const p of t.playlists) for (const r of p.regions) {
+      const e = endOf(r);
+      if (e <= z.start || r.at >= z.end) continue;
+      clips++;
+      if (r.at < z.start || e > z.end) crossing++;
+    }
+  }
+  return { clips, crossing };
+}
+
+/** Cut every clip inside the razor at its two edges, on every take of the chosen tracks, so each edge becomes a clip boundary. Nothing is removed. */
+export function razorSplit(s, razor) {
+  const z = cleanRazor(s, razor);
+  if (!z) return { session: s, made: false, cuts: 0 };
+  let out = s, cuts = 0;
+  for (const edge of [z.start, z.end]) {
+    for (const t of out.tracks) {
+      if (!z.trackIds.includes(t.id)) continue;
+      for (const p of t.playlists) for (const r of p.regions) {
+        if (edge > r.at + MIN_LEN && edge < endOf(r) - MIN_LEN) {
+          const next = splitRegion(out, r.id, edge);
+          if (next !== out) { out = next; cuts++; }
+        }
+      }
+    }
+  }
+  return { session: out, made: cuts > 0, cuts };
+}
+
+/**
+ * Remove what is inside the razor and leave the gap, on every take of the chosen tracks. A clip that crosses an edge keeps its outside part (the
+ * left piece stops at the razor's start; the right piece starts at its end, from the right point of the recording). Automation points inside the razor
+ * on those tracks go with the audio. Markers, the loop and other tracks are untouched. rippleDelete is the one that closes the gap.
+ */
+export function razorCut(s, razor) {
+  const z = cleanRazor(s, razor);
+  if (!z) return { session: s, made: false, removed: 0 };
+  const a = z.start, b = z.end;
+  let removed = 0;
+  const tracks = s.tracks.map((t) => {
+    if (!z.trackIds.includes(t.id)) return t;
+    const playlists = t.playlists.map((p) => {
+      const out = [];
+      for (const r of p.regions) {
+        const e = endOf(r);
+        if (e <= a || r.at >= b) { out.push(r); continue; }
+        removed++;
+        const left = r.at < a ? { ...r, out: r.in + (a - r.at), fadeOut: 0 } : null;
+        const right = e > b ? { ...r, id: left ? uid("r") : r.id, at: b, in: r.in + (b - r.at), fadeIn: 0 } : null;
+        if (left) out.push(left);
+        if (right) out.push(right);
+      }
+      return { ...p, regions: out.filter((r) => lenOf(r) > MIN_LEN) };
+    });
+    const auto = {};
+    for (const [k, lane] of Object.entries(t.auto || {})) auto[k] = { ...lane, points: (lane.points || []).filter((q) => !(q.t > a && q.t < b)) };
+    return { ...t, playlists, auto };
+  });
+  return { session: removed ? pruneSources({ ...s, tracks }) : s, made: removed > 0, removed };
+}
+
+/** Take the razor's stretch out of ONLY its tracks and close the gap on them (other tracks stay where they were). */
+export const razorRipple = (s, razor) => {
+  const z = cleanRazor(s, razor);
+  return z ? rippleDelete(s, { from: z.start, to: z.end, trackIds: z.trackIds }) : { session: s, made: false };
+};
