@@ -42,6 +42,8 @@ import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.js
 import { SPINAZ } from "./resources.js";
 import { IconImg, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
 import { slugFor, pathFor, goTo } from "./tabPaths.js";
+import { CHILD_ROUTES } from "./childRoutes.js";
+import { handInPlace } from "./handoff.js";
 // Re-exported: many screens still import these from here, and a re-export costs nothing.
 export { IconImg, CUSTOM_ICONS, iconSources, slugFor, pathFor, goTo };
 
@@ -123,6 +125,9 @@ const Sonday = lazy(lazyRoute(() => import("./apps/Sonday.jsx")));
 const ParcelPrimate = lazy(lazyRoute(() => import("./apps/ParcelPrimate.jsx")));
 const MerchZ = lazy(lazyRoute(() => import("./apps/MerchZ.jsx")));
 const OCC = lazy(lazyRoute(() => import("./apps/OCC.jsx")));
+const InfernoZ = lazy(lazyRoute(() => import("./apps/InfernoZ.jsx")));
+const CalendarZ = lazy(lazyRoute(() => import("./apps/CalendarZ.jsx")));
+const BoardZ = lazy(lazyRoute(() => import("./apps/BoardZ.jsx")));
 const SocialConnectZ = lazy(lazyRoute(() => import("./apps/SocialConnectZ.jsx")));
 const BudgetZ = lazy(lazyRoute(() => import("./apps/BudgetZ.jsx")));
 const GenreZ = lazy(lazyRoute(() => import("./apps/GenreZ.jsx")));
@@ -231,6 +236,9 @@ const TABS = [
   { key: "postz", label: "PostZ", icon: "postz.png", el: <PostZ /> },
   { key: "filez", label: "FileZ", icon: "filez.png", el: <FileZ /> },
   { key: "playlistz", label: "PlaylistZ", icon: "playlistz.png", el: <PlaylistZ /> },
+  { key: "infernoz", label: "InfernoZ", icon: "infernoz.png", el: <InfernoZ /> },
+  { key: "calendarz", label: "CalendarZ", icon: "calendarz.png", el: <CalendarZ /> },
+  { key: "boardz", label: "BoardZ", icon: "boardz.png", el: <BoardZ /> },
   { key: "social", label: "SocialiZeZ", icon: "social_connectz.png", el: <SocialConnectZ /> },
   // VybeZ gives /api/economy/members/ its first caller. That search — regions,
   // genders, both zodiacs, sober, substances, five range gates and distance —
@@ -452,6 +460,12 @@ function TrialOrApp({ tabKey, children }) {
 function TabAlias({ tabKey }) {
   const loc = useLocation();
   return <Navigate to={`${pathFor(tabKey)}${loc.search}`} replace />;
+}
+
+// A child app's own address: park what it needs for its parent, then open the parent.
+function ChildAlias({ tab, kind }) {
+  if (kind) handInPlace("battlez", { kind });
+  return <Navigate to={pathFor(tab)} replace />;
 }
 
 function LandOnce({ to }) {
@@ -1455,6 +1469,7 @@ export default function App() {
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />
       <Route path="/" element={<RootRoute />} />
+      {CHILD_ROUTES.map((r) => <Route key={r.path} path={r.path} element={<ChildAlias tab={r.tab} kind={r.kind} />} />)}
       {/* LogicZ: one address per tab. Listed explicitly rather than as a
           catch-all so an unknown path still falls through to the redirect
           below instead of rendering an app shell with no tab in it. */}

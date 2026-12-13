@@ -23,6 +23,7 @@ function tickStep(zoom) {
 const label = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export default function Timeline({ project, t, zoom, selected, snapOn, onSelect, onSeek, onClipDrag, onClipDone, onTrack, length }) {
+  const markers = project.markers || [];
   const scroller = useRef(null);
   const span = Math.max(length + 10, 30);
   const width = span * zoom;
@@ -94,6 +95,13 @@ export default function Timeline({ project, t, zoom, selected, snapOn, onSelect,
             {Array.from({ length: Math.ceil(span / step) + 1 }, (_, i) => i * step).map((s) => (
               <span key={s} className="absolute top-0 h-full border-l border-white/15 pl-1 text-[10px] text-white/60" style={{ left: s * zoom }}>{label(s)}</span>
             ))}
+            {markers.map((m) => (
+              <button key={m.id} type="button" title={`${m.name} · ${label(m.t)} — go there`} aria-label={`Marker ${m.name}`}
+                className="absolute top-0 z-10 flex h-full -translate-x-px items-start border-l-2 border-mcz-gold text-[9px] leading-none text-mcz-gold"
+                style={{ left: m.t * zoom }} onPointerDown={(e) => { e.stopPropagation(); onSeek(m.t); }}>
+                <span className="ml-0.5 mt-0.5 max-w-[70px] truncate rounded-sm bg-black/70 px-0.5">{m.name}</span>
+              </button>
+            ))}
           </div>
         </div>
         {project.tracks.map((tk) => {
@@ -143,6 +151,10 @@ export default function Timeline({ project, t, zoom, selected, snapOn, onSelect,
                       {c.filter !== "none" && <div className="truncate px-2 text-white/55">{c.filter}</div>}
                       {/* Fades, drawn as the ramp Vegas draws. */}
                       {c.fadeIn > 0 && <div className="pointer-events-none absolute left-0 top-0 h-full bg-gradient-to-r from-black/50 to-transparent" style={{ width: c.fadeIn * zoom }} />}
+                      {(c.keys || []).map((k, i) => (
+                        <span key={i} className="pointer-events-none absolute bottom-0.5 h-2 w-2 -translate-x-1 rotate-45 border border-black/60 bg-white" title={`Keyframe at ${k.t.toFixed(1)}s`}
+                          style={{ left: k.t * zoom }} />
+                      ))}
                       {c.fadeOut > 0 && <div className="pointer-events-none absolute right-0 top-0 h-full bg-gradient-to-l from-black/50 to-transparent" style={{ width: c.fadeOut * zoom }} />}
                       <div className="absolute left-0 top-0 h-full w-2 cursor-ew-resize hover:bg-white/30" onPointerDown={(e) => startDrag(e, c, "start")} aria-label="Trim start" />
                       <div className="absolute right-0 top-0 h-full w-2 cursor-ew-resize hover:bg-white/30" onPointerDown={(e) => startDrag(e, c, "end")} aria-label="Trim end" />

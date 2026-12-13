@@ -1,8 +1,9 @@
-import { purposeOf } from '../appPurpose.js';
+import { purposeOf, matchesApp } from '../appPurpose.js';
 import VersionBadge from "./VersionBadge.jsx";
 import React, { useEffect, useState } from 'react';
 import NeedsView from './NeedsView.jsx';
 import { goToSpot } from '../goto.js';
+import { handOff } from '../handoff.js';
 import { presetDirectzFormat } from '../directzPreset.js';
 import { canMini, pathFor } from '../App.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -24,8 +25,9 @@ const ICON_KEY = {
   singz: "singz.png", rapz: "rapz.png", guitarz: "guitarz.png", bassz: "bassz.png",
   keyz: "keyz.png", drumz: "drumz.png", producez: "producez.png", violinz: "violinz.png",
   flutez: "flutez.png", saxz: "saxz.png", clarinetz: "clarinetz.png", trumpetz: "trumpetz.png",
+  coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
   battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
-  socialiZeZ: "social_connectz.png", vybez: "vybez.png", postz: "postz.png",
+  socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
   messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "coachz.jpg",
   onboardz: "onboardz.png", logz: "logz.png", profilez: "profilez.png", voicez: "voicez.png",
   widgetz: "playlistz.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
@@ -44,7 +46,7 @@ const ICON_KEY = {
 };
 const EMOJI = {
   singz: "🎤", rapz: "🎙️", guitarz: "🎸", bassz: "🎸", keyz: "🎹", drumz: "🥁", producez: "🎚️", violinz: "🎻", flutez: "🪈", saxz: "🎷", clarinetz: "🎼", trumpetz: "🎺",
-  battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", postz: "📝",
+  battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", boardz: "🪧", calendarz: "📅", postz: "📝",
   messagez: "💬", skillz: "⭐", occ: "👨‍🏫", bosttake: "🎬", onboardz: "🚀", logz: "📊",
   profilez: "👤", voicez: "🎙️", widgetz: "🔗", keyconnectz: "🔑", venuez: "🎪", directz: "🎥", statez: "📈",
   budgetz: "💰", funnelz: "📉", groupz: "👫", merchz: "🛍️", beatz: "🎹", lilith: "💃", bodiez: "💪", healthz: "💚", lookmaxz: "✨", journalz: "📔",
@@ -129,13 +131,15 @@ const TOOLZ_MENU = {
       apps: [
         { key: 'socialiZeZ', tab: 'social', label: 'SocialiZeZ', color: 'magenta', desc: 'Connect & find your level' },
         { key: 'vybez', label: 'VybeZ', color: 'cyan', desc: 'Find your frequency' },
+        { key: 'calendarz', label: 'CalendarZ', color: 'cyan', desc: 'Every date you have, from every app' },
+        { key: 'boardz', label: 'BoardZ', color: 'purple', desc: 'Message boards, by topic and by service' },
         { key: 'ratez', label: 'Rate ConnectZ', color: 'gold', desc: 'Rate work and earn ⚡ — and see every rating you have, by kind' },
       ]
     },
     {
       group: 'Quick Connect',
       apps: [
-        { key: 'infernoz', label: 'InfernoZ', color: 'orange', desc: 'Short-term projects, and dating for 18+', soon: true },
+        { key: 'infernoz', label: 'InfernoZ', color: 'orange', desc: 'Swipe for a one-time date or a short-term collab (verified 18+)' },
       ]
     },
     {
@@ -149,9 +153,14 @@ const TOOLZ_MENU = {
   ],
   'CollabZ': [
     { key: 'collabz', label: 'CollabZ', color: 'cyan', desc: 'Build together, get better' },
+    { key: 'coverz', tab: 'postz', label: 'CoverZ 🫴🏼', color: 'cyan', desc: 'Covers of songs and redraws of existing art — press "Cover this" on a public post' },
+    { key: 'remixez', tab: 'postz', label: 'RemixeZ 🔄', color: 'cyan', desc: 'Remix posts and songz — press "Remix this" on a public post' },
   ],
   'BattleZ': [
     { key: 'battlez', label: 'BattleZ', color: 'red', desc: 'Face off & level up' },
+    { key: 'freestyle', tab: 'battlez', battleKind: 'freestyle', label: 'Freestyle 🆓', color: 'red', desc: 'Live sporadic battles' },
+    { key: '1v1', tab: 'battlez', battleKind: '1v1', label: '1v1 1⃣', color: 'red', desc: 'One artist versus one artist' },
+    { key: 'cypher', tab: 'battlez', battleKind: 'cypher', label: 'Battle Cypher 🧑‍🤝‍🧑', color: 'red', desc: 'More than one artist versus more than one artist' },
   ],
   'GroupZ': [
     { key: 'groupz', label: 'GroupZ', color: 'cyan', desc: 'Belong & grow together' },
@@ -365,6 +374,40 @@ const FOCUS_LABEL = {
   bodiez: 'BodieZ', healthz: 'HealthZ', filez: 'FileZ', lilith: 'Lilith', imagez: 'ImageZ', mangaz: 'MangaZ', animez: 'AnimeZ', dawz: 'DawZ', gamez: 'GameZ', lookmaxz: 'LookZMaxZ',
 };
 
+// Search every app by its name or by what a person would type to describe it ("record", "money", "resume"). The words
+// are appPurpose.js's; this only ranks (a name that starts with the typing first) and opens the app. Free.
+function HomeAppSearch({ onOpen }) {
+  const [q, setQ] = useState('');
+  const term = q.trim().toLowerCase();
+  const all = [...tabKeys()].filter((k) => k !== 'toolz').map((k) => ({ key: k, label: String(tabMeta(k)?.label || k) }));
+  const rows = term
+    ? all.filter((a) => matchesApp(a, term))
+        .sort((a, b) => (b.label.toLowerCase().startsWith(term) - a.label.toLowerCase().startsWith(term)) || a.label.localeCompare(b.label))
+        .slice(0, 12)
+    : [];
+  return (
+    <div style={{ margin: '8px 0' }} data-tour="home-app-search">
+      <input className="neon-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} data-noemoji
+        placeholder="🔎 Search apps by name or what you want to do" aria-label="Search apps by name or keyword" />
+      {term && rows.length === 0 && <p style={{ fontSize: 12, opacity: 0.7, margin: '6px 2px' }}>No app matches “{q.trim()}”. Try a different word, like “record”, “money” or “write”.</p>}
+      {rows.length > 0 && (
+        <div className="neon-frame" style={{ marginTop: 6, padding: 4 }}>
+          {rows.map((a) => (
+            <button key={a.key} type="button" onClick={() => { setQ(''); onOpen(a.key); }}
+                    style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '8px 10px', textAlign: 'left' }}>
+              <IconImg icon={tabMeta(a.key)?.icon} alt="" className="category-icon-img" style={{ width: 28, height: 28, flex: 'none' }} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontWeight: 700 }}>{a.label}</span>
+                {purposeOf(a.key) && <span style={{ display: 'block', fontSize: 12, opacity: 0.7 }}>{purposeOf(a.key)}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FocusTile({ appKey, onOpen, big }) {
   return (
     <button className={`category-card ${big ? 'cyan coach-card' : 'magenta'}`} onClick={() => onOpen(appKey)}>
@@ -512,6 +555,7 @@ export default function ToolZMenu() {
   const handleAppClick = (app) => {
     if (app.category) { setSelectedCategory(app.category); return; }
     if (app.preset) presetDirectzFormat(app.preset);
+    if (app.battleKind) { handOff('battlez', 'battlez:main', { kind: app.battleKind }); return; }
     goToSpot(tabOf(app), `${tabOf(app)}:main`);
   };
 
@@ -634,6 +678,8 @@ export default function ToolZMenu() {
       </div>
 
       {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}
+
+      <HomeAppSearch onOpen={openFocus} />
 
       {FOCUS_MODE && (
         <>

@@ -616,6 +616,7 @@ export default function BattleZ() {
 
   useEffect(() => onHandoff("battlez", (h) => {
     if (h?.kind === "post" && h.post_id) setSeed(h);
+    if (["1v1", "freestyle", "cypher"].includes(h?.kind)) setDuel((d) => ({ ...d, kind: h.kind }));
     if (h?.opponent) setDuel((d) => ({ ...d, opponent: String(h.opponent) }));
   }), []);
 

@@ -21,6 +21,7 @@
 // same schedule.
 import { FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { cleanLip } from "./lipsync.js";
+import { animAt, cleanKeys, rebaseKeys, splitKeys, staticOf } from "./keys.js";
 
 export const ASPECTS = {
   "16:9": { w: 1280, h: 720, label: "16:9 · YouTube" },
@@ -104,6 +105,8 @@ export function cleanClip(c) {
     // Only a photo can be lip-synced: a video's mouth already moves.
     lip: kind === "image" ? cleanLip(c?.lip) : cleanLip(null),
     transition: TRANSITION_KEYS.has(c?.transition) ? c.transition : "crossfade",
+    // Size / position / opacity over time (keys.js). Sound has no picture to animate.
+    keys: kind === "audio" ? [] : cleanKeys(c?.keys, staticOf(c)),
   };
   if (isMedia(kind)) {
     const dur = Math.max(0, num(c?.duration, 0));
@@ -179,9 +182,11 @@ export function activeAt(p, t) {
       // it arrives instead (`trans`, drawn by the renderer); the crossfade is the alpha ramp itself.
       const shaped = ov > 0 && into < ov && c.transition !== "crossfade";
       const fi = shaped ? c.fadeIn : Math.max(c.fadeIn, ov);
-      const a = Math.min(ramp(into, fi), ramp(left, c.fadeOut)) * (c.opacity / 100) * (track.level / 100);
+      // With keyframes the picture's size, place and opacity are the animation's at this moment.
+      const anim = animAt(c, into);
+      const a = Math.min(ramp(into, fi), ramp(left, c.fadeOut)) * (anim.opacity / 100) * (track.level / 100);
       const media = c.in + into * c.speed;
-      video.push({ clip: c, into, media, alpha: clamp(a, 0, 1), ...(shaped ? { trans: { style: c.transition, k: clamp(into / ov, 0, 1) } } : {}) });
+      video.push({ clip: c, into, media, anim, alpha: clamp(a, 0, 1), ...(shaped ? { trans: { style: c.transition, k: clamp(into / ov, 0, 1) } } : {}) });
       if (c.kind === "video") {
         const g = Math.min(ramp(into, fi), ramp(left, Math.max(c.fadeOut, overlapOut(p, c)))) * (c.volume / 100);
         audio.push({ clip: c, media, gain: clamp(g, 0, 2) });
@@ -289,10 +294,10 @@ export function trimClip(p, id, edge, t) {
     if (isMedia(c.kind)) {
       const lo = c.at - c.in / c.speed;                 // where the file's first frame would sit
       const at = clamp(t, Math.max(0, lo), end - MIN_LEN);
-      return updateClip(p, id, { at, in: c.in + (at - c.at) * c.speed });
+      return updateClip(p, id, { at, in: c.in + (at - c.at) * c.speed, keys: rebaseKeys(c, at - c.at) });
     }
     const at = clamp(t, Math.max(0, end - STILL_SECONDS.max), end - STILL_SECONDS.min);
-    return updateClip(p, id, { at, seconds: end - at });
+    return updateClip(p, id, { at, seconds: end - at, keys: rebaseKeys(c, at - c.at) });
   }
   if (isMedia(c.kind)) {
     const hi = c.at + (c.duration - c.in) / c.speed;
@@ -308,13 +313,14 @@ export function splitClip(p, id, t) {
   if (!c || t <= c.at + MIN_LEN / 2 || t >= endOf(c) - MIN_LEN / 2) return p;
   const into = t - c.at;
   let a, b;
+  const [ka, kb] = splitKeys(c, into);   // the animation carries across the cut without a jump
   if (isMedia(c.kind)) {
     const cut = c.in + into * c.speed;
-    a = cleanClip({ ...c, out: cut, fadeOut: 0 });
-    b = cleanClip({ ...c, id: uid(), at: t, in: cut, fadeIn: 0 });
+    a = cleanClip({ ...c, out: cut, fadeOut: 0, keys: ka });
+    b = cleanClip({ ...c, id: uid(), at: t, in: cut, fadeIn: 0, keys: kb });
   } else {
-    a = cleanClip({ ...c, seconds: into, fadeOut: 0 });
-    b = cleanClip({ ...c, id: uid(), at: t, seconds: lenOf(c) - into, fadeIn: 0 });
+    a = cleanClip({ ...c, seconds: into, fadeOut: 0, keys: ka });
+    b = cleanClip({ ...c, id: uid(), at: t, seconds: lenOf(c) - into, fadeIn: 0, keys: kb });
   }
   return withClips(p, p.clips.flatMap((x) => (x.id === id ? [a, b] : [x])));
 }
@@ -349,11 +355,64 @@ export function snap(p, t, { except, tol = 0.15, playhead } = {}) {
   const consider = (x) => { if (Math.abs(x - t) < d) { d = Math.abs(x - t); best = x; } };
   consider(0);
   if (playhead != null) consider(playhead);
+  for (const m of p.markers || []) consider(m.t);
   for (const c of p.clips) {
     if (c.id === except) continue;
     consider(c.at); consider(endOf(c));
   }
   return best;
+}
+
+/** Cut every clip the playhead crosses (Vegas's S with nothing selected). */
+export function splitAll(p, t) {
+  let next = p;
+  for (const c of p.clips) next = splitClip(next, c.id, t);
+  return next;
+}
+
+/**
+ * Take a clip out AND close the gap it leaves on its track (Vegas's ripple delete): clips that began at or
+ * after its end move earlier by its length. Other tracks are not touched, so a title over it stays where it
+ * was — ripple across tracks would cut and slide clips the member never selected.
+ */
+export function rippleDelete(p, id) {
+  const c = p.clips.find((x) => x.id === id);
+  if (!c) return p;
+  const len = lenOf(c), end = endOf(c);
+  return withClips(p, p.clips.filter((x) => x.id !== id).map((x) =>
+    (x.track === c.track && x.at >= end - 1e-6 ? cleanClip({ ...x, at: Math.max(0, x.at - len) }) : x)));
+}
+
+/** A copy of `c` placed at `at`, on `trackId` when that is a track of its kind, else the clip's own track. */
+export function pasteClip(p, c, at, trackId) {
+  if (!c || p.clips.length >= MAX_CLIPS) return p;
+  const kindOk = trackId && trackOf(p, trackId)?.kind === trackKindFor(c.kind);
+  const track = kindOk ? trackId : (trackOf(p, c.track) ? c.track : defaultTrack(p, c.kind));
+  if (!track) return p;
+  return withClips(p, [...p.clips, cleanClip({ ...c, id: uid(), track, at: Math.max(0, at) })]);
+}
+
+// ---- markers: named moments on the ruler, snapped to and jumped between ----
+export const MAX_MARKERS = 50;
+export const MARKER_NAME_MAX = 40;
+
+export function addMarker(p, t, name = "") {
+  const list = p.markers || [];
+  if (list.length >= MAX_MARKERS) return p;
+  const at = Math.max(0, num(t, 0));
+  if (list.some((m) => Math.abs(m.t - at) < 0.05)) return p;          // one marker per spot
+  const m = { id: uid("m"), t: at, name: String(name || `Marker ${list.length + 1}`).slice(0, MARKER_NAME_MAX) };
+  return { ...p, markers: [...list, m].sort((a, b) => a.t - b.t) };
+}
+export const removeMarker = (p, id) => ({ ...p, markers: (p.markers || []).filter((m) => m.id !== id) });
+export const renameMarker = (p, id, name) => ({
+  ...p, markers: (p.markers || []).map((m) => (m.id === id ? { ...m, name: String(name || "").slice(0, MARKER_NAME_MAX) || m.name } : m)),
+});
+/** The nearest marker after (dir 1) or before (dir -1) `t`, or null. */
+export function stepMarker(p, t, dir) {
+  const list = [...(p.markers || [])].sort((a, b) => a.t - b.t);
+  const eps = 0.02;
+  return (dir > 0 ? list.find((m) => m.t > t + eps) : [...list].reverse().find((m) => m.t < t - eps)) || null;
 }
 
 /** Why a project cannot be exported yet, as one sentence, or "" when it can. Said beside Export. */

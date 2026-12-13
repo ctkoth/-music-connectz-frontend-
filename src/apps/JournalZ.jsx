@@ -30,6 +30,7 @@ import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
 import JournalShelves from "../components/JournalShelves.jsx";
 import JournalInsight from "../components/JournalInsight.jsx";
+import JournalStart from "../components/JournalStart.jsx";
 import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -490,6 +491,10 @@ export default function JournalZ() {
           )}
         </div>
 
+        {!editing && (
+          <JournalStart title={title} body={body} tags={tags} tagCap={limits.tags} clamp={cl.clamp}
+                        setTitle={setTitle} setBody={setBody} setTags={setTags} flash={flash} />
+        )}
         <input className="w-full rounded-xl border border-white/[0.08] bg-black/40 p-3 text-sm text-white placeholder-white/30 outline-none focus:border-mcz-ember/60"
                placeholder="What the day was — a line, or nothing at all"
                maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />

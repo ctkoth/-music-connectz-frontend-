@@ -11,7 +11,7 @@ import { onHandoff } from "../handoff.js";
 import KarmaRewards from "../KarmaRewards.jsx";
 import Empty from "../components/Empty.jsx";
 import DmThread from "../components/DmThread.jsx";
-import { findChats, listTime } from "../chat.js";
+import { CHAT_FILTERS, filterChats, findChats, listTime } from "../chat.js";
 
 export default function MessageZ() {
   const [data, setData] = useState(null);
@@ -23,6 +23,7 @@ export default function MessageZ() {
   const [chat, setChat] = useState(null);
   const [composing, setComposing] = useState(false);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
 
   const load = useCallback(() => {
     api("/api/economy/messages/").then(setData).catch((e) => setMsg(e.message));
@@ -86,7 +87,18 @@ export default function MessageZ() {
               <SquarePen size={16} /> New
             </button>
           </div>
-          <ChatList data={data} search={search} open={chat} onOpen={(user) => { setComposing(false); setChat(user); }}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter chats">
+            {CHAT_FILTERS.map((f) => {
+              const n = f.key === "all" ? null : filterChats(asList(data?.conversations), f.key).length;
+              return (
+                <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}
+                        className={`pill ${filter === f.key ? "ring-1 ring-mcz-cyan text-mcz-cyan" : ""}`}>
+                  {f.label}{n ? ` ${n}` : ""}
+                </button>
+              );
+            })}
+          </div>
+          <ChatList data={data} filter={filter} search={search} open={chat} onOpen={(user) => { setComposing(false); setChat(user); }}
             onNew={() => setComposing(true)} />
         </div>
         <div className="min-w-0 space-y-3">
@@ -137,14 +149,14 @@ export default function MessageZ() {
   );
 }
 
-function ChatList({ data, search, open, onOpen, onNew }) {
+function ChatList({ data, filter = "all", search, open, onOpen, onNew }) {
   if (!data) return <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>;
   const all = asList(data.conversations);
-  const rows = findChats(all, search);
+  const rows = findChats(filterChats(all, filter), search);
   return (
     <div className="neon-frame divide-y divide-white/5">
       {all.length === 0 && <Empty className="p-4" text="No chats yet." action="Write one" onAction={onNew} />}
-      {all.length > 0 && rows.length === 0 && <p className="p-4 text-sm text-white/50">No chat matches that.</p>}
+      {all.length > 0 && rows.length === 0 && <p className="p-4 text-sm text-white/50">{filter === "unread" ? "Nothing unread." : filter === "sent" ? "No chat is waiting on a reply from them." : "No chat matches that."}</p>}
       {rows.map((c) => (
         <button key={c.user} onClick={() => onOpen(c.user)}
           className={`flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-white/5 ${open === c.user ? "bg-white/10" : ""}`}>

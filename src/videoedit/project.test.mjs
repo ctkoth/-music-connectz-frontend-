@@ -265,3 +265,157 @@ test("the tier decides how many tracks may be added; the tab bound still holds",
   assert.equal(canAddTrack(p, 6), true);
   assert.equal(canAddTrack({ tracks: Array(MT).fill({}) }, null), false);
 });
+
+// ---- wave: keyframes, ripple delete, markers, copy / paste, split all ----
+import { animAt, cleanKeys, setKeyAt, splitKeys, rebaseKeys, staticOf, MAX_KEYS } from "./keys.js";
+import { addMarker, pasteClip, removeMarker, renameMarker, rippleDelete, splitAll, stepMarker, updateClip } from "./project.js";
+
+test("no keys: the picture is its own static size, place and opacity", () => {
+  const c = cleanClip({ kind: "image", scale: 50, x: 10, y: -5, opacity: 80, seconds: 4 });
+  assert.deepEqual(animAt(c, 2), { scale: 50, x: 10, y: -5, opacity: 80 });
+});
+
+test("keys move a value in a straight line, hold before the first and after the last", () => {
+  const c = cleanClip({ kind: "image", seconds: 10, keys: [{ t: 2, scale: 100, x: 0, y: 0, opacity: 100 }, { t: 6, scale: 200, x: 40, y: 0, opacity: 0 }] });
+  assert.equal(animAt(c, 0).scale, 100);
+  assert.ok(close(animAt(c, 4).scale, 150));
+  assert.ok(close(animAt(c, 4).x, 20));
+  assert.ok(close(animAt(c, 4).opacity, 50));
+  assert.equal(animAt(c, 9).scale, 200);
+});
+
+test("activeAt hands the renderer the animated values, and alpha follows the opacity key", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 10 })]);
+  const id = p.clips[0].id;
+  p = updateClip(p, id, { keys: [{ t: 0, scale: 100, x: 0, y: 0, opacity: 100 }, { t: 10, scale: 100, x: 0, y: 0, opacity: 0 }] });
+  const L = activeAt(p, 5).video[0];
+  assert.ok(close(L.alpha, 0.5));
+  assert.ok(close(L.anim.opacity, 50));
+});
+
+test("cleanKeys sorts, clamps, merges keys on the same spot and caps the count", () => {
+  const k = cleanKeys([{ t: 3, scale: 9999 }, { t: 1, scale: 1 }, { t: 1.01, scale: 77 }]);
+  assert.deepEqual(k.map((x) => x.t), [1.01, 3]);
+  assert.equal(k[0].scale, 77);
+  assert.equal(k[1].scale, 300);
+  assert.equal(k[0].scale >= 5, true);
+  assert.equal(cleanKeys(Array.from({ length: 100 }, (_, i) => ({ t: i }))).length, MAX_KEYS);
+  assert.deepEqual(cleanKeys("junk"), []);
+});
+
+test("the first key plants one at the start with the static look, so nothing jumps", () => {
+  const c = cleanClip({ kind: "image", seconds: 8, scale: 100 });
+  const keys = setKeyAt(c, 4, { scale: 200 });
+  assert.deepEqual(keys.map((k) => [k.t, k.scale]), [[0, 100], [4, 200]]);
+  // An edit on a key that is there changes it and adds none.
+  const again = setKeyAt({ ...c, keys }, 4.02, { x: 30 });
+  assert.equal(again.length, 2);
+  assert.equal(again[1].x, 30);
+  assert.equal(again[1].scale, 200);
+});
+
+test("a key at the very start does not plant a second one", () => {
+  const c = cleanClip({ kind: "image", seconds: 8 });
+  assert.equal(setKeyAt(c, 0, { scale: 150 }).length, 1);
+});
+
+test("a cut carries the animation: both halves meet at the same value", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 10, keys: [{ t: 0, scale: 100 }, { t: 10, scale: 200 }] })]);
+  p = splitClip(p, p.clips[0].id, 4);
+  const [a, b] = [...p.clips].sort((x, y) => x.at - y.at);
+  assert.ok(close(animAt(a, lenOf2(a)).scale, 140));
+  assert.ok(close(animAt(b, 0).scale, 140));
+  assert.ok(close(animAt(b, lenOf2(b)).scale, 200));
+});
+const lenOf2 = (c) => c.seconds;
+
+test("trimming the start in keeps the animation on the same frames", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 10, keys: [{ t: 0, scale: 100 }, { t: 10, scale: 200 }] })]);
+  const id = p.clips[0].id;
+  p = trimClip(p, id, "start", 5);
+  const c = p.clips[0];
+  assert.ok(close(animAt(c, 0).scale, 150));     // what the picture showed at 5s is now its first frame
+  assert.ok(close(animAt(c, 5).scale, 200));
+});
+
+test("giving the start back shifts the keys later, never earlier", () => {
+  const c = cleanClip({ kind: "image", seconds: 5, keys: [{ t: 1, scale: 100 }, { t: 3, scale: 150 }] });
+  assert.deepEqual(rebaseKeys(c, -2).map((k) => k.t), [3, 5]);
+});
+
+test("moving a clip moves its animation with it (keys are relative to the clip)", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 10, keys: [{ t: 0, scale: 100 }, { t: 10, scale: 200 }] })]);
+  p = moveClip(p, p.clips[0].id, 20);
+  assert.ok(close(activeAt(p, 25).video[0].anim.scale, 150));
+});
+
+test("sound has no picture to animate", () => {
+  assert.deepEqual(cleanClip({ kind: "audio", duration: 5, keys: [{ t: 1, scale: 50 }] }).keys, []);
+});
+
+test("ripple delete takes the clip out and slides later clips on THAT track earlier", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 2 }), pic("b", { seconds: 3 }), pic("c", { seconds: 4 })]);
+  const top = p.tracks[0].id;
+  p = addClips(p, [pic("title", { seconds: 2 })], { track: top, at: 5 });
+  const b = p.clips.find((c) => c.name === "b");
+  p = rippleDelete(p, b.id);
+  const bottom = p.tracks.filter((t) => t.kind === "video").at(-1).id;
+  assert.deepEqual(clipsOn(p, bottom).map((c) => [c.name, c.at]), [["a", 0], ["c", 2]]);
+  assert.equal(p.clips.find((c) => c.name === "title").at, 5);   // another track is left alone
+});
+
+test("ripple delete never moves a clip that started before the gap", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 4 }), pic("b", { seconds: 2 })]);
+  p = moveClip(p, p.clips[1].id, 3);               // b overlaps a's tail
+  const before = p.clips.find((c) => c.name === "a").at;
+  p = rippleDelete(p, p.clips.find((c) => c.name === "b").id);
+  assert.equal(p.clips.find((c) => c.name === "a").at, before);
+});
+
+test("markers: one per spot, sorted, named, stepped between, snapped to, removed", () => {
+  let p = newProject();
+  p = addMarker(p, 8, "Chorus");
+  p = addMarker(p, 2);
+  p = addMarker(p, 2.01);                          // same spot — ignored
+  assert.deepEqual(p.markers.map((m) => [m.t, m.name]), [[2, "Marker 2"], [8, "Chorus"]]);
+  assert.equal(stepMarker(p, 0, 1).t, 2);
+  assert.equal(stepMarker(p, 2, 1).t, 8);
+  assert.equal(stepMarker(p, 8, 1), null);
+  assert.equal(stepMarker(p, 8, -1).t, 2);
+  assert.equal(snap(p, 7.9, { tol: 0.2 }), 8);
+  p = renameMarker(p, p.markers[0].id, "Verse");
+  assert.equal(p.markers[0].name, "Verse");
+  p = removeMarker(p, p.markers[0].id);
+  assert.equal(p.markers.length, 1);
+});
+
+test("copy and paste: a new clip at the playhead on the same track, keys and look kept", () => {
+  let p = addClips(newProject(), [pic("a", { seconds: 3, filter: "noir", keys: [{ t: 0, scale: 100 }, { t: 3, scale: 150 }] })]);
+  const src = p.clips[0];
+  p = pasteClip(p, src, 10);
+  const copy = p.clips.find((c) => c.id !== src.id);
+  assert.equal(copy.at, 10);
+  assert.equal(copy.track, src.track);
+  assert.equal(copy.filter, "noir");
+  assert.equal(copy.keys.length, 2);
+  assert.notEqual(copy.id, src.id);
+  // A track of the wrong kind falls back to the clip's own.
+  const aud = p.tracks.find((t) => t.kind === "audio").id;
+  assert.equal(pasteClip(p, src, 1, aud).clips.at(-1).track, src.track);
+});
+
+test("split all cuts every clip the playhead crosses and leaves the rest", () => {
+  let p = addClips(newProject(), [vid("a", 10)]);
+  p = addClips(p, [{ kind: "audio", name: "m", src: "x", duration: 10 }]);
+  p = addClips(p, [pic("late", { seconds: 2 })], { at: 20 });
+  p = splitAll(p, 4);
+  assert.equal(p.clips.length, 5);
+  assert.equal(p.clips.filter((c) => c.name === "late").length, 1);
+});
+
+test("old projects with no markers or keys still work", () => {
+  const p = newProject();
+  assert.equal(stepMarker(p, 0, 1), null);
+  assert.equal(snap(p, 1), 1);
+  assert.deepEqual(staticOf(null), { scale: 100, x: 0, y: 0, opacity: 100 });
+});

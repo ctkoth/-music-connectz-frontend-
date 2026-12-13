@@ -19,3 +19,14 @@ export const findChats = (chats, query) => {
   const q = String(query || "").trim().replace(/^@/, "").toLowerCase();
   return q ? chats.filter((c) => `${c.user} ${c.last}`.toLowerCase().includes(q)) : chats;
 };
+
+// The chat list's filters. "Sent by me" is the chats whose last message is mine, so it is the ones waiting on a reply.
+export const CHAT_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "unread", label: "Unread" },
+  { key: "sent", label: "Sent by me" },
+];
+export const filterChats = (chats, filter) =>
+  filter === "unread" ? chats.filter((c) => c.unread > 0)
+    : filter === "sent" ? chats.filter((c) => c.last_mine === true)
+    : chats;

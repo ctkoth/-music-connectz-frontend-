@@ -3,9 +3,10 @@
 // nothing about what a value means: ranges and filters are look.js's, and the
 // edit is project.js's.
 import { useEffect, useRef, useState } from "react";
-import { Copy, Scissors, Trash2 } from "lucide-react";
+import { Copy, Diamond, Scissors, Trash2 } from "lucide-react";
 import { ADJUST, FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { TRANSITIONS } from "./project.js";
+import { FIELDS, MAX_KEYS, animAt, freezeAt, keyIndexAt, removeKeyAt, setKeyAt } from "./keys.js";
 import { FADE_MAX, SPEEDS, STILL_SECONDS, endOf, lenOf, trackName } from "./project.js";
 import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lipsync.js";
 import { StatzSample } from "../components/StatzSample.jsx";
@@ -62,7 +63,7 @@ function useVoices() {
   return voices;
 }
 
-export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete }) {
+export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onCopy, onSeek }) {
   const v = useVoices();
   if (!c) {
     return <p className="text-xs text-white/60">Select a clip on the timeline to trim it, give it a look, add FX, make it picture-in-picture or put words on it.</p>;
@@ -79,6 +80,17 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
   const voiceErr = voiceStates.find((x) => x?.state === "error")?.error;
   const voiceLoading = voiceStates.some((x) => x?.state === "loading");
 
+  // Keyframes: with any, the Size / place / Opacity sliders edit the key at the playhead (auto-key), and show
+  // what the picture looks like at the playhead; with none they are the clip's own static values, as ever.
+  const len = lenOf(c);
+  const rel = Math.min(Math.max(t - c.at, 0), len);
+  const keys = c.keys || [];
+  const animated = keys.length > 0;
+  const shown = animAt(c, rel);
+  const onKey = keyIndexAt(keys, rel);
+  const pip = (field, val) => (animated ? set({ keys: setKeyAt(c, rel, { [field]: val }) }) : set({ [field]: val }));
+  const keyPoint = (field) => (animated ? Math.round(shown[field] * 10) / 10 : c[field]);
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +98,9 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
         <div className="flex gap-1">
           <button className="re-btn !w-auto px-2 py-1 text-xs" disabled={!inside} onClick={onSplit} title="Split at the playhead (S)"><Scissors size={12} /> Split</button>
           <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onDuplicate} title="Duplicate"><Copy size={12} /></button>
-          <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onDelete} title="Delete (Del)"><Trash2 size={12} /></button>
+          <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onCopy} title="Copy (Ctrl+C) — then Ctrl+V pastes at the playhead">Copy</button>
+          <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onDelete} title="Delete (Del) — leaves a gap"><Trash2 size={12} /></button>
+          <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onRipple} title="Ripple delete (Shift+Del) — takes it out and closes the gap on this track">Ripple ✂</button>
         </div>
       </div>
 
@@ -145,11 +159,51 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
 
       {visual && (
         <Section title={c.kind === "text" ? "Position" : "Picture-in-picture"}>
-          <Slider label="Size" value={c.scale} min={5} max={c.kind === "text" ? 300 : 200} unit="%" onChange={(x) => set({ scale: x })} />
-          <Slider label="Left / right" value={c.x} min={-100} max={100} unit="%" onChange={(x) => set({ x })} />
-          <Slider label="Up / down" value={c.y} min={-100} max={100} unit="%" onChange={(x) => set({ y: x })} />
-          <Slider label="Opacity" value={c.opacity} min={0} max={100} unit="%" onChange={(x) => set({ opacity: x })} />
+          <Slider label="Size" value={keyPoint("scale")} min={5} max={c.kind === "text" ? 300 : 200} unit="%" onChange={(x) => pip("scale", x)} />
+          <Slider label="Left / right" value={keyPoint("x")} min={-100} max={100} unit="%" onChange={(x) => pip("x", x)} />
+          <Slider label="Up / down" value={keyPoint("y")} min={-100} max={100} unit="%" onChange={(x) => pip("y", x)} />
+          <Slider label="Opacity" value={keyPoint("opacity")} min={0} max={100} unit="%" onChange={(x) => pip("opacity", x)} />
           {c.kind !== "text" && <p className="text-[11px] text-white/55">On an upper track, a smaller size makes a picture-in-picture over the tracks below.</p>}
+        </Section>
+      )}
+
+      {visual && (
+        <Section title="Animate — keyframes" tour="videoz-keys">
+          {!animated ? (
+            <>
+              <p className="text-xs text-white/60">Make the size, place or opacity change over time — a title that slides in, a photo that drifts, a picture that fades out. Free.</p>
+              <button className="re-btn !w-auto px-3 py-1 text-xs" onClick={() => set({ keys: setKeyAt(c, rel, {}) })}>
+                <Diamond size={11} /> Start animating at {rel.toFixed(1)}s
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-white/60">
+                Move the playhead along this clip, then move a slider above — that sets a keyframe there. Between keyframes the change is a straight line; before the first and after the last it holds.
+              </p>
+              <ul className="space-y-1" aria-label="Keyframes">
+                {keys.map((k, i) => (
+                  <li key={`${i}-${k.t.toFixed(2)}`} className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs ${i === onKey ? "bg-mcz-cyan/20" : "bg-white/5"}`}>
+                    <button className="re-link tabular-nums" onClick={() => onSeek?.(c.at + k.t)} title="Go to this keyframe">{k.t.toFixed(1)}s</button>
+                    <span className="min-w-0 flex-1 truncate text-white/60">
+                      {Object.entries(FIELDS).map(([f, sp]) => `${sp.label} ${Math.round(k[f])}${sp.unit}`).join(" · ")}
+                    </span>
+                    <button className="text-white/55 hover:text-mcz-ember" aria-label={`Delete the keyframe at ${k.t.toFixed(1)} seconds`}
+                      onClick={() => set({ keys: removeKeyAt(keys, i) })}><Trash2 size={11} /></button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-1">
+                <button className="re-btn !w-auto px-3 py-1 text-xs" disabled={onKey >= 0 || keys.length >= MAX_KEYS}
+                  onClick={() => set({ keys: setKeyAt(c, rel, {}) })} title={onKey >= 0 ? "There is one here already" : "Add a keyframe at the playhead holding what it looks like now"}>
+                  <Diamond size={11} /> Keyframe at {rel.toFixed(1)}s
+                </button>
+                <button className="re-btn !w-auto px-3 py-1 text-xs" onClick={() => set(freezeAt(c, rel))}
+                  title="Stop animating and keep what it looks like at the playhead">Stop animating — keep this look</button>
+              </div>
+              <p className="text-[11px] text-white/55">Up to {MAX_KEYS} keyframes per clip. Moving or trimming the clip keeps the animation on the same frames; Undo reverses any of it.</p>
+            </>
+          )}
         </Section>
       )}
 

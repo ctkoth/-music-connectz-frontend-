@@ -258,6 +258,8 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
               {data.verified_18plus && <Pill className="!text-emerald-300">18+ verified</Pill>}
             </div>
 
+            {data.last_active && <p className="text-[12px] text-white/55">{data.last_active}</p>}
+
             {data.location && (
               <p className="flex items-center gap-1.5 text-sm text-white/60">
                 <MapPin size={14} className="text-mcz-cyan" /> {data.location}

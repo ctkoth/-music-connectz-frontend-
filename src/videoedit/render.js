@@ -274,7 +274,7 @@ export function createEngine(canvas) {
         const el = items.get(c.id)?.el;
         if (!el) return;
         const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
-        const r = placeRect(fitRect(iw, ih, W, H, project.fit, zoomAt(c.motion, L.into, c.seconds)), c, W, H);
+        const r = placeRect(fitRect(iw, ih, W, H, project.fit, zoomAt(c.motion, L.into, c.seconds)), L.anim || c, W, H);
         const look = lookOf(c);
         if (filterOK) lx.filter = cssFilter(look);
         try { lx.drawImage(el, r.x, r.y, r.w, r.h); } catch { /* a frame not decoded yet draws as nothing */ }
@@ -296,7 +296,7 @@ export function createEngine(canvas) {
         vignette(lx, r, look.vignette);
         lx.restore();
       }
-      caption(lx, W, H, c);
+      caption(lx, W, H, L.anim ? { ...c, ...L.anim } : c);
       ctx.globalAlpha = L.alpha * state.master;
       if (L.trans) drawTransition(ctx, lc, L.trans, W, H);
       else ctx.drawImage(lc, 0, 0);

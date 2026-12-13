@@ -12,7 +12,7 @@
 // the drawing is render.js's. This file is wiring and words.
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload } from "lucide-react";
+import { Bookmark, ClipboardPaste, Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload, X } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
@@ -24,9 +24,9 @@ import { goToSpot } from "../goto.js";
 import Timeline from "../videoedit/Timeline.jsx";
 import Inspector from "../videoedit/Inspector.jsx";
 import {
-  ASPECTS, MAX_SECONDS, addClips, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, duplicateClip,
-  kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, removeClip, removeTrack, setTrack,
-  splitClip, trackName, trimClip, uid, updateClip,
+  ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, duplicateClip,
+  kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, pasteClip, removeClip, removeMarker, removeTrack, renameMarker, rippleDelete,
+  setTrack, splitAll, splitClip, stepMarker, trackName, trimClip, uid, updateClip,
 } from "../videoedit/project.js";
 import { canRecord, createEngine, fetchAsLocal, probeMedia, recordType } from "../videoedit/render.js";
 import { DEFAULT_BOX, loadVoice, onVoices } from "../videoedit/lipsync.js";
@@ -282,14 +282,37 @@ export default function VideoZ() {
 
   // ---- selection and keys ----
   const sel = project.clips.find((c) => c.id === selected) || null;
-  const split = () => sel && commit((p) => splitClip(p, sel.id, tRef.current));
+  // S cuts the selected clip; with nothing selected it cuts every clip the playhead crosses, as Vegas does.
+  const split = () => commit((p) => (sel ? splitClip(p, sel.id, tRef.current) : splitAll(p, tRef.current)));
   const del = () => { if (sel) { commit((p) => removeClip(p, sel.id)); setSelected(null); } };
+  const ripple = () => { if (sel) { commit((p) => rippleDelete(p, sel.id)); setSelected(null); } };
+  // The clipboard lives in the tab: a copy is the clip as it was when copied (look, keyframes and all).
+  const clip = useRef(null);
+  const [haveClip, setHaveClip] = useState(false);
+  const copy = () => { if (sel) { clip.current = sel; setHaveClip(true); setNote(`Copied “${sel.kind === "text" ? sel.text || "title" : sel.name || sel.kind}”. Move the playhead and press Paste.`); } };
+  const paste = () => {
+    if (!clip.current) return;
+    if (project.clips.length >= MAX_CLIPS) { setErr(`A video holds up to ${MAX_CLIPS} clips.`); return; }
+    const before = pRef.current;
+    const next = commit((p) => pasteClip(p, clip.current, tRef.current, sel && sel.kind === clip.current.kind ? sel.track : undefined));
+    if (next !== before) setSelected(next.clips.at(-1).id);
+  };
+  const mark = () => commit((p) => addMarker(p, tRef.current));
+  const gotoMarker = (dir) => { const m = stepMarker(pRef.current, tRef.current, dir); if (m) seek(m.t); };
   useEffect(() => {
     const key = (e) => {
-      if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      // Typing in a box keeps its keys. A slider or tick box does not: a member who has just dragged one and
+      // then clicks a clip would otherwise find S, M and Delete dead until they clicked somewhere else.
+      if (e.target.closest?.("input:not([type=range]):not([type=checkbox]), textarea, select, [contenteditable]")) return;
       if (e.code === "Space") { e.preventDefault(); play(); }
-      else if (e.key === "s" || e.key === "S") split();
+      else if (!e.ctrlKey && !e.metaKey && (e.key === "s" || e.key === "S")) split();
+      else if ((e.key === "Delete" || e.key === "Backspace") && e.shiftKey) ripple();
       else if (e.key === "Delete" || e.key === "Backspace") del();
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { if (sel) { e.preventDefault(); copy(); } }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") { if (clip.current) { e.preventDefault(); paste(); } }
+      else if (!e.ctrlKey && !e.metaKey && (e.key === "m" || e.key === "M")) mark();
+      else if (e.key === "[") gotoMarker(-1);
+      else if (e.key === "]") gotoMarker(1);
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
     };
@@ -398,6 +421,8 @@ export default function VideoZ() {
             <span className="mx-1 h-4 w-px bg-white/15" />
             <button className="re-btn !w-auto px-2" onClick={undo} disabled={!past.current.length} title="Undo (Ctrl+Z)"><Undo2 size={14} /></button>
             <button className="re-btn !w-auto px-2" onClick={redo} disabled={!future.current.length} title="Redo (Ctrl+Shift+Z)"><Redo2 size={14} /></button>
+            <button className="re-btn !w-auto px-2" onClick={mark} disabled={(project.markers || []).length >= MAX_MARKERS} title="Marker at the playhead (M) — [ and ] jump between them"><Bookmark size={14} /></button>
+            <button className="re-btn !w-auto px-2" onClick={paste} disabled={!haveClip} title="Paste at the playhead (Ctrl+V)"><ClipboardPaste size={14} /></button>
             <button className={`re-btn !w-auto px-2 ${snapOn ? "!border-mcz-cyan" : ""}`} onClick={() => setSnapOn(!snapOn)} aria-pressed={snapOn} title="Snap to edges and the playhead"><Magnet size={14} /></button>
             <label className="flex items-center gap-1 text-xs text-white/60">Zoom
               <input type="range" min={8} max={200} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="w-24 accent-mcz-cyan" />
@@ -425,14 +450,15 @@ export default function VideoZ() {
           <Inspector project={project} clip={sel} t={t} lipAllowed={lipAllowed} count={count} tierName={tierName}
             onChange={(patch) => commit((p) => updateClip(p, sel.id, patch))}
             onLive={(patch, done) => (done ? settle(true) : live((p) => updateClip(p, sel.id, patch)))}
-            onSplit={split} onDuplicate={() => commit((p) => duplicateClip(p, sel.id))} onDelete={del} />
+            onSplit={split} onDuplicate={() => commit((p) => duplicateClip(p, sel.id))} onDelete={del}
+            onRipple={ripple} onCopy={copy} onSeek={seek} />
         </div>
       </div>
 
       <Timeline project={project} t={t} zoom={zoom} selected={selected} snapOn={snapOn} length={length}
         onSelect={setSelected} onSeek={seek} onClipDrag={onClipDrag} onClipDone={settle} onTrack={onTrack} />
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="text-white/60">Upper video tracks play over lower ones. Overlap two clips on one track to crossfade. S splits at the playhead, Space plays.</span>
+        <span className="text-white/60">Upper video tracks play over lower ones. Overlap two clips on one track to crossfade. S splits at the playhead (every clip it crosses when none is selected), Space plays, M drops a marker, Shift+Del deletes and closes the gap, Ctrl+C / Ctrl+V copies and pastes.</span>
         {bottomVideo && clipsOn(project, bottomVideo).length > 1 && (
           <>
             <button className="re-link" onClick={() => commit((p) => orderByTaken(p, bottomVideo))}>Put {trackName(project, bottomVideo)} in the order they were taken</button>
@@ -440,6 +466,19 @@ export default function VideoZ() {
           </>
         )}
       </div>
+
+      {(project.markers || []).length > 0 && (
+        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Markers" data-tour="videoz-markers">
+          {project.markers.map((m) => (
+            <li key={m.id} className="flex items-center gap-1 rounded-full border border-mcz-gold/50 bg-mcz-gold/10 py-0.5 pl-2 pr-1">
+              <button className="tabular-nums text-mcz-gold" onClick={() => seek(m.t)} title="Go to this marker">{clock(m.t, true)}</button>
+              <input aria-label={`Name for the marker at ${clock(m.t)}`} defaultValue={m.name} maxLength={40} className="w-24 bg-transparent text-white/80 outline-none"
+                onBlur={(e) => { if (e.target.value !== m.name) commit((p) => renameMarker(p, m.id, e.target.value)); }} />
+              <button className="text-white/55 hover:text-mcz-ember" aria-label={`Delete marker ${m.name}`} onClick={() => commit((p) => removeMarker(p, m.id))}><X size={11} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Export */}
       <div className="neon-frame space-y-3 p-4" data-tour="videoz-export">

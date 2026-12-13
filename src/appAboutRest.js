@@ -387,4 +387,22 @@ export const ABOUT_REST = {
     cost: "Free to open and to bounce. Extras have a daily allowance by plan, and nothing leaves your device until you save to FileZ.",
     next: ["dawz", "mixconnectz", "filez"],
   },
+  boardz: {
+    does: "Message boards. Boards for the way people work together (introductions, finding collaborators, feedback, gear, battles, venues, learning) and a board for each big service a musician uses (SoundCloud, Spotify, YouTube, TikTok, Instagram, Apple Music, Bandcamp and the distributors). Start a thread, reply, report anything that is not right. Each board is shown only to members in your age group.",
+    gets: "Answers from people who have done it, and a place to ask, share and find collaborators.",
+    cost: "Free, and it pays nothing, so nobody posts for a reward. You can delete your own posts, and a daily limit stops spam.",
+    next: ["social", "collabz", "venuez"],
+  },
+  calendarz: {
+    does: "One calendar for every date you already have: Lilith tasks, collabs and when their escrow releases, battles closing, Sonday cards, training days, scheduled sends and the birthdays of people who let you see theirs. It stores nothing itself; each date is read from the app that owns it, and pressing it opens that app. Search it, or narrow it by kind, by a member, or by a group.",
+    gets: "Everything that is coming up in one place, and a way into the app behind each date.",
+    cost: "Free, and it pays nothing. A birthday shows only if its owner lets you see it, and never the year.",
+    next: ["lilith", "collabz", "groupz"],
+  },
+  infernoz: {
+    does: "Where sparks go looking for kindling. Swipe through members who want the same flame you do: a one-night fire of a date, or a short burn of a collab. Right feeds the spark, left lets it drift off. Only adults who passed the ID check can enter, you glow only if you light yourself up, a pass leaves no smoke, and a like stays an ember until the other person strikes one back. When both catch, a message opens.",
+    gets: "Someone burning for the same thing, and a match you both lit.",
+    cost: "Free, and it pays nothing. There is a daily limit on likes, shown on the screen; passing is not limited.",
+    next: ["messagez", "collabz", "profilez"],
+  },
 };

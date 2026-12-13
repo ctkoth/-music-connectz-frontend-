@@ -34,7 +34,7 @@ show committed dotted files the tree picked up from public/icons.
 | `collabz.coverz.png` | `collabz.coverz.png` |  |
 | `Collabz.originalz.png` | `collabz.originalz.png` | on disk as "Collabz.originalz.png"; commit it as collabz.originalz.png; replaces the generated glyph /icons/collabz.originalz-neon.svg |
 | `collabz.png` | `collabz.png` |  |
-| `collabz.remixez.png` | `collabz.remixez.png` | replaces the generated glyph /icons/collabz.remixez-neon.svg |
+| `collabz.remixez.png` | `collabz.remixez.png` |  |
 | `dawz.arsenal.jpg` | `arsenal.png` |  |
 | `dawz.azrael.png` | `azrael.png` |  |
 | `dawz.fruity.png` | `fruity_mobius.png` |  |
@@ -237,11 +237,12 @@ Still what something draws today; custom art takes over where a default exists.
 | `Builder.jpg` | — | same icon as builder.png; on disk as "Builder.jpg"; commit it as builder.jpg |
 | `toolz.jpg` | — | same icon as toolz.png |
 
-## Tabs and apps that ask for an icon no supplied file covers (36)
+## Tabs and apps that ask for an icon no supplied file covers (37)
 - `adz.png` → /icons/adz-neon.svg
 - `bassz.png` → /icons/bassz.png
 - `beatz.png` → /icons/beatz.jpg
 - `budgetz.jpg` → /icons/budgetz.jpg
+- `calendarz.png` → /icons/calendarz.jpg
 - `callz.png` → /icons/callz-neon.svg
 - `designz.png` → /icons/designz.png
 - `dupez.png` → /icons/dupez.jpg
@@ -275,5 +276,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `videoz.png` → /icons/toolz.videoz.png
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 125 of 235 (most are the
+Registry keys with no supplied file: 126 of 236 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).

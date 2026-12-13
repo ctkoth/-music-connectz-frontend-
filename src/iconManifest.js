@@ -607,7 +607,7 @@ export const ICON_TREE = [
         "art": "/icons/collabz.remixez.png",
         "key": "collabz.remixez.png",
         "status": "live",
-        "note": "replaces the generated glyph /icons/collabz.remixez-neon.svg",
+        "note": "",
         "also": []
       }
     ]
@@ -2055,6 +2055,7 @@ export const TAB_ICONS_WITHOUT_ART = [
   "bassz.png",
   "beatz.png",
   "budgetz.jpg",
+  "calendarz.png",
   "callz.png",
   "designz.png",
   "dupez.png",
