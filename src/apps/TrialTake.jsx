@@ -482,6 +482,10 @@ export default function TrialTake() {
         </div>
       )}
 
+      <p className="mt-8 text-center text-sm text-white/60">
+        Curious what else is here?{" "}
+        <Link to="/guide" className="text-white/80 underline hover:text-white">See every app on Music ConnectZ</Link>
+      </p>
     </div>
   );
 }
