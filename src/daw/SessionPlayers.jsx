@@ -41,7 +41,8 @@ export default function SessionPlayers({ app, daw, bpm, busy, onSend }) {
     } catch (e) { setErr(e.message || "This browser couldn't play that."); setPlaying(false); }
   };
   const stop = () => { silence(); setPlaying(false); };
-  useEffect(() => { if (playing) start(); }, [player, set, bpm]); // eslint-disable-line react-hooks/exhaustive-deps   (a change is heard, not queued)
+  // a change while it plays is heard, not queued
+  useEffect(() => { if (playing) start(); }, [player, set, bpm]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { silence(); live.current?.ctx.close().catch(() => {}); live.current = null; }, []);
 
   const send = async () => {
