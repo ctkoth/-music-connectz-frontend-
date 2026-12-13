@@ -56,7 +56,7 @@ import {
   BPM, EDIT_MODES, GRIDS, countInPlan, snapTime, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
   beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, conformRegion, setVca, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
   removeRegion, removeTrack, setSession, setTrack, splitRegion, switchPlaylist, trimRegion, updateRegion, uid, setAuto, audible, playlistOf,
-  cloneBlockedBy, cloneTrack,
+  cloneBlockedBy, cloneTrack, cleanRazor, razorTouches, razorSplit, razorCut, razorRipple,
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
 import { sliceChannels, takeFileName, wavBytes } from "./takeFile.js";
@@ -1459,6 +1459,25 @@ export default function Workspace({ workflow }) {
   // ---- Pro Tools edit essentials: Heal Separation, hit-to-hit navigation, Separate at hits, Spot ----
   const [hitSens, setHitSens] = useState(0.5);
   const [rippleScope, setRippleScope] = useState("all");
+  // Razor edits (Reaper's area edit, Azrael): a rectangle across tracks and time, then one of four things done to exactly that. Nothing moves until a button is pressed.
+  const [razorOn, setRazorOn] = useState(false);
+  const [razor, setRazorRaw] = useState(null);
+  const setRazor = (a) => setRazorRaw(a ? cleanRazor(sRef.current, { ...a, start: snapIf(sRef.current, a.start), end: snapIf(sRef.current, a.end) }) : null);
+  const razorNow = razor ? cleanRazor(session, razor) : null;
+  const razorCount = razorNow ? razorTouches(session, razorNow) : { clips: 0, crossing: 0 };
+  const razorDo = (what) => {
+    const z = razor && cleanRazor(sRef.current, razor); if (!z) return;
+    const names = z.trackIds.length === 1 ? "that track" : `${z.trackIds.length} tracks`;
+    if (what === "loop") { commit((s) => setLoop(s, z.start, z.end)); setMsg(`The loop is now that area (${minSec(z.start)} to ${minSec(z.end)}). Undo puts the old one back.`); return; }
+    if (what === "ripple" && !proOk("ripple")) return;
+    const out = what === "split" ? razorSplit(sRef.current, z) : what === "cut" ? razorCut(sRef.current, z) : razorRipple(sRef.current, z);
+    if (!out.made) { setMsg(what === "split" ? "Nothing to cut: no clip crosses either edge of that area." : "Nothing in that area to take out."); return; }
+    commit(() => out.session); if (what === "ripple") proRecord("ripple"); setSelected(null); restartIfPlaying();
+    setMsg(what === "split" ? `Cut ${out.cuts} clip${out.cuts === 1 ? "" : "s"} at the area's edges on ${names}. Nothing was removed. Undo puts them back.`
+      : what === "cut" ? `Took that area out of ${names} and left the gap. Clips across its edges keep their outside part. Undo puts it all back.`
+      : `Took that area out of ${names} and closed the gap there. Other tracks stayed where they were. Undo puts it all back.`);
+    if (what !== "split") setRazorRaw(null);
+  };
   const rippleNow = () => {
     if (!sel) return;
     const lp = sRef.current.loop;
@@ -2402,6 +2421,12 @@ export default function Workspace({ workflow }) {
                         className={`px-2.5 py-1.5 ${session.editMode === m ? "bg-white/20 text-white" : "text-white/55"}`}>{MODE_LABEL[m].label}</button>
               ))}
             </div>
+            {workflow.razor && (
+              <button type="button" aria-pressed={razorOn} data-tour="daw-razor"
+                      title="Razor edits (Reaper): drag one rectangle across tracks and time, then cut it at its edges, take it out (leaving the gap or closing it) or make it the loop. Nothing moves until you press one of those. Free; Undo puts it back."
+                      className={`rounded-lg border px-2 py-1 ${razorOn ? "border-amber-300 bg-amber-300/20 text-white" : "border-white/15 text-white/55"}`}
+                      onClick={() => { setRazorOn(!razorOn); if (razorOn) setRazorRaw(null); }}>🪒 Razor {razorOn ? "on" : "off"}</button>
+            )}
             <button type="button" aria-pressed={session.overlap === "top"} data-tour="daw-overlap"
                     title={`${OVERLAP_MODES[session.overlap === "top" ? "top" : "mix"]}. Where two clips on one track overlap, ${session.overlap === "top" ? "the one that starts later plays and the stretch of the one under it is dimmed and silent; its fades still blend" : "both play and add up"}. Tap to switch. Free, Undo puts it back.`}
                     className={`rounded-lg border px-2 py-1 ${session.overlap === "top" ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
@@ -2541,6 +2566,20 @@ export default function Workspace({ workflow }) {
           {workflow.browser && <DragonBrowser tracks={session.tracks} statzOk={autoAllowed} onTones={setDragonTones}
                                               onEffect={dragonEffect} onTone={dragonTone} onLoop={(id) => dragonLoop(id, null, null)} />}
           <div className="min-w-0 space-y-3">
+        {workflow.razor && razorOn && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/30 bg-amber-300/5 px-2 py-1.5 text-xs" data-tour="daw-razor-bar">
+            {razorNow ? (
+              <>
+                <span className="text-white/80">{minSec(razorNow.start)} to {minSec(razorNow.end)} on {razorNow.trackIds.length} track{razorNow.trackIds.length === 1 ? "" : "s"} · {razorCount.clips} clip{razorCount.clips === 1 ? "" : "s"}{razorCount.crossing ? `, ${razorCount.crossing} cut by an edge` : ""}</span>
+                <button type="button" className="re-btn !w-auto px-2" disabled={recording} onClick={() => razorDo("split")} title="Cut every clip in the area at its two edges. Nothing is removed.">✂ Cut at edges</button>
+                <button type="button" className="re-btn !w-auto px-2" disabled={recording || !razorCount.clips} onClick={() => razorDo("cut")} title="Remove what is inside the area and leave the gap. Clips across an edge keep their outside part.">🗑 Take out</button>
+                <button type="button" className="re-btn !w-auto px-2" disabled={recording || !razorCount.clips || !!busy} onClick={() => razorDo("ripple")} title="Remove what is inside the area on these tracks only and close the gap there. Other tracks stay where they were.">⌫ Ripple out{proLeft("ripple")}</button>
+                <button type="button" className="re-btn !w-auto px-2" onClick={() => razorDo("loop")} title="Make this area the loop region.">🔁 Set as loop</button>
+                <button type="button" className="re-btn !w-auto px-2" onClick={() => setRazorRaw(null)}>Clear</button>
+              </>
+            ) : <span className="text-white/60">Drag over the tracks to mark an area: across as many tracks as you cross, from where you press to where you let go. Snaps to the grid when Snap is on.</span>}
+          </div>
+        )}
         <EditWindow
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
@@ -2556,6 +2595,7 @@ export default function Workspace({ workflow }) {
           onComp={(id, lane, a, b) => { const before = sRef.current; commit((s) => swipeComp(s, id, lane, snapIf(s, a), snapIf(s, b))); restartIfPlaying(); const t = before.tracks.find((x) => x.id === id); if (t && t.playlists.length >= MAX_PLAYLISTS && !t.playlists.some((p) => p.comp)) setErr("This track already holds the most takes it can, so there is no room for a comp lane. Delete a take first."); else setMsg("That stretch is in the comp. Swipe more, or press Undo."); }}
           onStartComp={(id, lane) => { commit((s) => startComp(s, id, lane)); restartIfPlaying(); setMsg("The comp is now a copy of that take. Swipe the better bits in from the others."); }}
           onClearComp={(id) => { commit((s) => clearComp(s, id)); restartIfPlaying(); setMsg("Comp cleared. Your takes are untouched."); }}
+          razorMode={razorOn} razor={razorNow} onRazor={setRazor}
           onLoop={(a, b) => commit((s) => (a == null ? setLoop(s, null) : setLoop(s, snapIf(s, a), snapIf(s, b))))} onToggleLoop={() => commit((s) => toggleLoop(s))}
           onAddMarker={(t) => commit((s) => addMarker(s, snapIf(s, t ?? headRef.current ?? playhead)))}
           onMarker={(id, patch) => commit((s) => updateMarker(s, id, patch))}

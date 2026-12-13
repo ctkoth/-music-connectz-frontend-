@@ -154,7 +154,7 @@ export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null,
-  onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
+  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -351,6 +351,17 @@ export default function EditWindow({
   // A press on empty lane space: a plain click seeks on release; a drag past a few pixels draws a rectangle that selects every clip it touches.
   const [marq, setMarq] = useState(null);          // { x0, y0, x1, y1, active, seek } in client pixels
   const marqRef = useRef(null);
+  // Razor (Reaper's area edit): while the mode is on, a drag over the lanes draws one rectangle across time AND tracks. The draft is local;
+  // the finished area goes up through onRazor, snapped by the screen, and every clip it covers stays untouched until a button is pressed.
+  const [rz, setRz] = useState(null);              // { t0, t1, y0, y1 } while drawing: seconds and client y
+  const razorBox = useRef(null);
+  const razorIds = (y0, y1) => {
+    const lo = Math.min(y0, y1), hi = Math.max(y0, y1);
+    return [...document.querySelectorAll("[data-lane]")].filter((el) => { const q = el.getBoundingClientRect(); return q.bottom > lo && q.top < hi; }).map((el) => el.dataset.lane);
+  };
+  const razorT = (e) => Math.max(0, (e.clientX - razorBox.current.left) / zoom);
+  const rzDraft = rz ? { start: Math.min(rz.t0, rz.t1), end: Math.max(rz.t0, rz.t1), trackIds: razorIds(rz.y0, rz.y1) } : null;
+  const shownRazor = rzDraft || razor;
   useEffect(() => { marqRef.current = marq; });
   const armed = !!marq;
   useEffect(() => {
@@ -783,6 +794,10 @@ export default function EditWindow({
                    className={`relative border-b border-white/10 ${dropTrack === t.id ? "bg-mcz-cyan/10" : drag?.overTrack === t.id && drag.track !== t.id ? "bg-white/5" : ""}`}
                    style={{ height: LANE_H }}
                    onPointerDown={(e) => { if (e.target === e.currentTarget) { const box = e.currentTarget.getBoundingClientRect(); setMarq({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, active: false, seek: (e.clientX - box.left) / zoom }); } }}>
+                {shownRazor && shownRazor.trackIds.includes(t.id) && (
+                  <div className="pointer-events-none absolute inset-y-0 z-10 border-x-2 border-amber-300 bg-amber-300/20" data-razor-area
+                       style={{ left: shownRazor.start * zoom, width: Math.max(2, (shownRazor.end - shownRazor.start) * zoom) }} />
+                )}
                 {onAuto && vw(t) && (
                   <AutoLane param={vw(t)} lane={laneOf(t, vw(t))} fallback={laneFallback(t, vw(t))}
                             zoom={zoom} width={width} height={LANE_H - 1} color={t.color}
@@ -843,6 +858,13 @@ export default function EditWindow({
             ))}
             {session.loop && <div className={`pointer-events-none absolute top-0 z-10 ${punchArmed ? "bg-red-500/10" : session.loop.on ? "bg-emerald-400/10" : "bg-white/[0.03]"}`}
                                   style={{ left: session.loop.start * zoom, width: (session.loop.end - session.loop.start) * zoom, height: session.tracks.length * LANE_H + extraH }} />}
+            {razorMode && onRazor && (
+              <div data-razor-capture className="absolute inset-0 z-20 cursor-crosshair touch-none" aria-label="Razor: drag across tracks and time to mark an area"
+                   onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); razorBox.current = e.currentTarget.getBoundingClientRect(); const t = razorT(e); setRz({ t0: t, t1: t, y0: e.clientY, y1: e.clientY }); }}
+                   onPointerMove={(e) => { if (rz) setRz({ ...rz, t1: razorT(e), y1: e.clientY }); }}
+                   onPointerUp={() => { const d = rzDraft; setRz(null); if (d) onRazor(d.end - d.start >= 0.02 && d.trackIds.length ? d : null); }}
+                   onPointerCancel={() => setRz(null)} />
+            )}
             <Playhead position={playhead} zoom={zoom} height={session.tracks.length * LANE_H + extraH} />
           </div>
         </div>

@@ -131,7 +131,7 @@ export const COMPARE = {
       { f: "Ripple editing", s: "yes", how: "Take a stretch out and close the gap on one track or all.", proof: { mod: "session", name: "rippleDelete" } },
       { f: "Lightweight", s: "yes", how: "Runs in a browser tab on the device, nothing to install.", proof: { window: "edit" } },
       { f: "Routing matrix", s: "part", how: "Sends to shared buses; no arbitrary track-to-track routing.", proof: { mod: "session", name: "cleanSends" } },
-      { f: "Razor edits", s: "no", how: "Ranges are the loop or a whole clip, not a drawn area across tracks." },
+      { f: "Razor edits", s: "yes", how: "Drag one area across tracks and time; cut it at its edges, take it out, ripple it out or make it the loop.", proof: { flag: "razor" } },
       { f: "JSFX", s: "no", how: "No user-written effects." },
       { f: "Region / batch render", s: "no", how: "One bounce, or stems per track; not per region." },
       ...shared("scripting", "multitrack", "takes", "automation", "sends", "groups", "vst", "fx", "bounce", "tempomap", "video"),

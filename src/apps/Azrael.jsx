@@ -11,6 +11,7 @@ export const AZRAEL = {
   tagline: "Lightweight and yours — set every shortcut, skin it, record, edit, mix, bounce.",
   windows: ["edit", "mix", "actions"],
   editMode: "slip",
+  razor: true,
 };
 
 export default function Azrael() {

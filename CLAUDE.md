@@ -3887,3 +3887,19 @@ answers, "confirmed" or "declined" after** (`labelState`), so a screen never sho
 - A copy of a session keeps its labels but has a new session id, so its credits must be asked again; the statuses belong to the work they were sent for.
 - Driven in headless Chromium against a mock of the endpoints: named two members, sent (one accepted by the mock, one refused with the server's sentence), answered a waiting credit, no page errors.
   **Merge the backend first.** Not built: CollabZ filling a deal from confirmed credits, BattleZ and the coach reading them (`accepted_for` is the seam).
+
+## Azrael's razor: draw one area across tracks and time, then do one of four things to exactly it
+
+`workflow.razor: true` (Azrael) adds **🪒 Razor** beside the edit modes. With it on, a transparent capture layer sits over the lanes (so it works over clips
+and automation too) and a drag marks ONE rectangle: its time range is where the pointer went, its tracks are every lane the drag crossed
+(`razorIds`, read off the lanes' own rectangles, so comp rows and automation lanes never confuse it). The area is cleaned and snapped by the screen
+(`cleanRazor`, `snapIf`) and shown as an amber band on each track it covers. **Nothing moves until a button is pressed**, and the bar says first how
+many clips are inside and how many an edge cuts.
+
+- **✂ Cut at edges** (`razorSplit`), **🗑 Take out** (`razorCut`: leaves the gap, clips across an edge keep their outside part) and **🔁 Set as loop**
+  are free. **⌫ Ripple out** (`razorRipple`) closes the gap on THOSE tracks only and counts as a ripple against the day's Pro Tools edits, stated on the
+  button (`proOk` before, `proRecord` after, so a refused one costs nothing).
+- Every one is an ordinary Undo step. Cut at edges keeps the area so the next button can use it; the other three clear it.
+- The engine was already merged and tested (`razor.test.mjs`); this is its screen. Azrael's compare row is "yes", proved by the workflow flag.
+- Driven in headless Chromium: two clips, a drag across both tracks marked two bands, the bar read "2 clips, 2 cut by an edge", Take out cleared the
+  area, no page errors. **Not checked:** by ear, touch dragging on a phone, Safari, or a razor on a session with comp lanes open.
