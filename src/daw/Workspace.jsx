@@ -2465,7 +2465,7 @@ export default function Workspace({ workflow }) {
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "perform" ? (
-        <PerformancePanel daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
+        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
                           onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
       ) : view === "loops" ? (
         <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}

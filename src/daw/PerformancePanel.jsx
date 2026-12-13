@@ -7,14 +7,17 @@ import { Circle, Octagon, Send } from "lucide-react";
 import { allowedLoops, loopCatalogue } from "./loops.js";
 import { keyOf, renderLoop } from "./loopRender.js";
 import { KEYS, MODES } from "./chords.js";
-import { QUANTS, barBeat, clipsBetween, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
+import { QUANTS, barBeat, clipsBetween, launchScene, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
 
 const LOOPS = loopCatalogue();
 const SLOTS = 12;
 const LOOP_BARS = 4;
-const family = (loopOf) => (pad) => loopOf(pad)?.family ?? null;
+const COLS = 4;
+// Performance: a loop replaces the other loop of its family. Launcher (Bitwig): each COLUMN is a track that plays one clip at a time, so a pad
+// replaces whatever else is playing in its column, whatever the loop is.
+const family = (loopOf, launcher) => (pad) => (launcher ? pad % COLS : loopOf(pad)?.family ?? null);
 const STATE_STYLE = {
   stopped: "border-white/15 bg-white/5 text-white/80",
   queued: "border-amber-300 bg-amber-300/15 text-amber-200 animate-pulse",
@@ -34,7 +37,7 @@ function starters(ok) {
   return out;
 }
 
-export default function PerformancePanel({ daw, bpm, sessionKey, playhead, busy: working, onPlace }) {
+export default function PerformancePanel({ launcher = false, daw, bpm, sessionKey, playhead, busy: working, onPlace }) {
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
   const cap = lim && "imagez_layers" in lim ? lim.imagez_layers : null;
@@ -140,10 +143,21 @@ export default function PerformancePanel({ daw, bpm, sessionKey, playhead, busy:
       const b = Math.max(0, (L.ctx.currentTime - L.t0) / L.spb);
       const q = quantBeats(quant);
       setEvents((ev) => {
-        const next = press(ev, p, b, q, family(loopOf));
+        const next = press(ev, p, b, q, family(loopOf, launcher));
         evRef.current = next; queueMicrotask(applyEvents);
         return next;
       });
+    } catch (e) { setErr(e.message || "This browser couldn't start the sound."); }
+  };
+
+  const tapScene = async (row) => {
+    setErr(""); setMsg("");
+    const pads = Array.from({ length: COLS }, (_, c) => row * COLS + c).filter((p) => loopOf(p) && made[p] && p < usable);
+    if (!pads.length) { setMsg("That scene has no ready pads yet."); return; }
+    try {
+      const L = await ensureClock();
+      const b = Math.max(0, (L.ctx.currentTime - L.t0) / L.spb);
+      setEvents((ev) => { const next = launchScene(ev, pads, b, quantBeats(quant), family(loopOf, true)); evRef.current = next; queueMicrotask(applyEvents); return next; });
     } catch (e) { setErr(e.message || "This browser couldn't start the sound."); }
   };
 
@@ -214,17 +228,18 @@ export default function PerformancePanel({ daw, bpm, sessionKey, playhead, busy:
   return (
     <div className="neon-frame space-y-3 p-4" data-tour="daw-perform">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold">Performance</span>
+        <span className="font-semibold">{launcher ? "Clip launcher" : "Performance"}</span>
         <label className="flex items-center gap-1">Launch on
           <select className="neon-input !w-auto !py-1 text-xs" data-nomemo="true" value={quant} onChange={(e) => setQuant(e.target.value)}>
             {QUANTS.map((q) => <option key={q.key} value={q.key}>{q.label}</option>)}</select></label>
         <span className="text-white/60">{KEYS[key]} {MODES[mode]?.label?.toLowerCase()}{sessionKey ? "" : " (key not set — set it above or use Detect key)"} · {bpm} BPM · {running ? barBeat(beat) : "stopped"}</span>
         <span className="text-white/50">· free · made on this device</span>
       </div>
-      <p className="text-[11px] text-white/60">Press a pad and it starts on the {QUANTS.find((q) => q.key === quant).label.toLowerCase().replace("next ", "next ")} so it lands in time; press it again to stop it the same way. A loop replaces the other loop of its family. Key and tempo follow the session.</p>
+      <p className="text-[11px] text-white/60">Press a pad and it starts on the {QUANTS.find((q) => q.key === quant).label.toLowerCase().replace("next ", "next ")} so it lands in time; press it again to stop it the same way. {launcher ? "Each column is a track and plays one clip at a time; a scene button launches its whole row together." : "A loop replaces the other loop of its family."} Key and tempo follow the session.</p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: SLOTS }, (_, p) => {
+      <div className={launcher ? "grid grid-cols-[auto_repeat(4,minmax(0,1fr))] gap-2" : "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"}>
+        {Array.from({ length: SLOTS }, (_, p) => (launcher && p % COLS === 0 ? [<button key={`s${p}`} type="button" className="re-btn !w-auto self-stretch px-2 text-xs" disabled={!!working} onClick={() => tapScene(p / COLS)}
+              aria-label={`Launch scene ${p / COLS + 1}`} title="Launch every pad in this row together, on the line chosen above. A pad already playing keeps playing.">▶ Scene {p / COLS + 1}</button>, p] : [null, p])).flatMap(([scene, p]) => [scene, (() => {
           const loop = loopOf(p);
           const locked = p >= usable;
           const st = loop ? padState(events, p, beat) : "stopped";
@@ -248,7 +263,7 @@ export default function PerformancePanel({ daw, bpm, sessionKey, playhead, busy:
               </select>
             </div>
           );
-        })}
+        })()])}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">

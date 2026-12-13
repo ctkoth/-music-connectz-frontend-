@@ -88,3 +88,19 @@ test("a loop tiles end to end without a gap", () => {
   assert.deepEqual([...a], [1, 2, 3, 1, 2, 3, 1, 2]);
   assert.deepEqual([...b], [4, 5, 6, 4, 5, 6, 4, 5]);
 });
+
+import { launchScene } from "./launch.js";
+test("a scene launches every pad in its row on one line, and replaces the pad above it in the same column", () => {
+  const col = (p) => p % 4;
+  let ev = press([], 0, 1.2, 4, col);                        // row 1, column 0 booked for beat 4
+  ev = launchScene(ev, [4, 5], 5, 4, col);                   // row 2 launched at beat 5: both start at 8
+  const at = ev.filter((e) => e.at === 8);
+  assert.deepEqual(at.filter((e) => e.on).map((e) => e.pad).sort(), [4, 5]);
+  assert.ok(ev.some((e) => e.pad === 0 && e.at === 8 && !e.on), "pad 0 is replaced by pad 4 (same column)");
+  assert.ok(!ev.some((e) => e.pad === 1), "pads outside the scene are untouched");
+});
+test("pressing a scene again does not stop pads that are already playing", () => {
+  let ev = launchScene([], [0, 1], 0, 4, (p) => p % 4);
+  const again = launchScene(ev, [0, 1], 8.5, 4, (p) => p % 4);
+  assert.deepEqual(again, ev);
+});

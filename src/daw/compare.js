@@ -141,7 +141,7 @@ export const COMPARE = {
     name: "Trump Toupee", inspiration: "Bitwig Studio",
     rows: [
       { f: "Arrangement and mixer", s: "yes", how: "Record, edit and mix on a timeline.", proof: { window: "edit" } },
-      { f: "Clip launcher", s: "no", how: "No grid of clips to launch live." },
+      { f: "Clip launcher", s: "part", how: "A grid of loops in the session key and tempo with scenes, one clip a column, launched on the bar and recordable to the timeline. It launches loops the engine makes, not your own recorded clips.", proof: { flag: "launcher" } },
       { f: "Modulators", s: "no", how: "Nothing modulates a parameter but automation lanes." },
       { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
       { f: "Nested device chains", s: "no", how: "A track has one flat list of effects." },

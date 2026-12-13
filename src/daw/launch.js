@@ -57,6 +57,17 @@ export function press(events, pad, beat, q, family = () => null) {
   return out;
 }
 
+/**
+ * A scene (Bitwig's row of the launcher): launch every pad in `pads` that is not already playing or booked, all on the same line.
+ * Each pad goes through press(), so a pad replaces whatever else is playing in its own group (its column, in the launcher). A pad that is
+ * already playing is left to play; a scene never stops anything by being pressed again (Stop all does that).
+ */
+export function launchScene(events, pads, beat, q, family = () => null) {
+  let out = events;
+  for (const p of pads) if (padState(out, p, beat) === "stopped") out = press(out, p, beat, q, family);
+  return out;
+}
+
 /** Book a stop for everything playing, and cancel everything booked but not yet reached. */
 export function stopAll(events, beat, q) {
   const at = nextBoundary(beat, q);

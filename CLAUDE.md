@@ -3903,3 +3903,16 @@ many clips are inside and how many an edge cuts.
 - The engine was already merged and tested (`razor.test.mjs`); this is its screen. Azrael's compare row is "yes", proved by the workflow flag.
 - Driven in headless Chromium: two clips, a drag across both tracks marked two bands, the bar read "2 clips, 2 cut by an edge", Take out cleared the
   area, no page errors. **Not checked:** by ear, touch dragging on a phone, Safari, or a razor on a session with comp lanes open.
+
+## Trump Toupee's clip launcher: the Performance panel with scenes, and honest about what it launches
+
+`workflow.launcher: true` opens the Performance panel as **Launcher**: three scene rows by four columns of pads. Each column is a track that plays ONE
+clip at a time (a pad replaces whatever else plays in its column), and **▶ Scene N** (`launchScene`, pure and tested) books every pad in its row on the
+chosen line (next bar, 2 beats, beat or now). A pad already playing keeps playing, so a scene never stops anything by being pressed again; Stop all does.
+Everything else is the Performance panel's: pads are the tier's shared count, loops are made on the device in the session's key and tempo, a recorded
+performance goes to the timeline one track a pad, free.
+
+- **What it launches is loops the engine makes, not the member's own recorded clips**, so the compare row is "part" and says so. Launching your own takes
+  needs a per-clip loop region and a slot model on tracks; not built.
+- Not built: modulators, the Grid, nested device chains (Trump Toupee's other "no" rows).
+- Driven in headless Chromium: Launcher tab, three scene buttons, Scene 1 booked all four pads, no page errors. Not heard by ear.

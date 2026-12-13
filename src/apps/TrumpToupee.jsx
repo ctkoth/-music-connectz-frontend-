@@ -1,7 +1,8 @@
 // Trump Toupee 🤵🏼‍♂️ — DawZ's Bitwig-style DAW. Same engine, session and windows as every DAW in src/daw/;
 // what it adds is only what the engine really has: edit, mix and bounce, MIDI, and automation lanes you draw
-// on any track (StatZ's). A clip launcher and a modulation matrix are NOT built, so the tagline does not
-// promise them — a DAW's description is a claim about the code.
+// on any track (StatZ's), and a clip launcher: a grid of loops in the session's key and tempo, scenes that launch a row, one clip a
+// column, everything landing on the bar. It launches loops the engine makes, not the member's own recorded clips, and a modulation
+// matrix is NOT built — a DAW's description is a claim about the code.
 import Workspace from "../daw/Workspace.jsx";
 
 export const TRUMP_TOUPEE = {
@@ -9,8 +10,10 @@ export const TRUMP_TOUPEE = {
   name: "Trump Toupee",
   emoji: "🤵🏼‍♂️",
   icon: "trump_toupee.png",
-  tagline: "Modern and flashy — record, edit, MIDI, mix and bounce, with automation drawn on any track.",
-  windows: ["edit", "mix"],
+  tagline: "Modern and flashy — record, edit, MIDI, mix and bounce, with automation drawn on any track and a clip launcher for loops.",
+  windows: ["edit", "mix", "perform"],
+  windowNames: { perform: "Launcher" },
+  launcher: true,
   editMode: "grid",
 };
 
