@@ -74,7 +74,7 @@ export function cleanSong(raw) {
 
 // ---- the synth (browser only) ----
 
-function synthNote(ctx, out, { hz, type, t, dur, peak, attack, release, cutoff }) {
+export function synthNote(ctx, out, { hz, type, t, dur, peak, attack, release, cutoff }) {
   const o = ctx.createOscillator();
   o.type = type; o.frequency.value = hz;
   const g = ctx.createGain();

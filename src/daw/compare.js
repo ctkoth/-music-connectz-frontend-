@@ -103,7 +103,7 @@ export const COMPARE = {
       { f: "Flex Pitch", s: "part", how: "Autotune to a key; no per-note pitch editing.", proof: { mod: "autotune", name: "autotune" } },
       { f: "Track Stacks", s: "part", how: "Groups move faders together; no folder or summing stacks.", proof: { mod: "session", name: "setTrackGrouped" } },
       { f: "Mastering Assistant", s: "part", how: "Bounce sends the song to Mix ConnectZ's AI mastering, one press away rather than in the DAW.", proof: { mod: "session", name: "lengthOf" } },
-      { f: "Session Players (bass, keys)", s: "no", how: "Only a drummer plays for you." },
+      { f: "Session Players (bass, keys)", s: "part", how: "A bass and a keys player follow the Songwriter's chords, with a style, Busy and Hard each; strings, guitar and the like are not built, and they follow chords you picked, not a song you recorded.", proof: { window: "players" } },
       { f: "Stem Splitter", s: "no", how: "No separating a mixed song into parts." },
       { f: "Score editor", s: "no", how: "No notation view." },
       ...shared("multitrack", "punch", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "bounce"),

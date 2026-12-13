@@ -3916,3 +3916,16 @@ performance goes to the timeline one track a pad, free.
   needs a per-clip loop region and a slot model on tracks; not built.
 - Not built: modulators, the Grid, nested device chains (Trump Toupee's other "no" rows).
 - Driven in headless Chromium: Launcher tab, three scene buttons, Scene 1 booked all four pads, no page errors. Not heard by ear.
+
+## Intuition's Session Players: a bass and a keys player that follow the Songwriter's chords
+
+`src/daw/players.js` (pure, `players.test.mjs`) and `SessionPlayers.jsx` (window `players`, shown as "Session Players"). Pick Bass or Keys, a style, and
+**Busy** and **Hard** (three steps each); the player plays the progression the Songwriter has saved (`mcz_song_<app>`, read each render, so a change
+there is followed), hear it looped, and **Send to Tracks** renders it, times through, to its own track at the playhead. Free, made on the device.
+
+- **Deterministic, like the Smart Drummer**: the same settings always give the same part, so what is heard is what is sent.
+- **Nothing outside the key.** Every note is one of the chord's own notes; the walking bass's last beat steps ONE semitone into the next chord's root, from the
+  side it is on. Busy only ever adds notes (a tested property), and the simplest setting still plays on every chord. A chord of 8 beats plays the bar twice, of 2 beats half.
+- **Compare row is "part"**: bass and keys only (no strings or guitar), and they follow chords the member picked, not a song they recorded. The Songwriter's
+  own synth plays them (`synthNote` is exported from chords.js for it).
+- Driven in headless Chromium: the Session Players tab, Hear the bass playing, Keys sent to a track. Not heard by ear.
