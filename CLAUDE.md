@@ -3814,3 +3814,12 @@ count and every refusal are `/api/economy/journalz/prompts/` and `/templates/`.
 - Driven at 412px against the real stack as StatZ and as Free: the prompt added after typed words and not stacked twice, category and Another, a starter
   used over a typed body (words kept, skeleton added, title set), four saves (Free: the fourth disabled with the plan sentence), a delete; no sideways scroll,
   no console errors of ours. **Merge the backend first**: an older server answers 404 and the section shows its error only once opened.
+
+## Every count is the server's, and now every count is 3 / 6 / 12 (Corey, Dec 2026)
+
+JournalZ's tags, people, attachments and entries a day, the widgets open at once, your own groups, embeds per post, characters,
+OCC projects and the daily submissions are Free 3 / Premium 6 / StatZ 12. Nothing here types any of them: each screen reads the
+server's number (`limits.tags`, `limits.people`, `embed_limit`, `widgets_open`…) and says it beside the control. A member whose
+old entry holds more than the new number keeps all of it (the server's `held_cap`), so the composer shows the entry's own tags
+and people in full and only refuses ADDING past the number. Merge the backend first: until it is live the old numbers are still
+served and the screens simply show them.
