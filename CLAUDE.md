@@ -3796,3 +3796,21 @@ All on the member's device and free, in `src/videoedit/` (pure and tested in `pr
 - **Found on the way, a real dead-key bug:** the key handler ignored every `<input>`, and `startDrag` calls `preventDefault`, so after dragging ANY slider (Size, volume, fades) a click on a clip left focus in the slider and S, M, Delete and Ctrl+Z did nothing until the member clicked somewhere else. It now ignores only text fields, selects and textareas (a slider or tick box does not keep keys). Found by driving it, not reading it.
 - Driven in a 412px and a 320px browser against the real stack: two photos added, a keyframe started and a second set by moving Size with the playhead on the clip (list, diamonds on the clip, "3.0s Size 150%"), M made a marker, Shift+Del closed the gap (2 clips → 1), Ctrl+Z restored it, Ctrl+C / Ctrl+V pasted (2 → 3); no sideways scroll, no console errors. **Not checked:** by eye that an exported file's animation matches the preview over a long run, on a real phone (touch-dragging the playhead), or in Safari. The playhead outside the selected clip clamps a new key to the clip's end and the button says which second it will use.
 - A tester's screenshot showed VideoZ in a narrow side pane (PaneZ) with the preview empty until a clip is added; that is the empty state, not a layout fault, and the screen holds at 320px.
+
+## JournalZ wave 3: start from a prompt or a template, and nothing already written is overwritten
+
+`components/JournalStart.jsx` (a closed "Stuck? Start from a prompt or a template · free" section at the top of the composer, `data-tour="journalz-start"`,
+hidden while an entry is being edited), `src/journalStart.js` (pure, tested). It decides nothing: today's prompt, the categories, the starters, the plan's
+count and every refusal are `/api/economy/journalz/prompts/` and `/templates/`.
+
+- **A prompt is added to the body, never replaces it** (`withPrompt`): into an empty entry it is the first line; after words already there it goes under
+  them; pressing the same prompt twice does not stack it. It is not stored or counted, and the server's note says so on the panel.
+- **A template fills what is blank and keeps what is typed** (`withTemplate`): a title already typed stays, a body already typed keeps its words and the
+  skeleton goes after it (once), tags merge without repeats up to the plan's tag count and never take away one already there. The flash says the entry
+  "stays private until you share it", because a template carries no people, place or visibility.
+- **Save the entry as a template** states "free" and the count ("0 of 3 templates of your own") before it is pressed; a NEW name at the count disables the
+  button and says why and what the next plans keep, while a name you already have stays enabled (saving over it is always allowed). Starters are marked free
+  and not counted. Delete confirms and says entries made from it are untouched.
+- Driven at 412px against the real stack as StatZ and as Free: the prompt added after typed words and not stacked twice, category and Another, a starter
+  used over a typed body (words kept, skeleton added, title set), four saves (Free: the fourth disabled with the plan sentence), a delete; no sideways scroll,
+  no console errors of ours. **Merge the backend first**: an older server answers 404 and the section shows its error only once opened.
