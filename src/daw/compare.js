@@ -115,7 +115,7 @@ export const COMPARE = {
       { f: "Loop library", s: "yes", how: "Loops in your key and tempo, one tap to a track.", proof: { window: "loops" } },
       { f: "Tracks and Mixer", s: "yes", how: "Record over loops, edit and mix.", proof: { window: "edit" } },
       { f: "Virtual instruments and MIDI", s: "yes", how: "The built-in synth and the piano roll.", proof: { window: "synth" } },
-      { f: "Performance panel (live loop launching)", s: "no", how: "Loops go on the timeline; there is no live launch grid." },
+      { f: "Performance panel (live loop launching)", s: "part", how: "Twelve pads launch loops in your key and tempo on the next bar (or beat), a loop replaces its family's, and a recorded performance goes on the timeline as clips, one track a pad. No scenes and no launching from a MIDI controller or the computer keyboard.", proof: { window: "perform" } },
       { f: "Video scoring", s: "no", how: "No video on the timeline." },
       { f: "Notation", s: "no", how: "No score view." },
       { f: "Audio to MIDI", s: "no", how: "No converting a recording into notes." },

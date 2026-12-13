@@ -3823,3 +3823,20 @@ server's number (`limits.tags`, `limits.people`, `embed_limit`, `widgets_open`â€
 old entry holds more than the new number keeps all of it (the server's `held_cap`), so the composer shows the entry's own tags
 and people in full and only refuses ADDING past the number. Merge the backend first: until it is live the old numbers are still
 served and the screens simply show them.
+
+## Witchcraft's Performance panel: pads launch loops in time, and a performance goes on the timeline
+
+`src/daw/PerformancePanel.jsx` (window `perform`, beside Loops) is Mixcraft's Performance Panel on the shared engine; `src/daw/launch.js` is the whole of
+its logic (pure, `launch.test.mjs`). Twelve pads each hold a loop from the library in the session's key and tempo.
+
+- **A press books, never fires.** It starts (or stops) on the next bar, 2 beats, beat or right away (the member's choice), so everything lands on the grid.
+  Pressing a booked pad cancels the booking; a loop replaces the other loop of its family on the same line. The pad shows queued / playing / stopping and says
+  "starts next bar" before anything sounds. Everything is a list of `{pad, at, on}` events in beats; the pads, the sound and the timeline read that one list.
+- **Pads are the tier's shared count** (`imagez_layers`: Free 3, Premium 6, StatZ all 12), and the loops follow the library's own ladder. Locked pads say so.
+  Free, on the device; nothing is uploaded and nothing is charged, so there is no daily count to state.
+- **Record performance** keeps what is launched from the next bar line; **Put N clips on the timeline** tiles each pad's own 4-bar buffer to the length it played,
+  so the timeline is the loop that was HEARD, not a second render, at the playhead plus the clip's offset, one track per pad. Each clip is its own Undo step.
+- **The clock keeps its tempo.** If the session tempo changes while it runs, the pads stay at the running tempo until Reset clock, and the panel says so.
+- Not built (the compare row says "in part"): scenes (a row of pads launching together), and launching from a MIDI controller or the computer keyboard.
+- Driven in headless Chromium: pad press booked for the next bar, playing, a second pad queued, stop recording, two clips placed (the bass starting at bar 3) on two tracks,
+  no page errors. **Not heard by ear**; timing is booked on the AudioContext clock.

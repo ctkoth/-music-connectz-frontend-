@@ -36,6 +36,7 @@ import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
 import MidiImport from "./MidiImport.jsx";
 import LoopLibrary from "./LoopLibrary.jsx";
+import PerformancePanel from "./PerformancePanel.jsx";
 import KeyActions from "./KeyActions.jsx";
 import VstRack from "./VstRack.jsx";
 import { pitchShift, rangeFor } from "./pitch.js";
@@ -95,7 +96,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", midi: "MIDI", loops: "Loops", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", midi: "MIDI", loops: "Loops", perform: "Perform", actions: "Actions", vst: "VST", synth: "Synth" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -1209,6 +1210,7 @@ export default function Workspace({ workflow }) {
   };
   const bring = async (items, { own = false, stems = false, at: atGiven, mix = null, trackId = null } = {}) => {
     setErr(""); setMsg("");
+    const landedIds = [];
     for (const it of items) {
       setBusy(`Reading ${it.name}…`);
       try {
@@ -1232,12 +1234,14 @@ export default function Workspace({ workflow }) {
           landed = track;
           return addRegion(next, track, { src: meta.id, at, name: it.name });
         });
+        if (landed) landedIds.push(landed);
         if (landed) await keepPitch([landed]);   // dropped onto a track with a pitch set: it is shifted like the rest of that track
       } catch {
         setErr(`"${it.name}" couldn't be read as audio. WAV, MP3, M4A, OGG, FLAC and most videos work.`);
       }
     }
     setBusy("");
+    return landedIds;
   };
   // ---- Studio Dragon: drag and drop, and the arranger ----
   const [dragonTones, setDragonTones] = useState(null);
@@ -2352,7 +2356,10 @@ export default function Workspace({ workflow }) {
         )}
       </div>
 
-      {view === "loops" ? (
+      {view === "perform" ? (
+        <PerformancePanel daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
+                          onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
+      ) : view === "loops" ? (
         <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "vst" ? (

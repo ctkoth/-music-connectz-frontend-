@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { barBeat, clipsBetween, nextBoundary, padState, playingAt, press, quantBeats, stopAll, tileChannels } from "./launch.js";
+
+const fam = (p) => (p < 2 ? "drums" : null);
+
+test("a start lands on the next bar line, and a press exactly on one takes it", () => {
+  assert.equal(nextBoundary(5.2, 4), 8);
+  assert.equal(nextBoundary(8, 4), 8);
+  assert.equal(nextBoundary(0, 4), 0);
+  assert.equal(nextBoundary(5.2, 0), 5.2);
+  assert.equal(quantBeats("beat"), 1);
+  assert.equal(quantBeats("nonsense"), 4);
+});
+
+test("a press books a start; the pad is queued until the line, then playing", () => {
+  const ev = press([], 3, 5.2, 4);
+  assert.deepEqual(ev, [{ pad: 3, at: 8, on: true }]);
+  assert.equal(padState(ev, 3, 6), "queued");
+  assert.equal(padState(ev, 3, 8), "playing");
+  assert.equal(padState(ev, 3, 20), "playing");
+});
+
+test("pressing a queued pad again cancels it; pressing a playing pad books a stop", () => {
+  const queued = press([], 3, 5.2, 4);
+  assert.deepEqual(press(queued, 3, 6, 4), []);
+  const playing = press([], 3, 0, 4);
+  const stopping = press(playing, 3, 9, 4);
+  assert.equal(padState(stopping, 3, 10), "stopping");
+  assert.equal(padState(stopping, 3, 12), "stopped");
+  assert.deepEqual(press(stopping, 3, 10, 4), playing, "pressing during a booked stop keeps it playing");
+});
+
+test("a loop replaces the other loop of its family on the same line, and never touches another family", () => {
+  let ev = press([], 0, 0, 4, fam);
+  ev = press(ev, 2, 0, 4, fam);
+  ev = press(ev, 1, 9, 4, fam);
+  assert.equal(padState(ev, 0, 11), "stopping");
+  assert.equal(playingAt(ev, 0, 12), false);
+  assert.equal(playingAt(ev, 1, 12), true);
+  assert.equal(playingAt(ev, 2, 12), true, "pad 2 has no family");
+});
+
+test("the input list is never changed", () => {
+  const ev = Object.freeze([Object.freeze({ pad: 0, at: 0, on: true })]);
+  press(ev, 0, 5, 4, fam); press(ev, 1, 5, 4, fam); stopAll(ev, 5, 4);
+  assert.equal(ev.length, 1);
+});
+
+test("stop all stops what plays on the line and cancels what was only booked", () => {
+  let ev = press([], 0, 0, 4);
+  ev = press(ev, 1, 0, 4);
+  ev = press(ev, 2, 5, 4); // queued for 8
+  const out = stopAll(ev, 5, 4);
+  assert.equal(playingAt(out, 0, 9), false);
+  assert.equal(playingAt(out, 1, 9), false);
+  assert.equal(padState(out, 2, 9), "stopped");
+  assert.equal(padState(out, 0, 6), "stopping");
+});
+
+test("the performance becomes clips measured from the window start", () => {
+  let ev = press([], 0, 0, 4);          // on 0
+  ev = press(ev, 1, 4, 4);              // on 4
+  ev = press(ev, 0, 9, 4);              // off 12
+  const clips = clipsBetween(ev, 4, 20);
+  assert.deepEqual(clips, [
+    { pad: 0, start: 0, end: 8 },       // already playing when recording began
+    { pad: 1, start: 0, end: 16 },      // still playing at the end, cut there
+  ]);
+});
+
+test("a stretch that starts and stops in the window is one clip; a start after the window is none", () => {
+  let ev = press([], 0, 4, 4);          // on 4
+  ev = press(ev, 0, 13, 4);             // off 16
+  assert.deepEqual(clipsBetween(ev, 0, 32), [{ pad: 0, start: 4, end: 16 }]);
+  assert.deepEqual(clipsBetween(ev, 0, 4), []);
+  assert.deepEqual(clipsBetween([], 0, 8), []);
+});
+
+test("bar and beat read the way a musician counts, from 1", () => {
+  assert.equal(barBeat(0), "Bar 1 · beat 1");
+  assert.equal(barBeat(5.9), "Bar 2 · beat 2");
+  assert.equal(barBeat(15.99), "Bar 4 · beat 4");
+});
+
+test("a loop tiles end to end without a gap", () => {
+  const [a, b] = tileChannels([Float32Array.from([1, 2, 3]), Float32Array.from([4, 5, 6])], 8);
+  assert.deepEqual([...a], [1, 2, 3, 1, 2, 3, 1, 2]);
+  assert.deepEqual([...b], [4, 5, 6, 4, 5, 6, 4, 5]);
+});
