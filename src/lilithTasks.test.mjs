@@ -143,3 +143,15 @@ test("a count is sent as typed and worded with its end", () => {
   assert.match(_ut({ repeat: "daily", repeat_times: 1, repeat_last: true }), /^Ticking it is the last one: this is the last time/);
   assert.equal(_ut({ repeat: "daily" }), null);
 });
+
+import { headingBody as _hb, headingHint as _hh, whereText as _wt } from "./lilithTasks.js";
+test("headings: body, count line and where a task sits", () => {
+  assert.deepEqual(_hb("4"), { heading: 4 });
+  assert.deepEqual(_hb(""), { heading: null });
+  assert.equal(_hh({ headings: [{}, {}], headings_max: 12 }), "2 of 12 headings in this project");
+  assert.match(_hh({ headings: new Array(12).fill({}), headings_max: 12 }), /every one stays/);
+  assert.equal(_hh({}), "");
+  assert.equal(_wt({ project_name: "Album", heading_name: "Mixing" }), "Album › Mixing");
+  assert.equal(_wt({ project_name: "Album" }), "Album");
+  assert.equal(_wt({ heading_name: "Orphan" }), "");
+});

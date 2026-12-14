@@ -3997,3 +3997,7 @@ Beside the Until date in the repeat refinements (`data-tour="lilith-repeat-refin
   loops the engine makes, not the member's own recorded cells, so both compare rows are "part".
 - Not built: guitar, bass and drum strips (keys only), a metronome while recording, touch keyboard and on-screen drum pads, amp and pedal modelling.
 - Driven in headless Chromium: seven strips, three chords tapped in time and sent (a track named for them), three scene buttons in Live Loops, no page errors. Not heard by ear.
+
+## Lilith wave 7: headings inside a project
+
+In "Manage projects" each project row has its headings (add, rename, delete; `Headings` in `components/LilithProjects.jsx`, `data-tour="lilith-headings"`), with the server's note and "N of 12 headings in this project" before anything is added. The task panel gets a **Heading** select beside Project once the project has any; a row reads `📁 Album › Mixing` (`whereText`). A heading is a label: free, pays nothing, and deleting one keeps its tasks (the confirm says so). Moving a task to another project drops its heading, which the server does; the screen only shows the answer. Driven at 412px: a heading added to a project, a task put under it, the row chip, no sideways scroll. Merge the backend first: an older server sends no `headings`, so the select and the headings list are simply absent.
