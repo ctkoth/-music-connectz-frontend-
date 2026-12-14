@@ -164,3 +164,27 @@ export function untilText(task) {
     ? `Ticking it is the last one: it repeats until ${task.repeat_until}.`
     : `Repeats until ${task.repeat_until}.`;
 }
+
+// Projects: a name for a group of tasks. The count, the refusals and what finishing means are the server's.
+export function projectBody(id) {
+  return { project: id ? Number(id) : null };
+}
+
+// "3 of 7 done": two counts, never a percentage.
+export function projectCounts(p) {
+  const t = Number(p?.tasks_total) || 0, d = Number(p?.tasks_done) || 0;
+  return t ? `${d} of ${t} done` : "no tasks yet";
+}
+
+export function projectHint(projects) {
+  const held = Number(projects?.open) || 0, cap = projects?.limit;
+  if (cap == null) return held ? `${held} open` : "";
+  return `${held} of ${cap} open projects${held >= cap ? " — every one stays; finish or delete one to add another" : ""}`;
+}
+
+// Keep only the rows in a project ("" is everything, "none" is tasks in no project).
+export function inProject(rows, project) {
+  if (!project) return rows;
+  if (project === "none") return rows.filter((t) => !t.project);
+  return rows.filter((t) => String(t.project) === String(project));
+}

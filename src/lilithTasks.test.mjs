@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDue, checkText, dueBody, dueText, lineHint, matches, afterBody, hourBody, hourLabel, nextText, remindBody, remindHint, remindLabel, remindText, repeatBody, repeatHint, repeatLabel, searchAll, untilBody, untilText, whenBody, whenText } from "./lilithTasks.js";
+import { byDue, checkText, dueBody, dueText, lineHint, matches, afterBody, hourBody, inProject, projectBody, projectCounts, projectHint, hourLabel, nextText, remindBody, remindHint, remindLabel, remindText, repeatBody, repeatHint, repeatLabel, searchAll, untilBody, untilText, whenBody, whenText } from "./lilithTasks.js";
 
 const today = new Date(Date.UTC(2026, 11, 13));
 
@@ -119,4 +119,18 @@ test("the end date reads plainly and warns when this tick is the last", () => {
   assert.equal(untilText({ repeat: "", repeat_until: "2027-01-31" }), null);
   assert.equal(untilText({ repeat: "weekly", repeat_until: "2027-01-31" }), "Repeats until 2027-01-31.");
   assert.match(untilText({ repeat: "weekly", repeat_until: "2027-01-31", repeat_last: true }), /last one/);
+});
+
+test("projects: a body, two counts and never a percentage, a hint from the server's numbers, a filter", () => {
+  assert.deepEqual(projectBody("5"), { project: 5 });
+  assert.deepEqual(projectBody(""), { project: null });
+  assert.equal(projectCounts({ tasks_done: 3, tasks_total: 7 }), "3 of 7 done");
+  assert.equal(projectCounts({ tasks_total: 0 }), "no tasks yet");
+  assert.equal(projectHint({ open: 1, limit: 3 }), "1 of 3 open projects");
+  assert.match(projectHint({ open: 3, limit: 3 }), /every one stays/);
+  assert.equal(projectHint({ open: 0, limit: null }), "");
+  const rows = [{ id: 1, project: 5 }, { id: 2, project: null }, { id: 3, project: 6 }];
+  assert.equal(inProject(rows, "").length, 3);
+  assert.deepEqual(inProject(rows, "5").map((t) => t.id), [1]);
+  assert.deepEqual(inProject(rows, "none").map((t) => t.id), [2]);
 });

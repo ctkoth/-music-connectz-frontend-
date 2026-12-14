@@ -1,0 +1,90 @@
+// Lilith projects: a name for a group of tasks. A container only: it pays nothing and finishing its tasks does not
+// finish it. Counts, the plan's number, the note and every refusal are the server's (`board.projects`).
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import { api } from "../api.js";
+import { projectBody, projectCounts, projectHint } from "../lilithTasks.js";
+
+// The filter strip above the list, with the manager folded under it.
+export function ProjectBar({ projects, value, onPick, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [err, setErr] = useState("");
+  const rows = projects?.projects || [];
+  if (!projects) return null;
+  async function run(path, opts) {
+    try { const out = await api(path, opts); setErr(""); onChanged(); return out; }
+    catch (e) { setErr(e.message || "That didn't go through."); return null; }
+  }
+  async function add(e) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (await run("/api/economy/lilith/projects/", { method: "POST", body: { name } })) setName("");
+  }
+  const chip = (key, label) => (
+    <button key={key} type="button" onClick={() => onPick(key)}
+            className={`pill !text-[11px] ${String(value) === String(key) ? "!border-mcz-cyan" : ""}`}>{label}</button>
+  );
+  return (
+    <div className="space-y-2" data-tour="lilith-projects">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {chip("", "All projects")}
+        {rows.filter((p) => !p.done).map((p) => chip(String(p.id), p.name))}
+        {rows.length > 0 && chip("none", "No project")}
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+                className="ml-auto text-[11px] text-white/55 hover:text-white">{open ? "Close" : "Manage projects"}</button>
+      </div>
+      {open && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
+          <p className="text-[11px] text-white/45">Free. {projects.note} {projectHint(projects)}</p>
+          <ul className="space-y-1">
+            {rows.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 px-2 py-1.5">
+                <span className={`min-w-0 flex-1 break-words ${p.done ? "text-white/45 line-through" : ""}`}>{p.name}</span>
+                <span className="text-[11px] text-white/55">{projectCounts(p)}</span>
+                <button type="button" className="text-[11px] text-white/70 hover:text-white"
+                        onClick={() => run(`/api/economy/lilith/projects/${p.id}/`, { method: "PATCH", body: { done: !p.done } })}>
+                  {p.done ? "Reopen" : "Finish"}
+                </button>
+                <button type="button" aria-label={`Delete ${p.name}`} className="text-white/30 hover:text-mcz-ember"
+                        onClick={() => window.confirm(`Delete "${p.name}"? Its ${p.tasks_total} tasks stay where they are.`) &&
+                          run(`/api/economy/lilith/projects/${p.id}/`, { method: "DELETE" })}><Trash2 size={12} /></button>
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={add} className="flex gap-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="New project" aria-label="New project name" className="neon-input flex-1" />
+            <button className="pill !text-[11px]">Make it</button>
+          </form>
+          {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Which project a task is in, on the task panel.
+export function ProjectField({ task, projects, onSaved }) {
+  const [err, setErr] = useState("");
+  const rows = (projects?.projects || []).filter((p) => !p.done || p.id === task.project);
+  if (!rows.length) return null;
+  async function pick(v) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body: projectBody(v) });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That didn't save."); }
+  }
+  return (
+    <div className="space-y-1" data-tour="lilith-project">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-white/60" htmlFor={`proj-${task.id}`}>Project</label>
+        <select id={`proj-${task.id}`} data-nomemo="true" value={task.project || ""} className="neon-input !w-52"
+                onChange={(e) => pick(e.target.value)}>
+          <option value="">None</option>
+          {rows.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </div>
+      {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}

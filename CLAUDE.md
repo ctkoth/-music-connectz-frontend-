@@ -3975,3 +3975,9 @@ nothing: the modes (`when.reminds`), the plan's count (`reminding`, `remind_limi
 Under Repeat in the task panel (`WhenField`, `data-tour="lilith-repeat-refine"`): a checkbox "Count the next one from the day I tick it, not from the schedule" and an **Until** date. Words are `afterBody`, `untilBody` and
 `untilText` in `src/lilithTasks.js`; validity, the "that was the last one" sentence (`repeat_ended`, shown beside the tick's pay line) and whether this tick is the last (`repeat_last`) are the server's. The line under the
 controls says "Free" and that an end date never pays anything. The row warns BEFORE the press ("Ticking it is the last one…", amber). They appear only while a repeat is set. Merge the backend first: an older server ignores both fields.
+
+## Lilith wave 5: projects
+
+`ProjectBar` (filter chips above the list plus "Manage projects", `data-tour="lilith-projects"`) and `ProjectField` (a Project select on the task panel), both in `components/LilithProjects.jsx`; words in `src/lilithTasks.js`
+(`projectBody`, `projectCounts`, `projectHint`, `inProject`). The plan's number, the note, the counts and every refusal are `board.projects` from the server. Progress is two counts ("3 of 7 done"), never a percentage. A task
+added while a project is selected joins it; a row shows `📁 name`. Deleting one confirms and says its tasks stay. Merge the backend first: an older server sends no `projects` and the bar renders nothing.

@@ -33,8 +33,9 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
+import { ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
 import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
-import { byDue, checkText, dueText, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
+import { byDue, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -75,6 +76,7 @@ export default function Lilith() {
   const [expandedTask, setExpandedTask] = useState(null);
   const [tags, setTags] = useState([]);
   const [q, setQ] = useState("");
+  const [proj, setProj] = useState("");
   const [tagDraft, setTagDraft] = useState({ to_app_key: "", to_target: "", visibility: "private" });
 
   const load = () => {
@@ -94,9 +96,9 @@ export default function Lilith() {
   const today = asDict(board?.today);
   const limits = asDict(board?.limits);
   const searching = q.trim().length > 0;
-  const rows = searching
+  const rows = inProject(searching
     ? searchAll(buckets, labels.map((b) => b.key), q)
-    : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]);
+    : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]), proj);
   // A task opened from the list keeps what the server just said about its due date and checklist.
   const patchOpen = (out) => { setExpandedTask((cur) => (cur ? { ...cur, ...out } : cur)); load(); };
 
@@ -110,7 +112,7 @@ export default function Lilith() {
     if (!draft.title.trim()) return;
     const made = await call("/api/economy/lilith/tasks/", {
       method: "POST",
-      body: { ...draft, title: draft.title.trim(), bucket },
+      body: { ...draft, title: draft.title.trim(), bucket, ...(/^\d+$/.test(proj) ? { project: Number(proj) } : {}) },
     });
     if (made) { setDraft({ title: "", kind: "standard", app_key: "", target: "" }); load(); }
   }
@@ -385,6 +387,7 @@ export default function Lilith() {
                placeholder="Search every list" aria-label="Search your tasks" className="neon-input flex-1" />
         {searching && <span className="text-[11px] text-white/55">{rows.length} found · the Trash isn't searched</span>}
       </div>
+      <ProjectBar projects={board?.projects} value={proj} onPick={setProj} onChanged={load} />
       <ul className="space-y-1.5">
         {rows.length === 0 && (
           <li className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-[12px] text-white/55">
@@ -431,6 +434,7 @@ export default function Lilith() {
                 {!t.done_at && remindText(t) && (
                   <span className={remindText(t).resting ? "text-amber-300/80" : "text-white/60"} title={remindText(t).text}>🔔 {remindText(t).resting ? "needs a date" : t.remind_day}</span>
                 )}
+                {t.project_name && <span className="text-white/60" title="Its project">📁 {t.project_name}</span>}
                 {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
@@ -500,6 +504,7 @@ export default function Lilith() {
               <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
                 <WhenField key={`${expandedTask.id}-${expandedTask.start}`} task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
+                <ProjectField task={expandedTask} projects={board?.projects} onSaved={patchOpen} />
                 <RemindField task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <Checklist task={expandedTask} limit={limits.checklist_lines} onChange={patchOpen} />
               </div>
