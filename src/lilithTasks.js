@@ -107,3 +107,43 @@ export function repeatHint(when) {
 export function nextText(next) {
   return next?.start ? `Next one is in Upcoming for ${next.start}.` : "";
 }
+
+// A reminder: which day it is about and when it goes. The day, the modes, the plan's count and every refusal are the
+// server's; this only words them and builds what is sent.
+export function remindBody(mode, hour) {
+  const body = { remind: String(mode || "") };
+  if (mode && Number.isInteger(Number(hour))) body.remind_hour = Number(hour);
+  return body;
+}
+
+export function hourBody(hour) {
+  return { remind_hour: Number(hour) };
+}
+
+export function hourLabel(h) {
+  const n = Number(h);
+  if (!Number.isInteger(n) || n < 0 || n > 23) return "";
+  const ampm = n < 12 ? "am" : "pm";
+  return `${n % 12 === 0 ? 12 : n % 12}:00 ${ampm}`;
+}
+
+export function remindLabel(task, reminds) {
+  if (!task?.remind) return null;
+  return (reminds || []).find((r) => r.key === task.remind)?.label || task.remind;
+}
+
+// What the row and the panel say: "Reminds Dec 20, 9:00 am" or why it is resting.
+export function remindText(task) {
+  if (!task?.remind) return null;
+  if (!task.remind_day) {
+    return { resting: true, text: task.remind === "start" ? "Reminder resting: it needs a When date" : "Reminder resting: it needs a due date" };
+  }
+  return { resting: false, text: `Reminds ${task.remind_day}, ${hourLabel(task.remind_hour)}` };
+}
+
+// How many reminders are held, against the plan's number; "" until the server has said.
+export function remindHint(when) {
+  const held = Number(when?.reminding) || 0, cap = when?.remind_limit;
+  if (cap == null) return held ? `${held} with a reminder` : "";
+  return `${held} of ${cap} tasks with a reminder${held >= cap ? " — every one keeps firing; turn one off to add another" : ""}`;
+}

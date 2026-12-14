@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDue, checkText, dueBody, dueText, lineHint, matches, nextText, repeatBody, repeatHint, repeatLabel, searchAll, whenBody, whenText } from "./lilithTasks.js";
+import { byDue, checkText, dueBody, dueText, lineHint, matches, hourBody, hourLabel, nextText, remindBody, remindHint, remindLabel, remindText, repeatBody, repeatHint, repeatLabel, searchAll, whenBody, whenText } from "./lilithTasks.js";
 
 const today = new Date(Date.UTC(2026, 11, 13));
 
@@ -77,4 +77,32 @@ test("the repeat label and count come from the server's own list and numbers", (
   assert.equal(repeatHint({ repeating: 0, repeat_limit: null }), "");
   assert.equal(nextText({ start: "2026-12-21" }), "Next one is in Upcoming for 2026-12-21.");
   assert.equal(nextText(null), "");
+});
+
+test("a reminder body sends the mode, and the hour only when there is a mode", () => {
+  assert.deepEqual(remindBody("due", 9), { remind: "due", remind_hour: 9 });
+  assert.deepEqual(remindBody("", 9), { remind: "" });
+  assert.deepEqual(hourBody("7"), { remind_hour: 7 });
+});
+
+test("hours read as clock times and junk reads as nothing", () => {
+  assert.equal(hourLabel(0), "12:00 am");
+  assert.equal(hourLabel(9), "9:00 am");
+  assert.equal(hourLabel(12), "12:00 pm");
+  assert.equal(hourLabel(23), "11:00 pm");
+  assert.equal(hourLabel(24), "");
+  assert.equal(hourLabel("x"), "");
+});
+
+test("a reminder says when it goes, or why it is resting", () => {
+  const reminds = [{ key: "before", label: "The day before it is due" }];
+  assert.equal(remindText({}), null);
+  assert.deepEqual(remindText({ remind: "due", remind_day: "2026-12-20", remind_hour: 9 }), { resting: false, text: "Reminds 2026-12-20, 9:00 am" });
+  assert.match(remindText({ remind: "due", remind_day: null }).text, /needs a due date/);
+  assert.match(remindText({ remind: "start", remind_day: null }).text, /needs a When date/);
+  assert.equal(remindLabel({ remind: "before" }, reminds), "The day before it is due");
+  assert.equal(remindLabel({ remind: "" }, reminds), null);
+  assert.equal(remindHint({ reminding: 1, remind_limit: 3 }), "1 of 3 tasks with a reminder");
+  assert.match(remindHint({ reminding: 3, remind_limit: 3 }), /every one keeps firing/);
+  assert.equal(remindHint({ reminding: 0, remind_limit: null }), "");
 });

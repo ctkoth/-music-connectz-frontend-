@@ -3958,3 +3958,14 @@ The server decides: what is late (`overdue`), the day (`due_day`), every ceiling
 - Moving a task into Upcoming on or after its start day clears the start; the server's `start_cleared` sentence is shown under the control.
 - Driven at 412px as a Free member: a When date three days out and Every week set on a task, the panel text and the "1 of 3 repeating tasks" count, the row chips in Upcoming, a tick naming the
   next one (start + 7 days) with `+10 ⭐` and no 🍥; no sideways scroll, no console errors. **Merge the backend first**: an older server sends no `when`, so the panel shows neither control.
+
+## Lilith wave 3: Remind me, on the task panel
+
+`RemindField` (`components/LilithTaskParts.jsx`, under the due date, `data-tour="lilith-remind"`), words in `src/lilithTasks.js` (`remindBody`, `hourBody`, `hourLabel`, `remindText`, `remindHint`). It decides
+nothing: the modes (`when.reminds`), the plan's count (`reminding`, `remind_limit`), the note and every refusal are the server's.
+
+- **The cost and gain are on the control before it is touched**: "Free." and the server's note (it only tells, pays nothing, goes from the hour you pick in your own time, never on a later day) and the count
+  ("1 of 3 tasks with a reminder").
+- **A reminder with no date shows why it is resting** ("needs a due date" / "needs a When date", amber) instead of a time that will never come; choosing a mode without its date shows the server's refusal unreworded.
+- A row shows `🔔 2026-12-20` (or `🔔 needs a date`). At the ceiling the server's 402 sentence says every reminder keeps firing and one can be turned off to make room.
+- The notification is labelled "Task Reminder" in the notifications panel. Merge the backend first: an older server sends no `when.reminds`, so the control is simply absent.

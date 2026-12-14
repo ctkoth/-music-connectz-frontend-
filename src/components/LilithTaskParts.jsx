@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { dueBody, dueText, lineHint, repeatBody, repeatHint, whenBody, whenText } from "../lilithTasks.js";
+import { dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -72,6 +72,47 @@ export function WhenField({ task, when, onSaved }) {
         <p className="text-[11px] text-white/45">Free. {when.repeat_note}</p>
       )}
       {msg && <p className="text-[11px] text-white/60">{msg}</p>}
+      {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
+// A reminder on a task: which day it is about and the hour it goes, in the member's own time. It only tells.
+// The modes, the plan's count, the note and every refusal are the server's (`when.reminds`, `remind_limit`).
+export function RemindField({ task, when, onSaved }) {
+  const [err, setErr] = useState("");
+  const reminds = when?.reminds || [];
+  const shown = remindText(task);
+  if (!reminds.length) return null;
+  async function patch(body) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That reminder didn't save."); }
+  }
+  return (
+    <div className="space-y-1" data-tour="lilith-remind">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-white/60" htmlFor={`rem-${task.id}`}>Remind me</label>
+        <select id={`rem-${task.id}`} data-nomemo="true" value={task.remind || ""} className="neon-input !w-60"
+                onChange={(e) => patch(remindBody(e.target.value, task.remind_hour))}>
+          <option value="">Never</option>
+          {reminds.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+        </select>
+        {task.remind && (
+          <>
+            <label className="sr-only" htmlFor={`remh-${task.id}`}>Hour</label>
+            <select id={`remh-${task.id}`} data-nomemo="true" value={task.remind_hour ?? 9} className="neon-input !w-28"
+                    onChange={(e) => patch(hourBody(e.target.value))}>
+              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+            </select>
+          </>
+        )}
+        {shown && <span className={`text-[11px] ${shown.resting ? "text-amber-300" : "text-white/60"}`}>{shown.text}</span>}
+      </div>
+      <p className="text-[11px] text-white/45">
+        Free. {when?.remind_note} {remindHint(when)}
+      </p>
       {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
     </div>
   );

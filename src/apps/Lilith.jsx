@@ -33,8 +33,8 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
-import { Checklist, DueField, WhenField } from "../components/LilithTaskParts.jsx";
-import { byDue, checkText, dueText, nextText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
+import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
+import { byDue, checkText, dueText, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -427,6 +427,9 @@ export default function Lilith() {
                 {!t.done_at && t.repeat && (
                   <span className="text-white/60" title="Ticking it makes the next one">🔁 {repeatLabel(t, board?.when?.repeats)}</span>
                 )}
+                {!t.done_at && remindText(t) && (
+                  <span className={remindText(t).resting ? "text-amber-300/80" : "text-white/60"} title={remindText(t).text}>🔔 {remindText(t).resting ? "needs a date" : t.remind_day}</span>
+                )}
                 {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
@@ -496,6 +499,7 @@ export default function Lilith() {
               <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
                 <WhenField key={`${expandedTask.id}-${expandedTask.start}`} task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
+                <RemindField task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <Checklist task={expandedTask} limit={limits.checklist_lines} onChange={patchOpen} />
               </div>
 

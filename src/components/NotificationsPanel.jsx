@@ -137,7 +137,7 @@ export default function NotificationsPanel({ isOpen, onClose }) {
                     <div className="flex items-center gap-2 mb-1">
                       <Bell size={14} className="text-mcz-cyan flex-shrink-0" />
                       <span className="text-[11px] uppercase tracking-wider text-mcz-cyan/70">
-                        {notif.kind === "habit_reminder" ? "Habit Reminder" : "Update"}
+                        {notif.kind === "habit_reminder" ? "Habit Reminder" : notif.kind === "task_reminder" ? "Task Reminder" : "Update"}
                       </span>
                     </div>
                     <p className="text-sm text-white break-words">{notif.text}</p>
