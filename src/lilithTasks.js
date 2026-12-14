@@ -157,12 +157,21 @@ export function untilBody(value) {
   return { repeat_until: String(value || "").trim() };
 }
 
+// Wave 6: a repeat can be counted. "" clears it; the server refuses anything that is not a whole number 1-365.
+export function timesBody(value) {
+  return { repeat_times: String(value ?? "").trim() };
+}
+
 // The sentence under a repeat's refinements: when it stops, and a warning that this tick is the last one.
 export function untilText(task) {
-  if (!task?.repeat || !task.repeat_until) return null;
-  return task.repeat_last
-    ? `Ticking it is the last one: it repeats until ${task.repeat_until}.`
-    : `Repeats until ${task.repeat_until}.`;
+  if (!task?.repeat) return null;
+  const n = task.repeat_times, until = task.repeat_until;
+  if (n == null && !until) return null;
+  const parts = [];
+  if (n != null) parts.push(n <= 1 ? "this is the last time" : `${n} times in all, this one included`);
+  if (until) parts.push(`until ${until}`);
+  const said = parts.join(", ");
+  return task.repeat_last ? `Ticking it is the last one: ${said}.` : `Repeats ${said}.`;
 }
 
 // Projects: a name for a group of tasks. The count, the refusals and what finishing means are the server's.

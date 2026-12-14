@@ -3981,3 +3981,7 @@ controls says "Free" and that an end date never pays anything. The row warns BEF
 `ProjectBar` (filter chips above the list plus "Manage projects", `data-tour="lilith-projects"`) and `ProjectField` (a Project select on the task panel), both in `components/LilithProjects.jsx`; words in `src/lilithTasks.js`
 (`projectBody`, `projectCounts`, `projectHint`, `inProject`). The plan's number, the note, the counts and every refusal are `board.projects` from the server. Progress is two counts ("3 of 7 done"), never a percentage. A task
 added while a project is selected joins it; a row shows `📁 name`. Deleting one confirms and says its tasks stay. Merge the backend first: an older server sends no `projects` and the bar renders nothing.
+
+## Lilith wave 6: a repeat can be counted
+
+Beside the Until date in the repeat refinements (`data-tour="lilith-repeat-refine"`) is a "times" box (`timesBody`, sent on blur, so typing 10 is one request, not two). The sentence under it (`untilText`) says "Repeats 3 times in all, this one included" and, on the last one, "Ticking it is the last one" BEFORE the press. Validity (1-365, whole numbers) and every refusal are the server's. Free; pays nothing. Driven at 412px: a count of 1 read "this is the last time", 400 was refused with the server's sentence, no sideways scroll. Merge the backend first.

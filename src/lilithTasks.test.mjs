@@ -134,3 +134,12 @@ test("projects: a body, two counts and never a percentage, a hint from the serve
   assert.deepEqual(inProject(rows, "5").map((t) => t.id), [1]);
   assert.deepEqual(inProject(rows, "none").map((t) => t.id), [2]);
 });
+
+import { timesBody as _tb, untilText as _ut } from "./lilithTasks.js";
+test("a count is sent as typed and worded with its end", () => {
+  assert.deepEqual(_tb(" 10 "), { repeat_times: "10" });
+  assert.deepEqual(_tb(""), { repeat_times: "" });
+  assert.equal(_ut({ repeat: "daily", repeat_times: 3 }), "Repeats 3 times in all, this one included.");
+  assert.match(_ut({ repeat: "daily", repeat_times: 1, repeat_last: true }), /^Ticking it is the last one: this is the last time/);
+  assert.equal(_ut({ repeat: "daily" }), null);
+});

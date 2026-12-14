@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { afterBody, dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
+import { afterBody, dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, timesBody, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -83,9 +83,15 @@ export function WhenField({ task, when, onSaved }) {
             {task.repeat_until && (
               <button type="button" onClick={() => patch(untilBody(""))} className="text-[11px] text-white/55 hover:text-white">Clear</button>
             )}
+            <label className="text-white/60" htmlFor={`times-${task.id}`}>or</label>
+            <input id={`times-${task.id}`} type="number" min="1" max="365" inputMode="numeric" data-nomemo="true"
+                   placeholder="times" defaultValue={task.repeat_times ?? ""}
+                   key={`${task.id}-times-${task.repeat_times ?? ""}`}
+                   onBlur={(e) => { if (String(task.repeat_times ?? "") !== e.target.value) patch(timesBody(e.target.value)); }}
+                   className="neon-input !w-24" />
             {untilText(task) && <span className={`text-[11px] ${task.repeat_last ? "text-amber-300" : "text-white/60"}`}>{untilText(task)}</span>}
           </div>
-          <p className="text-[11px] text-white/45">Free. An end date is the last day a copy may land on; it never pays anything.</p>
+          <p className="text-[11px] text-white/45">Free. An end date is the last day a copy may land on, a count is how many times in all; neither pays anything.</p>
         </div>
       )}
       {task.source === "self" && !task.action && when?.repeat_note && (
