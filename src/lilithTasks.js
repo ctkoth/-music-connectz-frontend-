@@ -42,12 +42,13 @@ export function searchAll(buckets, order, q) {
   return out;
 }
 
-// Upcoming reads by date: soonest first, no date last, ties keep their order.
+// Upcoming reads by the day a task comes up: its When date, else its due day; no date last, ties keep their order.
+const comesUp = (t) => t.start || t.due_day || "9999-99-99";
 export function byDue(rows) {
   return rows
     .map((t, i) => [t, i])
     .sort(([a, i], [b, j]) => {
-      const x = a.due_day || "9999-99-99", y = b.due_day || "9999-99-99";
+      const x = comesUp(a), y = comesUp(b);
       return x === y ? i - j : x < y ? -1 : 1;
     })
     .map(([t]) => t);
@@ -63,4 +64,46 @@ export function lineHint(task, limit) {
   if (!limit) return "";
   if (have >= limit) return `${have} of ${limit} lines — what is on it stays; a plan above holds more.`;
   return `${have} of ${limit} lines`;
+}
+
+const daysFrom = (day, today) => {
+  const t0 = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const [y, m, d] = day.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - t0) / 86400000);
+};
+
+// What a When date says: it waits, or it has come. The server says which (`waiting`); this only words it.
+export function whenText(task, today = new Date()) {
+  if (!task?.start) return null;
+  const n = daysFrom(task.start, today);
+  if (!task.waiting) return { waiting: false, text: n === 0 ? "Starts today" : `Started ${task.start}` };
+  if (n === 1) return { waiting: true, text: "Starts tomorrow" };
+  if (n > 1 && n < 7) return { waiting: true, text: `Starts in ${n} days` };
+  return { waiting: true, text: `Starts ${task.start}` };
+}
+
+export function whenBody(value) {
+  return { start: String(value || "").trim() };
+}
+
+export function repeatBody(value) {
+  return { repeat: String(value || "") };
+}
+
+// The label for a task's cadence, from the server's own list, never a typed one.
+export function repeatLabel(task, repeats) {
+  if (!task?.repeat) return null;
+  return (repeats || []).find((r) => r.key === task.repeat)?.label || task.repeat;
+}
+
+// How many repeating tasks are held, against the plan's number; "" until the server has said.
+export function repeatHint(when) {
+  const held = Number(when?.repeating) || 0, cap = when?.repeat_limit;
+  if (cap == null) return held ? `${held} repeating` : "";
+  return `${held} of ${cap} repeating tasks${held >= cap ? " — every one keeps going; turn one off to add another" : ""}`;
+}
+
+// What ticking a repeating task made, in a sentence.
+export function nextText(next) {
+  return next?.start ? `Next one is in Upcoming for ${next.start}.` : "";
 }

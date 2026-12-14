@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDue, checkText, dueBody, dueText, lineHint, matches, searchAll } from "./lilithTasks.js";
+import { byDue, checkText, dueBody, dueText, lineHint, matches, nextText, repeatBody, repeatHint, repeatLabel, searchAll, whenBody, whenText } from "./lilithTasks.js";
 
 const today = new Date(Date.UTC(2026, 11, 13));
 
@@ -44,4 +44,37 @@ test("the due body clears on blank and the hint says where the member stands", (
   assert.equal(lineHint({ checklist: [1, 2] }, 12), "2 of 12 lines");
   assert.match(lineHint({ checklist: new Array(12).fill(1) }, 12), /stays/);
   assert.equal(lineHint({}, 0), "");
+});
+
+test("a task comes up on its When date, else its due day, and undated ones go last", () => {
+  const rows = [{ id: 1, due_day: "2026-12-30" }, { id: 2, start: "2026-12-20", due_day: "2026-12-31" }, { id: 3 }, { id: 4, start: "2026-12-25" }];
+  assert.deepEqual(byDue(rows).map((t) => t.id), [2, 4, 1, 3]);
+});
+
+test("whenText words a waiting date and a date that has come, from the server's flag", () => {
+  const today = new Date(Date.UTC(2026, 11, 14));
+  assert.equal(whenText({}), null);
+  assert.equal(whenText({ start: "2026-12-15", waiting: true }, today).text, "Starts tomorrow");
+  assert.equal(whenText({ start: "2026-12-18", waiting: true }, today).text, "Starts in 4 days");
+  assert.equal(whenText({ start: "2027-02-01", waiting: true }, today).text, "Starts 2027-02-01");
+  assert.deepEqual(whenText({ start: "2026-12-14", waiting: false }, today), { waiting: false, text: "Starts today" });
+  assert.equal(whenText({ start: "2026-12-10", waiting: false }, today).text, "Started 2026-12-10");
+});
+
+test("when and repeat bodies send only what changed, blank clears", () => {
+  assert.deepEqual(whenBody(" 2026-12-20 "), { start: "2026-12-20" });
+  assert.deepEqual(whenBody(""), { start: "" });
+  assert.deepEqual(repeatBody("weekly"), { repeat: "weekly" });
+  assert.deepEqual(repeatBody(""), { repeat: "" });
+});
+
+test("the repeat label and count come from the server's own list and numbers", () => {
+  const repeats = [{ key: "weekly", label: "Every week" }];
+  assert.equal(repeatLabel({ repeat: "weekly" }, repeats), "Every week");
+  assert.equal(repeatLabel({ repeat: "" }, repeats), null);
+  assert.equal(repeatHint({ repeating: 1, repeat_limit: 3 }), "1 of 3 repeating tasks");
+  assert.match(repeatHint({ repeating: 3, repeat_limit: 3 }), /every one keeps going/);
+  assert.equal(repeatHint({ repeating: 0, repeat_limit: null }), "");
+  assert.equal(nextText({ start: "2026-12-21" }), "Next one is in Upcoming for 2026-12-21.");
+  assert.equal(nextText(null), "");
 });

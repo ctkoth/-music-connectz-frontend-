@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { dueBody, dueText, lineHint } from "../lilithTasks.js";
+import { dueBody, dueText, lineHint, repeatBody, repeatHint, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -27,6 +27,51 @@ export function DueField({ task, onSaved }) {
         {shown && <span className={`text-[11px] ${shown.late ? "text-mcz-ember" : "text-white/60"}`}>{shown.text}</span>}
       </div>
       <p className="text-[11px] text-white/45">Free. A date shows what is late; it never pays anything or moves the task.</p>
+      {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
+// When it starts and whether it repeats. Both cost nothing and pay nothing; the server states the rules
+// (`when.note`, `when.repeat_note`) and every refusal, shown unreworded.
+export function WhenField({ task, when, onSaved }) {
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const shown = whenText(task);
+  async function patch(body) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body });
+      setErr(""); setMsg(out.start_cleared || ""); onSaved(out);
+    } catch (e) { setErr(e.message || "That didn't save."); }
+  }
+  const repeats = when?.repeats || [];
+  return (
+    <div className="space-y-2" data-tour="lilith-when">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-white/60" htmlFor={`when-${task.id}`}>When</label>
+        <input id={`when-${task.id}`} type="date" data-nomemo="true" defaultValue={task.start || ""}
+               onChange={(e) => patch(whenBody(e.target.value))} className="neon-input !w-40" />
+        {task.start && (
+          <button type="button" onClick={() => patch(whenBody(""))} className="text-[11px] text-white/55 hover:text-white">Clear</button>
+        )}
+        {shown && <span className="text-[11px] text-white/60">{shown.text}</span>}
+      </div>
+      {when?.note && <p className="text-[11px] text-white/45">Free. {when.note}</p>}
+      {task.source === "self" && !task.action && repeats.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-white/60" htmlFor={`rep-${task.id}`}>Repeat</label>
+          <select id={`rep-${task.id}`} data-nomemo="true" value={task.repeat || ""} className="neon-input !w-44"
+                  onChange={(e) => patch(repeatBody(e.target.value))}>
+            <option value="">Never</option>
+            {repeats.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+          </select>
+          <span className="text-[11px] text-white/45">{repeatHint(when)}</span>
+        </div>
+      )}
+      {task.source === "self" && !task.action && when?.repeat_note && (
+        <p className="text-[11px] text-white/45">Free. {when.repeat_note}</p>
+      )}
+      {msg && <p className="text-[11px] text-white/60">{msg}</p>}
       {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
     </div>
   );

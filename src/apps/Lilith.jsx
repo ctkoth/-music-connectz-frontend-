@@ -33,8 +33,8 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
-import { Checklist, DueField } from "../components/LilithTaskParts.jsx";
-import { byDue, checkText, dueText, searchAll } from "../lilithTasks.js";
+import { Checklist, DueField, WhenField } from "../components/LilithTaskParts.jsx";
+import { byDue, checkText, dueText, nextText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -291,6 +291,7 @@ export default function Lilith() {
             <button onClick={() => setPaid(null)} className="ml-auto text-white/30 hover:text-white/60">×</button>
           </div>
           {paid.note && <p className="mt-1 text-white/50">{paid.note}</p>}
+          {paid.next && <p className="mt-1 text-white/60">🔁 {nextText(paid.next)}</p>}
           {paid.combo && <p className="mt-1 text-emerald-300">{paid.combo.said} <Gain xp={paid.combo.xp} /></p>}
           {paid.sweep && <p className="mt-1 text-emerald-300">{paid.sweep.said} <Gain xp={paid.sweep.xp} /></p>}
           {paid.routine?.milestone && (
@@ -420,6 +421,12 @@ export default function Lilith() {
                 {!t.done_at && dueText(t) && (
                   <span className={dueText(t).late ? "text-mcz-ember" : "text-white/60"}>{dueText(t).text}</span>
                 )}
+                {!t.done_at && whenText(t) && (
+                  <span className="text-white/60" title="Its When date">⏳ {whenText(t).text}</span>
+                )}
+                {!t.done_at && t.repeat && (
+                  <span className="text-white/60" title="Ticking it makes the next one">🔁 {repeatLabel(t, board?.when?.repeats)}</span>
+                )}
                 {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
@@ -487,6 +494,7 @@ export default function Lilith() {
 
               {/* Due date and checklist — progress, never pay */}
               <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
+                <WhenField key={`${expandedTask.id}-${expandedTask.start}`} task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
                 <Checklist task={expandedTask} limit={limits.checklist_lines} onChange={patchOpen} />
               </div>

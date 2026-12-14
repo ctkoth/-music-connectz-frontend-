@@ -3944,3 +3944,17 @@ The server decides: what is late (`overdue`), the day (`due_day`), every ceiling
 - Driven at 412px as Free: a task, a past due date (ember "Due 2538 days ago"), two steps with one ticked (row shows ☑ 1/2), search; no
   sideways scroll, no console errors. **Merge the backend first**: an older server sends no `checklist`, so the panel shows an empty list
   and Add answers its 404 sentence.
+
+## Lilith wave 2: When, and repeat, on the task panel
+
+`WhenField` (`components/LilithTaskParts.jsx`, above the due field, `data-tour="lilith-when"`) is a When date and a Repeat select. `src/lilithTasks.js` only words them (`whenText`, `repeatLabel`,
+`repeatHint`, `nextText`); every rule, the cadence list, the plan's count (`board.when`: `repeats`, `repeating`, `repeat_limit`) and every refusal is the server's.
+
+- **It states what it costs and pays before it is touched**: "Free" and the server's sentence under each control. The repeat note says a copy pays XP and no 🍥, and the row's gain
+  (`pays`) already shows no 🍥 on a copy.
+- **A row shows `⏳ Starts in 3 days` and `🔁 Every week`.** Upcoming now sorts by the day a task comes up (its When date, else its due day, undated last).
+- **Ticking a repeating task names the copy** ("Next one is in Upcoming for 2026-12-24") in the paid line, from the server's `next`.
+- **The Repeat select is only offered for a task you wrote** (`source: self`, no action); a task that points at an action is a routine's job and the server refuses it anyway.
+- Moving a task into Upcoming on or after its start day clears the start; the server's `start_cleared` sentence is shown under the control.
+- Driven at 412px as a Free member: a When date three days out and Every week set on a task, the panel text and the "1 of 3 repeating tasks" count, the row chips in Upcoming, a tick naming the
+  next one (start + 7 days) with `+10 ⭐` and no 🍥; no sideways scroll, no console errors. **Merge the backend first**: an older server sends no `when`, so the panel shows neither control.
