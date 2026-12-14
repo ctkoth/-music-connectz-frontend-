@@ -53,6 +53,7 @@ import { actionFor, loadKeymap, loadSkin, saveKeymap, saveSkin, skinFilter } fro
 import SmartDrummer from "./SmartDrummer.jsx";
 import Songwriter from "./Songwriter.jsx";
 import SessionPlayers from "./SessionPlayers.jsx";
+import ChordStrips from "./ChordStrips.jsx";
 import {
   BPM, EDIT_MODES, GRIDS, countInPlan, snapTime, MAX_PLAYLISTS, addRegion, addSource, addTrack, armTrack, armedTracks, inputClash, barsBeats, cleanSession, deletePlaylist,
   beatSeconds, duplicateRegion, healRegions, crossfadeRegions, rippleDelete, splitAtTimes, conformRegion, setVca, consolidateSpan, consolidateRegions, freezeTrack, unfreezeTrack, commitTrack, repeatRegion, stripRegion, setTrackGrouped, findRegion, lengthOf, minSec, moveRegion, newPlaylist, newSession, nudgeRegion, recordInto, regionsOf,
@@ -103,7 +104,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", actions: "Actions", vst: "VST", synth: "Synth" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -2509,6 +2510,9 @@ export default function Workspace({ workflow }) {
         <Songwriter app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                     onBpm={(v) => { if (!recording) commit((s) => setSession(s, { bpm: v })); }}
                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead — open Tracks to see it.`); }} />
+      ) : view === "strips" ? (
+        <ChordStrips app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
+                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead — open Tracks to see it.`); }} />
       ) : view === "players" ? (
         <SessionPlayers app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                         onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead — open Tracks to see it.`); }} />

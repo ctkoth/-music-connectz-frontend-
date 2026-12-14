@@ -99,3 +99,20 @@ export async function renderPlayer(player, chords, { bpm, beatsPerChord = 4, tim
   }
   return ctx.startRendering();
 }
+
+/**
+ * Render a played chord progression (events from strips.js, each { at, len, chord }) as keys, and a root bass under it when `bass` is on, as one AudioBuffer
+ * `total` beats long. Each chord is played by the keys player for exactly its own length. Browser only.
+ */
+export async function renderEvents(events, { bpm, total, style, busy, hard, bass = false, rate = 44100 }) {
+  const beat = 60 / bpm;
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(total * beat * rate)), rate);
+  const out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination);
+  for (const e of events) {
+    for (const n of playNotes("keys", [e.chord], { style, busy, hard, beatsPerChord: e.len })) for (const m of n.midi)
+      synthNote(ctx, out, { hz: noteHz(m), type: "triangle", t: (e.at + n.at) * beat, dur: n.len * beat, peak: 0.1 * n.vel, attack: 0.006, release: Math.min(0.4, n.len * beat * 0.6) });
+    if (bass) for (const n of playNotes("bass", [e.chord], { style: "root", busy: 0, hard, beatsPerChord: e.len }))
+      synthNote(ctx, out, { hz: noteHz(n.midi[0]), type: "sawtooth", t: (e.at + n.at) * beat, dur: n.len * beat, peak: 0.28 * n.vel, attack: 0.01, release: 0.08, cutoff: 600 });
+  }
+  return ctx.startRendering();
+}

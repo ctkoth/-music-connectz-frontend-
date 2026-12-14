@@ -3985,3 +3985,15 @@ added while a project is selected joins it; a row shows `📁 name`. Deleting on
 ## Lilith wave 6: a repeat can be counted
 
 Beside the Until date in the repeat refinements (`data-tour="lilith-repeat-refine"`) is a "times" box (`timesBody`, sent on blur, so typing 10 is one request, not two). The sentence under it (`untilText`) says "Repeats 3 times in all, this one included" and, on the last one, "Ticking it is the last one" BEFORE the press. Validity (1-365, whole numbers) and every refusal are the server's. Free; pays nothing. Driven at 412px: a count of 1 read "this is the last time", 400 was refused with the server's sentence, no sideways scroll. Merge the backend first.
+
+## FormulaWon's chord strips and Live Loops (GarageBand's Smart Instruments and Live Loops)
+
+- **Chord strips** (`ChordStrips.jsx`, window `strips`; `strips.js` is pure and tested): seven strips, one per chord of the chosen key (it opens on the Songwriter's
+  key and mode). Tap one and it sounds on the Songwriter's synth, with a root bass under it if ticked. **Record chords** keeps the taps: each snaps to the nearest beat,
+  two taps on one beat are one chord (the later wins), a chord lasts until the next and the last to the end of its bar (`eventsFromTaps`, `withLengths`, `totalBeats`).
+  **Send to Tracks** renders every chord through the Session Players' keys part (style, Busy, Hard) for exactly its own length (`renderEvents`) to its own track at the playhead.
+  Free, on the device. **No click plays while recording yet**; the readout counts beats, and the screen says so.
+- **Live Loops** is the Trump Toupee launcher on FormulaWon (`launcher: true`, window `perform` named "Live Loops"): scenes and one clip a column. Same limit as there: it launches
+  loops the engine makes, not the member's own recorded cells, so both compare rows are "part".
+- Not built: guitar, bass and drum strips (keys only), a metronome while recording, touch keyboard and on-screen drum pads, amp and pedal modelling.
+- Driven in headless Chromium: seven strips, three chords tapped in time and sent (a track named for them), three scene buttons in Live Loops, no page errors. Not heard by ear.
