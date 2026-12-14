@@ -147,3 +147,20 @@ export function remindHint(when) {
   if (cap == null) return held ? `${held} with a reminder` : "";
   return `${held} of ${cap} tasks with a reminder${held >= cap ? " — every one keeps firing; turn one off to add another" : ""}`;
 }
+
+// Wave 4: a repeat can end, and can be counted from the day it is ticked. The server decides what is valid.
+export function afterBody(on) {
+  return { repeat_after: !!on };
+}
+
+export function untilBody(value) {
+  return { repeat_until: String(value || "").trim() };
+}
+
+// The sentence under a repeat's refinements: when it stops, and a warning that this tick is the last one.
+export function untilText(task) {
+  if (!task?.repeat || !task.repeat_until) return null;
+  return task.repeat_last
+    ? `Ticking it is the last one: it repeats until ${task.repeat_until}.`
+    : `Repeats until ${task.repeat_until}.`;
+}

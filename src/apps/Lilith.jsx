@@ -292,6 +292,7 @@ export default function Lilith() {
           </div>
           {paid.note && <p className="mt-1 text-white/50">{paid.note}</p>}
           {paid.next && <p className="mt-1 text-white/60">🔁 {nextText(paid.next)}</p>}
+          {paid.repeat_ended && <p className="mt-1 text-white/60">🔁 {paid.repeat_ended}</p>}
           {paid.combo && <p className="mt-1 text-emerald-300">{paid.combo.said} <Gain xp={paid.combo.xp} /></p>}
           {paid.sweep && <p className="mt-1 text-emerald-300">{paid.sweep.said} <Gain xp={paid.sweep.xp} /></p>}
           {paid.routine?.milestone && (

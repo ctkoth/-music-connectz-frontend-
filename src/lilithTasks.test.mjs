@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDue, checkText, dueBody, dueText, lineHint, matches, hourBody, hourLabel, nextText, remindBody, remindHint, remindLabel, remindText, repeatBody, repeatHint, repeatLabel, searchAll, whenBody, whenText } from "./lilithTasks.js";
+import { byDue, checkText, dueBody, dueText, lineHint, matches, afterBody, hourBody, hourLabel, nextText, remindBody, remindHint, remindLabel, remindText, repeatBody, repeatHint, repeatLabel, searchAll, untilBody, untilText, whenBody, whenText } from "./lilithTasks.js";
 
 const today = new Date(Date.UTC(2026, 11, 13));
 
@@ -105,4 +105,18 @@ test("a reminder says when it goes, or why it is resting", () => {
   assert.equal(remindHint({ reminding: 1, remind_limit: 3 }), "1 of 3 tasks with a reminder");
   assert.match(remindHint({ reminding: 3, remind_limit: 3 }), /every one keeps firing/);
   assert.equal(remindHint({ reminding: 0, remind_limit: null }), "");
+});
+
+test("a repeat's refinements send only their own field, and blank clears the end", () => {
+  assert.deepEqual(afterBody(true), { repeat_after: true });
+  assert.deepEqual(afterBody(0), { repeat_after: false });
+  assert.deepEqual(untilBody(" 2027-01-31 "), { repeat_until: "2027-01-31" });
+  assert.deepEqual(untilBody(""), { repeat_until: "" });
+});
+
+test("the end date reads plainly and warns when this tick is the last", () => {
+  assert.equal(untilText({}), null);
+  assert.equal(untilText({ repeat: "", repeat_until: "2027-01-31" }), null);
+  assert.equal(untilText({ repeat: "weekly", repeat_until: "2027-01-31" }), "Repeats until 2027-01-31.");
+  assert.match(untilText({ repeat: "weekly", repeat_until: "2027-01-31", repeat_last: true }), /last one/);
 });

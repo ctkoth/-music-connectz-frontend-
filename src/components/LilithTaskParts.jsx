@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, whenBody, whenText } from "../lilithTasks.js";
+import { afterBody, dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -66,6 +66,26 @@ export function WhenField({ task, when, onSaved }) {
             {repeats.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select>
           <span className="text-[11px] text-white/45">{repeatHint(when)}</span>
+        </div>
+      )}
+      {task.source === "self" && !task.action && task.repeat && (
+        <div className="space-y-1" data-tour="lilith-repeat-refine">
+          <label className="flex items-start gap-2 text-white/70">
+            <input type="checkbox" className="mt-0.5" checked={!!task.repeat_after}
+                   onChange={(e) => patch(afterBody(e.target.checked))} />
+            <span>Count the next one from the day I tick it, not from the schedule.</span>
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-white/60" htmlFor={`until-${task.id}`}>Until</label>
+            <input id={`until-${task.id}`} type="date" data-nomemo="true" defaultValue={task.repeat_until || ""}
+                   key={`${task.id}-until-${task.repeat_until || ""}`}
+                   onChange={(e) => patch(untilBody(e.target.value))} className="neon-input !w-40" />
+            {task.repeat_until && (
+              <button type="button" onClick={() => patch(untilBody(""))} className="text-[11px] text-white/55 hover:text-white">Clear</button>
+            )}
+            {untilText(task) && <span className={`text-[11px] ${task.repeat_last ? "text-amber-300" : "text-white/60"}`}>{untilText(task)}</span>}
+          </div>
+          <p className="text-[11px] text-white/45">Free. An end date is the last day a copy may land on; it never pays anything.</p>
         </div>
       )}
       {task.source === "self" && !task.action && when?.repeat_note && (

@@ -3969,3 +3969,9 @@ nothing: the modes (`when.reminds`), the plan's count (`reminding`, `remind_limi
 - **A reminder with no date shows why it is resting** ("needs a due date" / "needs a When date", amber) instead of a time that will never come; choosing a mode without its date shows the server's refusal unreworded.
 - A row shows `🔔 2026-12-20` (or `🔔 needs a date`). At the ceiling the server's 402 sentence says every reminder keeps firing and one can be turned off to make room.
 - The notification is labelled "Task Reminder" in the notifications panel. Merge the backend first: an older server sends no `when.reminds`, so the control is simply absent.
+
+## Lilith wave 4: end a repeat, or count it from the tick
+
+Under Repeat in the task panel (`WhenField`, `data-tour="lilith-repeat-refine"`): a checkbox "Count the next one from the day I tick it, not from the schedule" and an **Until** date. Words are `afterBody`, `untilBody` and
+`untilText` in `src/lilithTasks.js`; validity, the "that was the last one" sentence (`repeat_ended`, shown beside the tick's pay line) and whether this tick is the last (`repeat_last`) are the server's. The line under the
+controls says "Free" and that an end date never pays anything. The row warns BEFORE the press ("Ticking it is the last one…", amber). They appear only while a repeat is set. Merge the backend first: an older server ignores both fields.
