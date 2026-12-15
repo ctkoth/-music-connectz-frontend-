@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { areaBody, areaHint, headingBody, headingHint, projectBody, projectCounts, projectHint, projectLabel } from "../lilithTasks.js";
+import { areaBody, areaHint, headingBody, headingHint, moveBody, projectBody, projectCounts, projectHint, projectLabel } from "../lilithTasks.js";
 
 // The filter strip above the list, with the manager folded under it.
 export function ProjectBar({ projects, value, onPick, onChanged }) {
@@ -106,8 +106,12 @@ function Headings({ project, run }) {
   }
   return (
     <div className="w-full space-y-1 pl-3" data-tour="lilith-headings">
-      {list.map((h) => (
+      {list.map((h, i) => (
         <div key={h.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+          <button type="button" aria-label={`Move heading ${h.name} up`} disabled={i === 0} className="text-white/60 hover:text-white disabled:opacity-25"
+                  onClick={() => run(`/api/economy/lilith/headings/${h.id}/`, { method: "PATCH", body: moveBody("up") })}>▲</button>
+          <button type="button" aria-label={`Move heading ${h.name} down`} disabled={i === list.length - 1} className="text-white/60 hover:text-white disabled:opacity-25"
+                  onClick={() => run(`/api/economy/lilith/headings/${h.id}/`, { method: "PATCH", body: moveBody("down") })}>▼</button>
           <span className="min-w-0 flex-1 break-words text-white/75">§ {h.name}</span>
           <span className="text-white/45">{projectCounts(h)}</span>
           <button type="button" className="text-white/60 hover:text-white"

@@ -166,3 +166,10 @@ test("areas: body, hint and chip label", () => {
   assert.equal(_pl({ name: "Album", area: 2 }, [{ id: 2, name: "Work" }]), "Work › Album");
   assert.equal(_pl({ name: "Album", area: null }, [{ id: 2, name: "Work" }]), "Album");
 });
+
+import { moveBody as _mb } from "./lilithTasks.js";
+test("moveBody: up or down, never anything else", () => {
+  assert.deepEqual(_mb("down"), { move: "down" });
+  assert.deepEqual(_mb("up"), { move: "up" });
+  assert.deepEqual(_mb("sideways"), { move: "up" });
+});

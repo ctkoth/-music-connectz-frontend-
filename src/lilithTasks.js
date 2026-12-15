@@ -229,3 +229,8 @@ export function projectLabel(p, areas) {
   const a = (areas || []).find((x) => x.id === p?.area);
   return a ? `${a.name} › ${p.name}` : (p?.name || "");
 }
+
+// A heading moves one step; the server renumbers and decides what an edge does.
+export function moveBody(way) {
+  return { move: way === "down" ? "down" : "up" };
+}
