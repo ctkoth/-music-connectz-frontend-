@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { areaBody, areaHint, headingBody, headingHint, moveBody, projectBody, projectCounts, projectHint, projectLabel } from "../lilithTasks.js";
+import { areaBody, areaOfTaskBody, areaHint, headingBody, headingHint, moveBody, projectBody, projectCounts, projectHint, projectLabel } from "../lilithTasks.js";
 
 // The filter strip above the list, with the manager folded under it.
 export function ProjectBar({ projects, value, onPick, onChanged }) {
@@ -38,6 +38,7 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
         {chip("", "All projects")}
         {rows.filter((p) => !p.done).map((p) => chip(String(p.id), projectLabel(p, projects.areas)))}
         {rows.length > 0 && chip("none", "No project")}
+        {areas.map((a) => chip(`area:${a.id}`, `🗂 ${a.name}`))}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
                 className="ml-auto text-[11px] text-white/55 hover:text-white">{open ? "Close" : "Manage projects"}</button>
       </div>
@@ -170,6 +171,34 @@ export function ProjectField({ task, projects, onSaved }) {
         )}
       </div>
       {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
+// Wave 11: put a task straight in an area. Only a task with no project takes one; a project's task reads the project's.
+export function AreaField({ task, projects, onSaved }) {
+  const [err, setErr] = useState("");
+  const areas = projects?.areas || [];
+  if (!areas.length) return null;
+  if (task.project) {
+    return <p className="text-[11px] text-white/50" data-tour="lilith-task-area">
+      {task.area_name ? `In the area ${task.area_name}, through its project.` : "Its project is in no area."}</p>;
+  }
+  async function pick(v) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body: areaOfTaskBody(v) });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That didn't save."); }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-tour="lilith-task-area">
+      <label className="text-white/60" htmlFor={`tarea-${task.id}`}>Area</label>
+      <select id={`tarea-${task.id}`} data-nomemo="true" value={task.area || ""} className="neon-input !w-52" onChange={(e) => pick(e.target.value)}>
+        <option value="">None</option>
+        {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+      </select>
+      <span className="text-[11px] text-white/45">Free. A label only; it pays nothing.</span>
+      {err && <span className="text-[11px] text-mcz-ember">{err}</span>}
     </div>
   );
 }
