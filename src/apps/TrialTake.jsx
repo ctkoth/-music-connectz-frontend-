@@ -25,6 +25,7 @@ import { beatVerdict } from "../challenge.js";
 
 import { TRIAL_APP_KEY, TRIAL_TOKEN_KEY } from "../trialToken.js";
 import { LOGO } from "../logo.js";
+import { STANDALONE } from "../standalone.js";
 
 // The doors the front door offers come from GET /api/economy/trialdoorz/,
 // which reads them off the mounted routes.
@@ -485,6 +486,13 @@ export default function TrialTake() {
       <p className="mt-8 text-center text-sm text-white/60">
         Curious what else is here?{" "}
         <Link to="/guide" className="text-white/80 underline hover:text-white">See every app on Music ConnectZ</Link>
+        {!STANDALONE && (
+          <>
+            {" · "}
+            <a href="/blueprint/musicconnectz-blueprint.docx" download
+               className="text-white/80 underline hover:text-white">Read the blueprint</a>
+          </>
+        )}
       </p>
     </div>
   );

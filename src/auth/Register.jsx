@@ -256,6 +256,14 @@ export default function Register() {
         </Link>
       </p>
 
+      {!STANDALONE && (
+        <p className="pt-1 text-center text-xs text-white/50">
+          Before you join: <Link to="/guide" className="underline hover:text-white">what every app does</Link>
+          {" · "}
+          <a href="/blueprint/musicconnectz-blueprint.docx" download className="underline hover:text-white">read the blueprint</a>
+        </p>
+      )}
+
       {/* What you unlock — same pattern as TrialTake, so all new users see
           tier differentiation upfront, whether they came via trial or direct signup.
           Not in the BodieZ-only build: a workout log has no AI-run allowance, no ⚡
