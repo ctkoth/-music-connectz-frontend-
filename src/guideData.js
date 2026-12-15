@@ -9,7 +9,7 @@
 export const GUIDE = [
   { heading: "🎬 Video and pictures", rows: [
     { icon: "🎬", name: "Video ConnectZ", tab: "videoconnectz",
-      does: "Makes a new AI video from an idea, your song or your face. Costs PromptZ, shown before you press." },
+      does: "Makes a new AI video from an idea, your song or your face. Costs 🏷️ PromptZ, shown before you press." },
     { icon: "📹", name: "VideoZ", tab: "videoz",
       does: "A free editor that runs on your device. It edits video you already have; it doesn't make video from an idea." },
     { icon: "🖼️", name: "ImageZ", tab: "imagez",
@@ -156,7 +156,7 @@ export const GUIDE = [
     { icon: "😴", name: "HealthZ", tab: "healthz",
       does: "Your own sleep log and conditions. It records only and never scores anything." },
     { icon: "🧾", name: "LogZ", tab: "logz",
-      does: "Every 🍥, ⚡, PromptZ and money change, with the reason and a link to what it bought." },
+      does: "Every 🍥, ⚡, 🏷️ PromptZ and money change, with the reason and a link to what it bought." },
     { icon: "💳", name: "MembershipZ", tab: "membershipz",
       does: "The plans, what each holds, and what you used in your last 30 days." },
     { icon: "📺", name: "AdZ", tab: "adz",
