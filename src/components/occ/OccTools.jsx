@@ -39,10 +39,10 @@ export function OccEditor() {
     .then((r) => { setPath(r.path); setText(r.content); setMsg(""); })
     .catch((e) => setMsg(msgOf(e)));
   const save = () => api("/api/economy/occ/files/", { method: "PUT", body: { project, path, content: text } })
-    .then(() => { setMsg("Saved."); load(); }).catch((e) => setMsg(msgOf(e)));
+    .then(() => { setMsg("Saved."); load(); window.dispatchEvent(new Event("occ-files-changed")); }).catch((e) => setMsg(msgOf(e)));
   const del = () => window.confirm(`Delete ${path}? This cannot be undone.`) && api(
     `/api/economy/occ/files/?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`, { method: "DELETE" })
-    .then(() => { setPath(""); setText(""); setMsg("Deleted."); load(); }).catch((e) => setMsg(msgOf(e)));
+    .then(() => { setPath(""); setText(""); setMsg("Deleted."); load(); window.dispatchEvent(new Event("occ-files-changed")); }).catch((e) => setMsg(msgOf(e)));
 
   if (files === null) return null;
   return (
@@ -147,6 +147,8 @@ export function Gitz() {
   const [note, setNote] = useState("");
   const load = useCallback(() => api("/api/economy/occ/gitz/").then(setD).catch((e) => setD({ locked: msgOf(e) })), []);
   useEffect(() => { load(); }, [load]);
+  // A file saved or deleted in the editor changes what is uncommitted.
+  useEffect(() => { window.addEventListener("occ-files-changed", load); return () => window.removeEventListener("occ-files-changed", load); }, [load]);
   const act = (body, ok) => api("/api/economy/occ/gitz/", { method: "POST", body })
     .then(() => { setNote(ok); load(); }).catch((e) => setNote(msgOf(e)));
   if (d === undefined) return null;
