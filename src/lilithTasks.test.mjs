@@ -173,3 +173,11 @@ test("moveBody: up or down, never anything else", () => {
   assert.deepEqual(_mb("up"), { move: "up" });
   assert.deepEqual(_mb("sideways"), { move: "up" });
 });
+
+import { byPosition as _bp, taskMoveBody as _tm } from "./lilithTasks.js";
+test("byPosition is stable and honours the member's order", () => {
+  const out = _bp([{ id: 1, position: 0 }, { id: 2, position: 0 }, { id: 3, position: 1 }, { id: 4, position: 0 }]);
+  assert.deepEqual(out.map((t) => t.id), [1, 2, 4, 3]);
+  assert.deepEqual(_tm("down"), { move: "down" });
+  assert.deepEqual(_tm("junk"), { move: "up" });
+});

@@ -4045,3 +4045,7 @@ In "Manage projects" (`components/LilithProjects.jsx`, `data-tour="lilith-areas"
 ## Lilith wave 9: headings move up and down
 
 Each heading in "Manage projects" has ▲ ▼ (`moveBody`, `PATCH lilith/headings/<id>/ {move}`); the first can't go up and the last can't go down (disabled, not hidden). The server renumbers and answers; the screen reloads the board. Free, pays nothing, reorders labels only. Merge the backend first: an older server ignores `move` and answers a 400 for the missing name, which the manager shows.
+
+## Lilith wave 10: tasks move up and down inside a project
+
+With a project picked in the filter bar (and not searching), each open row shows ▲ ▼ (`taskMoveBody`, `PATCH lilith/tasks/<id>/ {move}`). The list is drawn by `byPosition`, a stable sort on the server's `position`, so tasks never moved keep the order the server sent. The first row's ▲ and the last row's ▼ are disabled. Free, pays nothing, reorders only. Merge the backend first: an older server ignores `move`. Driven at 412px: Alpha up and Gamma down changed the order as expected, no sideways scroll, no errors.

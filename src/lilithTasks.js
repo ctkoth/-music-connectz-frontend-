@@ -214,6 +214,14 @@ export function inProject(rows, project) {
   return rows.filter((t) => String(t.project) === String(project));
 }
 
+// Wave 10: tasks of a project in the member's own order. Stable, so tasks never moved (all 0) keep the server's order.
+export function byPosition(rows) {
+  return rows.map((t, i) => [t, i]).sort((a, b) => ((a[0].position || 0) - (b[0].position || 0)) || (a[1] - b[1])).map((x) => x[0]);
+}
+export function taskMoveBody(way) {
+  return { move: way === "down" ? "down" : "up" };
+}
+
 // Areas above projects. The plan's count, the note and every refusal are the server's.
 export function areaBody(id) {
   return { area: id ? Number(id) : null };

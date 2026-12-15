@@ -35,7 +35,7 @@ import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines }
 import LilithAuto from "../components/LilithAuto.jsx";
 import { ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
 import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
-import { byDue, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
+import { byDue, byPosition, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -99,6 +99,12 @@ export default function Lilith() {
   const rows = inProject(searching
     ? searchAll(buckets, labels.map((b) => b.key), q)
     : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]), proj);
+  const ordered = /^\d+$/.test(proj) && !searching;
+  const shownRows = ordered ? byPosition(rows) : rows;
+  async function moveTask(t, way) {
+    const out = await call(`/api/economy/lilith/tasks/${t.id}/`, { method: "PATCH", body: taskMoveBody(way) });
+    if (out) load();
+  }
   // A task opened from the list keeps what the server just said about its due date and checklist.
   const patchOpen = (out) => { setExpandedTask((cur) => (cur ? { ...cur, ...out } : cur)); load(); };
 
@@ -394,7 +400,7 @@ export default function Lilith() {
             Nothing in here.
           </li>
         )}
-        {rows.map((t) => (
+        {shownRows.map((t, i) => (
           <li key={t.id}
               className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 cursor-pointer hover:bg-white/10 transition-colors"
               onClick={() => { setExpandedTask(t); loadTags(t); }}>
@@ -440,6 +446,14 @@ export default function Lilith() {
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
               </div>
             </div>
+            {ordered && !t.done_at && (
+              <span className="flex shrink-0 flex-col" onClick={(e) => e.stopPropagation()}>
+                <button disabled={i === 0} onClick={() => moveTask(t, "up")} aria-label={`Move ${t.title} up`}
+                        className="px-1 text-[10px] leading-none text-white/60 hover:text-white disabled:opacity-30">▲</button>
+                <button disabled={i === shownRows.length - 1} onClick={() => moveTask(t, "down")} aria-label={`Move ${t.title} down`}
+                        className="px-1 text-[10px] leading-none text-white/60 hover:text-white disabled:opacity-30">▼</button>
+              </span>
+            )}
             {!t.done_at && t.cost_cents > 0 && t.bucket !== "today" && t.bucket !== "trash" && (
               <button onClick={(e) => { e.stopPropagation(); askBudget(t); }}
                       title="BudgetZ checks this month's money and your category limit. Free; nothing is spent."
