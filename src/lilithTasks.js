@@ -213,3 +213,19 @@ export function inProject(rows, project) {
   if (project === "none") return rows.filter((t) => !t.project);
   return rows.filter((t) => String(t.project) === String(project));
 }
+
+// Areas above projects. The plan's count, the note and every refusal are the server's.
+export function areaBody(id) {
+  return { area: id ? Number(id) : null };
+}
+
+export function areaHint(projects) {
+  const n = (projects?.areas || []).length, max = projects?.areas_limit;
+  return max ? `${n} of ${max} areas on your plan${n >= max ? " — every one stays; delete one to add another" : ""}` : "";
+}
+
+// "Work › Album" on a chip; a project with no area is just its name.
+export function projectLabel(p, areas) {
+  const a = (areas || []).find((x) => x.id === p?.area);
+  return a ? `${a.name} › ${p.name}` : (p?.name || "");
+}

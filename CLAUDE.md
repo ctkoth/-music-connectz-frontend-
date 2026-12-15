@@ -4037,3 +4037,7 @@ named confirms, and the line says so before the press; the same `CreditsWaiting`
 - **A credit changes no score and not the result.** Judging still reads the item's own ratings; the credit is a statement. The line says so.
 - Renders nothing when nobody confirmed and the viewer is not the owner. Merge the backend first: an older server sends no `credits` and the owner's ask still works.
 - Not built: the coach reading confirmed credits.
+
+## Lilith wave 8: areas above projects
+
+In "Manage projects" (`components/LilithProjects.jsx`, `data-tour="lilith-areas"`): add, rename and delete areas, and an **Area** select on each project row; chips read `Work › Album` (`projectLabel`). Words in `src/lilithTasks.js` (`areaBody`, `areaHint`). The plan's count, the note and every refusal are the server's (`projects.areas`, `areas_limit`, `areas_note`). An area is a label: free, pays nothing, moves nothing; deleting one keeps its projects and tasks (the confirm says so). Driven at 412px as StatZ: area added, a project filed under it, the chip, no sideways scroll. Merge the backend first: an older server sends no `areas`, so the controls are absent.
