@@ -1019,7 +1019,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
               {post.derived.kind === "cover" ? "🫴🏼 Cover" : "🔄 Remix"} of "{post.derived.title}" by @{post.derived.author}
             </p>
           )}
-          {onDerive && !post.mine && post.visibility !== "private" && post.visibility !== "restricted" && (
+          {onDerive && !post.mine && !post.anonymous && post.visibility !== "private" && post.visibility !== "restricted" && (
             <p className="mt-1 flex gap-3 text-[11px]">
               <button type="button" className="text-mcz-cyan hover:underline"
                 onClick={() => onDerive({ id: post.id, kind: "cover", title: post.title })}>🫴🏼 Cover this</button>
@@ -1027,7 +1027,8 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
                 onClick={() => onDerive({ id: post.id, kind: "remix", title: post.title })}>🔄 Remix this</button>
             </p>
           )}
-          <ChallengeButton post={post} />
+          {/* No author to answer to, and the server looks posts up through the filtered manager. */}
+          {!post.anonymous && <ChallengeButton post={post} />}
           <PromoLine promo={post.promo} />
           {post.description && (
             <p className="mt-1 whitespace-pre-wrap text-sm text-white/80"><MentionText text={post.description} /></p>
