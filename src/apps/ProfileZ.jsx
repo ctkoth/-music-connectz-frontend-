@@ -1,3 +1,4 @@
+import TwoFactorCard from "../components/TwoFactorCard.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import { useEffect, useRef, useState } from "react";
 import { playSound } from "../sound.js";
@@ -808,6 +809,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       <VoiceCard />
 
       <Verify18Card />
+      <TwoFactorCard />
       <HealthNote where="profile" />
       <SupportInbox />
 

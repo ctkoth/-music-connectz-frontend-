@@ -26,7 +26,9 @@ export default function Login() {
   // Having come from DupeZ's "sign in to confirm", the claim waiting on this
   // account is in DupeZ — landing on the default tab would leave them to hunt.
   const home = confirming ? "/dupe" : "/";
-  const [form, setForm] = useState({ identifier: confirming?.as || "", password: "" });
+  const [form, setForm] = useState({ identifier: confirming?.as || "", password: "", code: "" });
+  // Two-factor sign-in: the server answers a right password with `two_factor_required` until a code arrives.
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [linkFailed, setLinkFailed] = useState(null);
@@ -81,7 +83,13 @@ export default function Login() {
 
       navigate(home);
     } catch (err) {
-      setError(err.message);
+      if (err?.data?.two_factor_required) {
+        // First ask is a prompt, not a failure; a code that was sent and refused is.
+        setError(needCode ? err.message : "");
+        setNeedCode(true);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -146,6 +154,16 @@ export default function Login() {
           />
         </div>
         <PasswordField placeholder="Password" aria-label="Password" value={form.password} onChange={set("password")} autoComplete="current-password" />
+
+        {needCode && (
+          <div>
+            <label className="mb-1 block text-xs text-white/70" htmlFor="login-2fa">
+              Two-factor code — the six digits in your authenticator app, or a recovery code
+            </label>
+            <input id="login-2fa" className="neon-input" inputMode="text" autoComplete="one-time-code" autoFocus
+              placeholder="123456" value={form.code} onChange={set("code")} required />
+          </div>
+        )}
 
         <div className="text-right">
           <Link to="/forgot" className="text-xs text-mcz-cyan hover:underline">Forgot password?</Link>

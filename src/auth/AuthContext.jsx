@@ -68,11 +68,11 @@ export function AuthProvider({ children }) {
     return persist(res);
   }
 
-  async function login({ identifier, password }) {
+  async function login({ identifier, password, code }) {
     const res = await api("/api/auth/login/", {
       method: "POST",
       auth: false,
-      body: { identifier, password },
+      body: code ? { identifier, password, code } : { identifier, password },
     });
     return persist(res);
   }

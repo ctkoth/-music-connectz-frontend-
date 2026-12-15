@@ -7,13 +7,13 @@ import { goToSpot } from "../goto.js";
 const DOORS = [
   { label: "Who can see what", note: "Per field: public, members, private, friends, fans, PartnerZ.", tab: "profilez", target: "visibility", icon: "profilez.png" },
   { label: "Sound & Casino look", note: "Sound packs, the beep and the neon casino look.", tab: "soundz", target: "soundz:main", icon: "soundz.png" },
+  { label: "Two-factor sign-in", note: "A second step at login, from an authenticator app. Free.", tab: "profilez", target: "two-factor", icon: "profilez.png" },
   { label: "Verify I'm 18+", note: "Unlocks the adult-only parts of the app.", tab: "profilez", target: "verify-18", icon: "profilez.png" },
   { label: "Plans & billing", note: "Free, Premium and StatZ, and what each holds.", tab: "membershipz", target: "membershipz:main", icon: "money.png" },
   { label: "Your profile", note: "Name, birthday, location, portfolio links.", tab: "profilez", target: "profilez:main", icon: "profilez.png" },
 ];
 const COMING = [
   ["🕵️‍♂️ Incognito", "Anonymous mode, switchable per post, per tab or everywhere — for Premium."],
-  ["🔒 Two-factor sign-in", "A second step at login. There is no 2FA built yet."],
 ];
 
 export default function SettingsHub() {

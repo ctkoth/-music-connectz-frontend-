@@ -94,22 +94,17 @@ export default function SocialConnectZ() {
         </div>
       </header>
 
-      {/* The other ways to reach people from here. InfernoZ is not built yet: it is shown as coming, never as a
-          button to a screen that cannot do the thing. */}
+      {/* The other ways to reach people from here. InfernoZ is built (adults only, ID-checked; the server decides who sees it),
+          so it is a door like the other two. */}
       <div className="grid gap-2 sm:grid-cols-3">
-        {[["messagez", "MessageZ", "messagez.png"], ["vybez", "VybeZ", "vybez.png"]].map(([k, label, icon]) => (
+        {[["messagez", "MessageZ", "messagez.png"], ["vybez", "VybeZ", "vybez.png"], ["infernoz", "InfernoZ", "infernoz.png"]].map(([k, label, icon]) => (
           <button key={k} onClick={() => goToSpot(k, `${k}:main`)}
             className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left hover:border-white/25">
             <IconImg icon={icon} alt={label} className="h-12 w-12 shrink-0 rounded-lg" />
             <span className="min-w-0"><span className="block text-[16px] font-bold text-white">{label}</span>
-              <span className="block text-[12px] text-white/60">{purposeOf(k)}</span></span>
+              <span className="block text-[12px] text-white/60">{k === "infernoz" ? "Swipe yes or pass. 18+ and ID-checked; a like stays silent until it is mutual." : purposeOf(k)}</span></span>
           </button>
         ))}
-        <div aria-disabled="true" className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 p-3 opacity-70">
-          <IconImg icon="infernoz.png" alt="InfernoZ" className="h-12 w-12 shrink-0 rounded-lg" />
-          <span className="min-w-0"><span className="block text-[16px] font-bold text-white">InfernoZ</span>
-            <span className="block text-[12px] text-white/60">Short-term projects, and dating for 18+ — coming soon</span></span>
-        </div>
       </div>
 
       {/* Filters.
