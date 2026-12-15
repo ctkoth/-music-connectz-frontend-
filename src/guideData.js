@@ -41,7 +41,7 @@ export const GUIDE = [
         ["🍊 Fruity Möbius (FL style)", "fruitymobius"],
         ["🔄 Witchcraft (loop-first)", "witchcraft"],
         ["🎚️ Azrael (Reaper style)", "azrael"],
-        ["🎩 Trump Toupee (Bitwig style)", "trumptoupee"],
+        ["👱 Trump Toupee (Bitwig style)", "trumptoupee"],
         ["🐉 Studio Dragon (one window)", "studiodragon"],
         ["🍏 FormulaWon (GarageBand style)", "formulawon"],
         ["🧠 Intuition (Logic style)", "intuition"],
