@@ -5,49 +5,10 @@
 // with a free trial opens the trial, and the rest go to sign-in and come back. The words and links live in guideData.js.
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { GuideList } from "./GuideList.jsx";
 import { LOGO } from "./logo.js";
 import { track } from "./track.js";
 import { usePageTitle } from "./pageTitle.js";
-import { pathFor } from "./tabPaths.js";
-import { GUIDE } from "./guideData.js";
-
-const linkClass = "text-white underline decoration-white/30 underline-offset-2 hover:decoration-white";
-
-function Row({ row }) {
-  return (
-    <li className="py-3 text-sm text-white/80">
-      <div>
-        <span aria-hidden="true">{row.icon} </span>
-        {row.tab ? (
-          <Link to={pathFor(row.tab)} className={`font-semibold ${linkClass}`}>{row.name}</Link>
-        ) : (
-          <span className="font-semibold text-white">{row.name}</span>
-        )}
-        {": "}
-        {row.does}
-        {row.tab && (
-          <>
-            {" "}
-            <Link to={pathFor(row.tab)} className="re-link whitespace-nowrap text-xs">Open →</Link>
-          </>
-        )}
-      </div>
-      {row.tabs && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {row.tabs.map(([label, key]) => (
-            <Link
-              key={key}
-              to={pathFor(key)}
-              className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/85 hover:border-white/40 hover:text-white"
-            >
-              {label} →
-            </Link>
-          ))}
-        </div>
-      )}
-    </li>
-  );
-}
 
 export default function GuidePage() {
   useEffect(() => { track("landing_view"); }, []);
@@ -70,14 +31,7 @@ export default function GuidePage() {
         Every app, grouped by what you use it for. Tap any app to open it. Each one shows what it does and what it costs before you use it.
       </p>
 
-      {GUIDE.map((group) => (
-        <section key={group.heading} className="mb-8">
-          <h2 className="mb-1 border-t border-white/10 pt-4 font-display text-lg font-bold text-white">{group.heading}</h2>
-          <ul className="divide-y divide-white/10">
-            {group.rows.map((row) => <Row key={row.name} row={row} />)}
-          </ul>
-        </section>
-      ))}
+      <GuideList />
 
       <div className="mt-8 rounded-xl border border-mcz-ember/25 bg-mcz-ember/[0.07] p-4 text-center">
         <p className="mb-3 text-sm text-white/80">Try a coach for free, no account needed.</p>

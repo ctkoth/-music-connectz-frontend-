@@ -17,6 +17,7 @@ const STANDALONE = !!import.meta.env.VITE_STANDALONE;
 // What each shell calls itself in the one line that says the account is shared.
 // It said "BodieZ" in every shell, which was wrong the day a second one shipped.
 import { AuthShell, STANDALONE_NAME } from "./AuthShell.jsx";
+import { GuideList } from "../GuideList.jsx";
 export { AuthShell };
 import { track } from "../track.js";
 import { api } from "../api.js";
@@ -256,12 +257,21 @@ export default function Register() {
         </Link>
       </p>
 
+      {/* What you are signing up for, before you sign up: the same guide as /guide, collapsed so the form stays first.
+          Not in the standalone builds, which have their own single-app guide and no wider platform to describe. */}
       {!STANDALONE && (
-        <p className="pt-1 text-center text-xs text-white/50">
-          Before you join: <Link to="/guide" className="underline hover:text-white">what every app does</Link>
-          {" · "}
-          <a href="/blueprint/musicconnectz-blueprint.docx" download className="underline hover:text-white">read the blueprint</a>
-        </p>
+        <details className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-white/85 hover:text-white">
+            What you're signing up for: every app on Music ConnectZ
+          </summary>
+          <p className="mt-3 text-xs text-white/55">
+            Each app shows what it does and what it costs before you use it.{" "}
+            <a href="/blueprint/musicconnectz-blueprint.docx" download className="underline hover:text-white">Read the blueprint</a>
+          </p>
+          <div className="mt-4">
+            <GuideList />
+          </div>
+        </details>
       )}
 
       {/* What you unlock — same pattern as TrialTake, so all new users see
