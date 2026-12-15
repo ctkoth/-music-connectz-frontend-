@@ -37,7 +37,7 @@ export const GUIDE = [
     { icon: "🎛️", name: "DawZ", tab: "dawz",
       does: "Recording and mixing studios on your device, with eight workflows. Pick the one that feels like the DAW you know.",
       tabs: [
-        ["🎧 Arsenal (Pro Tools style)", "arsenal"],
+        ["⚔️ Arsenal (Pro Tools style)", "arsenal"],
         ["🍊 Fruity Möbius (FL style)", "fruitymobius"],
         ["🔄 Witchcraft (loop-first)", "witchcraft"],
         ["🎚️ Azrael (Reaper style)", "azrael"],
