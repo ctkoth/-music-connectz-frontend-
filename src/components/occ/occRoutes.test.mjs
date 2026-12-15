@@ -30,7 +30,7 @@ test("the tabs the server used to name that never existed are not claimed", () =
 });
 
 test("every OCC anchor is really on OCC's screen", () => {
-  const src = read("src/apps/OCC.jsx") + read("src/components/occ/OccChat.jsx");
+  const src = read("src/apps/OCC.jsx") + read("src/components/occ/OccChat.jsx") + read("src/components/occ/OccTools.jsx");
   for (const a of OCC_ANCHORS) assert.match(src, new RegExp(`data-tour="${a}"`), a);
 });
 

@@ -21,7 +21,8 @@ export const MOUNTED = new Set([
 
 // The data-tour anchors on OCC's own screen — what `open_in: "occ"` targets may
 // name. The test checks each is really in the source.
-export const OCC_ANCHORS = ["occ-chat", "occ-taskz", "occ-run", "occ-workz", "occ-suggest", "occ-settings"];
+export const OCC_ANCHORS = ["occ-chat", "occ-taskz", "occ-run", "occ-workz", "occ-suggest", "occ-settings",
+  "occ-editor", "occ-console", "occ-search", "occ-tellz", "occ-gitz"];
 
 /** The doors on a piece of WorkZ: only mounted tabs, and none at all in a shell
  *  (a shell has no other apps to open, and the hub owns navigation between its

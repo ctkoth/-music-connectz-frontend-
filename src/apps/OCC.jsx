@@ -30,6 +30,7 @@ import { CUSTOM_ICONS, IconImg } from "../IconImg.jsx";
 import MediaFields from "../MediaFields.jsx";
 import RunClock from "../components/RunClock.jsx";
 import OccChat from "../components/occ/OccChat.jsx";
+import { Gitz, OccConsole, OccEditor, OccSearch, Tellz } from "../components/occ/OccTools.jsx";
 import { doorsFor, gridTabs } from "../components/occ/occRoutes.js";
 import { perSecondText, runFailure, runLimit, runTimeoutMs } from "../components/occ/occPrice.js";
 import { goToSpot, openMember } from "../goto.js";
@@ -838,6 +839,16 @@ export default function OCC() {
                     onChange={(v) => setToggle(t.key === "automation" ? "automation" : "suggestionz", v)} />
           ))}
         </div>
+      )}
+
+      {!IN_SHELL && (
+        <>
+          <OccSearch />
+          <OccEditor />
+          <OccConsole />
+          <Tellz />
+          <Gitz />
+        </>
       )}
 
       {/* Where OCC's neighbours are. Only tabs a screen stands behind, each on a
