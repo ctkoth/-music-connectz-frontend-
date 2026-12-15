@@ -41,6 +41,7 @@ export default function VoiceZStyleZ() {
       )}
       {chars && chars.length > 0 && dials && (
         <div className="re-card overflow-x-auto">
+          <p className="mb-1 text-[10px] text-white/40 sm:hidden">Swipe sideways to compare every character.</p>
           <table className="w-full min-w-[480px] text-left text-[12px]">
             <thead>
               <tr className="text-white/60">
@@ -51,14 +52,14 @@ export default function VoiceZStyleZ() {
             <tbody>
               {dials.map((dl) => (
                 <tr key={dl.key} className="border-t border-white/10">
-                  <th className="py-1 pr-3 font-normal text-white/60">{dl.label}</th>
+                  <th className="sticky left-0 bg-[#0b0b14] py-1 pr-3 font-normal text-white/60">{dl.label}</th>
                   {chars.map((c) => (
                     <td key={c.id} className="px-2 py-1 text-white/80">{optionLabel(dl, (c.spec || {})[dl.key]) || "—"}</td>
                   ))}
                 </tr>
               ))}
               <tr className="border-t border-white/10">
-                <th className="py-1 pr-3 align-top font-normal text-white/60">Summary</th>
+                <th className="sticky left-0 bg-[#0b0b14] py-1 pr-3 align-top font-normal text-white/60">Summary</th>
                 {chars.map((c) => <td key={c.id} className="px-2 py-1 align-top text-white/70">{c.voice_summary}</td>)}
               </tr>
             </tbody>
