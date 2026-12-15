@@ -3997,3 +3997,15 @@ Beside the Until date in the repeat refinements (`data-tour="lilith-repeat-refin
   loops the engine makes, not the member's own recorded cells, so both compare rows are "part".
 - Not built: guitar, bass and drum strips (keys only), a metronome while recording, touch keyboard and on-screen drum pads, amp and pedal modelling.
 - Driven in headless Chromium: seven strips, three chords tapped in time and sent (a track named for them), three scene buttons in Live Loops, no page errors. Not heard by ear.
+
+## Studio Dragon's scratch pads: another arrangement of the same song, kept beside it
+
+`workflow.scratch` (Studio Dragon) adds `ScratchPads.jsx` above the arrangement. A pad (`scratch.js`, pure, `scratch.test.mjs`) is a named copy of the
+ARRANGEMENT only — tracks, sections, markers, loop — stored on the session as `pads` (at most `MAX_PADS` 8, the engine's bound, not a tier: each is a copy of
+the tracks). The sound is shared by source id, so `pruneSources` also counts what pads use, or editing the live song would silently empty a pad.
+
+- **Opening a pad swaps it in and keeps what it replaced** as its own "Before …" pad, unless a pad already holds that arrangement (looking never loses work).
+  Both save and open are ordinary Undo steps. Free; nothing is charged, and the screen says so beside the buttons.
+- Pad contents are kept by `cleanSession` only when well formed (a snapshot with tracks), so a hand-edited session cannot smuggle junk through a reload.
+- Compare row "Scratch pads" is "yes", proof `{flag:"scratch"}`. Still not built for Studio Dragon: Melodyne-style note editing, the Show page.
+- Driven in headless Chromium: saved two pads, opened the first (the live arrangement was already a pad, so none was added), no page errors. Not heard by ear.

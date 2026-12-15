@@ -158,7 +158,7 @@ export const COMPARE = {
       { f: "Chord track", s: "part", how: "The Songwriter makes a chord bed; it doesn't re-harmonise audio.", proof: { window: "song" } },
       { f: "Project page (mastering)", s: "part", how: "Album mastering is in Mix ConnectZ, one press from a bounce, not inside the DAW.", proof: { mod: "session", name: "lengthOf" } },
       { f: "Impact drum machine", s: "part", how: "The Drummer plays styles; no pad sampler.", proof: { window: "drummer" } },
-      { f: "Scratch pads", s: "no", how: "No side areas for trying arrangement ideas." },
+      { f: "Scratch pads", s: "yes", how: "Save the arrangement as a named pad, try another, swap back; the sound is shared.", proof: { flag: "scratch" } },
       { f: "Melodyne (ARA)", s: "no", how: "Autotune to a key only; no note-by-note editor." },
       { f: "Show page (live performance)", s: "no", how: "No live set view." },
       ...shared("multitrack", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "keydetect", "bounce", "tempomap"),

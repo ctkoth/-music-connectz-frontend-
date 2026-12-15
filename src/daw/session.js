@@ -25,6 +25,7 @@ import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
 import { cleanPat, cleanSnapshots } from "./patlink.js";
 import { cleanBy } from "./partby.js";
+import { cleanPads } from "./scratch.js";
 import { barsBeatsOf, barsBetween, beatAt, beatsBetween, cleanTempos, meterAt, snapToGrid, tempoAt, timeAtBeat } from "./tempoMap.js";
 // The engine's own bound on one session, not a tier: how many tracks a member may have is the tier's
 // (`addTrack`'s `cap`, Free 3 / Premium 6 / StatZ unlimited), and StatZ's "unlimited" runs up to this.
@@ -518,6 +519,8 @@ export function addSource(s, { id, name, duration, channels = 2, rate = 48000 })
 export function pruneSources(s) {
   const used = new Set();
   s.tracks.forEach((t) => t.playlists.forEach((p) => p.regions.forEach((r) => used.add(r.src))));
+  // A scratch pad holds a whole arrangement, so the sound it plays must outlive edits to the live one.
+  (Array.isArray(s.pads) ? s.pads : []).forEach((pd) => (pd?.snap?.tracks || []).forEach((tr) => (tr.playlists || []).forEach((pl) => (pl.regions || []).forEach((r) => used.add(r.src)))));
   const sources = Object.fromEntries(Object.entries(s.sources).filter(([k]) => used.has(k)));
   return { ...s, sources };
 }
@@ -1021,7 +1024,7 @@ export function cleanSession(raw) {
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
     return cleaned;
   });
-  return { ...base, patterns: snaps, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop) };
+  return { ...base, patterns: snaps, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop), ...(Array.isArray(raw.pads) && raw.pads.length ? { pads: cleanPads(raw.pads) } : {}) };
 }
 
 // ---- Razor edits (Reaper's signature): one rectangle across time AND tracks ----

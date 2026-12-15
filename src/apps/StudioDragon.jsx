@@ -15,6 +15,7 @@ export const STUDIO_DRAGON = {
   editMode: "grid",
   oneWindow: true,      // the mixer sits under the arrangement instead of behind a tab
   browser: true,        // effects, tones and loops, each draggable onto a track
+  scratch: true,        // scratch pads: other arrangements of the same song, kept beside it
   arranger: true,       // the song-section track
 };
 

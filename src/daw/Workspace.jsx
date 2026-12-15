@@ -28,6 +28,8 @@ import SynthEditor from "./synth/SynthEditor.jsx";
 import PostBounce from "../components/PostBounce.jsx";
 import { swipeComp, startComp, clearComp } from "./comp.js";
 import DragonBrowser from "./DragonBrowser.jsx";
+import ScratchPads from "./ScratchPads.jsx";
+import { savePad, openPad, renamePad, deletePad } from "./scratch.js";
 import { moveSection, duplicateSection, deleteSectionWithMusic, appendSection, addSection, updateSection, removeSection, sectionProblem } from "./arranger.js";
 import { loopById, renderLoop, loopFileName } from "./loopRender.js";
 import { STARTERS, chainNeedsStatz, chainToInserts } from "./tonePresets.js";
@@ -2574,6 +2576,12 @@ export default function Workspace({ workflow }) {
           {workflow.browser && <DragonBrowser tracks={session.tracks} statzOk={autoAllowed} onTones={setDragonTones}
                                               onEffect={dragonEffect} onTone={dragonTone} onLoop={(id) => dragonLoop(id, null, null)} />}
           <div className="min-w-0 space-y-3">
+        {workflow.scratch && (
+          <ScratchPads session={session} disabled={recording}
+            onSave={(n) => { const next = savePad(sRef.current, n); if (!next) { setErr("The pads are full. Delete one to save another."); return; } commit(() => next); setMsg("Saved as a scratch pad. Open it any time; the sound is shared, so nothing was duplicated."); }}
+            onOpen={(id) => { const r = openPad(sRef.current, id); if (r.session === sRef.current) return; commit(() => r.session); restartIfPlaying(); setMsg(r.kept ? "Swapped in. The arrangement you had is kept as its own pad. Undo puts it back." : "Swapped in. Undo puts it back."); }}
+            onRename={(id, n) => commit((s) => renamePad(s, id, n))} onDelete={(id) => commit((s) => deletePad(s, id))} />
+        )}
         {workflow.razor && razorOn && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/30 bg-amber-300/5 px-2 py-1.5 text-xs" data-tour="daw-razor-bar">
             {razorNow ? (
