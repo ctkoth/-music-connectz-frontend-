@@ -63,7 +63,7 @@ const EMOJI = {
 // twice is a second door, never a second copy.
 const IMAGEZ = { key: 'imagez', label: 'ImageZ', color: 'cyan', desc: 'Layered image editor like Photoshop — layers, blend modes, adjustments, brush & crop, pen pressure for Wacom; free' };
 const CHARACTERZ = { key: 'characterz', label: 'CharacterZ', color: 'cyan', desc: 'FaceZ with PersonalitieZ, and a voice' };
-const VOICEZ_STYLEZ = { key: 'voicezstylez', label: 'VoiceZ StyleZ', color: 'magenta', desc: 'Voices for your CharacterZ', soon: true };
+const VOICEZ_STYLEZ = { key: 'voicezstylez', label: 'VoiceZ StyleZ', color: 'magenta', desc: 'Your characters\' voices, side by side' };
 
 // Flatten apps from grouped structure
 const flattenApps = (categoryData) => {

@@ -161,6 +161,7 @@ const LogZ = lazy(lazyRoute(() => import("./apps/LogZ.jsx")));
 const FileZ = lazy(lazyRoute(() => import("./apps/FileZ.jsx")));
 const SentenceZ = lazy(lazyRoute(() => import("./apps/SentenceZ.jsx")));
 const CharacterZ = lazy(lazyRoute(() => import("./apps/CharacterZ.jsx")));
+const VoiceZStyleZ = lazy(lazyRoute(() => import("./apps/VoiceZStyleZ.jsx")));
 const MangaZ = lazy(lazyRoute(() => import("./apps/MangaZ.jsx")));
 const ConnectHub = lazy(lazyRoute(() => import("./apps/Connect.jsx")));
 const ExploreFeed = lazy(lazyRoute(() => import("./apps/Discover.jsx")));
@@ -321,6 +322,7 @@ const TABS = [
   { key: "sentenceconnectz", label: "Sentence ConnectZ", icon: "sentencez.png", el: <SentenceConnectZ /> },
   { key: "sentencez", label: "SentenceZ", icon: "sentencez_editor.png", el: <SentenceZ /> },
   { key: "characterz", label: "CharacterZ", icon: "characterz.png", el: <CharacterZ /> },
+  { key: "voicezstylez", label: "VoiceZ StyleZ", icon: "voicezstylez.png", el: <VoiceZStyleZ /> },
   { key: "mangaz", label: "MangaZ", icon: "mangaz.png", el: <MangaZ /> },
   { key: "designz", label: "DesignZ", icon: "designz.png", el: <DesignZ /> },
   { key: "mixez", label: "MixEZ", icon: "mixez.png", el: <MixEZ /> },
