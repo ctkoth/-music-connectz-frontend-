@@ -155,3 +155,14 @@ test("headings: body, count line and where a task sits", () => {
   assert.equal(_wt({ project_name: "Album" }), "Album");
   assert.equal(_wt({ heading_name: "Orphan" }), "");
 });
+
+import { areaBody as _ab, areaHint as _ah, projectLabel as _pl } from "./lilithTasks.js";
+test("areas: body, hint and chip label", () => {
+  assert.deepEqual(_ab("4"), { area: 4 });
+  assert.deepEqual(_ab(""), { area: null });
+  assert.equal(_ah({ areas: [{}], areas_limit: 3 }), "1 of 3 areas on your plan");
+  assert.match(_ah({ areas: [{}, {}, {}], areas_limit: 3 }), /every one stays/);
+  assert.equal(_ah({}), "");
+  assert.equal(_pl({ name: "Album", area: 2 }, [{ id: 2, name: "Work" }]), "Work › Album");
+  assert.equal(_pl({ name: "Album", area: null }, [{ id: 2, name: "Work" }]), "Album");
+});

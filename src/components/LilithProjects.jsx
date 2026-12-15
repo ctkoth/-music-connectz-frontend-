@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { headingBody, headingHint, projectBody, projectCounts, projectHint } from "../lilithTasks.js";
+import { areaBody, areaHint, headingBody, headingHint, projectBody, projectCounts, projectHint, projectLabel } from "../lilithTasks.js";
 
 // The filter strip above the list, with the manager folded under it.
 export function ProjectBar({ projects, value, onPick, onChanged }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
+  const [area, setArea] = useState("");
   const rows = projects?.projects || [];
+  const areas = projects?.areas || [];
   if (!projects) return null;
   async function run(path, opts) {
     try { const out = await api(path, opts); setErr(""); onChanged(); return out; }
@@ -21,6 +23,11 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
     if (!name.trim()) return;
     if (await run("/api/economy/lilith/projects/", { method: "POST", body: { name } })) setName("");
   }
+  async function addArea(e) {
+    e.preventDefault();
+    if (!area.trim()) return;
+    if (await run("/api/economy/lilith/areas/", { method: "POST", body: { name: area } })) setArea("");
+  }
   const chip = (key, label) => (
     <button key={key} type="button" onClick={() => onPick(key)}
             className={`pill !text-[11px] ${String(value) === String(key) ? "!border-mcz-cyan" : ""}`}>{label}</button>
@@ -29,7 +36,7 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
     <div className="space-y-2" data-tour="lilith-projects">
       <div className="flex flex-wrap items-center gap-1.5">
         {chip("", "All projects")}
-        {rows.filter((p) => !p.done).map((p) => chip(String(p.id), p.name))}
+        {rows.filter((p) => !p.done).map((p) => chip(String(p.id), projectLabel(p, projects.areas)))}
         {rows.length > 0 && chip("none", "No project")}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
                 className="ml-auto text-[11px] text-white/55 hover:text-white">{open ? "Close" : "Manage projects"}</button>
@@ -49,6 +56,13 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
                 <button type="button" aria-label={`Delete ${p.name}`} className="text-white/30 hover:text-mcz-ember"
                         onClick={() => window.confirm(`Delete "${p.name}"? Its ${p.tasks_total} tasks stay where they are.`) &&
                           run(`/api/economy/lilith/projects/${p.id}/`, { method: "DELETE" })}><Trash2 size={12} /></button>
+                {areas.length > 0 && (
+                  <select aria-label={`Area of ${p.name}`} data-nomemo="true" value={p.area || ""} className="neon-input !w-40 !py-1 text-[11px]"
+                          onChange={(e) => run(`/api/economy/lilith/projects/${p.id}/`, { method: "PATCH", body: areaBody(e.target.value) })}>
+                    <option value="">No area</option>
+                    {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                )}
                 <Headings project={p} run={run} />
               </li>
             ))}
@@ -57,6 +71,23 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="New project" aria-label="New project name" className="neon-input flex-1" />
             <button className="pill !text-[11px]">Make it</button>
           </form>
+          <div className="space-y-1 border-t border-white/10 pt-2" data-tour="lilith-areas">
+            {areas.map((a) => (
+              <div key={a.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="min-w-0 flex-1 break-words text-white/75">◧ {a.name}</span>
+                <button type="button" className="text-white/60 hover:text-white"
+                        onClick={() => { const n = window.prompt("Rename area", a.name); if (n && n.trim() && n !== a.name) run(`/api/economy/lilith/areas/${a.id}/`, { method: "PATCH", body: { name: n } }); }}>Rename</button>
+                <button type="button" aria-label={`Delete area ${a.name}`} className="text-white/30 hover:text-mcz-ember"
+                        onClick={() => window.confirm(`Delete the area "${a.name}"? Its projects and tasks stay.`) &&
+                          run(`/api/economy/lilith/areas/${a.id}/`, { method: "DELETE" })}><Trash2 size={11} /></button>
+              </div>
+            ))}
+            <form onSubmit={addArea} className="flex gap-2">
+              <input value={area} onChange={(e) => setArea(e.target.value)} maxLength={60} placeholder="New area (Work, Health…)" aria-label="New area name" className="neon-input flex-1 !py-1 text-[11px]" />
+              <button className="pill !text-[11px]">Add area</button>
+            </form>
+            <p className="text-[10px] text-white/40">Free. {projects.areas_note} {areaHint(projects)}</p>
+          </div>
           {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
         </div>
       )}
