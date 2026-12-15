@@ -4049,3 +4049,7 @@ Each heading in "Manage projects" has ▲ ▼ (`moveBody`, `PATCH lilith/heading
 ## Lilith wave 10: tasks move up and down inside a project
 
 With a project picked in the filter bar (and not searching), each open row shows ▲ ▼ (`taskMoveBody`, `PATCH lilith/tasks/<id>/ {move}`). The list is drawn by `byPosition`, a stable sort on the server's `position`, so tasks never moved keep the order the server sent. The first row's ▲ and the last row's ▼ are disabled. Free, pays nothing, reorders only. Merge the backend first: an older server ignores `move`. Driven at 412px: Alpha up and Gamma down changed the order as expected, no sideways scroll, no errors.
+
+## Lilith wave 11: a task straight in an area
+
+The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<id>`: the server's effective `area`, so a project's tasks count too). The task panel gets **Area** (`AreaField`, `data-tour="lilith-task-area"`) for a task with no project; a task in a project says "In the area X, through its project" instead of offering a second place. A row shows `🗂 X` only when the task holds the area itself (`areaChipText`; a project's task already shows its project chip). Adding a task while an area chip is picked puts it in that area. Free, a label only, pays nothing. Merge the backend first: an older server sends no `area` on tasks and ignores it on save. Driven at 412px: area chip, task added into it, chip and select read back, no sideways scroll, no errors.

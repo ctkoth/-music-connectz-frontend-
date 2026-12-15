@@ -181,3 +181,12 @@ test("byPosition is stable and honours the member's order", () => {
   assert.deepEqual(_tm("down"), { move: "down" });
   assert.deepEqual(_tm("junk"), { move: "up" });
 });
+
+import { areaChipText as _ac, inProject as _ip } from "./lilithTasks.js";
+test("an area filter and chip read the server's effective area", () => {
+  const rows = [{ id: 1, area: 5, area_name: "Work", area_direct: true }, { id: 2, area: 5, area_name: "Work", area_direct: false }, { id: 3, area: null }];
+  assert.deepEqual(_ip(rows, "area:5").map((t) => t.id), [1, 2]);
+  assert.equal(_ac(rows[0]), "🗂 Work");
+  assert.equal(_ac(rows[1]), "");   // through a project: the project chip already says it
+  assert.equal(_ac(rows[2]), "");
+});

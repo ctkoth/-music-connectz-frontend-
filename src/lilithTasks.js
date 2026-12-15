@@ -210,6 +210,7 @@ export function whereText(task) {
 // Keep only the rows in a project ("" is everything, "none" is tasks in no project).
 export function inProject(rows, project) {
   if (!project) return rows;
+  if (String(project).startsWith("area:")) return rows.filter((t) => String(t.area) === String(project).slice(5));
   if (project === "none") return rows.filter((t) => !t.project);
   return rows.filter((t) => String(t.project) === String(project));
 }
@@ -220,6 +221,15 @@ export function byPosition(rows) {
 }
 export function taskMoveBody(way) {
   return { move: way === "down" ? "down" : "up" };
+}
+
+// Wave 11: a task directly in an area (no project). A task in a project reads the project's area, so only a task
+// with no project takes one; the server says why when it refuses.
+export function areaOfTaskBody(id) {
+  return { area: id ? Number(id) : null };
+}
+export function areaChipText(task) {
+  return task?.area_name ? (task.area_direct ? `🗂 ${task.area_name}` : "") : "";
 }
 
 // Areas above projects. The plan's count, the note and every refusal are the server's.

@@ -33,9 +33,9 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
-import { ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
+import { AreaField, ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
 import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
-import { byDue, byPosition, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
+import { areaChipText, byDue, byPosition, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -118,7 +118,8 @@ export default function Lilith() {
     if (!draft.title.trim()) return;
     const made = await call("/api/economy/lilith/tasks/", {
       method: "POST",
-      body: { ...draft, title: draft.title.trim(), bucket, ...(/^\d+$/.test(proj) ? { project: Number(proj) } : {}) },
+      body: { ...draft, title: draft.title.trim(), bucket, ...(/^\d+$/.test(proj) ? { project: Number(proj) } : {}),
+              ...(String(proj).startsWith("area:") ? { area: Number(String(proj).slice(5)) } : {}) },
     });
     if (made) { setDraft({ title: "", kind: "standard", app_key: "", target: "" }); load(); }
   }
@@ -441,6 +442,7 @@ export default function Lilith() {
                   <span className={remindText(t).resting ? "text-amber-300/80" : "text-white/60"} title={remindText(t).text}>🔔 {remindText(t).resting ? "needs a date" : t.remind_day}</span>
                 )}
                 {t.project_name && <span className="text-white/60" title="Its project">📁 {t.heading_name ? `${t.project_name} › ${t.heading_name}` : t.project_name}</span>}
+                {areaChipText(t) && <span className="text-white/60" title="Its area">{areaChipText(t)}</span>}
                 {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}
@@ -519,6 +521,7 @@ export default function Lilith() {
                 <WhenField key={`${expandedTask.id}-${expandedTask.start}`} task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
                 <ProjectField task={expandedTask} projects={board?.projects} onSaved={patchOpen} />
+                <AreaField task={expandedTask} projects={board?.projects} onSaved={patchOpen} />
                 <RemindField task={expandedTask} when={board?.when} onSaved={patchOpen} />
                 <Checklist task={expandedTask} limit={limits.checklist_lines} onChange={patchOpen} />
               </div>
