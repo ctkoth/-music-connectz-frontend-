@@ -4009,3 +4009,7 @@ the tracks). The sound is shared by source id, so `pruneSources` also counts wha
 - Pad contents are kept by `cleanSession` only when well formed (a snapshot with tracks), so a hand-edited session cannot smuggle junk through a reload.
 - Compare row "Scratch pads" is "yes", proof `{flag:"scratch"}`. Still not built for Studio Dragon: Melodyne-style note editing, the Show page.
 - Driven in headless Chromium: saved two pads, opened the first (the live arrangement was already a pad, so none was added), no page errors. Not heard by ear.
+
+## Lilith wave 7: headings inside a project
+
+In "Manage projects" each project row has its headings (add, rename, delete; `Headings` in `components/LilithProjects.jsx`, `data-tour="lilith-headings"`), with the server's note and "N of 12 headings in this project" before anything is added. The task panel gets a **Heading** select beside Project once the project has any; a row reads `📁 Album › Mixing` (`whereText`). A heading is a label: free, pays nothing, and deleting one keeps its tasks (the confirm says so). Moving a task to another project drops its heading, which the server does; the screen only shows the answer. Driven at 412px: a heading added to a project, a task put under it, the row chip, no sideways scroll. Merge the backend first: an older server sends no `headings`, so the select and the headings list are simply absent.

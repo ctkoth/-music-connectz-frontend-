@@ -191,6 +191,22 @@ export function projectHint(projects) {
   return `${held} of ${cap} open projects${held >= cap ? " — every one stays; finish or delete one to add another" : ""}`;
 }
 
+// Headings: sections inside a project. The bound, the note and refusals are the server's.
+export function headingBody(id) {
+  return { heading: id ? Number(id) : null };
+}
+
+export function headingHint(project) {
+  const n = (project?.headings || []).length, max = project?.headings_max;
+  return max ? `${n} of ${max} headings in this project${n >= max ? " — every one stays; delete one to add another" : ""}` : "";
+}
+
+// "Album › Mixing" on a row; the heading alone is never shown without its project.
+export function whereText(task) {
+  if (!task?.project_name) return "";
+  return task.heading_name ? `${task.project_name} › ${task.heading_name}` : task.project_name;
+}
+
 // Keep only the rows in a project ("" is everything, "none" is tasks in no project).
 export function inProject(rows, project) {
   if (!project) return rows;

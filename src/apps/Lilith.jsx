@@ -434,7 +434,7 @@ export default function Lilith() {
                 {!t.done_at && remindText(t) && (
                   <span className={remindText(t).resting ? "text-amber-300/80" : "text-white/60"} title={remindText(t).text}>🔔 {remindText(t).resting ? "needs a date" : t.remind_day}</span>
                 )}
-                {t.project_name && <span className="text-white/60" title="Its project">📁 {t.project_name}</span>}
+                {t.project_name && <span className="text-white/60" title="Its project">📁 {t.heading_name ? `${t.project_name} › ${t.heading_name}` : t.project_name}</span>}
                 {checkText(t) && <span className="text-white/60" title="Checklist steps done">☑ {checkText(t)}</span>}
                 {t.source === "auto" && <span className="text-emerald-300/70" title={t.note}>🤖 Lilith added this</span>}
                 {!t.done_at && t.cost_cents > 0 && <span className="text-mcz-ember">−${(t.cost_cents / 100).toFixed(2)}</span>}

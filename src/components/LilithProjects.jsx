@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { projectBody, projectCounts, projectHint } from "../lilithTasks.js";
+import { headingBody, headingHint, projectBody, projectCounts, projectHint } from "../lilithTasks.js";
 
 // The filter strip above the list, with the manager folded under it.
 export function ProjectBar({ projects, value, onPick, onChanged }) {
@@ -49,6 +49,7 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
                 <button type="button" aria-label={`Delete ${p.name}`} className="text-white/30 hover:text-mcz-ember"
                         onClick={() => window.confirm(`Delete "${p.name}"? Its ${p.tasks_total} tasks stay where they are.`) &&
                           run(`/api/economy/lilith/projects/${p.id}/`, { method: "DELETE" })}><Trash2 size={12} /></button>
+                <Headings project={p} run={run} />
               </li>
             ))}
           </ul>
@@ -59,6 +60,37 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
           {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+// A project's headings: add, rename and delete, inside its row in the manager.
+function Headings({ project, run }) {
+  const [name, setName] = useState("");
+  const list = project.headings || [];
+  async function add(e) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (await run(`/api/economy/lilith/projects/${project.id}/headings/`, { method: "POST", body: { name } })) setName("");
+  }
+  return (
+    <div className="w-full space-y-1 pl-3" data-tour="lilith-headings">
+      {list.map((h) => (
+        <div key={h.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="min-w-0 flex-1 break-words text-white/75">§ {h.name}</span>
+          <span className="text-white/45">{projectCounts(h)}</span>
+          <button type="button" className="text-white/60 hover:text-white"
+                  onClick={() => { const n = window.prompt("Rename heading", h.name); if (n && n.trim() && n !== h.name) run(`/api/economy/lilith/headings/${h.id}/`, { method: "PATCH", body: { name: n } }); }}>Rename</button>
+          <button type="button" aria-label={`Delete heading ${h.name}`} className="text-white/30 hover:text-mcz-ember"
+                  onClick={() => window.confirm(`Delete the heading "${h.name}"? Its ${h.tasks_total} tasks stay in the project.`) &&
+                    run(`/api/economy/lilith/headings/${h.id}/`, { method: "DELETE" })}><Trash2 size={11} /></button>
+        </div>
+      ))}
+      <form onSubmit={add} className="flex gap-2">
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="New heading" aria-label={`New heading in ${project.name}`} className="neon-input flex-1 !py-1 text-[11px]" />
+        <button className="pill !text-[11px]">Add heading</button>
+      </form>
+      <p className="text-[10px] text-white/40">Free. {project.headings_note} {headingHint(project)}</p>
     </div>
   );
 }
@@ -74,6 +106,14 @@ export function ProjectField({ task, projects, onSaved }) {
       setErr(""); onSaved(out);
     } catch (e) { setErr(e.message || "That didn't save."); }
   }
+  const current = rows.find((p) => p.id === task.project);
+  const heads = current?.headings || [];
+  async function pickHeading(v) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body: headingBody(v) });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That didn't save."); }
+  }
   return (
     <div className="space-y-1" data-tour="lilith-project">
       <div className="flex flex-wrap items-center gap-2">
@@ -83,6 +123,16 @@ export function ProjectField({ task, projects, onSaved }) {
           <option value="">None</option>
           {rows.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
+        {heads.length > 0 && (
+          <>
+            <label className="text-white/60" htmlFor={`head-${task.id}`}>Heading</label>
+            <select id={`head-${task.id}`} data-nomemo="true" value={task.heading || ""} className="neon-input !w-44"
+                    onChange={(e) => pickHeading(e.target.value)}>
+              <option value="">None</option>
+              {heads.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          </>
+        )}
       </div>
       {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
     </div>
