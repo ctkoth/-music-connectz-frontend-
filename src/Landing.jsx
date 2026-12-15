@@ -9,6 +9,7 @@ import { recommendedBuild, aabOnDesktop } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 import { LOGO } from "./logo.js";
 import { ExampleCard } from "./components/TrialExtras.jsx";
+import { GuideList } from "./GuideList.jsx";
 
 // One mark per glossary word, kept HERE and not in glossary.js: that list also
 // feeds the <Term> tooltips, which print a definition inside a sentence, and an
@@ -347,6 +348,20 @@ export default function Landing() {
           </div>
         ))}
       </div>
+
+      {/* What the platform is, before anyone signs up: the same guide as /guide, collapsed so the homepage
+          keeps its first screen. Each app shows what it does and what it costs before you use it. */}
+      <details className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-white/85 hover:text-white">
+          What's on Music ConnectZ: every app, what it does, what it costs
+        </summary>
+        <p className="mt-3 text-xs text-white/55">
+          Tap any app to open it. The guide is the same one on its own page.
+        </p>
+        <div className="mt-4">
+          <GuideList />
+        </div>
+      </details>
 
       {/* Free, no account needed — both builds load the live site, so they're
           always whatever the web app is, never a version behind it. Picks
