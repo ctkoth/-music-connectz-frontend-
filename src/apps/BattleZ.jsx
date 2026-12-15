@@ -22,6 +22,7 @@ import {
   Trophy, Users, X,
 } from "lucide-react";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
+import EntryCredits from "../components/EntryCredits.jsx";
 import { api } from "../api.js";
 import Refused, { isInsufficient } from "../Refused.jsx";
 import { useSay } from "../voice.js";
@@ -478,6 +479,7 @@ function Detail({ id, onBack, onFlash, seed }) {
                   </span>
                 </div>
                 <Work item={e} />
+                <EntryCredits entry={e} />
               </li>
             ))}
           </ol>

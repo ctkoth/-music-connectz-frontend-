@@ -4013,3 +4013,27 @@ the tracks). The sound is shared by source id, so `pruneSources` also counts wha
 ## Lilith wave 7: headings inside a project
 
 In "Manage projects" each project row has its headings (add, rename, delete; `Headings` in `components/LilithProjects.jsx`, `data-tour="lilith-headings"`), with the server's note and "N of 12 headings in this project" before anything is added. The task panel gets a **Heading** select beside Project once the project has any; a row reads `📁 Album › Mixing` (`whereText`). A heading is a label: free, pays nothing, and deleting one keeps its tasks (the confirm says so). Moving a task to another project drops its heading, which the server does; the screen only shows the answer. Driven at 412px: a heading added to a project, a task put under it, the row chip, no sideways scroll. Merge the backend first: an older server sends no `headings`, so the select and the headings list are simply absent.
+
+## CollabZ reads confirmed credits: a name to pick, never an amount
+
+`components/CrewPicker.jsx`, under the partner box on the new-deal form (`data-tour="collabz-crew"`), draws `GET /api/economy/partcredit/crew/` (backend
+`partcredit.crew_for`): the members who CONFIRMED a credit on the caller's own work, newest first, one chip each with what they did. A tap fills the partner
+box and nothing else.
+
+- **It fills a field and decides nothing.** They still accept the deal (naming is not consent), and no credit sets what anyone is paid or who funds: money
+  stays the members' agreement. The server's note says so beside the chips.
+- **Only the owner's own credits, only confirmed ones, minus anybody they may not contact** (blocks, the age wall). A pending or declined credit is not offered.
+  A work id is a string the client chose, so there is no reading anyone else's credits by guessing one.
+- A failed fetch or an empty crew renders nothing. Merge the backend first: an older server answers 404 and the row is simply absent.
+- Not built: BattleZ showing credits on an entry, the coach reading them (`accepted_for` is the seam).
+
+## BattleZ shows who made an entry, as they confirmed it
+
+`components/EntryCredits.jsx`, under each entry's work (`data-tour="battlez-credits"`). Everyone sees `entry.credits` (backend `partcredit.credits_for_items`: one query
+for all the entries on a battle, confirmed credits only, never a member the viewer blocked or may not contact): "With @sam produced · confirmed by them". The entry's
+owner also gets "Credit who helped · free": a username and a role, which only ASKS (`app: "battlez"`, `work: <entry id>`, `part: "entry"`). Nothing shows until the member
+named confirms, and the line says so before the press; the same `CreditsWaiting` at the top of BattleZ is where they answer.
+
+- **A credit changes no score and not the result.** Judging still reads the item's own ratings; the credit is a statement. The line says so.
+- Renders nothing when nobody confirmed and the viewer is not the owner. Merge the backend first: an older server sends no `credits` and the owner's ask still works.
+- Not built: the coach reading confirmed credits.

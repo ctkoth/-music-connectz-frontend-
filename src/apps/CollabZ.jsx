@@ -15,6 +15,7 @@
 // cost/gain rule — a price you discover by paying it is a bill.
 import Term from "../components/Term.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
+import CrewPicker from "../components/CrewPicker.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import PartnerzMark from "../components/PartnerzMark.jsx";
 import DealCard, { dealGroup } from "../components/DealCard.jsx";
@@ -562,6 +563,7 @@ export default function CollabZ() {
           </p>
           <input className="neon-input" placeholder="Their username" data-tour="collabz-partner"
                  value={form.partner} onChange={(e) => setForm({ ...form, partner: e.target.value })} />
+          <CrewPicker current={form.partner} onPick={(u) => setForm({ ...form, partner: u })} />
           <input className="neon-input" inputMode="decimal" placeholder="Your contribution is worth"
                  value={form.mine} onChange={(e) => setForm({ ...form, mine: e.target.value })} />
           <input className="neon-input" inputMode="decimal" placeholder="Theirs is worth"
