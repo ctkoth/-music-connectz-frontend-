@@ -4053,3 +4053,12 @@ With a project picked in the filter bar (and not searching), each open row shows
 ## Lilith wave 11: a task straight in an area
 
 The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<id>`: the server's effective `area`, so a project's tasks count too). The task panel gets **Area** (`AreaField`, `data-tour="lilith-task-area"`) for a task with no project; a task in a project says "In the area X, through its project" instead of offering a second place. A row shows `🗂 X` only when the task holds the area itself (`areaChipText`; a project's task already shows its project chip). Adding a task while an area chip is picked puts it in that area. Free, a label only, pays nothing. Merge the backend first: an older server sends no `area` on tasks and ignores it on save. Driven at 412px: area chip, task added into it, chip and select read back, no sideways scroll, no errors.
+
+## Incognito, two-factor, the OCC tabs and StyleZ (Dec 2026)
+
+- **Incognito** (`PostZ.jsx`): a "Post anonymously" box in the composer, its note and Premium gate from `/postz/cost/` (`incognito`), never typed. An anonymous
+  card draws "Anonymous" with no profile link, the author's own comments read "Anonymous", and edit/boost/promote/pin are not offered on it (the server refuses
+  them; delete is). The rules and why it fails closed are in the backend CLAUDE.md. Not driven in a browser.
+- **Two-factor** (`TwoFactorCard.jsx` in ProfileZ, the code box in `Login.jsx`): the server's wording throughout; recovery codes shown once.
+- **OCC** (`components/occ/OccTools.jsx`): editor, console, search, TellZ and GitZ. GitZ says there is no remote and no push.
+- **VoiceZ StyleZ** (`apps/VoiceZStyleZ.jsx`): every character's tone settings side by side, read from `/characterz/` and `/voicez/`. Free; edits go through CharacterZ.

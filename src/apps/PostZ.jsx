@@ -162,6 +162,8 @@ export default function PostZ() {
   // Trap verse is still Trap — putting Freestyle in the genre list would have
   // forced a choice between the two and split the tag across every family.
   const [freestyle, setFreestyle] = useState(false);
+  // Incognito: other members see "Anonymous". The server decides who may and says what it does (cost.incognito).
+  const [anonymous, setAnonymous] = useState(false);
   const [skillsUsed, setSkillsUsed] = useState([]);
   // CoverZ / RemixeZ: the post this one is made from. The server checks it (public, someone else's)
   // and stores the credit; nothing is paid to the original yet, and the banner says so.
@@ -284,6 +286,7 @@ export default function PostZ() {
         method: "POST",
         body: {
           title: t, description: description.trim(), genre, freestyle, visibility, moods: songMoods, not_mine: notMine,
+          ...(anonymous ? { anonymous: true } : {}),
           gates: visibility === "restricted" ? gates : {},
           skills_used: skillsUsed,
           ...(derived ? { derived: { id: derived.id, kind: derived.kind } } : {}),
@@ -298,7 +301,7 @@ export default function PostZ() {
 
       playSound("post");
       setPosts((cur) => [mapPost(s), ...(cur || [])]);
-      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setNotMine(false); setWork({}); setDerived(null);
+      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setNotMine(false); setAnonymous(false); setWork({}); setDerived(null);
       flash("Posted. Rating opens in 30s, comments in 60s.");
       setJustPosted(true);
     } catch (e) {
@@ -388,6 +391,14 @@ export default function PostZ() {
                   className={`pill !text-[12px] ${freestyle ? "!text-mcz-gold !border-mcz-gold/60" : ""}`}>
             🆓 Freestyle
           </button>
+          {cost?.incognito && (
+            <label className="flex w-full items-start gap-2 text-[12px] text-white/80" data-tour="post-incognito">
+              <input type="checkbox" checked={anonymous} disabled={!cost.incognito.allowed}
+                     onChange={(e) => setAnonymous(e.target.checked)} className="mt-0.5" />
+              <span>🕶️ Post anonymously{!cost.incognito.allowed && <span className="text-mcz-ember"> — Premium</span>}.{" "}
+                <span className="text-white/55">{cost.incognito.note} Free. You can't edit it afterwards, only delete it.</span></span>
+            </label>
+          )}
           <label className="flex w-full items-start gap-2 text-[12px] text-white/80">
             <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} className="mt-0.5" />
             <span>This isn't my work — I'm sharing it. <span className="text-white/55">The post says so, shows no score as yours,
@@ -838,13 +849,17 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
   return (
     <div ref={seenRef} className="re-card">
       <div className="mb-3 flex items-center gap-3">
-        <button onClick={() => openMember(post.author)} title={`View ${post.author}'s profile`}>
-          <IconImg icon={post.mine ? "personaz.png" : "personaz_producer.png"} alt=""
-                   className="h-10 w-10 rounded-lg object-cover" />
-        </button>
+        {post.anonymous ? (
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-xl" aria-hidden="true">🕶️</span>
+        ) : (
+          <button onClick={() => openMember(post.author)} title={`View ${post.author}'s profile`}>
+            <IconImg icon={post.mine ? "personaz.png" : "personaz_producer.png"} alt=""
+                     className="h-10 w-10 rounded-lg object-cover" />
+          </button>
+        )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold">
-            <MemberName username={post.author} />
+            {post.anonymous ? <span>Anonymous</span> : <MemberName username={post.author} />}
             <ThoroughMark mark={post.author_mark} />
             {post.mine && <span className="ml-2 text-[10px] font-normal text-white/55">you</span>}
           </div>
@@ -914,7 +929,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
           )}
         </div>
         <div className="flex items-start gap-2">
-          {canEdit && (
+          {canEdit && !post.anonymous && (
             <button onClick={() => setEditing((v) => !v)} disabled={busy}
                     title={post.mine ? "Edit this post" : "Edit as platform owner"}
                     className="rounded-lg p-1.5 text-white/55 hover:bg-white/[0.06] hover:text-mcz-cyan">
@@ -927,9 +942,9 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
               🚀 Boosted
             </span>
           )}
-          {post.mine && post.visibility === "public" && <BoostButton post={post} onChanged={onChanged} onFlash={onFlash} />}
-          {post.mine && post.visibility === "public" && <PromoteButton post={post} onFlash={onFlash} />}
-          {post.mine && post.visibility === "public" && <PinButton id={post.id} />}
+          {post.mine && !post.anonymous && post.visibility === "public" && <BoostButton post={post} onChanged={onChanged} onFlash={onFlash} />}
+          {post.mine && !post.anonymous && post.visibility === "public" && <PromoteButton post={post} onFlash={onFlash} />}
+          {post.mine && !post.anonymous && post.visibility === "public" && <PinButton id={post.id} />}
           {canEdit && (
             <button onClick={remove} disabled={busy}
                     title={post.mine ? "Delete this post" : "Delete as platform owner"}
@@ -1215,7 +1230,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
               </div>
             ) : (
               <div>
-                <MemberName username={c.user} bare />
+                {c.user === "Anonymous" ? <span className="font-semibold">Anonymous</span> : <MemberName username={c.user} bare />}
                 {/* SuperfanZ: one of this artist's top fans — the server pins them first. */}
                 {c.superfan && <span className="ml-1 text-[11px]" title={`One of @${post.author}'s SuperfanZ — counted from plays, ratings, comments and shares`}>🫶</span>}{" "}
                 <span className="text-white/80" data-ugc="true">{c.body}</span>
