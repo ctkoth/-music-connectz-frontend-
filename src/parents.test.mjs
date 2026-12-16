@@ -77,13 +77,19 @@ test("the header bubble shows the member's own photo and falls back, never to a 
   assert.equal((prof.match(/setMyAvatar\(/g) || []).length, 3);
 });
 
-import { historyReach } from "./navReach.js";
+import { historyReach, noteMove, resetReach } from "./navReach.js";
 
 test("back and forward are enabled only where the history has somewhere to go", () => {
-  assert.deepEqual(historyReach({ idx: 0 }, 1), { canBack: false, canForward: false });
-  assert.deepEqual(historyReach({ idx: 2 }, 3), { canBack: true, canForward: false });
-  assert.deepEqual(historyReach({ idx: 1 }, 4), { canBack: true, canForward: true });
+  resetReach();
+  assert.deepEqual(historyReach({ idx: 0 }, noteMove(0, "POP")), { canBack: false, canForward: false });
+  assert.deepEqual(historyReach({ idx: 2 }, noteMove(2, "PUSH")), { canBack: true, canForward: false });
+  // going back leaves the entry ahead; a fresh push ends it
+  assert.deepEqual(historyReach({ idx: 1 }, noteMove(1, "POP")), { canBack: true, canForward: true });
+  assert.deepEqual(historyReach({ idx: 2 }, noteMove(2, "POP")), { canBack: true, canForward: false });
+  noteMove(2, "POP"); noteMove(1, "POP");
+  assert.equal(historyReach({ idx: 2 }, noteMove(2, "PUSH")).canForward, false);
   assert.deepEqual(historyReach(null, 0), { canBack: false, canForward: false });
+  resetReach();
 });
 
 test("the nav row is the browser's own history and sits above the app, never inside a standalone shell", () => {

@@ -4101,9 +4101,13 @@ refused. The floating now-playing bar and the page's bottom padding grew to clea
 `ParentButton.jsx` is now a row: **Back** and **Forward** (the browser's history through react-router's `navigate(-1)` / `navigate(1)`, so they agree with the
 browser's buttons and the phone's back gesture; dimmed rather than hidden when there is nowhere to go, so the row does not jump) and the parent drawn
 as **its own icon plus its name** (`CATEGORY_ICON_KEY`, now in `toolzMenuData.js` so the menu and this button read one list). `navReach.js` decides
-whether either arrow has anywhere to go (`history.state.idx`, and whether the browser holds entries after this one: exact for back, a close reading
-for forward). Standalone shells get none of it.
+whether either arrow has anywhere to go (`history.state.idx`, and whether the browser holds entries after this one: exact for back, and forward is what this page load has seen). Standalone shells get none of it.
+
+**Forward is exact, found by driving it.** The first cut guessed forward from `history.length`, which also counts earlier page loads, so it read "yes" on every
+fresh page. `navReach.js` now remembers the furthest position reached in this page load (a push ends whatever was ahead, going back leaves it ahead); after a full
+reload forward reads "no" until the member goes back again.
 
 The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvatar.js`, read once from `/api/economy/profile/`, shared, updated by ProfileZ on upload
 and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
-next rather than showing a broken image. Not driven in a browser.
+next rather than showing a broken image. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
+and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.

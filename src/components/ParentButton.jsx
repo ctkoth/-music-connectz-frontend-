@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
 import { parentFor, recalledParent } from "../parents.js";
 import { handOff } from "../handoff.js";
-import { historyReach } from "../navReach.js";
+import { historyReach, noteMove } from "../navReach.js";
 import { IconImg } from "../IconImg.jsx";
 import { CATEGORY_ICON_KEY } from "../toolzMenuData.js";
 
@@ -20,8 +20,10 @@ const STEP = "inline-flex h-9 w-9 items-center justify-center rounded-full borde
 export default function ParentButton({ tab }) {
   const navigate = useNavigate();
   useLocation(); // re-read the history position after every move
+  const type = useNavigationType();
   if (IN_SHELL) return null;
-  const { canBack, canForward } = historyReach(window.history.state, window.history.length);
+  const ahead = noteMove(window.history.state?.idx, type);
+  const { canBack, canForward } = historyReach(window.history.state, ahead);
   const parent = tab === "toolz" ? null : parentFor(tab, recalledParent(tab));
   const icon = parent ? CATEGORY_ICON_KEY[parent] : null;
   return (
