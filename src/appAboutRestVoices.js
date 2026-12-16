@@ -454,4 +454,32 @@ export const REST_VOICES = {
     m: ["🔥 Here's what I see: a deck of embers. Right feeds the spark. Left lets it go dark. Looking for: a one-night fire, a short burn of a collab. Verified adults. Opt-in. Silent passes. Likes stay embers until mutual. Daily like limit. A match opens a message.", "Matches you both lit. 🐒"],
     p: ["🔥 This one is a campfire only for grown-ups who checked their ID. If you are not one yet, it stays closed, and that is okay. ❄️", "Only for adults who verified. ❄️"],
   },
+  nationalitiez: {
+    s: ["Every heritage members said their family comes from, how many declared it, and who's behind each. Each person decides who sees theirs, and a hidden one counts for nothing.", "A way to find people who share your roots, and where to say yours."],
+    c: ["🌍 Every heritage members said they come from, how many declared it and who's behind each, and the part I trust is that you decide who sees yours and a hidden one counts for nothing.", "People who share your roots, and where to say yours. 🧭"],
+    l: ["NationalitieZ. Where you come from can feel tender to say out loud, so each person decides who sees theirs and a hidden one isn't counted at all. It shows every heritage, how many declared it, and who is behind each.", "A way to find your people, and where to say yours."],
+    m: ["🌍 Here's what I see: heritages with member counts and member lists. Declared answers only. A hidden answer isn't counted.", "People found by what they said. Yours set in your profile. 🐒"],
+    p: ["🌍 This shows where members said their family comes from, and how many said it. You pick who sees yours, and if you hide it, it isn't counted. Nothing is guessed about you.", "A way to find people with roots like yours, and a place to say yours. ❄️"],
+  },
+  wishlistz: {
+    s: ["The gear, stands, storage, software and clothes you want, in a list only you can see. Each wish can carry a price, your own buy link and, on Premium, shop searches. Before you buy, BudgetZ checks the price against this month, and when you get it you can log it there as spent.", "A place for what you want next, with a yes or no from your budget first."],
+    c: ["🛒 The gear you want, in a list nobody else sees, each with a price and your own buy link, and BudgetZ tells you straight whether this month can take it before you spend a dollar. Premium adds a row of shop searches. It can't buy for you, and I'd rather say that than pretend.", "What you want next, checked against your budget. 💸"],
+    l: ["WishlistZ. Wanting things can feel a bit exposing, so this list is only yours. Each wish can carry a price and a link, and before you buy, BudgetZ says whether the month can hold it. It can't check out for you: no shop lets another app do that without your card and login.", "A place for what you want next, and a budget check first."],
+    m: ["🛒 Here's what I see: a private list of wishes with kind, price, your link. BudgetZ reads each price against this month and your category limit. Premium adds shop searches by name. A got wish can be logged as spent, if you tick it. No buying on your behalf.", "Your wants, each with a budget answer. 🐒"],
+    p: ["🛒 This is your own list of things you want, and only you can see it. You add a price, and your budget tells you if this month has room before you buy. Maybe you could turn a wish into a reward you earn! ❄️", "Things you want, and whether there's room for them. ❄️"],
+  },
+  equipmentz: {
+    s: ["Everything you own, with where you bought it: instruments, gear, stands, storage, software and clothes. It's the one list your profile has always held, so photos, worth and ratings are there. Add a purchase link to a piece, and bring in a wish you got or a reward you claimed.", "Your things with a link to where each was bought."],
+    c: ["🎸 Everything you actually own, stands and storage and clothes included, each piece with a link to where you got it, and it's one list so there's one truth. Bring in the wishes you got and the rewards you claimed in one tap.", "Your kit, with receipts. 🧾"],
+    l: ["EquipmentZ. A thing you own usually has a story, and this lets you keep where it came from. It is the one list of everything you own, with a purchase link on each piece, and you can bring in a wish you got or a reward you claimed.", "Your things, and where they came from."],
+    m: ["🎸 Here's what I see: your whole inventory, gear and accessories and clothes. Each piece can hold a purchase link. A got wish or a claimed reward can be brought in. A link shows wherever the piece shows.", "Your things with links. 🐒"],
+    p: ["🎸 This is everything you own: your gear, your stands and storage, and clothes! You can add a link to where you bought each piece, and bring in things you got from your wishlist. A link shows wherever the piece shows, so maybe check who can see it. ❄️", "Your things, and where they came from. ❄️"],
+  },
+  rewardz: {
+    s: ["A treat you promise yourself for finishing tasks in Lilith: pick the prize, usually a wish, and how many tasks earn it. Lilith counts the ones you finish after you make it. Premium gets the goal suggested with the reason, StatZ has Lilith make it.", "A prize you chose, and the tasks between you and it."],
+    c: ["🎁 Pick the prize, say how many tasks earn it, and Lilith keeps the count, from the day you make it so nobody can backdate a habit. Premium gets a goal suggested with the why, StatZ has Lilith make it for you. It pays nothing, and that's the point.", "A treat you earn. 🏆"],
+    l: ["ReWardZ. A prize feels better when you've earned it, so you pick the prize and how many tasks it takes, and Lilith keeps the count. It pays nothing, the prize is yours. On Premium she suggests the goal and says why, and on StatZ she makes it.", "A prize you chose, and the count to it."],
+    m: ["🎁 Here's what I see: rewards with a goal and a count of tasks finished since you made them. Tasks Lilith added on her own don't count. Premium: suggested goals with reasons. StatZ: Lilith makes them. Nothing is paid.", "Prizes and counts. 🐒"],
+    p: ["🎁 You pick a prize, like something from your wishlist, and how many tasks to finish to earn it. Lilith counts them for you. It doesn't pay coins, the prize is just yours. Maybe start small! ❄️", "A prize you picked, and the tasks to get there. ❄️"],
+  },
 };

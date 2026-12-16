@@ -405,4 +405,28 @@ export const ABOUT_REST = {
     cost: "Free, and it pays nothing. There is a daily limit on likes, shown on the screen; passing is not limited.",
     next: ["messagez", "collabz", "profilez"],
   },
+  nationalitiez: {
+    does: "Every heritage members have said their family comes from, how many declared it, and the members behind each. Each person decides who sees theirs, and a hidden one counts for nothing.",
+    gets: "A way to find people who share your roots, and the place to say yours.",
+    cost: "Free. Nothing is guessed about you: only what a member declared, and only to the people they chose, appears.",
+    next: ["profilez", "social", "vybez"],
+  },
+  wishlistz: {
+    does: "The music gear, stands, storage, software and clothes you want, in a list only you can see. Each wish can carry a price, your own buy link and, on Premium, a row of shop searches. Before you buy, BudgetZ checks the price against this month and your limit for its category, and when you get it you can log it there as spent.",
+    gets: "One place for what you want next, a clear yes or no from your budget before you buy, and a way to turn a wish into something you earn.",
+    cost: "Free, and it pays nothing. Your own buy links are free; the shop links are Premium. The budget check only reads. It cannot buy for you: no shop lets another app check out without your card and login.",
+    next: ["rewardz", "equipmentz", "budgetz"],
+  },
+  equipmentz: {
+    does: "Everything you own, with where you bought it: instruments, gear, stands, storage, software and clothes. It is the one list your profile has always held, under one name, so photos, worth and ratings are all there. You add a purchase link to a piece, and bring in a wish you got on WishlistZ or a reward you claimed on ReWardZ.",
+    gets: "Your things in one list with a link to where each was bought, and a one-tap way to move a wish you got onto it.",
+    cost: "Free, and it pays nothing. A link shows wherever the piece does, which your equipment visibility setting controls, and that is said before you save one.",
+    next: ["wishlistz", "rewardz", "profilez"],
+  },
+  rewardz: {
+    does: "A treat you promise yourself for finishing tasks in Lilith: pick the prize, usually a wish, and how many tasks earn it. Lilith counts the tasks you finish after you make it. On Premium she suggests the goal for each wish and says why; on StatZ she makes those rewards herself.",
+    gets: "A prize you chose, and a count of the tasks between you and it.",
+    cost: "Free, and it pays nothing: no coin, energy or XP comes with it, the prize is yours. Suggested goals are Premium and automatic ones are StatZ.",
+    next: ["lilith", "wishlistz", "budgetz"],
+  },
 };

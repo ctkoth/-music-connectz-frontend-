@@ -7,14 +7,15 @@ import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import { goToSpot } from "../goto.js";
 import { SignLink, openHoroscope } from "../components/Horoscope.jsx";
 import ShareSheet from "../components/ShareSheet.jsx";
+import { FLAG_FOR } from "./socialData.js";
 
-// PreferenceZ, SubstanceZ and ZodiacZ — one screen, three metrics. Every option,
+// PreferenceZ, SubstanceZ, ZodiacZ and NationalitieZ — one screen, four metrics. Every option,
 // how many members DECLARED it, and the members behind it one tap away. The
 // options, counts, adult wall and "where to set yours" all come from
 // /api/economy/metricz/<kind>/; the members from the one member search
 // (/api/economy/members/), so a card here is the card everywhere else.
 
-const ICON = { zodiacz: "zodiacz.png", substancez: "substancez.png", preferencez: "preferencez.png" };
+const ICON = { zodiacz: "zodiacz.png", substancez: "substancez.png", preferencez: "preferencez.png", nationalitiez: "nationalitiez.png" };
 
 function takeSign() {
   try { const v = sessionStorage.getItem("mcz_zodiacz_sign"); sessionStorage.removeItem("mcz_zodiacz_sign"); return v; } catch { return null; }
@@ -56,7 +57,11 @@ export default function MetricZ({ kind }) {
   const [freqs, setFreqs] = useState([]);
 
   useEffect(() => {
-    api(`/api/economy/metricz/${kind}/`).then(setD).catch((e) => setErr(e.message));
+    // NationalitieZ's options are the heritages somebody declared, and the flags are this client's vocabulary
+    // (the server stores the name a member picked, never a picture of it).
+    api(`/api/economy/metricz/${kind}/`)
+      .then((r) => setD(kind === "nationalitiez" ? { ...r, options: (r.options || []).map((o) => ({ ...o, emoji: FLAG_FOR[o.key] || "🌐" })) } : r))
+      .catch((e) => setErr(e.message));
   }, [kind]);
 
   // ONE key for the frequency filter, so the effect below depends on a value

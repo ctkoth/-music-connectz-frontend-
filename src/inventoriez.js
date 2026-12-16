@@ -1,4 +1,4 @@
-// InVenTorieZ's small pure decisions: how a piece's worth is WRITTEN. The server
+// EquipmentZ's (was InVenTorieZ) small pure decisions: how a piece's worth is WRITTEN. The server
 // stores either an exact price (`price_cents`) or a 1-10 $ level (`price_level`,
 // 1 the cheapest thing the member owns, 10 the dearest) and never both; this only
 // words them, and never turns a level into dollars — it is the member's own

@@ -16,7 +16,7 @@ const LISTS = [
 
 const KINDS = [["instrument", "🎸 Instrument"], ["microphone", "🎙️ Microphone"], ["interface", "🔌 Interface"],
   ["monitors", "🔊 Monitors"], ["outboard", "🎛️ Outboard"], ["software", "💻 Software"], ["controller", "🎹 Controller"],
-  ["clothing", "👕 Clothes"], ["other", "📦 Other"]];
+  ["accessory", "🎚️ Stands, storage & accessories"], ["clothing", "👕 Clothes"], ["other", "📦 Other"]];
 const WHERE = [["home", "Home"], ["studio", "Studio"], ["stage", "Stage"]];
 const kindLabel = Object.fromEntries(KINDS);
 // A price being typed is "exact" before the server has turned it into cents.
@@ -99,7 +99,7 @@ export function ProfileFieldsEditor({ value, onChange }) {
         </label>
       ))}
       <div className="space-y-1.5">
-        <p className="text-xs text-white/50">Inventory <span className="text-white/30">— instruments, equipment and clothes you actually use; members can search and rate it</span></p>
+        <p className="text-xs text-white/50">EquipmentZ <span className="text-white/30">— instruments, gear, stands, storage and clothes you actually own; members can search and rate it</span></p>
         {(v.inventory || []).map((it, i) => (
           <div key={i} className="flex flex-wrap gap-1.5">
             <input className={`${input} !w-auto flex-1`} maxLength={80} placeholder="Neumann U87"
@@ -133,6 +133,8 @@ export function ProfileFieldsEditor({ value, onChange }) {
                 {Array.from({ length: LEVELS }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{signs(n)} ({n})</option>)}
               </select>
             ) : null}
+            <input className={`${input} !w-auto min-w-[8rem] flex-1`} maxLength={500} placeholder="Where you bought it (link)" aria-label="Purchase link"
+                   value={it.link || ""} onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)))} />
             <label className="cursor-pointer text-xs text-white/50 hover:text-white" title={it.photo ? "Change photo" : "Add a photo"}>
               {it.photo ? <img src={it.photo} alt="" className="inline h-6 w-6 rounded object-cover" /> : "📷"}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => addPhoto(i, e.target.files?.[0])} />
@@ -143,12 +145,12 @@ export function ProfileFieldsEditor({ value, onChange }) {
         ))}
         <button type="button" className="text-xs text-mcz-cyan hover:underline"
                 onClick={() => set("inventory", [...(v.inventory || []), { name: "", kind: "microphone", where: "home", note: "" }])}>
-          + Add gear or clothes
+          + Add gear, accessories or clothes
         </button>
         <p className="text-[11px] text-white/50">
           Members can rate each piece and your inventory in total (free; it never moves a skill or a price). Renaming a piece starts its ratings again.
           Worth is an exact price or $ to $$$$$$$$$$ (1 your least expensive thing, 10 your most) — members see it unless you change
-          "What my InVenTorieZ is worth" in VisibilitieZ; the logged-out page never does by default.
+          "What my EquipmentZ is worth" in VisibilitieZ; the logged-out page never does by default.
         </p>
         {photoMsg && <p className="text-[11px] text-white/60">{photoMsg}</p>}
       </div>

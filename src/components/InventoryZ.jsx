@@ -1,4 +1,4 @@
-// InVenTorieZ — a member's gear, equipment and wardrobe (Corey's name and art):
+// EquipmentZ (was InVenTorieZ; Corey renamed it because "EQ" read as two things) — a member's gear, accessories and wardrobe:
 // what each piece is worth, how members rate it, and — if the owner asks — how
 // an AI rates it from its photo, piece by piece and all together.
 //
@@ -17,6 +17,7 @@ import { IconImg } from "../IconImg.jsx";
 import { RatingRow } from "./Rating.jsx";
 import { ENERGY, PROMPTZ } from "../resources.js";
 import { KIND_EMOJI } from "./ProfileFieldz.jsx";
+import { safeHref } from "../wishes.js";
 import { totalLine, worthOf } from "../inventoriez.js";
 
 function AiPrice({ ai }) {
@@ -41,7 +42,7 @@ function AiLine({ r, mine, onShow }) {
       {r.older_photo && <span className="text-mcz-gold"> (read from an earlier photo)</span>}
       {mine && (
         <button className="ml-2 inline-flex items-center gap-1 text-mcz-cyan hover:underline" onClick={onShow}>
-          {r.shown ? <><EyeOff size={11} /> Hide</> : <><Eye size={11} /> Show on my InVenTorieZ</>}
+          {r.shown ? <><EyeOff size={11} /> Hide</> : <><Eye size={11} /> Show on my EquipmentZ</>}
         </button>
       )}
     </p>
@@ -104,8 +105,8 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
     <section data-tour="inventoryz" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-semibold">
-          <IconImg icon="inventoriez.png" alt="" className="h-9 w-9 rounded-lg" />
-          {d.name || "InVenTorieZ"} <span className="text-xs font-normal text-white/60">gear, equipment &amp; wardrobe</span>
+          <IconImg icon="equipmentz.png" alt="" className="h-9 w-9 rounded-lg" />
+          {d.name || "EquipmentZ"} <span className="text-xs font-normal text-white/60">gear, accessories &amp; wardrobe</span>
         </h3>
         {!d.mine && reward && (
           <span className="text-[11px] text-emerald-300">
@@ -157,6 +158,7 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
                       {worthOf(it) && <span className="shrink-0 text-xs font-normal text-emerald-300">{worthOf(it)}</span>}
                     </p>
                     <p className="text-[11px] text-white/50">{it.kind}{it.where ? ` · ${it.where}` : ""}</p>
+                    {safeHref(it.link) && <a href={safeHref(it.link)} target="_blank" rel="nofollow noopener noreferrer" className="text-[11px] text-mcz-cyan">Where to buy it ↗</a>}
                     {it.note && <p className="mt-0.5 text-[11px] text-white/60">{it.note}</p>}
                     <p className="mt-1 text-[11px] text-white/60">
                       <b className="text-white/85">{it.rating == null ? "Not rated yet" : `${it.rating}/10`}</b>

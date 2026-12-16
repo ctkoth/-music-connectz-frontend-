@@ -22,6 +22,7 @@ import CharLimit from "../CharLimit.jsx";
 import CopyLink from "../CopyLink.jsx";
 import { useTierLadder } from "../limits.js";
 import { loadSocial, saveSocial, NATIONALITIES } from "./socialData.js";
+import ProfileDoors from "../components/ProfileDoors.jsx";
 import { SPINAZ, ENERGY, PROMPTZ, MONEY, XP } from "../resources.js";
 import BadgeZ from "../BadgeZ.jsx";
 import { BadgeWear, BadgeWearList } from "../BadgeWear.jsx";
@@ -792,6 +793,8 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
                      onOpen={() => spotlight("badgez")} />
         </div>
       </header>
+
+      <ProfileDoors />
       {/* What each worn badge DOES, on the page — no hover, no tap needed (Corey).
           Tapping a row shows everybody else wearing it. */}
       <BadgeWearList badges={worn.badges} mine />

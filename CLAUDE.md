@@ -4111,3 +4111,27 @@ The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvat
 and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
 next rather than showing a broken image. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
 and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+
+
+## ProfileZ is a parent, and it shows its children (WishlistZ, EquipmentZ, NationalitieZ, ReWardZ)
+
+`components/ProfileDoors.jsx` ("Inside ProfileZ", under the ProfileZ header) and the back button at the top of each child are both read off the
+one menu list (`profileDoors.js`, `parents.js`), so a child added to that list appears in both and nothing is typed twice. `profileDoors.test.mjs`
+holds the four Corey named. Corey's neon art: `public/icons/profilez.wishlistz.jpg`, `profilez.equipmentz.jpg`, `lilith.rewardz.jpg` (512px,
+registered through `tools/build-icon-manifest.mjs`).
+
+- **WishlistZ** (`apps/WishlistZ.jsx`): private; the plan's number is said before Add (`wishCount`), and the server's refusals are shown as they
+  came. Your own buy link is free; Premium's shop searches are a row of anchors (`rel="nofollow noopener noreferrer"`, and `safeHref` is the second
+  look at the one place a link is drawn). Every priced wish shows BudgetZ's verdict ("says go ahead / says not yet" and why) and the category it is
+  checked against, with "it only reads: nothing is spent or set aside". "I got it" offers a log-it-in-BudgetZ checkbox that is OFF until ticked, and
+  says the amount and category before. **It says plainly that it cannot buy for you**: no shop lets another app check out without a card and login.
+- **ReWardZ** (`apps/ReWardZ.jsx`): counts only ("3 of 10 tasks · 7 more to go"); the bar carries its number and is `aria-hidden`. Free: you
+  set goal and prize. Premium: "Lilith suggests" with the server's rule and a reason per wish. StatZ: the switch and what she made, each with its
+  reason, or `StatzSample` below StatZ. An earned reward shows BudgetZ's read, the buy link and shops, a claim button (with "also mark the wish as
+  got") and, once claimed, "Add it to my gear". `RewardStrip` is the one line about it inside Lilith.
+- **EquipmentZ** (`apps/EquipmentZ.jsx`) REPLACED the name InVenTorieZ everywhere a member reads it (the profile editor, the visibility setting
+  "What my EquipmentZ is worth", the component header). It is the same single list, now with stands & storage and clothes on it. A purchase link per
+  piece (the profile editor row has the same input, and the spread `{...x, link}` keeps it through every other edit); "Bring in what you got" lists
+  got wishes and claimed rewards with a kind and place picker and a worth checkbox that is OFF by default.
+- **NationalitieZ** is `MetricZ kind="nationalitiez"`; the options are what members declared and the flags come from `FLAG_FOR`.
+- Merge the backend first: an older server answers 404 to these and the screens show their error; the Lilith strip renders nothing.

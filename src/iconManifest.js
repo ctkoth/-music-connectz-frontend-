@@ -52,6 +52,7 @@ export const ICON_DEFAULTS = {
   "intelligencez.png": "/icons/intelligencez.png",
   "labelz.png": "/icons/labelz.png",
   "lilithz.png": "/icons/lilith.png",
+  "rewardz.png": "/icons/lilith.rewardz.jpg",
   "lilith_someday.png": "/icons/lilith.someday.png",
   "taskz.png": "/icons/lilith.taskz.jpg",
   "lilith_today.png": "/icons/lilith.today.png",
@@ -68,6 +69,8 @@ export const ICON_DEFAULTS = {
   "personaz_videographer.png": "/icons/personaz.videographer.png",
   "profilez.png": "/icons/profilez.png",
   "lookmaxz.png": "/icons/profilez.lookzmaxz.jpg",
+  "wishlistz.png": "/icons/profilez.wishlistz.jpg",
+  "equipmentz.png": "/icons/profilez.equipmentz.jpg",
   "preferencez.png": "/icons/profilez.preferencez.png",
   "rapz.png": "/icons/rapz.png",
   "singz.png": "/icons/singz.png",
@@ -1103,6 +1106,16 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "rewardz",
+        "label": "RewardZ",
+        "file": "lilith.rewardz.jpg",
+        "art": "/icons/lilith.rewardz.jpg",
+        "key": "rewardz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
         "child": "routinez",
         "label": "RoutineZ",
         "file": "lilith.routinez.jpg",
@@ -1438,6 +1451,16 @@ export const ICON_TREE = [
     "extra": [],
     "children": [
       {
+        "child": "equipmentz",
+        "label": "EquipmentZ",
+        "file": "profilez.equipmentz.jpg",
+        "art": "/icons/profilez.equipmentz.jpg",
+        "key": "equipmentz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
         "child": "filez",
         "label": "FileZ",
         "file": "profilez.filez.png",
@@ -1519,6 +1542,16 @@ export const ICON_TREE = [
         "file": "profilez.voicez.jpg",
         "art": "/icons/profilez.voicez.jpg",
         "key": "voicez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "wishlistz",
+        "label": "WishlistZ",
+        "file": "profilez.wishlistz.jpg",
+        "art": "/icons/profilez.wishlistz.jpg",
+        "key": "wishlistz.png",
         "status": "live",
         "note": "",
         "also": []

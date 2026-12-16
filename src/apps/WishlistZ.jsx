@@ -1,0 +1,222 @@
+// WishlistZ 🛒 — the music equipment, software and clothes a member wants. A ProfileZ child, private to its owner.
+//
+// It decides nothing. The kinds, the plan's number, every refusal, the shop links and the sentence saying what each tier
+// buys are `/api/economy/wishlistz/` (wishlistz.py). Three things the screen keeps to:
+//  * The price of every control is on it before the press: a wish is free and pays nothing, a reward made from it is free,
+//    and bringing a got wish into gear is free (EquipmentZ) — said where each is.
+//  * The tier buys WHERE to buy, never whether to want: your own link on a wish is free; Premium gets a row of shop
+//    searches per wish. Free is told what Premium adds, once, with the way to it.
+//  * Nothing buys anything. No shop lets another app check out without a card and login, so the screen says so instead
+//    of implying a "buy for me" that does not exist.
+import { useEffect, useState } from "react";
+import { Loader2, Trash2 } from "lucide-react";
+import { api } from "../api.js";
+import { asDict, asList } from "../shape.js";
+import { IconImg } from "../IconImg.jsx";
+import { goToSpot } from "../goto.js";
+import { handOff } from "../handoff.js";
+import { budgetLine, dollars, importBody, parseDollars, progressLine, safeHref, wishBody, wishCount } from "../wishes.js";
+
+const BLANK = { name: "", kind: "gear", price: "", link: "", note: "", budget_category: "" };
+
+function Row({ w, categories, onChanged, setErr }) {
+  const [bring, setBring] = useState(false);
+  const [gotOpen, setGotOpen] = useState(false);
+  const [logIt, setLogIt] = useState(false);
+  const [said, setSaid] = useState("");
+  const [withPrice, setWithPrice] = useState(false);
+  const run = async (fn) => { setErr(""); try { await fn(); onChanged(); } catch (e) { setErr(e.message || "That didn't go through."); } };
+  const href = safeHref(w.link);
+  return (
+    <li className={`re-card space-y-2 ${w.got ? "opacity-80" : ""}`}>
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-bold">{w.name} {w.got && <span className="pill !border-emerald-300/40 !text-emerald-300">got it</span>}</p>
+          <p className="text-[11px] text-white/50">{w.kind_label}{w.price_cents != null ? ` · ${dollars(w.price_cents)}` : ""}{w.note ? ` · ${w.note}` : ""}</p>
+        </div>
+        <button type="button" aria-label={`Delete ${w.name}`} className="text-white/30 hover:text-mcz-ember"
+                onClick={() => window.confirm(`Delete "${w.name}" from your wishlist?`) && run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "DELETE" }))}>
+          <Trash2 size={14} />
+        </button>
+      </div>
+
+      {!w.got && w.price_cents != null && (
+        <div className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-2 text-[11px]" data-tour="wishlistz-budget">
+          {w.budget ? (
+            <p className={w.budget.affordable ? "text-emerald-300" : "text-mcz-gold"}>
+              💰 BudgetZ {w.budget.affordable ? "says go ahead" : "says not yet"} — {budgetLine(w.budget)}
+            </p>
+          ) : <p className="text-white/50">💰 BudgetZ couldn't be read just now.</p>}
+          <div className="flex flex-wrap items-center gap-2 text-white/55">
+            <label className="flex items-center gap-1.5">Checked against
+              <select className="neon-input !w-auto !py-0.5 text-[11px]" data-nomemo="true" value={w.budget_category_set ? w.budget_category : ""}
+                      aria-label={`BudgetZ category for ${w.name}`}
+                      onChange={(e) => run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: { budget_category: e.target.value } }))}>
+                <option value="">Automatic ({w.budget_category_set ? "…" : w.budget_category})</option>
+                {asList(categories).map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <button type="button" className="re-link" onClick={() => goToSpot("budgetz", "")}>Open BudgetZ</button>
+            <span>It only reads: nothing is spent or set aside.</span>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        {href && <a href={href} target="_blank" rel="nofollow noopener noreferrer" className="pill !border-mcz-cyan/50 !text-mcz-cyan">Your buy link ↗</a>}
+        {w.where_to_buy.map((s) => (
+          <a key={s.key} href={safeHref(s.url)} target="_blank" rel="nofollow noopener noreferrer" className="pill">{s.label} ↗</a>
+        ))}
+      </div>
+
+      {w.reward ? (
+        <p className="text-[11px] text-white/70">
+          🎁 ReWardZ: {progressLine(w.reward)}{" "}
+          <button type="button" className="re-link" onClick={() => goToSpot("rewardz", `rewardz-${w.reward.id}`)}>open</button>
+        </p>
+      ) : !w.got && (
+        <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]"
+                onClick={() => handOff("rewardz", "rewardz-new", { wish: w.id })}>
+          🎁 Reward myself for it · free
+        </button>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <button type="button" className="re-btn !w-auto px-3 py-1" aria-expanded={gotOpen}
+                onClick={() => (w.got ? run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: { got: false } })) : setGotOpen(!gotOpen))}>
+          {w.got ? "Put it back on the list" : "I got it"}
+        </button>
+        {w.got && w.kind !== "merch" && (
+          <button type="button" className="re-btn !w-auto px-3 py-1" onClick={() => setBring(!bring)} aria-expanded={bring}>🎸 Add to my gear</button>
+        )}
+      </div>
+      {gotOpen && !w.got && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-[11px]">
+          {w.price_cents != null && (
+            <label className="flex items-center gap-2 text-white/75">
+              <input type="checkbox" checked={logIt} onChange={(e) => setLogIt(e.target.checked)} />
+              Also log {dollars(w.price_cents)} in BudgetZ as spent, in {w.budget_category} — only if you tick it
+            </label>
+          )}
+          <button type="button" className="neon-btn-primary !w-auto px-3 py-1 text-xs"
+                  onClick={() => run(async () => {
+                    const r = await api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: { got: true, log_spend: logIt } });
+                    setSaid(r.budget_logged?.reason || ""); setGotOpen(false);
+                  })}>
+            Mark it got · free
+          </button>
+        </div>
+      )}
+      {said && <p className="text-[11px] text-emerald-300">{said}</p>}
+      {bring && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-[11px]">
+          <p className="text-white/60">Free. It joins your gear (EquipmentZ) with its name{w.link ? " and your buy link" : ""}; this wish stays here as the record.</p>
+          {w.price_cents != null && (
+            <label className="flex items-center gap-2 text-white/75">
+              <input type="checkbox" checked={withPrice} onChange={(e) => setWithPrice(e.target.checked)} />
+              Bring its price ({dollars(w.price_cents)}) over as what the piece is worth — it is shown with the piece, as your inventory setting allows.
+            </label>
+          )}
+          <button type="button" className="neon-btn-primary !w-auto px-3 py-1 text-xs"
+                  onClick={() => run(async () => { await api("/api/economy/equipmentz/import/", { method: "POST", body: importBody({ wish: w.id, kind: w.kind === "instrument" ? "instrument" : "other", with_price: withPrice }) }); goToSpot("equipmentz", ""); })}>
+            Add to my gear · free
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function WishlistZ() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [f, setF] = useState(BLANK);
+  const [busy, setBusy] = useState(false);
+
+  const load = () => api("/api/economy/wishlistz/").then((r) => { setD(asDict(r)); setErr(""); }).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+
+  async function add(e) {
+    e.preventDefault();
+    const made = wishBody(f);
+    if (made.error) { setErr(made.error); return; }
+    setBusy(true); setErr("");
+    try { await api("/api/economy/wishlistz/", { method: "POST", body: made.body }); setF(BLANK); await load(); }
+    catch (x) { setErr(x.message || "That didn't go through."); } finally { setBusy(false); }
+  }
+
+  const items = asList(d?.items);
+  const active = items.filter((w) => !w.got);
+  const got = items.filter((w) => w.got);
+  const full = d && d.limit != null && d.used >= d.limit;
+  const priceBad = f.price && parseDollars(f.price).error;
+  return (
+    <div className="space-y-5" data-tour="wishlistz">
+      <header className="flex items-center gap-4">
+        <IconImg icon="wishlistz.png" alt="" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+        <div className="min-w-0">
+          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">WishlistZ</h2>
+          <p className="text-sm text-white/60">Gear, stands, storage, software and clothes you want — checked against your budget before you buy.</p>
+        </div>
+      </header>
+
+      {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
+      {!d && !err && <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
+
+      {d && (
+        <>
+          <p className="text-[12px] text-white/55">{d.note} {d.budget_note}</p>
+
+          <form onSubmit={add} className="re-card space-y-2" data-tour="wishlistz-add">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input className="neon-input" placeholder="What do you want? (Shure SM7B…)" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
+              <select className="neon-input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Kind">
+                {asList(d.kinds).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+              </select>
+              <input className="neon-input" inputMode="decimal" placeholder="Price in dollars (optional)" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} aria-invalid={!!priceBad} />
+              <input className="neon-input" placeholder="Your own buy link (optional)" value={f.link} maxLength={500} onChange={(e) => setF({ ...f, link: e.target.value })} />
+            </div>
+            <select className="neon-input" data-nomemo="true" value={f.budget_category} aria-label="BudgetZ category to check it against"
+                    onChange={(e) => setF({ ...f, budget_category: e.target.value })}>
+              <option value="">BudgetZ category: automatic for its kind</option>
+              {asList(d.categories).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <input className="neon-input" placeholder="Note (optional)" value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} />
+            {priceBad && <p className="text-[11px] text-mcz-ember">{priceBad}</p>}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-white/55">
+              <button className="neon-btn-primary !w-auto px-4 py-2 text-xs disabled:opacity-40" disabled={busy || full || !f.name.trim()}>Add wish · free</button>
+              <span>{wishCount(d.used, d.limit)}{d.next ? ` · ${d.next}` : ""}</span>
+              {full && <span className="text-mcz-gold">Every wish stays; mark one as got or delete one to make room.</span>}
+            </div>
+          </form>
+
+          {!d.buy.allowed && (
+            <p className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px] text-white/70" data-tour="wishlistz-buy-locked">
+              🛒 {d.buy.locked}
+              <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={() => goToSpot("membershipz", "membershipz-plans")}>See Premium</button>
+            </p>
+          )}
+          {d.buy.allowed && <p className="text-[11px] text-white/50">🛒 {d.buy.note}</p>}
+
+          <section data-tour="wishlistz-list" className="space-y-2">
+            {active.length === 0 && <p className="text-sm text-white/55">Nothing on your list yet. Add the first thing you want above.</p>}
+            <ul className="space-y-2">{active.map((w) => <Row key={w.id} w={w} categories={d.categories} onChanged={load} setErr={setErr} />)}</ul>
+          </section>
+
+          {got.length > 0 && (
+            <details className="space-y-2">
+              <summary className="cursor-pointer text-sm text-white/70">Got it ({got.length})</summary>
+              <ul className="mt-2 space-y-2">{got.map((w) => <Row key={w.id} w={w} categories={d.categories} onChanged={load} setErr={setErr} />)}</ul>
+            </details>
+          )}
+
+          <div className="space-y-1 rounded-xl border border-white/10 bg-black/20 p-3 text-[12px] text-white/65" data-tour="wishlistz-auto">
+            <p>🎁 <b>Earn it.</b> Turn a wish into a ReWardZ goal — finish tasks in Lilith and it's yours to treat yourself with.</p>
+            <p className="text-white/50">{d.auto?.note}</p>
+            <button type="button" className="re-link" onClick={() => goToSpot("rewardz", "rewardz-new")}>Open ReWardZ</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

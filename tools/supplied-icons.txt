@@ -68,6 +68,7 @@ labelz.png
 languagez.jpg
 lilith.png
 lilith.routinez.jpg
+lilith.rewardz.jpg
 lilith.someday.png
 lilith.taskz.jpg
 lilith.today.png
@@ -92,6 +93,8 @@ personaz.videographer.png
 pivkconnectz.png
 profilez.png
 profilez.lookzmaxz.jpg
+profilez.wishlistz.jpg
+profilez.equipmentz.jpg
 profilez.preferencez.png
 profilez.religionz.jpg
 rapz.png

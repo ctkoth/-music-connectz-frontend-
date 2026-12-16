@@ -33,6 +33,7 @@ import TabInfoModal from "../components/TabInfoModal.jsx";
 import { LILITH_TAB_INFO } from "../lilithTabs.js";
 import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines } from "../components/LilithCTA.jsx";
 import LilithAuto from "../components/LilithAuto.jsx";
+import RewardStrip from "../components/RewardStrip.jsx";
 import { AreaField, ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
 import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
 import { areaChipText, byDue, byPosition, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
@@ -590,6 +591,7 @@ export default function Lilith() {
       )}
 
       <LilithAuto auto={board?.auto} onChanged={load} />
+      <RewardStrip />
       <Suggested items={asList(board?.suggested)} add={addStarter} busyKey={addingKey} />
 
       <section className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3">

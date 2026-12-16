@@ -35,7 +35,7 @@ const NAMES = {
   coach_best: "My CoachZ best scores, and the coach's feedback on each",
   status: "My status line",
   last_active: "When I was last active (today, this week, this month — never a time)",
-  inventory_value: "What my InVenTorieZ is worth",
+  inventory_value: "What my EquipmentZ is worth",
 };
 const nameOf = (f) => NAMES[f] || f.replace(/_/g, " ");
 const same = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();

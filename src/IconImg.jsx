@@ -196,6 +196,10 @@ export const CUSTOM_ICONS = {
   "genrez.jpg": "/icons/genrez.jpg",
   "budgetz.jpg": "/icons/budgetz.jpg",
   "lookmaxz.png": "/icons/lookzmaxz.jpg",
+  // Corey's neon art for the two new children: WishlistZ under ProfileZ, ReWardZ under Lilith.
+  "wishlistz.png": "/icons/profilez.wishlistz.jpg",
+  "rewardz.png": "/icons/lilith.rewardz.jpg",
+  "equipmentz.png": "/icons/profilez.equipmentz.jpg",
   "producez.png": "/icons/producez.jpg",   // Corey's art (Nov 9)
   "inventoriez.png": "/icons/inventoriez.jpg",   // Corey's art (Oct 28)
   "beatz.png": "/icons/beatz.jpg",          // Corey's art (Oct 22)

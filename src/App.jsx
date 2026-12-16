@@ -118,6 +118,9 @@ const IntelligenceZ = lazy(lazyRoute(() => import("./apps/IntelligenceZ.jsx")));
 const ViewZ = lazy(lazyRoute(() => import("./apps/ViewZ.jsx")));
 const VideoConnectZ = lazy(lazyRoute(() => import("./apps/VideoConnectZ.jsx")));
 const MetricZ = lazy(lazyRoute(() => import("./apps/MetricZ.jsx")));
+const WishlistZ = lazy(lazyRoute(() => import("./apps/WishlistZ.jsx")));
+const EquipmentZ = lazy(lazyRoute(() => import("./apps/EquipmentZ.jsx")));
+const ReWardZ = lazy(lazyRoute(() => import("./apps/ReWardZ.jsx")));
 const FaceZ = lazy(lazyRoute(() => import("./apps/FaceZ.jsx")));
 const LookmaxZ = lazy(lazyRoute(() => import("./apps/LookmaxZ.jsx")));
 const PersonaZ = lazy(lazyRoute(() => import("./apps/PersonaZ.jsx")));
@@ -262,6 +265,12 @@ const TABS = [
   { key: "preferencez", label: "PreferenceZ", icon: "preferencez.png", el: <MetricZ kind="preferencez" /> },
   { key: "substancez", label: "SubstanceZ", icon: "substancez.png", el: <MetricZ kind="substancez" /> },
   { key: "zodiacz", label: "ZodiacZ", icon: "zodiacz.png", el: <MetricZ kind="zodiacz" /> },
+  // The rest of ProfileZ's children (the parent holds PreferenceZ, SubstanceZ, ZodiacZ and these): where members say their
+  // family comes from, what a member wants, the gear they own, and — under Lilith — the treat a finished task earns.
+  { key: "nationalitiez", label: "NationalitieZ", icon: "nationalitiez.png", el: <MetricZ kind="nationalitiez" /> },
+  { key: "wishlistz", label: "WishlistZ", icon: "wishlistz.png", el: <WishlistZ /> },
+  { key: "equipmentz", label: "EquipmentZ", icon: "equipmentz.png", el: <EquipmentZ /> },
+  { key: "rewardz", label: "ReWardZ", icon: "rewardz.png", el: <ReWardZ /> },
   { key: "facez", label: "FaceZ", icon: "facez.png", el: <FaceZ /> },
   { key: "lookmaxz", label: "LookZMaxZ", icon: "lookmaxz.png", el: <LookmaxZ /> },
   { key: "distributez", label: "DistributeZ", icon: "distributez.png", el: <DistributeZ /> },

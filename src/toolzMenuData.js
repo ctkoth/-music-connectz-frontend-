@@ -234,6 +234,14 @@ export const TOOLZ_MENU = {
         { key: 'personaz', label: 'PersonaZ', color: 'magenta', desc: 'Every persona and skill — yours with start dates, or find who else has them' },
         { key: 'facez', label: 'FaceZ', color: 'cyan', desc: 'Faces for your AI videos — and rate others (18+)' },
         { key: 'zodiacz', label: 'ZodiacZ', color: 'yellow', desc: 'Every sign, its members, and today\'s horoscope' },
+        { key: 'nationalitiez', label: 'NationalitieZ', color: 'cyan', desc: 'Where members say their family comes from — every heritage, its count, and who is behind it' },
+      ]
+    },
+    {
+      group: 'What you want and what you own',
+      apps: [
+        { key: 'wishlistz', label: 'WishlistZ', color: 'magenta', desc: 'The gear, software and clothes you want — your own buy links free, shop links on Premium, private to you' },
+        { key: 'equipmentz', label: 'EquipmentZ', color: 'cyan', desc: 'The music gear you own and where you bought it — bring in a wish you got or a reward you claimed' },
       ]
     },
   ],
@@ -258,6 +266,7 @@ export const TOOLZ_MENU = {
   ],
   'Lilith': [
     { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
+    { key: 'rewardz', label: 'ReWardZ', color: 'yellow', desc: 'A treat you promise yourself for finishing tasks — you set it, Premium gets the goal suggested, StatZ has Lilith make it' },
   ],
   // Corey: DawZ, MangaZ and AnimeZ on one screen — make music, draw it, animate it.
   'StudioZ': [
