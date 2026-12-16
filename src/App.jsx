@@ -5,7 +5,7 @@ import { useScreenShape, splitLayout } from "./useScreenShape.js";
 import { api } from "./api.js";
 import { asList } from "./shape.js";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { Loader2, LogOut, ChevronLeft, ChevronRight, Volume2, VolumeX, Bell, X, Settings as GearIcon } from "lucide-react";
+import { Loader2, LogOut, ChevronLeft, ChevronRight, Volume2, VolumeX, Bell, X, MoreHorizontal, Settings as GearIcon } from "lucide-react";
 import { isSoundOn, playSoundPreview, setSoundOn } from "./sound.js";
 import { track } from "./track.js";
 import { openable } from "./openable.js";
@@ -74,6 +74,7 @@ import { useViewTracker } from "./viewz.js";
 import { HoroscopeLayer } from "./components/Horoscope.jsx";
 import TierPanel from "./components/TierPanel.jsx";
 import { LOGO } from "./logo.js";
+import GuideZLink from "./components/GuideZLink.jsx";
 import GuidePage from "./GuidePage.jsx";
 
 const Login = lazy(lazyRoute(() => import("./auth/Login.jsx")));
@@ -545,6 +546,25 @@ function SoundToggle() {
     >
       {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
     </button>
+  );
+}
+
+// Phone-only: the sound switch and the language picker, behind one button. Nothing is removed from the phone, only
+// folded, because the row has to hold the logo, the profile bubble and GuideZ at 360px. Mounted only while open.
+function HeaderMore() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative sm:hidden" data-header-more>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Sound and language"
+              title="Sound and language" className="rounded-lg p-1.5 text-white/60 hover:bg-white/10">
+        <MoreHorizontal size={16} />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-10 z-[55] flex items-center gap-3 rounded-xl border border-white/15 bg-mcz-bg p-2 shadow-2xl">
+          <SoundToggle /><LangPicker />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1032,7 +1052,7 @@ function Home() {
         <ReturnBar />
         <UpdateNotice />
         <div
-          className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-3 sm:gap-3"
+          className="mx-auto flex max-w-4xl items-center gap-1 px-3 py-3 sm:gap-3 sm:px-4"
           style={{ boxShadow: "0 1px 0 rgba(168,85,247,0.15)" }}
         >
           {/* Previous/next tab is a desktop nicety. On a phone the dock is the
@@ -1049,9 +1069,9 @@ function Home() {
             </a>
           </div>
 
-          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex items-center gap-2"
-             title="Music ConnectZ — every app">
-            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
+          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex shrink-0 items-center gap-2"
+             title="Music ConnectZ — home" data-home-logo>
+            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 shrink-0 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
               Music ConnectZ
             </span>
@@ -1092,23 +1112,26 @@ function Home() {
 
           <a
             {...openable("/profile", () => openTab("profilez"))}
-            className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1 py-1 hover:bg-white/10 sm:px-2"
             title="ProfileZ — ctrl/cmd-click for a new tab"
           >
             {/* Their own photo; until they have one, the linked sign-in picture, then the placeholder. */}
             {myPhoto
-              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 rounded-full object-cover" />
-              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />}
+              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />}
           </a>
           <NotificationsButton onClick={() => setNotificationsOpen(true)} />
           <SoundzButton onClick={() => setSoundzOpen(true)} />
-          <SoundToggle />
-          <LangPicker />
+          {/* On a phone the sound switch and the language picker fold into one ⋯ so the row has room for the profile
+              bubble, the logo and GuideZ at the far right; at sm and up they sit in the row as before. */}
+          <div className="hidden items-center gap-3 sm:flex"><SoundToggle /><LangPicker /></div>
+          <HeaderMore />
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
           <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
             <LogOut size={16} />
           </button>
+          <GuideZLink />
         </div>
 
         {/* No tab bar: PickConnectZ at the foot of the screen is the primary
@@ -1405,7 +1428,7 @@ function PublicTool({ title, heading, blurb, el, pitch, cta }) {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
       </header>
       <h1 className="mb-1 font-display text-2xl font-extrabold tracking-tight text-white">{heading || title}</h1>
       <p className="mb-4 text-sm text-white/55">{blurb ? `${blurb} ` : ""}Free, no account, nothing to install.</p>

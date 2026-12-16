@@ -14,6 +14,7 @@ import { RadarLegend } from "../components/Radar.jsx";
 import { TierBadge, TierLadder } from "../components/ScoreCard.jsx";
 import { FeelzTips, MixTips } from "../components/FeelTips.jsx";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 import { SPINAZ } from "../resources.js";
 import { channel } from "../track.js";
 
@@ -51,7 +52,7 @@ export default function ScoreCard() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
       </header>
 
       {err && <p role="alert" className="text-mcz-ember">{err} <Link to="/try" className="re-link">Get your own take scored</Link></p>}

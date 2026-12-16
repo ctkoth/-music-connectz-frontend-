@@ -4,6 +4,7 @@
 // sign-in with the inviter already filled in as who to share with — if they want to.
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { SiteBar } from "../components/GuideZLink.jsx";
 import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { setLanding } from "../landing.js";
@@ -32,6 +33,7 @@ export default function RateInvite() {
   if (!loading && user && d) return <Navigate to={`${pathFor("lookmaxz")}?for=${encodeURIComponent(d.username)}`} replace />;
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center space-y-4 p-6 text-white">
+      <SiteBar />
       <h1 className="font-display text-2xl font-extrabold">✨ LookZMaxZ</h1>
       {gone && <p className="text-white/70">That invite link doesn't point at a member any more.</p>}
       {d && (

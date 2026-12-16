@@ -8,6 +8,7 @@ import JoinLink from "../components/JoinLink.jsx";
 import SocialBar from "../components/SocialBar.jsx";
 import { api, tokenStore } from "../api.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 export default function PublicShared() {
   const { token } = useParams();
@@ -24,7 +25,10 @@ export default function PublicShared() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display font-extrabold">Music ConnectZ</span>
         </Link>
-        {!signedIn && <JoinLink owner={d?.owner} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white">Join free</JoinLink>}
+        <div className="flex items-center gap-3">
+          {!signedIn && <JoinLink owner={d?.owner} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white">Join free</JoinLink>}
+          <GuideZLink />
+        </div>
       </header>
       {err && <p className="text-mcz-ember">{err}</p>}
       {d && (

@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
-import { parentFor, recalledParent } from "../parents.js";
+import { isSelfParent, parentFor, recalledParent } from "../parents.js";
 import { handOff } from "../handoff.js";
 import { historyReach, noteMove } from "../navReach.js";
 import { IconImg } from "../IconImg.jsx";
 import { CATEGORY_ICON_KEY } from "../toolzMenuData.js";
+import { LOGO } from "../logo.js";
 
 // Where you can go from the top of an app: back and forward through the places you have been, and the
 // parent's own icon and name ("SkillZ" over SingZ), which is the way up to the group the app lives in.
@@ -25,7 +26,9 @@ export default function ParentButton({ tab }) {
   const ahead = noteMove(window.history.state?.idx, type);
   const { canBack, canForward } = historyReach(window.history.state, ahead);
   const parent = tab === "toolz" ? null : parentFor(tab, recalledParent(tab));
-  const icon = parent ? CATEGORY_ICON_KEY[parent] : null;
+  // BodieZ is a category AND an app, so "up to BodieZ" from BodieZ goes nowhere: its parent is the homepage, drawn as the logo.
+  const home = isSelfParent(tab, parent);
+  const icon = parent && !home ? CATEGORY_ICON_KEY[parent] : null;
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2" data-tour="app-nav">
       <button type="button" data-nav="back" disabled={!canBack} onClick={() => navigate(-1)}
@@ -36,7 +39,15 @@ export default function ParentButton({ tab }) {
               title="Forward again" aria-label="Forward" className={STEP}>
         <ChevronRight size={18} aria-hidden="true" />
       </button>
-      {parent && (
+      {home && (
+        <button type="button" data-parent-button="home" data-tour="parent-button" onClick={() => navigate("/")}
+                title="Up to the homepage, where every app is" aria-label="Up to the homepage"
+                className="inline-flex items-center gap-2 rounded-full border border-mcz-cyan/40 py-1 pl-1 pr-3 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
+          <img src={LOGO} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+          Home
+        </button>
+      )}
+      {parent && !home && (
         <button type="button" data-parent-button={parent} data-tour="parent-button"
                 onClick={() => handOff("toolz", null, { category: parent })}
                 title={`Up to ${parent}, the group this app is in`}

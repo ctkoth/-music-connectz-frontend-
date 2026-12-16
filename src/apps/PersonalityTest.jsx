@@ -23,6 +23,7 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { api } from "../api.js";
 import { track } from "../track.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 import { Medal } from "../BadgeWear.jsx";
 import { keepOffer } from "../personalityBadges.js";
 import { IconImg } from "../IconImg.jsx";
@@ -89,7 +90,7 @@ export default function PersonalityTest() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
       </header>
 
       {result ? (

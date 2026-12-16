@@ -4,6 +4,7 @@
 // sees of a post, and the page ends in the two doors a visitor can use: the free take and joining.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { SiteBar } from "../components/GuideZLink.jsx";
 import { api } from "../api.js";
 import { usePageTitle } from "../pageTitle.js";
 
@@ -32,6 +33,7 @@ export default function Explore() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <SiteBar />
       <header className="space-y-1">
         <h1 className="font-display text-3xl font-extrabold text-mcz-cyan">Browse</h1>
         <p className="text-sm text-white/60">{note || "Public posts from members. No account needed to look."}</p>

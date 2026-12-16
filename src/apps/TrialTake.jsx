@@ -25,6 +25,7 @@ import { beatVerdict } from "../challenge.js";
 
 import { TRIAL_APP_KEY, TRIAL_TOKEN_KEY } from "../trialToken.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 import { STANDALONE } from "../standalone.js";
 
 // The doors the front door offers come from GET /api/economy/trialdoorz/,
@@ -238,7 +239,7 @@ export default function TrialTake() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
       </header>
 
       <div className="mb-4">

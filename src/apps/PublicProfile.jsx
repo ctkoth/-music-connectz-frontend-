@@ -26,6 +26,7 @@ import MentionText from "../MentionParser.jsx";
 import CopyLink from "../CopyLink.jsx";
 import Gallery from "../components/Gallery.jsx";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 const money = (cents) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
@@ -55,6 +56,7 @@ export default function PublicProfile() {
         <div className="flex items-center gap-4">
           <Link to="/login" className="text-sm font-semibold text-white/70 hover:text-white">Sign in</Link>
           <JoinLink owner={username} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white hover:brightness-110">Join free</JoinLink>
+          <GuideZLink />
         </div>
       </header>
 

@@ -36,3 +36,8 @@ export function rememberParent(tab, category, storage = typeof sessionStorage !=
 export function recalledParent(tab, storage = typeof sessionStorage !== "undefined" ? sessionStorage : null) {
   try { return storage?.getItem(KEY(tab)) || null; } catch { return null; }
 }
+
+/** A category named for the app itself (BodieZ holds bodiez) is not the app's parent: its parent is Home. */
+export function isSelfParent(tab, parent) {
+  return !!tab && !!parent && String(parent).toLowerCase() === String(tab).toLowerCase();
+}

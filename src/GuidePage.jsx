@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { GuideList } from "./GuideList.jsx";
 import { LOGO } from "./logo.js";
+import GuideZLink from "./components/GuideZLink.jsx";
 import { track } from "./track.js";
 import { usePageTitle } from "./pageTitle.js";
 
@@ -23,7 +24,7 @@ export default function GuidePage() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
       </header>
 
       <h1 className="mb-1 font-display text-2xl font-extrabold tracking-tight text-white">🎵 What's on Music ConnectZ</h1>

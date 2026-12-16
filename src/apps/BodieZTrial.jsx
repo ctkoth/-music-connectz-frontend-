@@ -21,6 +21,7 @@ import EquipmentPicker, { toggleEquipment } from "./EquipmentPicker.jsx";
 
 import { TRIAL_SPLIT_KEY } from "../trialSplit.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 // The trial's Change control. Same button and equipment chips as the member app's
 // ExerciseSwap, but a plain list of the SAME muscle's exercises instead of the full
@@ -84,7 +85,7 @@ function Header() {
         <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
         <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
       </Link>
-      <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+      <div className="flex items-center gap-4"><Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link><GuideZLink /></div>
     </header>
   );
 }

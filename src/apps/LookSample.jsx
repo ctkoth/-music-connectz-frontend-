@@ -4,6 +4,7 @@
 // nobody, which is why it needs no age gate. Everything on it is the server's (`/lookmaxz/sample/`).
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { SiteBar } from "../components/GuideZLink.jsx";
 import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { RatingRow } from "../components/Rating.jsx";
@@ -22,6 +23,7 @@ export default function LookSample() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 text-white">
+      <SiteBar />
       <h1 className="font-display text-2xl font-extrabold">✨ LookZMaxZ — an example reading</h1>
       {err && <p className="text-sm text-white/70">The example couldn't load. Try again in a moment.</p>}
       {d && (

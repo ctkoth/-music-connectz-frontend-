@@ -98,3 +98,30 @@ test("the nav row is the browser's own history and sits above the app, never ins
   assert.match(btn, /navigate\(1\)/);
   assert.match(btn, /if \(IN_SHELL\) return null/);
 });
+
+test("an app that is also its own category has the homepage as its parent, drawn as the logo", async () => {
+  const { isSelfParent } = await import("./parents.js");
+  assert.equal(isSelfParent("bodiez", "BodieZ"), true);
+  assert.equal(isSelfParent("singz", "SkillZ"), false);
+  assert.equal(isSelfParent("", "BodieZ"), false);
+  const fs = (await import("node:fs")).default;
+  const btn = fs.readFileSync(new URL("./components/ParentButton.jsx", import.meta.url), "utf8");
+  assert.match(btn, /data-parent-button="home"/);
+  assert.match(btn, /src=\{LOGO\}/);
+});
+
+test("GuideZ is the top-right button on every public page and the signed-in header, and the logo is the way home", async () => {
+  const fs = (await import("node:fs")).default;
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  for (const f of ["./GuidePage.jsx", "./Landing.jsx", "./auth/AuthShell.jsx", "./apps/TrialTake.jsx", "./apps/PublicPost.jsx",
+    "./apps/PublicProfile.jsx", "./apps/PublicBattle.jsx", "./apps/PublicLesson.jsx", "./apps/PublicPlaylist.jsx", "./apps/PublicOffer.jsx",
+    "./apps/PublicShared.jsx", "./apps/ScoreCard.jsx", "./apps/PersonalityTest.jsx", "./apps/BodieZTrial.jsx", "./App.jsx"]) {
+    assert.match(read(f), /<GuideZLink/, f);
+  }
+  for (const f of ["./apps/Explore.jsx", "./apps/RateInvite.jsx", "./apps/LookSample.jsx"]) assert.match(read(f), /<SiteBar/, f);
+  const app = read("./App.jsx");
+  assert.match(app, /data-home-logo/);
+  assert.match(app, /flex shrink-0 items-center gap-2"\s+title="Music ConnectZ — home"/);
+  const g = read("./components/GuideZLink.jsx");
+  assert.doesNotMatch(g, /App\.jsx|api\.js/, "the trial door renders this without the app shell");
+});

@@ -4111,3 +4111,16 @@ The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvat
 and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
 next rather than showing a broken image. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
 and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+
+## The logo goes home and GuideZ is top right, on every page (Corey, Dec 2026)
+
+Every page carries the textless logo at the top left (to the homepage `/`) and **GuideZ** at the top right (to `/guide`, the page that says what every app does).
+`components/GuideZLink.jsx` is the one button (art `public/icons/guidez-128.jpg`, 512px beside it) and `SiteBar` is a header for a page that had none (Explore, the
+rate invite, the LookZMaxZ sample). It is in the signed-in header (`App.jsx`, far right), the landing, sign-in screens (`AuthShell`), the trial door, `/guide` itself and every
+public page. **It imports only the router and `logo.js`**: `/try` renders it without the app shell (`leanPaths.test.mjs`). Standalone shells get none (no /guide).
+
+- **The signed-in header was squeezing the logo and the profile bubble into slivers** at phone width (neither had `shrink-0`, so the crowded flex row crushed them; the tab title was already
+  collapsing to nothing). Both are `shrink-0` now, the row is `gap-1 px-3` on a phone, and the sound switch and language picker fold into one **⋯** (`HeaderMore`, phone only; they sit in the row
+  from `sm` up). Measured at 360 and 412px: nothing scrolls sideways, GuideZ ends inside the screen.
+- **An app that is also its own category (BodieZ) has the homepage as its parent**, drawn as the textless logo and the word Home (`parents.isSelfParent`), instead of "Up to BodieZ" from BodieZ.
+- Driven in a browser at 360 and 412px, signed out (/guide, /try, /login, /explore) and as `corey` (SingZ shows SkillZ, BodieZ shows the logo + Home), the ⋯ menu opening; no page errors.

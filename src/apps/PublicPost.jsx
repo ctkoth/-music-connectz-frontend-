@@ -25,6 +25,7 @@ import MentionText from "../MentionParser.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
 import { ratingTone } from "../rating.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 export default function PublicPost() {
   const { id } = useParams();
@@ -69,6 +70,7 @@ export default function PublicPost() {
         <div className="flex items-center gap-4">
           <Link to="/login" className="text-sm font-semibold text-white/70 hover:text-white">Sign in</Link>
           <JoinLink owner={post?.author} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white hover:brightness-110">Join free</JoinLink>
+          <GuideZLink />
         </div>
       </header>
 

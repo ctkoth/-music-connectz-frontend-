@@ -13,6 +13,7 @@ import TryLink from "../components/TryLink.jsx";
 import { AlertCircle, Loader2, Swords, Trophy } from "lucide-react";
 import { api } from "../api.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 const KIND = { "1v1": "1v1 battle", freestyle: "Freestyle battle", cypher: "Cypher" };
 const STATUS = { pending: "Waiting on the challenge to be accepted", open: "Live — entries and ratings open",
@@ -49,6 +50,7 @@ export default function PublicBattle() {
         <div className="flex items-center gap-4">
           <Link to="/login" className="text-sm font-semibold text-white/70 hover:text-white">Sign in</Link>
           <JoinLink owner={b?.host} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white hover:brightness-110">Join free</JoinLink>
+          <GuideZLink />
         </div>
       </header>
 

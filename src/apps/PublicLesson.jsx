@@ -10,6 +10,7 @@ import TryLink from "../components/TryLink.jsx";
 import { AlertCircle, GraduationCap, Loader2, MapPin } from "lucide-react";
 import { api } from "../api.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 const PER = { per_hour: "an hour", per_lesson: "a lesson" };
 
@@ -39,6 +40,7 @@ export default function PublicLesson() {
         <div className="flex items-center gap-4">
           <Link to="/login" className="text-sm font-semibold text-white/70 hover:text-white">Sign in</Link>
           <JoinLink owner={l?.teacher_username} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white hover:brightness-110">Join free</JoinLink>
+          <GuideZLink />
         </div>
       </header>
 

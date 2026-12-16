@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import DownloadTile, { AabLink } from "../components/DownloadTile.jsx";
 import { recommendedBuild, aabOnDesktop } from "../downloadBuilds.js";
 import { LOGO } from "../logo.js";
+import GuideZLink from "../components/GuideZLink.jsx";
 
 export const STANDALONE_NAME = { bodiez: "BodieZ", sentencez: "Sentence ConnectZ", intelligencez: "IntelligenceZ", skillz: "SkillZ" };
 
@@ -12,11 +13,12 @@ export function AuthShell({ title, subtitle, children }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
       <div className="mb-6 flex items-center gap-3">
-        <img src={LOGO} alt={import.meta.env.VITE_STANDALONE ? (STANDALONE_NAME[import.meta.env.VITE_STANDALONE] || "") : "Music ConnectZ"} className="h-12 w-12 rounded-xl shadow-neon" />
-        <div>
+        <a href="/" className="shrink-0" title="Music ConnectZ — home"><img src={LOGO} alt={import.meta.env.VITE_STANDALONE ? (STANDALONE_NAME[import.meta.env.VITE_STANDALONE] || "") : "Music ConnectZ"} className="h-12 w-12 rounded-xl shadow-neon" /></a>
+        <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
           {subtitle && <p className="text-sm text-white/55">{subtitle}</p>}
         </div>
+        <GuideZLink />
       </div>
       <div className="neon-frame space-y-5 p-6">{children}</div>
 
