@@ -4080,3 +4080,18 @@ sessionStorage by the menu's open handler), else the narrowest; ToolZ and GroupZ
 nothing narrower does. A category's own entry is not its child, an app under no category gets no button, and a standalone shell gets none
 (it has no ToolZ). The press hands the category to the menu (`handOff("toolz", …)`), which takes it only if it is a real category.
 `parents.test.mjs` pins it; every coach's parent is SkillZ. Not driven in a browser here (no backend running).
+
+## The dock is on every page, on a phone too, and holds the tier's number of apps
+
+PickConnectZ's strip of the member's own apps used to exist only from 640px up: on a phone the dock was four fixed tabs, so a pinned app
+showed on no page at all. `appsRow` now draws the same list in a strip above the four tabs (and in the wide dock), so the two cannot differ;
+the `+` opens the app list, where the pin on each tile puts an app in the dock.
+
+The dock holds the plan's number of apps (`dock_apps` from `/limits/`: Free 3, Premium 6, StatZ 12; the lowest plan's until the server
+answers). `dockSlots.js` shares those spots between three kinds: **pins** (the member's own), **most used** (default 2) and **last used**
+(default 1: the app opened most recently, other than the one on screen). Defaults never take the last spot, so Free's three are one pin,
+one most-used and one last-used. **Premium and above choose both automatic numbers** (steppers in the app list, kept on the device in
+`mcz_dock_auto`); Free sees the defaults and is told Premium can change them. A chosen number is the member's to spend, so Premium may give
+every spot to automatic ones. The steppers cannot squeeze out pins already held. Nobody loses a pin when a number moves: only a NEW pin is
+refused. The floating now-playing bar and the page's bottom padding grew to clear the taller phone dock. Merge the backend first (until
+`dock_apps` is served, the dock holds three). Not driven in a browser here, so the phone layout is unseen.
