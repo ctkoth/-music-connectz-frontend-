@@ -1,21 +1,51 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
 import { parentFor, recalledParent } from "../parents.js";
 import { handOff } from "../handoff.js";
+import { historyReach } from "../navReach.js";
+import { IconImg } from "../IconImg.jsx";
+import { CATEGORY_ICON_KEY } from "../toolzMenuData.js";
 
-// "← SkillZ" at the top of SingZ: the way back to the group an app lives in. It opens the parent's own
-// screen (the category), not Home, and it is free and leaves nothing behind: the app you were in is where
-// you left it. It decides nothing but where to go (parents.js); an app with no parent shows nothing.
+// Where you can go from the top of an app: back and forward through the places you have been, and the
+// parent's own icon and name ("SkillZ" over SingZ), which is the way up to the group the app lives in.
+// All three are free and leave nothing behind: the app you were in is where you left it. The parent opens
+// the category's own screen, not Home. Back and forward are the browser's own history, so they agree with
+// the browser's buttons and the phone's back gesture; a button with nowhere to go is dimmed, not hidden,
+// so the row does not jump about as you move. An app with no parent shows only the two arrows.
+//
+// navReach.js says whether either has anywhere to go.
+const STEP = "inline-flex h-9 w-9 items-center justify-center rounded-full border border-mcz-cyan/40 text-white hover:bg-mcz-cyan/15 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
+
 export default function ParentButton({ tab }) {
-  if (IN_SHELL || tab === "toolz") return null;
-  const parent = parentFor(tab, recalledParent(tab));
-  if (!parent) return null;
+  const navigate = useNavigate();
+  useLocation(); // re-read the history position after every move
+  if (IN_SHELL) return null;
+  const { canBack, canForward } = historyReach(window.history.state, window.history.length);
+  const parent = tab === "toolz" ? null : parentFor(tab, recalledParent(tab));
+  const icon = parent ? CATEGORY_ICON_KEY[parent] : null;
   return (
-    <button type="button" data-parent-button={parent} data-tour="parent-button"
-            onClick={() => handOff("toolz", null, { category: parent })}
-            title={`Back to ${parent}, the group this app is in`}
-            className="mb-2 inline-flex items-center gap-1 rounded-full border border-mcz-cyan/40 px-3 py-1 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
-      <ChevronLeft size={14} aria-hidden="true" /> {parent}
-    </button>
+    <div className="mb-2 flex flex-wrap items-center gap-2" data-tour="app-nav">
+      <button type="button" data-nav="back" disabled={!canBack} onClick={() => navigate(-1)}
+              title="Back to the screen you were on" aria-label="Back" className={STEP}>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <button type="button" data-nav="forward" disabled={!canForward} onClick={() => navigate(1)}
+              title="Forward again" aria-label="Forward" className={STEP}>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+      {parent && (
+        <button type="button" data-parent-button={parent} data-tour="parent-button"
+                onClick={() => handOff("toolz", null, { category: parent })}
+                title={`Up to ${parent}, the group this app is in`}
+                aria-label={`Up to ${parent}`}
+                className="inline-flex items-center gap-2 rounded-full border border-mcz-cyan/40 py-1 pl-1 pr-3 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
+          {icon
+            ? <IconImg icon={icon} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            : <span aria-hidden="true" className="pl-2">↑</span>}
+          {parent}
+        </button>
+      )}
+    </div>
   );
 }
