@@ -4062,3 +4062,10 @@ The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<i
 - **Two-factor** (`TwoFactorCard.jsx` in ProfileZ, the code box in `Login.jsx`): the server's wording throughout; recovery codes shown once.
 - **OCC** (`components/occ/OccTools.jsx`): editor, console, search, TellZ and GitZ. GitZ says there is no remote and no push.
 - **VoiceZ StyleZ** (`apps/VoiceZStyleZ.jsx`): every character's tone settings side by side, read from `/characterz/` and `/voicez/`. Free; edits go through CharacterZ.
+
+## Skill split on a CollabZ deal
+
+`components/SkillSplit.jsx` on every deal card: the contract (skill, member, agreed %), whether everyone has signed (accepting the
+deal signs), each row's rating and where it came from, the share it earns now and its floor — all the server's
+(`/collab/<id>/split/`). The starter edits it; the draft must show 100% before Save, and the screen says a change asks everyone to
+accept again. Each row carries a SocialBar on `skill:<post>:<skill>`, which is where listeners rate that skill on the song.
