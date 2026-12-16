@@ -4069,3 +4069,14 @@ The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<i
 deal signs), each row's rating and where it came from, the share it earns now and its floor — all the server's
 (`/collab/<id>/split/`). The starter edits it; the draft must show 100% before Save, and the screen says a change asks everyone to
 accept again. Each row carries a SocialBar on `skill:<post>:<skill>`, which is where listeners rate that skill on the song.
+
+## Every child app has a button to its parent (SingZ → SkillZ)
+
+`ParentButton.jsx` sits at the top of every app that lives under a ToolZ category, above the "what is this app" card: "← SkillZ" over
+SingZ, "← StudioZ" over DawZ. It opens the parent's own screen, not Home, and it is free and leaves nothing behind. `parents.js` decides
+which parent: it reads `toolzMenuData.js` (the menu's list, moved out of `ToolZMenu.jsx` so the shell can read it without the menu), so
+the button and the menu cannot disagree. An app under several parents shows the one the member OPENED IT FROM (remembered per tab in
+sessionStorage by the menu's open handler), else the narrowest; ToolZ and GroupZ hold nearly everything and are only the answer when
+nothing narrower does. A category's own entry is not its child, an app under no category gets no button, and a standalone shell gets none
+(it has no ToolZ). The press hands the category to the menu (`handOff("toolz", …)`), which takes it only if it is a real category.
+`parents.test.mjs` pins it; every coach's parent is SkillZ. Not driven in a browser here (no backend running).
