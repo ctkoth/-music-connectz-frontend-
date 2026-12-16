@@ -50,7 +50,7 @@ export default function NowPlayingBar() {
              onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
              onTimeUpdate={(e) => setT({ cur: e.currentTarget.currentTime, dur: e.currentTarget.duration })} />
       {track && compact && (
-        <div className="fixed bottom-[76px] left-2 z-40 flex max-w-[70vw] items-center gap-2 rounded-full border border-mcz-ember/40 bg-[#14121c]/95 py-1 pl-1 pr-3 shadow-neon backdrop-blur"
+        <div className="fixed bottom-[132px] sm:bottom-[76px] left-2 z-40 flex max-w-[70vw] items-center gap-2 rounded-full border border-mcz-ember/40 bg-[#14121c]/95 py-1 pl-1 pr-3 shadow-neon backdrop-blur"
              data-tour="now-playing">
           <button type="button" aria-label={playing ? "Pause" : "Play"}
                   onClick={() => window.dispatchEvent(new Event("mcz-player-toggle"))}
@@ -63,7 +63,7 @@ export default function NowPlayingBar() {
         </div>
       )}
       {track && !compact && (
-        <div className="fixed inset-x-2 bottom-[76px] z-40 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-mcz-ember/40 bg-[#14121c]/95 px-3 py-2 shadow-neon backdrop-blur"
+        <div className="fixed inset-x-2 bottom-[132px] sm:bottom-[76px] z-40 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-mcz-ember/40 bg-[#14121c]/95 px-3 py-2 shadow-neon backdrop-blur"
              data-tour="now-playing">
           <button type="button" aria-label={playing ? "Pause" : "Play"}
                   onClick={() => window.dispatchEvent(new Event("mcz-player-toggle"))}

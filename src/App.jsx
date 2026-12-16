@@ -1109,7 +1109,7 @@ function Home() {
       {/* pb leaves room for the fixed PickConnectZ dock */}
       {/* A playing track adds its bar (and a compact bar is smaller) above the dock, so the bottom of whatever is
           open — an editor's last tools, a form's save button — stays reachable instead of sitting under it. */}
-      <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-52" : "pb-64") : "pb-40"}`}>
+      <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-60 sm:pb-52" : "pb-72 sm:pb-64") : "pb-52 sm:pb-40"}`}>
         <p className="mb-4 text-xs text-white/60">
           Signed in as <span className="text-white/80" data-ugc="true">{user?.username}</span>
         </p>

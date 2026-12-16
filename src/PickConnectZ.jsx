@@ -5,8 +5,8 @@
 // two kinds of slot: apps the member pinned themselves, and "AI picks", which
 // are simply the apps they open most (tracked locally, never sent anywhere).
 //
-// Pin allowance is the plan's count (3 / 6 / unlimited) and lets the picks fill the
-// rest.
+// The dock holds the plan's number of apps (`dock_apps`: Free 3, Premium 6, StatZ 12): the member's own pins, their most-used apps and
+// their last-used one. Two spots are most-used and one is last-used by default; Premium and above choose both numbers (dockSlots.js).
 //
 // "Way less appz, more memberz": a brand-new member with no pins and no usage
 // used to see one line of hint text and an empty bar — technically minimal,
@@ -17,20 +17,21 @@
 // (not pins, so they never eat into the Free tier's 2-pin limit) until the
 // member's own usage replaces them with real AI picks.
 import { useCallback, useEffect, useState } from "react";
-import { AudioLines, Columns2, Compass, Home, LayoutGrid, User, Minus, Pencil, Pin, Plus, Search, Sparkles, X, PictureInPicture2 } from "lucide-react";
+import { AudioLines, Clock, Columns2, Compass, Home, LayoutGrid, User, Minus, Pencil, Pin, Plus, Search, Sparkles, X, PictureInPicture2 } from "lucide-react";
 import { IconImg } from "./IconImg.jsx";
 import { pathFor } from "./tabPaths.js";
 import { useWaiting } from "./waiting.js";
 import { openable } from "./openable.js";
 import { matchesApp, purposeOf } from "./appPurpose.js";
 import { FOCUS_MODE, inFocus } from "./focus.js";
+import { dockSlots, clampAuto } from "./dockSlots.js";
 
 import { loadLimits } from "./limits.js";
 import { reportTabOpen } from "./tabOpen.js";
 import { LAST_KEY, PINS_KEY, USAGE_KEY, frecency, readSeeds } from "./yourApps.js";
 const HIDDEN_KEY = "mcz_hidden_apps";
-const AI_PICK_COUNT = 5;
-const FREE_PIN_LIMIT = 3;   // Corey's tier numbers: Free 3, Premium 6, StatZ unlimited (served `imagez_layers`)
+const PICKS_KEY = "mcz_dock_auto";   // { most, last }: how many dock spots are most-used and last-used (Premium and above choose; this device only)
+const FREE_PIN_LIMIT = 3;   // the lowest plan's dock, used only until the server answers (`dock_apps`: Free 3, Premium 6, StatZ 12)
 // The one loop a new member needs before anything else means anything: post
 // something, have it coached, be heard from, be findable. Four apps, not
 // forty-five — everything past this is one search away, never deleted, never
@@ -128,7 +129,7 @@ function WaitingCount({ appKey }) {
   );
 }
 
-function DockButton({ app, active, badge, onClick }) {
+function DockButton({ app, active, badge, onClick, small }) {
   return (
     <a
       {...openable(pathFor(app.key), onClick)}
@@ -139,7 +140,7 @@ function DockButton({ app, active, badge, onClick }) {
           : "border-transparent hover:border-white/15 hover:bg-white/[0.06]"
       }`}
     >
-      <IconImg icon={app.icon} alt={app.label} className="h-9 w-9 rounded-lg object-cover" />
+      <IconImg icon={app.icon} alt={app.label} className={`${small ? "h-8 w-8" : "h-9 w-9"} rounded-lg object-cover`} />
       {badge}
       <WaitingCount appKey={app.key} />
     </a>
@@ -177,17 +178,31 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
   // How many apps may be pinned is the plan's count from the server (the same one tracks and layers use),
   // never a number typed here. Until it answers, the lowest plan's number applies.
   const [cap, setCap] = useState(undefined);
-  useEffect(() => { loadLimits().then((l) => setCap(l && "imagez_layers" in l ? l.imagez_layers : undefined)).catch(() => {}); }, []);
+  useEffect(() => { loadLimits().then((l) => setCap(l && "dock_apps" in l ? l.dock_apps : undefined)).catch(() => {}); }, []);
+  // The dock's total number of apps: the server's, else the lowest plan's until it answers.
   const limit = cap === undefined ? Math.min(fallbackLimit, FREE_PIN_LIMIT) : cap == null ? Infinity : cap;
+  const [storedPicks, setStoredPicks] = useState(() => readStore(PICKS_KEY));
   const byKey = Object.fromEntries(apps.map((a) => [a.key, a]));
 
   const pinnedApps = pins.map((k) => byKey[k]).filter(Boolean);
   const last = readStore(LAST_KEY) || {};
+  const canCustomize = isPremiumTier(tier);
+  const slots = dockSlots({ total: limit, pinned: pinnedApps.length, canCustomize, stored: storedPicks });
   const aiPicks = apps
     .filter((a) => !pins.includes(a.key) && (usage[a.key] || 0) > 0)
     .sort((a, b) => frecency(b.key, usage, last) - frecency(a.key, usage, last))
-    .slice(0, AI_PICK_COUNT);
-  const atLimit = pinnedApps.length >= limit;
+    .slice(0, slots.mostShown);
+  // The app opened most recently, other than the one on screen and any already in the dock.
+  const taken = new Set([...pins, ...aiPicks.map((a) => a.key), current]);
+  const lastPicks = apps
+    .filter((a) => !taken.has(a.key) && last[a.key])
+    .sort((a, b) => last[b.key] - last[a.key])
+    .slice(0, slots.lastShown);
+  const atLimit = !slots.canAddPin;
+  const choose = (which, n) => {
+    const next = { most: slots.most, last: slots.last, [which]: clampAuto(n, which === "most" ? slots.mostMax : slots.lastMax) };
+    setStoredPicks(next); writeStore(PICKS_KEY, next);
+  };
   const matched = apps.filter((a) => matchesApp(a, q));
   // Hidden apps drop out of the grid by default — that is the entire point
   // of clearing one — but "hidden" must never mean "gone": a member who
@@ -218,6 +233,75 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer]);
 
+  // The member's own apps (starters on day one, then most-used, last-used and pins), drawn by the wide dock AND by the phone strip so
+  // the two can never show different apps.
+  const appsRow = (small) => (
+    <>
+          {aiPicks.length === 0 && lastPicks.length === 0 && pinnedApps.length === 0 ? (
+            <>
+              <span className="shrink-0 px-1 text-[11px] text-white/50">Start here:</span>
+              {starterApps.map((a) => (
+                <DockButton key={a.key} small={small} app={a} active={current === a.key} onClick={() => onOpen(a.key)} />
+              ))}
+              <span className="px-2 text-[11px] text-white/50">
+                {small ? "your most-used apps land here" : "or tap ⊞ for every app — your most-used ones land here →"}
+              </span>
+            </>
+          ) : (
+            <>
+              {aiPicks.map((a) => (
+                <DockButton
+                  key={a.key}
+                  small={small}
+                  app={a}
+                  active={current === a.key}
+                  onClick={() => onOpen(a.key)}
+                  badge={
+                    <span
+                      className="absolute -right-0.5 -top-0.5 text-mcz-cyan"
+                      title="Most used — one of your most-opened apps"
+                    >
+                      <Sparkles size={9} />
+                    </span>
+                  }
+                />
+              ))}
+              {lastPicks.map((a) => (
+                <DockButton
+                  key={a.key}
+                  small={small}
+                  app={a}
+                  active={current === a.key}
+                  onClick={() => onOpen(a.key)}
+                  badge={
+                    <span className="absolute -right-0.5 -top-0.5 text-white/70" title="Last used — the app you opened most recently">
+                      <Clock size={9} />
+                    </span>
+                  }
+                />
+              ))}
+              {(aiPicks.length > 0 || lastPicks.length > 0) && pinnedApps.length > 0 && (
+                <div className="h-8 w-px shrink-0 bg-white/10" />
+              )}
+              {pinnedApps.map((a) => (
+                <DockButton
+                  key={a.key}
+                  small={small}
+                  app={a}
+                  active={current === a.key}
+                  onClick={() => onOpen(a.key)}
+                  badge={
+                    <span className="absolute -right-0.5 -top-0.5 text-mcz-gold" title="Pinned">
+                      <Pin size={9} />
+                    </span>
+                  }
+                />
+              ))}
+            </>
+          )}
+    </>
+  );
+
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-4xl p-2">
       {/* The drawer is the full app list — this is how every app stays
@@ -230,13 +314,35 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
           aria-label="All apps"
           className="neon-frame mb-2 max-h-[55vh] overflow-y-auto bg-mcz-bg/95 p-3 backdrop-blur"
         >
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="text-[11px] text-white/55">
               All apps ·{" "}
               {limit === Infinity
-                ? `${tierLabel} · unlimited pins (${pinnedApps.length})`
-                : `${tierLabel} · ${pinnedApps.length}/${limit} pinned`}
-              {atLimit && limit !== Infinity && " · upgrade for more"}
+                ? `${tierLabel} · unlimited pins (${pinnedApps.length}) · ${slots.most} most used · ${slots.last} last used`
+                : `${tierLabel} · dock holds ${limit} · ${pinnedApps.length}/${slots.pinSpots} pinned · ${slots.most} most used · ${slots.last} last used`}
+              {atLimit && limit !== Infinity && !canCustomize && " · upgrade for more"}
+            </span>
+            {/* The split of the dock's spots between your pins, your most-used apps and your last-used one. Premium and above choose
+                both numbers; Free keeps the defaults and is told so. */}
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/55" data-tour="dock-most-used">
+              {[["most", "Most used", slots.most, slots.mostMax, Sparkles], ["last", "Last used", slots.last, slots.lastMax, Clock]].map(([which, label, n, max, Icon]) => (
+                <span key={which} className="flex items-center gap-1">
+                  <Icon size={11} aria-hidden="true" /> {label}:
+                  {canCustomize ? (
+                    <>
+                      <button onClick={() => choose(which, n - 1)} disabled={n <= 0} aria-label={`One fewer ${label.toLowerCase()} spot`}
+                              className="rounded bg-white/10 px-1.5 text-white disabled:opacity-30">−</button>
+                      <b className="min-w-[1ch] text-center text-white">{n}</b>
+                      <button onClick={() => choose(which, n + 1)} disabled={n >= max} aria-label={`One more ${label.toLowerCase()} spot`}
+                              title={n >= max ? "Unpin an app, or lower the other number, to make room" : undefined}
+                              className="rounded bg-white/10 px-1.5 text-white disabled:opacity-30">+</button>
+                    </>
+                  ) : (
+                    <b className="text-white">{n}</b>
+                  )}
+                </span>
+              ))}
+              {!canCustomize && <span className="text-white/50">Premium can change these</span>}
             </span>
             <div className="flex items-center gap-2">
               {hiddenCount > 0 && (
@@ -333,7 +439,7 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
                     aria-pressed={pinned}
                     title={
                       pinDisabled
-                        ? `${tierLabel} pins ${limit} apps — upgrade for more`
+                        ? `${tierLabel} pins ${slots.pinSpots} apps beside ${slots.most} most used and ${slots.last} last used${canCustomize ? " — unpin one, or lower one of those numbers" : " — upgrade for more"}`
                         : pinned ? `Unpin ${a.label}` : `Pin ${a.label} to the dock`
                     }
                     className={`absolute -right-1 -top-1 rounded-full p-1 transition ${
@@ -410,6 +516,20 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
         </div>
       )}
 
+      {/* Phones: the member's own apps on EVERY page, above the four tabs. This strip used to exist only from 640px up,
+          so a pinned app never showed on a phone at all. Same list as the wide dock (appsRow); the + opens the app list,
+          where the pin on each tile puts one here. */}
+      <div data-tour="dock-apps" aria-label="Your apps" className="neon-frame mb-1.5 flex items-center gap-1 bg-mcz-bg/95 p-1 backdrop-blur sm:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+          {appsRow(true)}
+        </div>
+        <button onClick={() => setDrawer(true)} aria-label="Pin apps to this dock"
+                title={`Pin apps here — ${slots.pinSpots === Infinity ? "unlimited" : `${pinnedApps.length} of ${slots.pinSpots}`}, free to change`}
+                className="shrink-0 rounded-xl p-2 text-white/60 hover:bg-white/10 hover:text-white">
+          <Plus size={16} />
+        </button>
+      </div>
+
       <nav aria-label="Main" className="neon-frame flex items-stretch justify-around bg-mcz-bg/95 backdrop-blur sm:hidden"
            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         {PHONE_TABS.map(({ key, label, Icon }) => {
@@ -438,57 +558,12 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
         <div className="h-8 w-px shrink-0 bg-white/10" />
 
         <div className="flex flex-1 items-center gap-1 overflow-x-auto">
-          {aiPicks.length === 0 && pinnedApps.length === 0 ? (
-            <>
-              <span className="shrink-0 px-1 text-[11px] text-white/50">Start here:</span>
-              {starterApps.map((a) => (
-                <DockButton key={a.key} app={a} active={current === a.key} onClick={() => onOpen(a.key)} />
-              ))}
-              <span className="px-2 text-[11px] text-white/50">
-                or tap ⊞ for every app — your most-used ones land here →
-              </span>
-            </>
-          ) : (
-            <>
-              {aiPicks.map((a) => (
-                <DockButton
-                  key={a.key}
-                  app={a}
-                  active={current === a.key}
-                  onClick={() => onOpen(a.key)}
-                  badge={
-                    <span
-                      className="absolute -right-0.5 -top-0.5 text-mcz-cyan"
-                      title="AI pick — one of your most-opened apps"
-                    >
-                      <Sparkles size={9} />
-                    </span>
-                  }
-                />
-              ))}
-              {aiPicks.length > 0 && pinnedApps.length > 0 && (
-                <div className="h-8 w-px shrink-0 bg-white/10" />
-              )}
-              {pinnedApps.map((a) => (
-                <DockButton
-                  key={a.key}
-                  app={a}
-                  active={current === a.key}
-                  onClick={() => onOpen(a.key)}
-                  badge={
-                    <span className="absolute -right-0.5 -top-0.5 text-mcz-gold" title="Pinned">
-                      <Pin size={9} />
-                    </span>
-                  }
-                />
-              ))}
-            </>
-          )}
+          {appsRow(false)}
         </div>
 
         <button
           onClick={() => setDrawer(true)}
-          title={`Edit the dock: pin apps with the pin on each tile — ${limit === Infinity ? "unlimited" : `${pinnedApps.length} of ${limit}`}, free to change`}
+          title={`Edit the dock: pin apps with the pin on each tile — ${slots.pinSpots === Infinity ? "unlimited" : `${pinnedApps.length} of ${slots.pinSpots}`}, free to change`}
           aria-label="Edit the dock"
           className="shrink-0 rounded-xl p-2 text-white/55 transition hover:bg-white/10 hover:text-white"
         >
