@@ -136,7 +136,7 @@ test("SessionZ leads with the finished sessions: weight lifted, how much of the 
 
 test("the exercise picker narrows by muscle AND equipment, so a session can add a lift the way a routine does", () => {
   const picker = readFileSync(new URL("./apps/ExercisePicker.jsx", import.meta.url), "utf8");
-  for (const needle of ["Narrow by muscle", "By equipment", "EquipmentPicker", "toggleEquipment"]) {
+  for (const needle of ["By muscle", "MusclePick", "By equipment", "EquipmentPicker", "toggleEquipment"]) {
     assert.ok(picker.includes(needle), needle);
   }
 });

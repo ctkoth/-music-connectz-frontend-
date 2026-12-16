@@ -37,3 +37,10 @@ test("typing ranks a better name match above their history", () => {
 test("nothing matches: an empty list, never an invented row", () => {
   assert.deepEqual(suggest(LIB, "zzzz", ""), []);
 });
+
+test("several muscles at once narrows to any of them", () => {
+  const ex = [{ id: 1, name: "Bench", muscle_group: "chest" }, { id: 2, name: "Row", muscle_group: "back" }, { id: 3, name: "Squat", muscle_group: "legs" }];
+  const ids = suggest(ex, "", ["chest", "back"]).map((e) => e.id).sort();
+  assert.deepEqual(ids, [1, 2]);
+  assert.equal(suggest(ex, "", []).length, 3);
+});

@@ -110,6 +110,7 @@ import { ExerciseSwap, SwapRow, useSwappedPicks } from "./ExerciseSwap.jsx";
 import ExercisePicker, { CustomExerciseForm, ExerciseCtx, MUSCLE_LABEL } from "./ExercisePicker.jsx";
 import { MARK as KIND_MARK, kindLabel, logLabel, nextKind, workingCounts, workingSets, WARMUP } from "../setKinds.js";
 import MuscleFilter from "../components/MuscleFilter.jsx";
+import MusclePick, { toggleMuscle } from "../components/MusclePick.jsx";
 import { EMPTY as NO_MUSCLES, apply as applyMuscles, isActive as musclesActive, params as muscleParams } from "../muscleFilter.js";
 import { suggest } from "../exerciseSearch.js";
 import { useRemembered, useRememberedNumber } from "../useRemembered.js";
@@ -2640,7 +2641,7 @@ function RoutineDesigner({ routine, exercises, pickable, demoCredit, onSave, onC
   const [rows, setRows] = useState(
     () => asList(routine.exercises).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map((e) => ({ ...e })));
-  const [muscle, setMuscle] = useState("");
+  const [muscle, setMuscle] = useState([]);   // several at once; none = every muscle
   const [equipment, setEquipment] = useState([]);
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
@@ -2841,17 +2842,14 @@ function RoutineDesigner({ routine, exercises, pickable, demoCredit, onSave, onC
       <div className="border-t border-white/10 pt-3 space-y-2">
         <p className="re-label">Add from the library</p>
         {demoCredit && <p className="text-[11px] text-white/50">{demoCredit}</p>}
-        <select aria-label="Muscle group" className="max-w-full rounded-lg border border-white/[0.08] bg-black/40 px-2 py-1.5 text-xs text-white outline-none"
-                value={muscle} onChange={(e) => setMuscle(e.target.value)}>
-          <option value="">All muscle groups</option>
-          {Object.entries(MUSCLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
+        <MusclePick selected={muscle} onToggle={(k) => setMuscle((cur) => toggleMuscle(cur, k))}
+                    onClear={() => setMuscle([])} />
         <input aria-label="Search exercises" className="neon-input !py-2 w-full text-sm" placeholder="Type to search…"
                value={q} onChange={(e) => setQ(e.target.value)} />
         <EquipmentPicker selected={equipment}
                          onToggle={(k) => setEquipment((cur) => toggleEquipment(cur, k))} />
         {creating ? (
-          <CustomExerciseForm initialName={q.trim()} initialMuscle={muscle}
+          <CustomExerciseForm initialName={q.trim()} initialMuscle={muscle.length === 1 ? muscle[0] : ""}
                               onCreated={(ex) => { addExercise(ex.id); setCreating(false); setQ(""); }}
                               onUseExisting={(id) => { addExercise(id); setCreating(false); }}
                               onCancel={() => setCreating(false)} />
