@@ -26,6 +26,7 @@ test("focus keeps the coaches and BodieZ, and hides the empty rooms", () => {
 import { FOCUS_COACHES as COACHES, FOCUS_COACH_PARENTS as COACH_PARENTS, FOCUS_PARENTS as PARENTS, FOCUS_SUPPORT as SUPPORT } from "./focus.js";
 
 const menu = readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
+const menuData = readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
 const block = (name) => {
   const start = menu.indexOf(`const ${name} = {`);
   return menu.slice(start, menu.indexOf("\n};", start));
@@ -43,7 +44,7 @@ test("every focus tile has an icon, an emoji fallback and a real label", () => {
 test("SkillZ is a coach app: it ends the coach grid, as the category it is (there is no skillz tab)", () => {
   assert.deepEqual(COACH_PARENTS, ["SkillZ"]);
   assert.ok(!tabs.has("skillz"), "if skillz becomes a tab, this tile should open it instead");
-  assert.match(menu, /\n  'SkillZ': \[/);
+  assert.match(menuData, /\n  'SkillZ': \[/);
   assert.match(block("CATEGORY_ICON_KEY"), /\bSkillZ:/);
 });
 
@@ -51,7 +52,7 @@ test("the home screen's parents are each a real category with art, offered up fr
   assert.deepEqual(PARENTS, ["ToolZ", "IntelligenceZ", "StudioZ", "SocialiZeZ", "CollabZ", "BattleZ", "VenueZ"]);
   const art = block("CATEGORY_ICON_KEY");
   for (const k of PARENTS) {
-    assert.match(menu, new RegExp(`\\n  '${k}': \\[`), `${k} is not a category in TOOLZ_MENU`);
+    assert.match(menuData, new RegExp(`\\n  '${k}': \\[`), `${k} is not a category in TOOLZ_MENU`);
     assert.match(menu, new RegExp(`key: '${k}', label:`), `${k} is not in CATEGORIES`);
     assert.match(art, new RegExp(`\\b${k}:`), `${k} has no category art`);
   }
