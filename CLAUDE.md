@@ -4095,3 +4095,15 @@ one most-used and one last-used. **Premium and above choose both automatic numbe
 every spot to automatic ones. The steppers cannot squeeze out pins already held. Nobody loses a pin when a number moves: only a NEW pin is
 refused. The floating now-playing bar and the page's bottom padding grew to clear the taller phone dock. Merge the backend first (until
 `dock_apps` is served, the dock holds three). Not driven in a browser here, so the phone layout is unseen.
+
+### The top of an app: back, forward, and the parent's own icon; and the header bubble is the member's own photo
+
+`ParentButton.jsx` is now a row: **Back** and **Forward** (the browser's history through react-router's `navigate(-1)` / `navigate(1)`, so they agree with the
+browser's buttons and the phone's back gesture; dimmed rather than hidden when there is nowhere to go, so the row does not jump) and the parent drawn
+as **its own icon plus its name** (`CATEGORY_ICON_KEY`, now in `toolzMenuData.js` so the menu and this button read one list). `navReach.js` decides
+whether either arrow has anywhere to go (`history.state.idx`, and whether the browser holds entries after this one: exact for back, a close reading
+for forward). Standalone shells get none of it.
+
+The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvatar.js`, read once from `/api/economy/profile/`, shared, updated by ProfileZ on upload
+and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
+next rather than showing a broken image. Not driven in a browser.

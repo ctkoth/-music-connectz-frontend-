@@ -16,7 +16,7 @@ import { loadLimits } from '../limits.js';
 import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SUPPORT, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
 import './ToolZMenu.css';
 import { LOGO } from "../logo.js";
-import { TOOLZ_MENU, flattenApps } from '../toolzMenuData.js';
+import { TOOLZ_MENU, flattenApps, CATEGORY_ICON_KEY } from '../toolzMenuData.js';
 
 // Each tile draws through the SAME registry key the tab strip uses (App.jsx
 // TABS), via IconImg — Corey's own artwork first, the generated glyph only as
@@ -72,13 +72,6 @@ const countLine = (apps, unit = false) => {
 };
 
 
-
-const CATEGORY_ICON_KEY = {
-  SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
-  GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
-  ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
-  Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png",
-};
 
 // Category info for the main grid
 const CATEGORIES = [

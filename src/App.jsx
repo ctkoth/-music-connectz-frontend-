@@ -9,6 +9,7 @@ import { Loader2, LogOut, ChevronLeft, ChevronRight, Volume2, VolumeX, Bell, X, 
 import { isSoundOn, playSoundPreview, setSoundOn } from "./sound.js";
 import { track } from "./track.js";
 import { openable } from "./openable.js";
+import { useMyAvatar, resetMyAvatar } from "./myAvatar.js";
 import { goToSpot, openMember } from "./goto.js";
 import AppIntro from "./components/AppIntro.jsx";
 import ParentButton from "./components/ParentButton.jsx";
@@ -797,7 +798,12 @@ function TabSlot({ tab, active, children }) {
 function Home() {
   const { user, logout: signOut } = useAuth();
   // A recorder left running would outlive the session it belongs to.
-  const logout = () => { stopAll(); clearSessionHold(); signOut(); };
+  const logout = () => { stopAll(); clearSessionHold(); resetMyAvatar(); signOut(); };
+  // The header bubble: their uploaded photo, else the picture from a linked sign-in. A URL that fails to
+  // load is remembered so the placeholder shows instead of a broken image.
+  const uploaded = useMyAvatar();
+  const [photoBroken, setPhotoBroken] = useState("");
+  const myPhoto = [uploaded, user?.avatar_url].find((u) => u && u !== photoBroken) || "";
   // Reminders and quiet hours run on the member's own clock; until the
   // browser has said which, the server assumes US Eastern.
   useEffect(() => { if (user) reportTimezone(); }, [user]);
@@ -1089,7 +1095,10 @@ function Home() {
             className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
             title="ProfileZ — ctrl/cmd-click for a new tab"
           >
-            <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />
+            {/* Their own photo; until they have one, the linked sign-in picture, then the placeholder. */}
+            {myPhoto
+              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 rounded-full object-cover" />
+              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />}
           </a>
           <NotificationsButton onClick={() => setNotificationsOpen(true)} />
           <SoundzButton onClick={() => setSoundzOpen(true)} />

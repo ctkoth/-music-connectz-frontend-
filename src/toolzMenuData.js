@@ -270,3 +270,12 @@ export const TOOLZ_MENU = {
     { key: 'healthz', label: 'HealthZ', color: 'green', desc: 'Your own sleep log and conditions — private, typed by you, never a diagnosis' },
   ],
 };
+
+// The picture each category wears, here so a screen that only needs to NAME a category (the parent button
+// above an app) can draw its icon without importing the menu.
+export const CATEGORY_ICON_KEY = {
+  SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
+  GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
+  ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
+  Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png",
+};

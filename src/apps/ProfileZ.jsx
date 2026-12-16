@@ -1,3 +1,4 @@
+import { setMyAvatar } from "../myAvatar.js";
 import TwoFactorCard from "../components/TwoFactorCard.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -422,7 +423,7 @@ function AvatarCard() {
   const input = useRef(null);
 
   useEffect(() => {
-    api("/api/economy/profile/").then((d) => setUrl(d?.avatar || null)).catch(() => {});
+    api("/api/economy/profile/").then((d) => { setUrl(d?.avatar || null); setMyAvatar(d?.avatar || null); }).catch(() => {});
   }, []);
 
   // Revoke the object URL when it changes or the card unmounts, or every pick
@@ -455,6 +456,7 @@ function AvatarCard() {
       body.append("avatar", file);
       const d = await api("/api/economy/profile/avatar/", { method: "POST", body });
       setUrl(d?.avatar || null);
+      setMyAvatar(d?.avatar || null);
       discard();
       setMsg("Profile picture saved.");
     } catch (e) { setMsg(e.message || "Couldn't save that picture."); }
@@ -467,6 +469,7 @@ function AvatarCard() {
     try {
       const d = await api("/api/economy/profile/avatar/", { method: "DELETE" });
       setUrl(d?.avatar || null);
+      setMyAvatar(d?.avatar || null);
       discard();
       setMsg("Picture removed.");
     } catch (e) { setMsg(e.message || "Couldn't remove it."); }

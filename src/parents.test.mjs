@@ -55,3 +55,40 @@ test("the shell draws the button above the app's intro card, and the menu takes 
   const menu = readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
   assert.match(menu, /onHandoff\('toolz'/);
 });
+
+import fs from "node:fs";
+
+test("the parent button wears the parent's own icon, read from the same list the menu draws", () => {
+  const btn = fs.readFileSync(new URL("./components/ParentButton.jsx", import.meta.url), "utf8");
+  assert.match(btn, /CATEGORY_ICON_KEY\[parent\]/);
+  assert.match(btn, /from "\.\.\/toolzMenuData\.js"/);
+  const data = fs.readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
+  for (const cat of ["SkillZ", "StudioZ", "ToolZ", "BodieZ"]) assert.match(data, new RegExp(`${cat}: "[a-z_.]+\\.png"`));
+  const menu = fs.readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(menu, /const CATEGORY_ICON_KEY/);
+});
+
+test("the header bubble shows the member's own photo and falls back, never to a stranger", () => {
+  const app = fs.readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
+  assert.match(app, /useMyAvatar\(\)/);
+  assert.match(app, /\[uploaded, user\?\.avatar_url\]/);
+  assert.match(app, /resetMyAvatar\(\)/);
+  const prof = fs.readFileSync(new URL("./apps/ProfileZ.jsx", import.meta.url), "utf8");
+  assert.equal((prof.match(/setMyAvatar\(/g) || []).length, 3);
+});
+
+import { historyReach } from "./navReach.js";
+
+test("back and forward are enabled only where the history has somewhere to go", () => {
+  assert.deepEqual(historyReach({ idx: 0 }, 1), { canBack: false, canForward: false });
+  assert.deepEqual(historyReach({ idx: 2 }, 3), { canBack: true, canForward: false });
+  assert.deepEqual(historyReach({ idx: 1 }, 4), { canBack: true, canForward: true });
+  assert.deepEqual(historyReach(null, 0), { canBack: false, canForward: false });
+});
+
+test("the nav row is the browser's own history and sits above the app, never inside a standalone shell", () => {
+  const btn = fs.readFileSync(new URL("./components/ParentButton.jsx", import.meta.url), "utf8");
+  assert.match(btn, /navigate\(-1\)/);
+  assert.match(btn, /navigate\(1\)/);
+  assert.match(btn, /if \(IN_SHELL\) return null/);
+});

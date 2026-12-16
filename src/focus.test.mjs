@@ -28,8 +28,10 @@ import { FOCUS_COACHES as COACHES, FOCUS_COACH_PARENTS as COACH_PARENTS, FOCUS_P
 const menu = readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
 const menuData = readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
 const block = (name) => {
-  const start = menu.indexOf(`const ${name} = {`);
-  return menu.slice(start, menu.indexOf("\n};", start));
+  // CATEGORY_ICON_KEY moved to the menu's data file so the parent button can draw the same icons.
+  const src = name === "CATEGORY_ICON_KEY" ? menuData : menu;
+  const start = src.indexOf(`${name === "CATEGORY_ICON_KEY" ? "export " : ""}const ${name} = {`);
+  return src.slice(start, src.indexOf("\n};", start));
 };
 
 test("every focus tile has an icon, an emoji fallback and a real label", () => {
