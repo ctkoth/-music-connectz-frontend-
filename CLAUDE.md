@@ -3087,8 +3087,7 @@ Not driven in a browser; merge the backend first.
 rating path as `part:<id>`. Before anything is pressed it says what the part is worth (its share of the track, who is credited,
 what its rating does to its pay: `payLine`) and the rating gain (`+N ⚡`, the server's `rating_reward`). The server decides who may
 rate (not anyone credited), the pay and the lock (parts freeze once one is rated); `postParts.js` only builds the rows and words.
-Backend first. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
-and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+Backend first. Not driven in a browser.
 
 ## Anyone on a computer can download the Android file (Corey)
 
@@ -4059,8 +4058,7 @@ The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<i
 
 - **Incognito** (`PostZ.jsx`): a "Post anonymously" box in the composer, its note and Premium gate from `/postz/cost/` (`incognito`), never typed. An anonymous
   card draws "Anonymous" with no profile link, the author's own comments read "Anonymous", and edit/boost/promote/pin are not offered on it (the server refuses
-  them; delete is). The rules and why it fails closed are in the backend CLAUDE.md. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
-and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+  them; delete is). The rules and why it fails closed are in the backend CLAUDE.md. Not driven in a browser.
 - **Two-factor** (`TwoFactorCard.jsx` in ProfileZ, the code box in `Login.jsx`): the server's wording throughout; recovery codes shown once.
 - **OCC** (`components/occ/OccTools.jsx`): editor, console, search, TellZ and GitZ. GitZ says there is no remote and no push.
 - **VoiceZ StyleZ** (`apps/VoiceZStyleZ.jsx`): every character's tone settings side by side, read from `/characterz/` and `/voicez/`. Free; edits go through CharacterZ.
