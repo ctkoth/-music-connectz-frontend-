@@ -14,8 +14,9 @@ import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
+import { StatzSample } from "../components/StatzSample.jsx";
 import { handOff } from "../handoff.js";
-import { budgetLine, changeClass, dollars, importBody, parseDollars, priceBody, progressLine, projectionLine, safeHref, splitShops, wishBody, wishCount } from "../wishes.js";
+import { answerBody, askLine, budgetLine, changeClass, dollars, importBody, parseDollars, priceBody, progressLine, projectionLine, safeHref, splitShops, wishBody, wishCount } from "../wishes.js";
 
 const BLANK = { name: "", kind: "gear", price: "", link: "", note: "", budget_category: "", skill: "" };
 
@@ -82,6 +83,30 @@ function Row({ w, categories, onChanged, setErr }) {
             <span>It only reads: nothing is spent or set aside.</span>
           </div>
         </div>
+      )}
+
+      {!w.got && asList(w.skill_ask).length > 0 && (
+        <div className="rounded-xl border border-mcz-cyan/30 bg-black/20 p-2 text-[11px]" data-tour="wishlistz-skill-ask">
+          <p className="font-semibold text-white/85">🎯 {askLine(w.skill_ask[0])}</p>
+          <p className="text-white/55">{w.skill_ask[0].because}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {w.skill_ask.map((s) => (
+              <button key={s.skill} type="button" className="re-btn !w-auto px-3 py-1 text-[11px]"
+                      onClick={() => run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: answerBody(s.skill) }))}>
+                Yes, {s.skill} · free
+              </button>
+            ))}
+            <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]"
+                    onClick={() => run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: answerBody("") }))}>No, don't ask again</button>
+          </div>
+          <p className="mt-1 text-[10px] text-white/40">Yes shows what your {w.skill_ask[0].label} coach score might do if you get it. Nothing is charged and no rating moves.</p>
+        </div>
+      )}
+      {!w.got && w.skill_auto && (
+        <p className="text-[11px] text-white/65" data-tour="wishlistz-skill-auto-note">
+          🤖 StatZ tied this to <b>{w.skill}</b> — {w.skill_auto.because}{" "}
+          <button type="button" className="re-link" onClick={() => run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: { skill: "" } }))}>Untie it</button>
+        </p>
       )}
 
       {!w.got && (() => {
@@ -211,6 +236,19 @@ export default function WishlistZ() {
   const [f, setF] = useState(BLANK);
   const [busy, setBusy] = useState(false);
 
+  const [sug, setSug] = useState([]);
+  useEffect(() => {
+    // One request per pause in typing, and a stale answer is dropped: the question follows the name as it stands now.
+    const name = f.name.trim();
+    if (name.length < 3 || f.skill || f.skill_asked) { setSug([]); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      api(`/api/economy/wishlistz/suggest-skill/?name=${encodeURIComponent(name)}&kind=${encodeURIComponent(f.kind)}`)
+        .then((r) => { if (live) setSug(asList(asDict(r).suggestions)); }).catch(() => { if (live) setSug([]); });
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [f.name, f.kind, f.skill, f.skill_asked]);
+
   const load = () => api("/api/economy/wishlistz/").then((r) => { setD(asDict(r)); setErr(""); }).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
 
@@ -245,6 +283,26 @@ export default function WishlistZ() {
         <>
           <p className="text-[12px] text-white/55">{d.note} {d.budget_note}</p>
 
+          {d.skill_auto_state && (
+            <section data-tour="wishlistz-skill-auto" className="space-y-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-[12px]">
+              {!d.skill_auto_state.allowed ? (
+                <>
+                  <StatzSample what="Automatic skill ties" />
+                  <p className="text-white/60">{d.skill_auto_state.locked}</p>
+                </>
+              ) : (
+                <>
+                  <button type="button" aria-pressed={d.skill_auto_state.on}
+                          className={`rounded px-2 py-0.5 font-semibold ${d.skill_auto_state.on ? "bg-emerald-500 text-black" : "bg-white/10 text-white/70"}`}
+                          onClick={async () => { try { await api("/api/economy/wishlistz/skill-auto/", { method: "POST", body: { on: !d.skill_auto_state.on } }); await load(); } catch (x) { setErr(x.message); } }}>
+                    🤖 Tie wishes and gear to my skills: {d.skill_auto_state.on ? "on" : "off"}
+                  </button>
+                  <p className="text-white/55">{d.skill_auto_state.what}</p>
+                </>
+              )}
+            </section>
+          )}
+
           <form onSubmit={add} className="re-card space-y-2" data-tour="wishlistz-add">
             <div className="grid gap-2 sm:grid-cols-2">
               <input className="neon-input" placeholder="What do you want? (Shure SM7B…)" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
@@ -265,6 +323,18 @@ export default function WishlistZ() {
                 <option value="">Which skill is it for? (optional — shows what your coach score might do)</option>
                 {asList(d.skills).map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
+            )}
+            {sug.length > 0 && (
+              <div className="rounded-xl border border-mcz-cyan/30 bg-black/20 p-2 text-[11px]" data-tour="wishlistz-skill-suggest">
+                <p className="font-semibold text-white/85">🎯 {askLine(sug[0])}</p>
+                <p className="text-white/55">{sug[0].because}</p>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {sug.map((s) => (
+                    <button key={s.skill} type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={() => setF({ ...f, skill: s.skill })}>Yes, {s.skill}</button>
+                  ))}
+                  <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" onClick={() => setF({ ...f, skill_asked: true })}>No</button>
+                </div>
+              </div>
             )}
             <input className="neon-input" placeholder="Note (optional)" value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} />
             {priceBad && <p className="text-[11px] text-mcz-ember">{priceBad}</p>}

@@ -19,8 +19,14 @@ export function parseDollars(text) {
 export function wishBody(f) {
   const price = parseDollars(f.price);
   if (price.error) return { error: price.error };
-  return { body: { name: f.name, kind: f.kind, note: f.note || "", link: f.link || "", price_cents: price.cents, budget_category: f.budget_category || "", skill: f.skill || "" } };
+  return { body: { name: f.name, kind: f.kind, note: f.note || "", link: f.link || "", price_cents: price.cents, budget_category: f.budget_category || "", skill: f.skill || "", ...(f.skill_asked ? { skill_asked: true } : {}) } };
 }
+
+/** Answering "is it for this skill?": yes sets the skill and ends the question, no only ends it (and stays ended). */
+export const answerBody = (skill) => (skill ? { skill, skill_asked: true } : { skill_asked: true });
+
+/** The question itself, from the server's suggestion: "Is it for Singer?" — a guess with its reason, never an assumption. */
+export const askLine = (s) => (s && s.skill ? `Is it for ${s.skill}?` : "");
 
 /** "3 of 12 wishes" — the plan's number before anything is added (null limit = no ceiling). */
 export const wishCount = (used, limit) => (limit == null ? `${used} wishes` : `${used} of ${limit} wishes`);

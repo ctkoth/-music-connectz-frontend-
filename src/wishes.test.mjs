@@ -99,3 +99,12 @@ test("a projection always carries a question mark and says nothing without enoug
   assert.match(projectionLine({ skill: "S", projected: -1, pieces: [{}, {}] }).text, /▼ −1\?/);
   assert.equal(wishBody({ name: "x", kind: "gear", price: "", skill: "Singer" }).body.skill, "Singer");
 });
+
+import { answerBody, askLine } from "./wishes.js";
+test("answering is yes (skill + asked) or no (asked only), and the question reads as a question", () => {
+  assert.deepEqual(answerBody("Singer"), { skill: "Singer", skill_asked: true });
+  assert.deepEqual(answerBody(""), { skill_asked: true });
+  assert.equal(askLine({ skill: "Singer" }), "Is it for Singer?");
+  assert.equal(askLine(null), "");
+  assert.equal(wishBody({ name: "x", kind: "gear", price: "", skill_asked: true }).body.skill_asked, true);
+});

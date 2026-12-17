@@ -4150,3 +4150,12 @@ registered through `tools/build-icon-manifest.mjs`).
 - **"Coach score if you get it?"** on an un-got wish that names a skill: the server's projection, always with a question mark, coloured by the
   paradigm (green up, red down, grey none), the past pieces it comes from listed beside it, and the server's "a guess, not a promise" note.
   With fewer than two pieces behind it the screen shows the server's reason and no number.
+
+## "Is it for this skill?": the question on a wish, and StatZ tying it for you
+
+WishlistZ asks, from the server's rule and with its reason, which of your skills a wish is for: in the add form as the name is typed (one request
+per pause, a stale answer dropped), and on a saved wish that has no answer (`skill_ask`). Yes sets the skill; No ends the question for good
+(`answerBody`). It decides nothing here: the suggestion, its reason and the one-skill rule are the server's. On StatZ (or the sample) a wish or a
+piece of gear with exactly one clear skill is tied by itself and the row says "🤖 StatZ tied this to X — because…" with Untie; two possible skills are
+still asked. The switch sits at the top of WishlistZ (off always works), and below StatZ it shows the sample door and the server's sentence. An untie
+stays untied. Merge the backend first: an older server sends no `skill_ask` and the screens look as before. Not driven in a browser.

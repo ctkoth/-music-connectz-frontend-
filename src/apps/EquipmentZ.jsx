@@ -86,6 +86,9 @@ function Piece({ it, onSaved, setErr, note, d }) {
             })}
           </div>
         )}
+        {it.skills_auto && tied.length > 0 && (
+          <p className="text-[11px] text-white/65">🤖 StatZ tied this to <b>{tied.join(", ")}</b> from what it is. Press a skill above to untie it — it stays untied.</p>
+        )}
         {tied.length > 0 && (
           <label className="flex flex-wrap items-center gap-2 text-[11px] text-white/65">Got it on
             <input type="date" className="neon-input !w-auto !py-0.5" data-nomemo="true" max={new Date().toISOString().slice(0, 10)}
