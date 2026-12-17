@@ -13,12 +13,42 @@ import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
-import { dollars, importBody, safeHref } from "../wishes.js";
+import SkillSheet from "../components/SkillSheet.jsx";
+import { changeClass, changeText, dollars, importBody, safeHref, skillsBody, yearsText } from "../wishes.js";
 
-function Piece({ it, onSaved, setErr, note }) {
+function Since({ s, note }) {
+  const c = s.coach;
+  return (
+    <div className="space-y-1 rounded-lg border border-white/10 bg-black/20 p-2 text-[11px]">
+      <p className="font-semibold text-white/80">{s._skill} · since you got it ({s.day})</p>
+      {c && (c.overall ? (
+        <div className="space-y-0.5">
+          <p>🎤 Coach, overall: {c.overall.before} → {c.overall.now} <b className={changeClass(c.overall.change)}>{changeText(c.overall.change)}</b> <span className="text-white/45">({c.takes_before} takes before, {c.takes_since} since)</span></p>
+          {c.dimensions.length > 0 && (
+            <ul className="grid gap-x-4 sm:grid-cols-2">{c.dimensions.map((x) => <li key={x.key}>{x.label}: {x.before} → {x.now} <b className={changeClass(x.change)}>{changeText(x.change)}</b></li>)}</ul>
+          )}
+        </div>
+      ) : <p className="text-white/55">🎤 {c.why}</p>)}
+      {s.rating_change != null
+        ? <p>⭐ Listener rating: {s.rating_before} → {s.rating_now} <b className={changeClass(s.rating_change)}>{changeText(s.rating_change)}</b> <span className="text-white/45">({s.ratings_before} before, {s.ratings_since} since)</span></p>
+        : <p className="text-white/55">⭐ {s.rating_why}</p>}
+      <p>⏳ Experience: {yearsText(s.years_then)} → {yearsText(s.years_now)}{s.years_change != null && <> (<b className={changeClass(s.years_change)}>{changeText(s.years_change)}</b>)</>}</p>
+      <p className="text-[10px] text-white/40">{note}</p>
+    </div>
+  );
+}
+
+function Piece({ it, onSaved, setErr, note, d }) {
   const [v, setV] = useState(it.link || "");
   const [busy, setBusy] = useState(false);
   const href = safeHref(it.link);
+  const tied = asList(it.skills).map((x) => x.skill);
+  const known = asList(d?.by_skill).map((r) => r.skill);
+  async function tie(next, day) {
+    setBusy(true); setErr("");
+    try { await api("/api/economy/equipmentz/skills/", { method: "PATCH", body: skillsBody(it.name, next, day) }); await onSaved(); }
+    catch (e) { setErr(e.message || "That didn't go through."); } finally { setBusy(false); }
+  }
   async function save() {
     setBusy(true); setErr("");
     try { await api("/api/economy/equipmentz/link/", { method: "PATCH", body: { name: it.name, link: v } }); await onSaved(); }
@@ -40,6 +70,31 @@ function Piece({ it, onSaved, setErr, note }) {
         <button type="button" className="re-btn !w-auto px-3 py-1 text-[11px]" disabled={busy || v === (it.link || "")} onClick={save}>Save link · free</button>
       </div>
       <p className="text-[10px] text-white/40">{note}</p>
+      <div className="space-y-1.5 border-t border-white/10 pt-2" data-tour="equipmentz-skills">
+        <p className="text-[11px] font-semibold text-white/75">🎯 Used for</p>
+        {known.length === 0 ? (
+          <p className="text-[11px] text-white/50">Add skills in <button type="button" className="re-link" onClick={() => goToSpot(d.skills_tab.tab, d.skills_tab.target)}>PersonaZ</button> to say what this is used for.</p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {known.map((k) => {
+              const on = tied.includes(k);
+              return (
+                <button key={k} type="button" disabled={busy || (!on && tied.length >= d.max_ties)} aria-pressed={on}
+                        className={`pill ${on ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}
+                        onClick={() => tie(on ? tied.filter((t) => t !== k) : [...tied, k])}>{on ? "✓ " : ""}{k}</button>
+              );
+            })}
+          </div>
+        )}
+        {tied.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-[11px] text-white/65">Got it on
+            <input type="date" className="neon-input !w-auto !py-0.5" data-nomemo="true" max={new Date().toISOString().slice(0, 10)}
+                   value={it.acquired || ""} aria-label={`Day you got ${it.name}`} onChange={(e) => tie(tied, e.target.value)} />
+            <span className="text-white/45">{it.acquired ? "" : "Add the day to see what changed since."}</span>
+          </label>
+        )}
+        {asList(it.skills).map((s) => s.since && <Since key={s.skill} s={{ ...s.since, _skill: s.skill }} note={d.since_note} />)}
+      </div>
     </li>
   );
 }
@@ -97,6 +152,8 @@ export default function EquipmentZ() {
         <>
           <p className="text-[12px] text-white/55">{d.note} <button type="button" className="re-link" onClick={() => goToSpot(d.inventory_tab.tab, d.inventory_tab.target)}>Photos, worth, ratings and the AI's read are with your pieces in your profile</button></p>
 
+          <SkillSheet data={d} />
+
           <section data-tour="equipmentz-import" className="space-y-2">
             <p className="text-sm font-bold">🎁 Bring in what you got</p>
             {importable.length === 0 ? (
@@ -115,7 +172,7 @@ export default function EquipmentZ() {
           <section data-tour="equipmentz-list" className="space-y-2">
             <p className="text-sm font-bold">🎸 What you own ({items.length}) <span className="text-[11px] font-normal text-white/45">{d.count} of {d.limit} pieces in your inventory · {d.cost}</span></p>
             {items.length === 0 && <p className="text-[12px] text-white/55">Nothing listed yet. Bring in a wish above, or add pieces in your profile fields.</p>}
-            <ul className="space-y-2">{items.map((it) => <Piece key={it.name} it={it} onSaved={load} setErr={setErr} note={d.link_note} />)}</ul>
+            <ul className="space-y-2">{items.map((it) => <Piece key={it.name} it={it} onSaved={load} setErr={setErr} note={d.link_note} d={d} />)}</ul>
           </section>
         </>
       )}

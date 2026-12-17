@@ -6,6 +6,7 @@ import { PROMPTZ, MONEY } from "../resources.js";
 import { IN_SHELL } from "../standalone.js";
 import { goToSpot } from "../goto.js";
 import { marketsLine, payParts, safeHref } from "../coachUpgrades.js";
+import { fromCoachBody } from "../wishes.js";
 
 // Longer than the server's own 100s budget, so the server decides (api.js rule).
 const WAIT_MS = 130_000;
@@ -20,6 +21,14 @@ export default function CoachUpgrades({ appKey, price, takeScoreId }) {
   const [err, setErr] = useState("");
   const [markets, setMarkets] = useState(null);
   const [saveMsg, setSaveMsg] = useState("");
+  const [added, setAdded] = useState({});
+  async function addWish(i, j) {
+    const key = `${i}:${j}`;
+    try {
+      const r = await api("/api/economy/wishlistz/from-coach/", { method: "POST", body: fromCoachBody(takeScoreId, i, j) });
+      setAdded((a) => ({ ...a, [key]: r?.already ? "Already on your list" : "Added to WishlistZ" }));
+    } catch (e) { setAdded((a) => ({ ...a, [key]: e.message || "That didn't go through." })); }
+  }
 
   useEffect(() => {
     let live = true;
@@ -118,6 +127,11 @@ export default function CoachUpgrades({ appKey, price, takeScoreId }) {
               {it.products?.map((p, j) => (
                 <p key={j} className="text-[11px] text-white/60">
                   {p.name}:{" "}
+                  {added[`${i}:${j}`]
+                    ? <span className="mr-2 text-emerald-300">{added[`${i}:${j}`]} ·{" "}
+                        <button type="button" className="underline" onClick={() => goToSpot("wishlistz", "wishlistz-list")}>open</button></span>
+                    : <button type="button" className="re-link mr-2" title="Puts the name on your WishlistZ. No price, no purchase. Free."
+                              onClick={() => addWish(i, j)}>＋ WishlistZ · free</button>}
                   {p.links.map((l) => (
                     <a key={l.url} className="mr-2 underline" href={safeHref(l.url)} target="_blank" rel="noopener noreferrer">{l.label}</a>
                   ))}

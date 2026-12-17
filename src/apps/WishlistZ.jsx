@@ -15,7 +15,7 @@ import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
-import { budgetLine, dollars, importBody, parseDollars, progressLine, safeHref, wishBody, wishCount } from "../wishes.js";
+import { budgetLine, changeClass, dollars, importBody, parseDollars, priceBody, progressLine, safeHref, splitShops, wishBody, wishCount } from "../wishes.js";
 
 const BLANK = { name: "", kind: "gear", price: "", link: "", note: "", budget_category: "" };
 
@@ -25,6 +25,28 @@ function Row({ w, categories, onChanged, setErr }) {
   const [logIt, setLogIt] = useState(false);
   const [said, setSaid] = useState("");
   const [withPrice, setWithPrice] = useState(false);
+  const [moreShops, setMoreShops] = useState(false);
+  const [seen, setSeen] = useState({ price: "", shop: "" });
+  const [target, setTarget] = useState(w.target_cents != null ? String(w.target_cents / 100) : "");
+  const [seenSaid, setSeenSaid] = useState("");
+  const shops = splitShops(w.where_to_buy, 6);
+  const watch = w.watch || {};
+  const logSeen = async () => {
+    const b = priceBody(seen);
+    if (b.error) { setErr(b.error); return; }
+    setErr(""); setSeenSaid("");
+    try {
+      const r = await api(`/api/economy/wishlistz/${w.id}/price/`, { method: "POST", body: b.body });
+      setSeenSaid(`${r.hit ? "At or under your target. " : ""}${r.budget ? `BudgetZ ${r.budget.affordable ? "says go ahead" : "says not yet"} at that price — ${budgetLine(r.budget)}` : ""}`);
+      setSeen({ price: "", shop: seen.shop });
+      onChanged();
+    } catch (e) { setErr(e.message || "That didn't go through."); }
+  };
+  const saveTarget = () => {
+    const p = parseDollars(target);
+    if (p.error) { setErr(p.error); return; }
+    run(() => api(`/api/economy/wishlistz/${w.id}/`, { method: "PATCH", body: { target_cents: p.cents } }));
+  };
   const run = async (fn) => { setErr(""); try { await fn(); onChanged(); } catch (e) { setErr(e.message || "That didn't go through."); } };
   const href = safeHref(w.link);
   return (
@@ -64,10 +86,52 @@ function Row({ w, categories, onChanged, setErr }) {
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
         {href && <a href={href} target="_blank" rel="nofollow noopener noreferrer" className="pill !border-mcz-cyan/50 !text-mcz-cyan">Your buy link ↗</a>}
-        {w.where_to_buy.map((s) => (
+        {shops.top.map((s) => (
           <a key={s.key} href={safeHref(s.url)} target="_blank" rel="nofollow noopener noreferrer" className="pill">{s.label} ↗</a>
         ))}
+        {moreShops && shops.rest.map((s) => (
+          <a key={s.key} href={safeHref(s.url)} target="_blank" rel="nofollow noopener noreferrer" className="pill">{s.label} ↗</a>
+        ))}
+        {shops.rest.length > 0 && (
+          <button type="button" className="re-link" aria-expanded={moreShops} onClick={() => setMoreShops(!moreShops)}>
+            {moreShops ? "Fewer shops" : `${shops.rest.length} more shops`}
+          </button>
+        )}
       </div>
+
+      {!w.got && (
+        <details className="rounded-xl border border-white/10 bg-black/20 p-2 text-[11px]" data-tour="wishlistz-prices">
+          <summary className="cursor-pointer font-semibold text-white/80">
+            🏷️ Prices you've seen{watch.last_cents != null ? ` · last ${dollars(watch.last_cents)}, lowest ${dollars(watch.lowest_cents)}` : ""}
+            {watch.at_target ? " · at your target" : ""}
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p className="text-white/50">{watch.note}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5">I'd buy it at
+                <input className="neon-input !w-24 !py-0.5" inputMode="decimal" placeholder="$" value={target} aria-label={`Target price for ${w.name}`} onChange={(e) => setTarget(e.target.value)} />
+              </label>
+              <button type="button" className="re-btn !w-auto px-3 py-1" disabled={target === (w.target_cents != null ? String(w.target_cents / 100) : "")} onClick={saveTarget}>Save target · free</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="neon-input !w-24 !py-0.5" inputMode="decimal" placeholder="Price seen" value={seen.price} aria-label="Price you saw" onChange={(e) => setSeen({ ...seen, price: e.target.value })} />
+              <input className="neon-input min-w-0 flex-1 !py-0.5" placeholder="Where (shop)" maxLength={40} value={seen.shop} aria-label="Shop where you saw it" onChange={(e) => setSeen({ ...seen, shop: e.target.value })} />
+              <button type="button" className="re-btn !w-auto px-3 py-1" onClick={logSeen}>Log it · free</button>
+            </div>
+            {seenSaid && <p className="text-white/70">{seenSaid}</p>}
+            {asList(watch.prices).length > 0 && (
+              <ul className="space-y-0.5 text-white/65">
+                {asList(watch.prices).map((p, i, all) => (
+                  <li key={p.id}><span className={i + 1 < all.length ? changeClass(all[i + 1].price_cents - p.price_cents) : ""}>{dollars(p.price_cents)}</span>{p.shop ? ` · ${p.shop}` : ""} · {new Date(p.at).toLocaleDateString()}{" "}
+                    <button type="button" className="re-link" aria-label="Remove this price"
+                            onClick={() => run(() => api(`/api/economy/wishlistz/${w.id}/price/${p.id}/`, { method: "DELETE" }))}>remove</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      )}
 
       {w.reward ? (
         <p className="text-[11px] text-white/70">

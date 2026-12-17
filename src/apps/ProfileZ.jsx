@@ -41,6 +41,7 @@ import LocationShare from "../components/LocationShare.jsx";
 import HealthNote from "../components/HealthNote.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
 import InventoryZ from "../components/InventoryZ.jsx";
+import SkillSheet from "../components/SkillSheet.jsx";
 import SuperfanZ from "../components/SuperfanZ.jsx";
 import { MyClassZ } from "../components/ClassZ.jsx";
 import { MyRequirementZ } from "../components/RequirementPickers.jsx";
@@ -795,6 +796,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       </header>
 
       <ProfileDoors />
+      <SkillSheet compact />
       {/* What each worn badge DOES, on the page — no hover, no tap needed (Corey).
           Tapping a row shows everybody else wearing it. */}
       <BadgeWearList badges={worn.badges} mine />

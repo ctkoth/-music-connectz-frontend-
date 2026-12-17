@@ -54,3 +54,36 @@ test("budget words come from the server, never made up here", () => {
   assert.equal(budgetLine(null), "");
   assert.equal(budgetLine({ reason: "It costs $59.00 and $12.00 is left this month." }), "It costs $59.00 and $12.00 is left this month.");
 });
+
+test("a fall is worded like a rise, and too few to compare is a dash", async () => {
+  const { changeText, yearsText } = await import("./wishes.js");
+  assert.equal(changeText(1.2), "▲ +1.2");
+  assert.equal(changeText(-0.8), "▼ −0.8");
+  assert.equal(changeText(0), "no change");
+  assert.equal(changeText(null), "—");
+  assert.equal(yearsText(null), "no dates yet");
+  assert.equal(yearsText(2.5), "2.5 yr");
+});
+
+test("skills, prices and shop folding build what the server reads", async () => {
+  const { skillsBody, priceBody, splitShops, fromCoachBody } = await import("./wishes.js");
+  assert.deepEqual(skillsBody("SM7B", ["Singer", "Singer"], "2026-12-01"), { name: "SM7B", skills: ["Singer"], acquired: "2026-12-01" });
+  assert.equal(skillsBody("SM7B", [], undefined).acquired, undefined);
+  assert.equal(skillsBody("SM7B", [], "").acquired, "");
+  assert.deepEqual(priceBody({ price: "$129.99", shop: " Sweetwater " }), { body: { price_cents: 12999, shop: "Sweetwater" } });
+  assert.ok(priceBody({ price: "" }).error);
+  assert.ok(priceBody({ price: "abc" }).error);
+  const s = splitShops(Array.from({ length: 50 }, (_, i) => i), 6);
+  assert.equal(s.top.length, 6);
+  assert.equal(s.rest.length, 44);
+  assert.deepEqual(splitShops(undefined), { top: [], rest: [] });
+  assert.deepEqual(fromCoachBody(3, 0, 1), { take_id: 3, item: 0, product: 1 });
+});
+
+test("gains are green and losses are red", async () => {
+  const { changeClass } = await import("./wishes.js");
+  assert.match(changeClass(1), /emerald/);
+  assert.match(changeClass(-0.5), /ember/);
+  assert.doesNotMatch(changeClass(0), /emerald|ember/);
+  assert.doesNotMatch(changeClass(null), /emerald|ember/);
+});

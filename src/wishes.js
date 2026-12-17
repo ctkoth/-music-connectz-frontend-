@@ -58,3 +58,40 @@ export const importBody = (f) => ({
 
 /** Only an http(s) address becomes an anchor: the server cleans it, and this is the second look at the one place it is drawn. */
 export const safeHref = (url) => (/^https?:\/\/[^\s<>"]+$/i.test(String(url || "")) ? url : "");
+
+/** "▲ +1.2" / "▼ −0.8" / "no change" / "—" (a side with too few to compare). A fall is worded like a rise, never hidden or red. */
+export function changeText(n) {
+  if (n == null) return "—";
+  if (n === 0) return "no change";
+  return n > 0 ? `▲ +${n}` : `▼ −${Math.abs(n)}`;
+}
+
+/** Years of experience, one decimal; null is "no dates yet", never 0. */
+export const yearsText = (y) => (y == null ? "no dates yet" : `${y} yr`);
+
+/** The body that ties a piece to skills and, optionally, says the day it was got (blank clears the day). */
+export function skillsBody(name, skills, acquired) {
+  const body = { name, skills: [...new Set(skills)] };
+  if (acquired !== undefined) body.acquired = acquired || "";
+  return body;
+}
+
+/** The body for a price you saw: dollars typed → cents, and the shop. A bad or empty price stops it before anything is sent. */
+export function priceBody(f) {
+  const p = parseDollars(f.price);
+  if (p.error) return { error: p.error };
+  if (!p.cents) return { error: "Say what price you saw." };
+  return { body: { price_cents: p.cents, shop: (f.shop || "").trim().slice(0, 40) } };
+}
+
+/** The shops to show first and the ones folded behind "more". The server orders them, most likely first. */
+export function splitShops(list, n = 6) {
+  const all = Array.isArray(list) ? list : [];
+  return { top: all.slice(0, n), rest: all.slice(n) };
+}
+
+/** Which of a take's gear-advice products to add, as the request the server reads by index. */
+export const fromCoachBody = (takeId, item, product) => ({ take_id: takeId, item, product });
+
+/** Corey's colour paradigm: green is a gain, red a loss. No change and "too few to compare" stay plain. */
+export const changeClass = (n) => (n == null || n === 0 ? "text-white/60" : n > 0 ? "text-emerald-300" : "text-mcz-ember");

@@ -4135,3 +4135,15 @@ registered through `tools/build-icon-manifest.mjs`).
   got wishes and claimed rewards with a kind and place picker and a worth checkbox that is OFF by default.
 - **NationalitieZ** is `MetricZ kind="nationalitiez"`; the options are what members declared and the flags come from `FLAG_FOR`.
 - Merge the backend first: an older server answers 404 to these and the screens show their error; the Lilith strip renders nothing.
+
+## EquipmentZ is a character sheet; WishlistZ has fifty shops and a price log (Corey, Dec 2026)
+
+- **`SkillSheet`** (EquipmentZ, and a compact strip on ProfileZ) lists each PersonaZ skill with its listener rating, experience in one
+  decimal and the gear tied to it, and where a stat is missing its next step is a button that lands on the control (post work to get
+  rated; add a start date in PersonaZ). A piece takes "Used for" skill chips and a "Got it on" day; with both it shows **since you got it**:
+  the coach's overall and each dimension, the listener rating and experience, before → now, with counts. **Colour is Corey's paradigm:
+  gains green (`text-emerald-300`), losses red (`text-mcz-ember`)** via `changeClass`; no change and "too few to compare" stay plain.
+  Gear adds to no stat and the screen says so beside the numbers. Nothing here decides: every number and sentence is the server's.
+- **WishlistZ** shows the first six shops and folds the rest behind "N more shops"; each wish has a "Prices you've seen" panel (target,
+  log a price with the shop, the list with a drop green and a rise red). It says plainly that nothing is looked up for you.
+- **CoachUpgrades** puts "＋ WishlistZ · free" beside each product the coach suggests. Merge the backend first.
