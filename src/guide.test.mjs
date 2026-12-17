@@ -30,6 +30,6 @@ test("every guide link opens a real tab", () => {
 test("guide links resolve to the tab's own address, and ToolZ is the home screen", () => {
   assert.equal(pathFor("toolz"), "/");
   for (const r of rows) {
-    if (r.tab && r.tab !== "toolz") assert.match(pathFor(r.tab), /^\/[a-z0-9]+$/, `${r.name} has a bad address`);
+    if (r.tab && r.tab !== "toolz") assert.match(pathFor(r.tab), /^(\/[a-z0-9]+){1,2}$/, `${r.name} has a bad address`);
   }
 });

@@ -44,6 +44,8 @@ import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.js
 import { SPINAZ } from "./resources.js";
 import { IconImg, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
 import { slugFor, pathFor, goTo } from "./tabPaths.js";
+import { menuRoutes } from "./menuPaths.js";
+import { presetDirectzFormat } from "./directzPreset.js";
 import { CHILD_ROUTES } from "./childRoutes.js";
 import { handInPlace } from "./handoff.js";
 // Re-exported: many screens still import these from here, and a re-export costs nothing.
@@ -232,6 +234,9 @@ const MAX_MINIS = 4;
 
 export const tabForSlug = (slug) =>
   TABS.find((t) => slugFor(t.key) === String(slug || "").toLowerCase());
+
+let menuRouteList;
+const MENU_ROUTES = () => (menuRouteList ||= menuRoutes(TABS.map((t) => t.key)));
 
 const TABS = [
   { key: "toolz", label: "Music ConnectZ", icon: "musicconnectz.png", el: <ToolZMenu /> },
@@ -467,9 +472,9 @@ function TabAlias({ tabKey }) {
 }
 
 // A child app's own address: park what it needs for its parent, then open the parent.
-function ChildAlias({ tab, kind }) {
-  if (kind) handInPlace("battlez", { kind });
-  return <Navigate to={pathFor(tab)} replace />;
+function ChildAlias({ path }) {
+  const to = MENU_ROUTES().find((r) => !r.category && r.path.endsWith(`/${slugFor(path.slice(1))}`));
+  return <Navigate to={to?.path || "/"} replace />;
 }
 
 function LandOnce({ to }) {
@@ -827,7 +832,9 @@ function Home() {
   // listed explicitly (so an unknown address still redirects) and an explicit
   // path has no params to read.
   const here = useLocation();
-  const slug = here.pathname.replace(/^\/+|\/+$/g, "");
+  const route = MENU_ROUTES().find((r) => r.path === here.pathname.replace(/\/+$/, "").toLowerCase());
+  // A parent's screen is the home menu opened on that parent; a child is its app; else the address's last segment.
+  const slug = route ? slugFor(route.category ? "toolz" : route.tab) : here.pathname.replace(/^\/+|\/+$/g, "");
   const [tab, setTab] = useState(null); // decided from the URL or onboarded state
   useViewTracker(tab ? `tab:${tab}` : null);
   const [infoKey, setInfoKey] = useState(null);
@@ -986,8 +993,10 @@ function Home() {
     if (t && t.key !== tab) setTab(t.key);
     // The home screen's address is the bare domain; an old /tool link lands
     // here and tidies itself.
-    if (slug === "tool") goTo(navigate, "toolz", { replace: true });
-  }, [slug]);
+    if (here.pathname.replace(/\/+$/, "") === "/tool") goTo(navigate, "toolz", { replace: true });
+    if (route?.kind) handInPlace("battlez", { kind: route.kind });
+    if (route?.preset) presetDirectzFormat(route.preset);
+  }, [here.pathname]);
 
   // New users land on OnboardZ until they've completed it (it pays a bonus);
   // everybody else lands on ToolZ — every app, one tap away (Corey's call).
@@ -1483,7 +1492,7 @@ export default function App() {
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />
       <Route path="/" element={<RootRoute />} />
-      {CHILD_ROUTES.map((r) => <Route key={r.path} path={r.path} element={<ChildAlias tab={r.tab} kind={r.kind} />} />)}
+      {CHILD_ROUTES.map((r) => <Route key={r.path} path={r.path} element={<ChildAlias path={r.path} />} />)}
       {/* LogicZ: one address per tab. Listed explicitly rather than as a
           catch-all so an unknown path still falls through to the redirect
           below instead of rendering an app shell with no tab in it. */}
@@ -1497,6 +1506,9 @@ export default function App() {
             </TrialOrApp>
           }
         />
+      ))}
+      {MENU_ROUTES().map((r) => (
+        <Route key={r.path} path={r.path} element={<TrialOrApp tabKey={r.category ? "toolz" : r.tab}><Home /></TrialOrApp>} />
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

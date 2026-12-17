@@ -7,6 +7,9 @@ import { handOff, onHandoff } from '../handoff.js';
 import { rememberParent } from '../parents.js';
 import { presetDirectzFormat } from '../directzPreset.js';
 import { canMini, pathFor } from '../App.jsx';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { categoryPath, categorySlug } from '../menuPaths.js';
+import { slugFor } from '../tabPaths.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { IconImg, tabKeys, tabMeta } from '../App.jsx';
 import { readStore } from '../PickConnectZ.jsx';
@@ -258,7 +261,12 @@ const TABS_LABEL = { singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', drumz: 'D
 
 export default function ToolZMenu() {
   const { user } = useAuth();
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  // The open parent IS the address (/skill, /battle/apps), so links and the back button work.
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const tabSlugs = [...tabKeys()].map(slugFor);
+  const selectedCategory = Object.keys(TOOLZ_MENU).find((c) => categoryPath(c, tabSlugs) === pathname.replace(/\/+$/, "")) || null;
+  const setSelectedCategory = (c) => navigate(c ? categoryPath(c, tabSlugs) : "/", c ? undefined : { state: { tab: "toolz" } });
   // "← SkillZ" on an app hands over the parent it wants opened (ParentButton); only a real category is taken.
   useEffect(() => onHandoff('toolz', (p) => { if (p?.category && TOOLZ_MENU[p.category]) setSelectedCategory(p.category); }), []);
   // Focus mode: the coach leads and the thirteen categories wait behind one
@@ -293,7 +301,7 @@ export default function ToolZMenu() {
     if (openType === 'window') {
       // `//rapz` is a protocol-relative URL — it opened a HOST called rapz.
       if (app.preset) presetDirectzFormat(app.preset);
-      window.open(pathFor(tabOf(app)), '_blank', 'noopener');
+      window.open(app.battleKind || app.tab ? `/${categorySlug(selectedCategory)}/${slugFor(app.key)}` : pathFor(tabOf(app)), '_blank', 'noopener');
     } else if (openType === 'split') {
       if (app.preset) presetDirectzFormat(app.preset);
       window.dispatchEvent(new CustomEvent('mcz-split', { detail: tabOf(app) }));
