@@ -4111,3 +4111,6 @@ The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvat
 and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
 next rather than showing a broken image. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
 and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+## Lilith wave 12: areas and projects move up and down
+
+In "Manage projects" every area and every OPEN project has ▲ ▼ (`moveBody`, the same body headings use); the first can't go up and the last can't go down (disabled, not hidden); a finished project shows none. The filter chips follow the server's order. Free, pays nothing, reorders labels only. Merge the backend first: an older server ignores `move`. Driven at 412px: an area moved above another, two project chips swapped, no sideways scroll, no errors.

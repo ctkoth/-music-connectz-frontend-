@@ -46,8 +46,17 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
         <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
           <p className="text-[11px] text-white/45">Free. {projects.note} {projectHint(projects)}</p>
           <ul className="space-y-1">
-            {rows.map((p) => (
+            {rows.map((p) => {
+              const openIds = rows.filter((x) => !x.done).map((x) => x.id);
+              const k = openIds.indexOf(p.id);
+              return (
               <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 px-2 py-1.5">
+                {!p.done && (<>
+                <button type="button" aria-label={`Move project ${p.name} up`} disabled={k === 0} className="text-white/60 hover:text-white disabled:opacity-25"
+                        onClick={() => run(`/api/economy/lilith/projects/${p.id}/`, { method: "PATCH", body: moveBody("up") })}>▲</button>
+                <button type="button" aria-label={`Move project ${p.name} down`} disabled={k === openIds.length - 1} className="text-white/60 hover:text-white disabled:opacity-25"
+                        onClick={() => run(`/api/economy/lilith/projects/${p.id}/`, { method: "PATCH", body: moveBody("down") })}>▼</button>
+                </>)}
                 <span className={`min-w-0 flex-1 break-words ${p.done ? "text-white/45 line-through" : ""}`}>{p.name}</span>
                 <span className="text-[11px] text-white/55">{projectCounts(p)}</span>
                 <button type="button" className="text-[11px] text-white/70 hover:text-white"
@@ -66,15 +75,20 @@ export function ProjectBar({ projects, value, onPick, onChanged }) {
                 )}
                 <Headings project={p} run={run} />
               </li>
-            ))}
+              );
+            })}
           </ul>
           <form onSubmit={add} className="flex gap-2">
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="New project" aria-label="New project name" className="neon-input flex-1" />
             <button className="pill !text-[11px]">Make it</button>
           </form>
           <div className="space-y-1 border-t border-white/10 pt-2" data-tour="lilith-areas">
-            {areas.map((a) => (
+            {areas.map((a, i) => (
               <div key={a.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+                <button type="button" aria-label={`Move area ${a.name} up`} disabled={i === 0} className="text-white/60 hover:text-white disabled:opacity-25"
+                        onClick={() => run(`/api/economy/lilith/areas/${a.id}/`, { method: "PATCH", body: moveBody("up") })}>▲</button>
+                <button type="button" aria-label={`Move area ${a.name} down`} disabled={i === areas.length - 1} className="text-white/60 hover:text-white disabled:opacity-25"
+                        onClick={() => run(`/api/economy/lilith/areas/${a.id}/`, { method: "PATCH", body: moveBody("down") })}>▼</button>
                 <span className="min-w-0 flex-1 break-words text-white/75">◧ {a.name}</span>
                 <button type="button" className="text-white/60 hover:text-white"
                         onClick={() => { const n = window.prompt("Rename area", a.name); if (n && n.trim() && n !== a.name) run(`/api/economy/lilith/areas/${a.id}/`, { method: "PATCH", body: { name: n } }); }}>Rename</button>
