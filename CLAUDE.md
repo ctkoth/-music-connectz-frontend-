@@ -4147,3 +4147,6 @@ registered through `tools/build-icon-manifest.mjs`).
 - **WishlistZ** shows the first six shops and folds the rest behind "N more shops"; each wish has a "Prices you've seen" panel (target,
   log a price with the shop, the list with a drop green and a rise red). It says plainly that nothing is looked up for you.
 - **CoachUpgrades** puts "＋ WishlistZ · free" beside each product the coach suggests. Merge the backend first.
+- **"Coach score if you get it?"** on an un-got wish that names a skill: the server's projection, always with a question mark, coloured by the
+  paradigm (green up, red down, grey none), the past pieces it comes from listed beside it, and the server's "a guess, not a promise" note.
+  With fewer than two pieces behind it the screen shows the server's reason and no number.

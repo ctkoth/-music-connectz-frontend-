@@ -19,7 +19,7 @@ export function parseDollars(text) {
 export function wishBody(f) {
   const price = parseDollars(f.price);
   if (price.error) return { error: price.error };
-  return { body: { name: f.name, kind: f.kind, note: f.note || "", link: f.link || "", price_cents: price.cents, budget_category: f.budget_category || "" } };
+  return { body: { name: f.name, kind: f.kind, note: f.note || "", link: f.link || "", price_cents: price.cents, budget_category: f.budget_category || "", skill: f.skill || "" } };
 }
 
 /** "3 of 12 wishes" — the plan's number before anything is added (null limit = no ceiling). */
@@ -95,3 +95,12 @@ export const fromCoachBody = (takeId, item, product) => ({ take_id: takeId, item
 
 /** Corey's colour paradigm: green is a gain, red a loss, grey is no change (and "too few to compare"). */
 export const changeClass = (n) => (n == null || n === 0 ? "text-slate-400" : n > 0 ? "text-emerald-300" : "text-mcz-ember");
+
+/** The coach-score projection for a wish, in words — always with a question mark, always a guess. `null` when the wish names no skill.
+ *  A number is said only when the server has one (two or more pieces behind it); otherwise its own reason. */
+export function projectionLine(p) {
+  if (!p) return null;
+  if (p.projected == null) return { head: `Coach score if you get it?`, value: null, text: p.why };
+  const v = p.projected;
+  return { head: "Coach score if you get it?", value: v, text: `${v > 0 ? `▲ +${v}` : v < 0 ? `▼ −${Math.abs(v)}` : "no change"}? — the middle of how your coach overall moved after ${p.pieces.length} piece${p.pieces.length === 1 ? "" : "s"} you own for ${p.skill}` };
+}

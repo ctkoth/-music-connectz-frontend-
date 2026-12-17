@@ -15,9 +15,9 @@ import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
-import { budgetLine, changeClass, dollars, importBody, parseDollars, priceBody, progressLine, safeHref, splitShops, wishBody, wishCount } from "../wishes.js";
+import { budgetLine, changeClass, dollars, importBody, parseDollars, priceBody, progressLine, projectionLine, safeHref, splitShops, wishBody, wishCount } from "../wishes.js";
 
-const BLANK = { name: "", kind: "gear", price: "", link: "", note: "", budget_category: "" };
+const BLANK = { name: "", kind: "gear", price: "", link: "", note: "", budget_category: "", skill: "" };
 
 function Row({ w, categories, onChanged, setErr }) {
   const [bring, setBring] = useState(false);
@@ -83,6 +83,20 @@ function Row({ w, categories, onChanged, setErr }) {
           </div>
         </div>
       )}
+
+      {!w.got && (() => {
+        const pj = projectionLine(w.projection);
+        return pj && (
+          <div className="rounded-xl border border-white/10 bg-black/20 p-2 text-[11px]" data-tour="wishlistz-projection">
+            <p className="font-semibold text-white/80">🎤 {pj.head}</p>
+            <p className={pj.value == null ? "text-slate-400" : changeClass(pj.value)}>{pj.text}</p>
+            {asList(w.projection.pieces).length > 0 && (
+              <p className="text-white/50">{asList(w.projection.pieces).map((x) => `${x.name} ${x.change > 0 ? "+" : ""}${x.change}`).join(" · ")}</p>
+            )}
+            <p className="text-[10px] text-white/40">{w.projection.note}</p>
+          </div>
+        );
+      })()}
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
         {href && <a href={href} target="_blank" rel="nofollow noopener noreferrer" className="pill !border-mcz-cyan/50 !text-mcz-cyan">Your buy link ↗</a>}
@@ -245,6 +259,13 @@ export default function WishlistZ() {
               <option value="">BudgetZ category: automatic for its kind</option>
               {asList(d.categories).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+            {asList(d.skills).length > 0 && (
+              <select className="neon-input" data-nomemo="true" value={f.skill} aria-label="Which of your skills it is for"
+                      onChange={(e) => setF({ ...f, skill: e.target.value })}>
+                <option value="">Which skill is it for? (optional — shows what your coach score might do)</option>
+                {asList(d.skills).map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+            )}
             <input className="neon-input" placeholder="Note (optional)" value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} />
             {priceBad && <p className="text-[11px] text-mcz-ember">{priceBad}</p>}
             <div className="flex flex-wrap items-center gap-3 text-[11px] text-white/55">

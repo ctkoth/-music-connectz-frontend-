@@ -17,7 +17,7 @@ test("dollars words a price and says nothing for none", () => {
 
 test("a bad price stops the wish before it is sent", () => {
   assert.ok(wishBody({ name: "x", kind: "gear", price: "lots" }).error);
-  assert.deepEqual(wishBody({ name: "x", kind: "gear", price: "5", link: "" }).body, { name: "x", kind: "gear", note: "", link: "", price_cents: 500, budget_category: "" });
+  assert.deepEqual(wishBody({ name: "x", kind: "gear", price: "5", link: "" }).body, { name: "x", kind: "gear", note: "", link: "", price_cents: 500, budget_category: "", skill: "" });
 });
 
 test("the plan's number is said before a wish is added", () => {
@@ -86,4 +86,16 @@ test("gains are green and losses are red", async () => {
   assert.match(changeClass(-0.5), /ember/);
   assert.match(changeClass(0), /slate-400/);                 // no change is grey
   assert.doesNotMatch(changeClass(null), /emerald|ember/);
+});
+
+test("a projection always carries a question mark and says nothing without enough behind it", async () => {
+  const { projectionLine, wishBody } = await import("./wishes.js");
+  assert.equal(projectionLine(null), null);
+  const none = projectionLine({ skill: "Singer", projected: null, pieces: [], why: "Nothing projected: it needs 2 pieces." });
+  assert.equal(none.value, null);
+  assert.match(none.head, /\?$/);
+  const up = projectionLine({ skill: "Singer", projected: 2.2, pieces: [{}, {}], why: "" });
+  assert.match(up.text, /▲ \+2\.2\?/);
+  assert.match(projectionLine({ skill: "S", projected: -1, pieces: [{}, {}] }).text, /▼ −1\?/);
+  assert.equal(wishBody({ name: "x", kind: "gear", price: "", skill: "Singer" }).body.skill, "Singer");
 });
