@@ -84,6 +84,6 @@ test("gains are green and losses are red", async () => {
   const { changeClass } = await import("./wishes.js");
   assert.match(changeClass(1), /emerald/);
   assert.match(changeClass(-0.5), /ember/);
-  assert.doesNotMatch(changeClass(0), /emerald|ember/);
+  assert.match(changeClass(0), /slate-400/);                 // no change is grey
   assert.doesNotMatch(changeClass(null), /emerald|ember/);
 });

@@ -93,5 +93,5 @@ export function splitShops(list, n = 6) {
 /** Which of a take's gear-advice products to add, as the request the server reads by index. */
 export const fromCoachBody = (takeId, item, product) => ({ take_id: takeId, item, product });
 
-/** Corey's colour paradigm: green is a gain, red a loss. No change and "too few to compare" stay plain. */
-export const changeClass = (n) => (n == null || n === 0 ? "text-white/60" : n > 0 ? "text-emerald-300" : "text-mcz-ember");
+/** Corey's colour paradigm: green is a gain, red a loss, grey is no change (and "too few to compare"). */
+export const changeClass = (n) => (n == null || n === 0 ? "text-slate-400" : n > 0 ? "text-emerald-300" : "text-mcz-ember");
