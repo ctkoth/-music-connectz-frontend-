@@ -2,7 +2,7 @@
 // one-line headline, genres, influences, gear, label, timezone, a pinned
 // post and a cover. The server cleans them (economy/social.py
 // clean_profile_field); this file only edits and renders what it sends.
-import { LEVELS, modeOf, signs, withMode } from "../inventoriez.js";
+import { CONDITIONS, LEVELS, modeOf, signs, withMode } from "../inventoriez.js";
 import { useState } from "react";
 import { Clock, Pin, Upload } from "lucide-react";
 import { uploadWork } from "../uploadWork.js";
@@ -133,6 +133,22 @@ export function ProfileFieldsEditor({ value, onChange }) {
                 {Array.from({ length: LEVELS }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{signs(n)} ({n})</option>)}
               </select>
             ) : null}
+            <select className={`${input} !w-auto`} data-nomemo="true" value={it.condition || ""} aria-label="Condition"
+                    onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, condition: e.target.value } : x)))}>
+              <option value="">Condition: —</option>
+              {CONDITIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <input className={`${input} !w-32`} maxLength={10} placeholder="Since (2019)" aria-label="Owned since: year, year-month or full date"
+                   value={it.owned_since || ""} onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, owned_since: e.target.value } : x)))} />
+            <input className={`${input} !w-24`} maxLength={30} placeholder="Size" aria-label="Size"
+                   value={it.size || ""} onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, size: e.target.value } : x)))} />
+            <input className={`${input} !w-28`} maxLength={30} placeholder="Colour" aria-label="Colour"
+                   value={it.colour || ""} onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, colour: e.target.value } : x)))} />
+            <label className="flex items-center gap-1 text-xs text-white/70">
+              <input type="checkbox" checked={!!it.for_sale}
+                     onChange={(e) => set("inventory", v.inventory.map((x, j) => (j === i ? { ...x, for_sale: e.target.checked } : x)))} />
+              For sale
+            </label>
             <label className="cursor-pointer text-xs text-white/50 hover:text-white" title={it.photo ? "Change photo" : "Add a photo"}>
               {it.photo ? <img src={it.photo} alt="" className="inline h-6 w-6 rounded object-cover" /> : "📷"}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => addPhoto(i, e.target.files?.[0])} />
@@ -142,12 +158,12 @@ export function ProfileFieldsEditor({ value, onChange }) {
           </div>
         ))}
         <button type="button" className="text-xs text-mcz-cyan hover:underline"
-                onClick={() => set("inventory", [...(v.inventory || []), { name: "", kind: "microphone", where: "home", note: "" }])}>
+                onClick={() => set("inventory", [...(v.inventory || []), { name: "", kind: "microphone", where: "home", note: "", price: "" }])}>
           + Add gear or clothes
         </button>
         <p className="text-[11px] text-white/50">
           Members can rate each piece and your inventory in total (free; it never moves a skill or a price). Renaming a piece starts its ratings again.
-          Worth is an exact price or $ to $$$$$$$$$$ (1 your least expensive thing, 10 your most) — members see it unless you change
+          Owned since takes a year, year-month or full date. Worth is an exact price or $ to $$$$$$$$$$ (1 your least expensive thing, 10 your most) — members see it unless you change
           "What my InVenTorieZ is worth" in VisibilitieZ; the logged-out page never does by default.
         </p>
         {photoMsg && <p className="text-[11px] text-white/60">{photoMsg}</p>}

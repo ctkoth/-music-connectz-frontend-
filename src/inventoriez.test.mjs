@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parsePrice, totalLine, withMode, worthOf, modeOf } from "./inventoriez.js";
+import { parsePrice, totalLine, withMode, worthOf, modeOf, statsLine } from "./inventoriez.js";
 
 test("a piece's worth is an exact price or a $ level, worded and never converted", () => {
   assert.equal(worthOf({ price_cents: 124950 }), "$1,249.50");
@@ -27,4 +27,9 @@ test("the total adds dollars and counts levels beside them", () => {
   assert.equal(totalLine({ priced: 2, total_cents: 35000, levels: 1, level_avg: 6, unvalued: 0 }),
     "$350 across 2 priced pieces · 1 on your $ scale (average 6/10)");
   assert.equal(totalLine({ priced: 0, levels: 0, unvalued: 3 }), "");
+});
+
+test("the stats line says only what was given", () => {
+  assert.equal(statsLine({ condition: "like_new", owned_since: "2019", size: "M", colour: "Red" }), "Condition: Like new · Owned since 2019 · Size M · Colour: Red");
+  assert.equal(statsLine({}), "");
 });

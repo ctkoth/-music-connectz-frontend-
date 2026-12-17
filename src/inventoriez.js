@@ -44,3 +44,12 @@ export function totalLine(v) {
   if (!parts.length) return "";
   return parts.join(" · ") + (v.unvalued ? ` · ${v.unvalued} not valued` : "");
 }
+
+export const CONDITIONS = [["new", "New"], ["like_new", "Like new"], ["good", "Good"], ["fair", "Fair"], ["repair", "Needs repair"]];
+
+/** "Good · since 2019 · size M" from whatever the member gave; "" when nothing. */
+export function statsLine(it) {
+  const condition = CONDITIONS.find(([k]) => k === it?.condition)?.[1];
+  return [condition && `Condition: ${condition}`, it?.owned_since && `Owned since ${it.owned_since}`, it?.size && `Size ${it.size}`, it?.colour && `Colour: ${it.colour}`]
+    .filter(Boolean).join(" · ");
+}

@@ -13,11 +13,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
+import { handOff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import { RatingRow } from "./Rating.jsx";
 import { ENERGY, PROMPTZ } from "../resources.js";
 import { KIND_EMOJI } from "./ProfileFieldz.jsx";
-import { totalLine, worthOf } from "../inventoriez.js";
+import { statsLine, totalLine, worthOf } from "../inventoriez.js";
 
 function AiPrice({ ai }) {
   if (!ai) return null;
@@ -115,6 +116,12 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
         )}
       </div>
 
+      {worth && (
+        <p className="rounded-lg bg-emerald-400/10 px-3 py-2 text-base font-bold text-emerald-300">
+          <span className="text-xs font-normal text-white/60">Total price: </span>{worth}
+        </p>
+      )}
+
       {items.length === 0 ? (
         <p className="text-xs text-white/60">
           Nothing listed yet.{" "}
@@ -133,7 +140,6 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
               <AiLine r={{ ...d.ai_set, why: `the whole kit together — ${d.ai_set.why}` }} mine={d.mine} onShow={() => show("*", !d.ai_set.shown)} />
             </div>
           )}
-          {worth && <p className="text-xs text-white/75"><span className="text-white/60">Worth:</span> {worth}</p>}
           <p className="text-[11px] text-white/60">{d.rating_note}{d.mine && d.rename_note ? ` ${d.rename_note}` : ""}</p>
           {d.mine && d.value_privacy && <p className="text-[11px] text-white/55">{d.value_privacy}</p>}
 
@@ -157,6 +163,25 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
                       {worthOf(it) && <span className="shrink-0 text-xs font-normal text-emerald-300">{worthOf(it)}</span>}
                     </p>
                     <p className="text-[11px] text-white/50">{it.kind}{it.where ? ` · ${it.where}` : ""}</p>
+                    {statsLine(it) && <p className="text-[11px] text-white/75">{statsLine(it)}</p>}
+                    {it.for_sale && (
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
+                        <b className="rounded-full bg-mcz-gold/20 px-2 py-0.5 text-mcz-gold">For sale</b>
+                        {!d.mine && (
+                          <button className="text-mcz-cyan hover:underline"
+                                  onClick={() => handOff("messagez", "messagez-compose", { people: [d.username], title: it.name, description: `Is your ${it.name} still for sale? If so, can you list it in MerchZ?` })}>
+                            Message @{d.username}
+                          </button>
+                        )}
+                        {d.mine && (
+                          <button className="text-mcz-cyan hover:underline"
+                                  onClick={() => handOff("merchz", "merchz-sell", { title: it.name, description: statsLine(it), price: it.price_cents ? String(it.price_cents / 100) : "" })}>
+                            Sell it in MerchZ · listing is free
+                          </button>
+                        )}
+                        {d.mine && <span className="w-full text-white/60">The dev tax comes out of the sale price; MerchZ shows what you'd get before you list.</span>}
+                      </p>
+                    )}
                     {it.note && <p className="mt-0.5 text-[11px] text-white/60">{it.note}</p>}
                     <p className="mt-1 text-[11px] text-white/60">
                       <b className="text-white/85">{it.rating == null ? "Not rated yet" : `${it.rating}/10`}</b>

@@ -4,6 +4,7 @@ import ShopList from "../components/ShopList.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, ShoppingBag, Trash2, Undo2 } from "lucide-react";
 import { api } from "../api.js";
+import { takeHandoff } from "../handoff.js";
 import { HIDE_PURCHASES } from "../platform.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
@@ -35,6 +36,12 @@ function MerchZInner() {
   const [busy, setBusy] = useState("");
   const [form, setForm] = useState(() => seed("merchz", { title: "", description: "", category: "apparel", price: "" }, ["category"]));
   const [img, setImg] = useState(null);
+
+  // A for-sale piece from InVenTorieZ arrives with its name, stats and price filled in.
+  useEffect(() => {
+    const got = takeHandoff("merchz");
+    if (got) setForm((f) => ({ ...f, title: got.title || "", description: got.description || "", price: got.price || "", category: "accessories" }));
+  }, []);
 
   const load = () => {
     api("/api/economy/merch/").then((d) => setItems(d.items || [])).catch((e) => setErr(e.message));
