@@ -72,7 +72,7 @@ export const COMPARE = {
       { f: "Mixer", s: "yes", how: "A strip per track with inserts and sends.", proof: { window: "mix" } },
       { f: "Automation clips", s: "part", how: "Volume, pan and effect-setting lanes on a track, not free-standing automation clips.", proof: { mod: "automation", name: "cleanLane" } },
       { f: "Sampler and slicer (Slicex, Fruity Slicer)", s: "part", how: "Slice a recording (equal parts or at its hits, up to 16) and play the slices from 16 steps in any order, with shuffle, reverse and a fit-to-tempo speed. No keyboard-mapped sampler, and fitting to tempo changes pitch.", proof: { window: "slicer" } },
-      { f: "Edison audio editor", s: "no", how: "No separate wave editor; clip editing is on the timeline." },
+      { f: "Edison audio editor", s: "part", how: "A wave window: drag to select, then reverse, fade, normalize, silence, cut, crop, gain or flip polarity, with exact Undo, and put it back in the clip. No spectral view, recording or batch processing.", proof: { window: "edison" } },
       { f: "Song / pattern mode switch", s: "yes", how: "In the Channel Rack, Play pattern loops one pattern and Play song plays the whole Playlist from the start; the two never sound together.", proof: { window: "rack" } },
       ...shared("synth", "multitrack", "takes", "fx", "vst", "automation", "keydetect", "bounce", "tempomap"),
     ],

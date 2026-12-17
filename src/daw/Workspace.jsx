@@ -22,6 +22,7 @@ import ChannelRack from "./ChannelRack.jsx";
 import { renderPattern } from "./rack.js";
 import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
 import SlicerPanel from "./SlicerPanel.jsx";
+import EdisonPanel from "./EdisonPanel.jsx";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -2493,7 +2494,17 @@ export default function Workspace({ workflow }) {
         )}
       </div>
 
-      {view === "slicer" ? (
+      {view === "edison" ? (
+        <EdisonPanel daw={daw} busy={busy}
+                     selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; }}
+                     onReplace={async (regionId, blob, name) => {
+                       const h = findRegion(sRef.current, regionId); if (!h) throw new Error("That clip isn't on the Playlist any more. Send the edit to its own track instead.");
+                       const meta = await daw.decode(await blob.arrayBuffer(), name);
+                       commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
+                       try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+                     }}
+                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); }} />
+      ) : view === "slicer" ? (
         <SlicerPanel daw={daw} bpm={bpmHere} busy={busy}
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />

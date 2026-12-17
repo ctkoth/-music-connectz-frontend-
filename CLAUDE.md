@@ -4160,3 +4160,14 @@ The Channel Rack now has **▶ Play song · free** beside **Play pattern** (`onS
 Pattern mode loops the rack's pattern on its own context; song mode is the ordinary transport from the start of the Playlist (live pattern clips included). **The two never sound together**:
 starting either stops the other, and the song button turns into **Stop song** while it runs. No new engine and no new state; the compare row moves "not yet" → "built" (proof: the `rack` window).
 Not built: FL's per-pattern song markers on the Playlist, or switching the mode from the transport bar. Driven at 412px in Fruity Möbius: Play song → Stop song → Play song, no sideways scroll, no errors. Not listened to.
+
+## DAW wave 6: Fruity Möbius's Edison — a wave editor that never touches the recording until you put it back
+
+`src/daw/wave.js` (pure, `wave.test.mjs`) and `EdisonPanel.jsx` (window `edison`, beside the Slicer). Open the clip selected in the Playlist, or a file; drag across the
+wave to select a stretch; then Reverse, Fade in / out, Normalize (to −1 dBFS), Silence, Cut out, Keep only this, Flip polarity or Gain (±24 dB).
+
+- **Every edit makes a NEW copy** in a history (20 deep), so Undo is exact and the input is never changed in place (tested). A selection under 5 ms is the whole recording, and the screen says which it is before an edit.
+- **Nothing is changed until "Put back in the clip"**, which swaps the clip's source for the edited one as one session Undo step (the stretch/warp path); "Send to its own track" makes a new clip instead. Both are free, on the device, 24-bit.
+- **Gain and Normalize stop at full scale** and silence is left alone by Normalize. Each edit states in words what it did ("Cut out … 1.60 s comes out. Undo takes it back.").
+- Compare row "Edison audio editor" is "part" (proof: the `edison` window): no spectral view, no recording into it, no batch processing.
+- Driven at 412px in Fruity Möbius: selected 0.80–2.40 s, Reverse, Cut out (4.00 → 2.40 s), Undo (back to 4.00 s), Send to track; no sideways scroll, no errors. **Not listened to**, and "Put back in the clip" was not driven.
