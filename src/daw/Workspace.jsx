@@ -2536,6 +2536,7 @@ export default function Workspace({ workflow }) {
         <ChannelRack app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                      onRack={(r) => { rackNow.current = r; setRackTick((k) => k + 1); }} liveUse={liveUse} adopt={adoptReq}
                      onLive={(pattern, swing, bars) => placeLiveClip(pattern, swing, bars)}
+                     onSong={() => startPlay(0)} onStopSong={stopPlay} songPlaying={playing}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on the Playlist at the playhead, on its own track.`); }} />
       ) : view === "song" ? (
         <Songwriter app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}

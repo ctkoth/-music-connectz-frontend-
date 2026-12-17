@@ -4153,3 +4153,10 @@ replacing what that lane held in that stretch (`writeInto`; points outside stay)
   cycle, at most the lane's 2000.
 - Driven at 412px as StatZ in Trump Toupee: 4 bars of a 1-bar sine wrote 65 points into the volume lane, no sideways scroll, no errors. **Not heard by ear**; the shape
   was checked as points, not as sound.
+
+## DAW wave 5: Fruity Möbius's song / pattern mode — Play pattern loops one pattern, Play song plays the Playlist
+
+The Channel Rack now has **▶ Play song · free** beside **Play pattern** (`onSong` / `onStopSong` / `songPlaying` from `Workspace`, which just calls its own `startPlay(0)` / `stopPlay`).
+Pattern mode loops the rack's pattern on its own context; song mode is the ordinary transport from the start of the Playlist (live pattern clips included). **The two never sound together**:
+starting either stops the other, and the song button turns into **Stop song** while it runs. No new engine and no new state; the compare row moves "not yet" → "built" (proof: the `rack` window).
+Not built: FL's per-pattern song markers on the Playlist, or switching the mode from the transport bar. Driven at 412px in Fruity Möbius: Play song → Stop song → Play song, no sideways scroll, no errors. Not listened to.

@@ -73,7 +73,7 @@ export const COMPARE = {
       { f: "Automation clips", s: "part", how: "Volume, pan and effect-setting lanes on a track, not free-standing automation clips.", proof: { mod: "automation", name: "cleanLane" } },
       { f: "Sampler and slicer (Slicex, Fruity Slicer)", s: "part", how: "Slice a recording (equal parts or at its hits, up to 16) and play the slices from 16 steps in any order, with shuffle, reverse and a fit-to-tempo speed. No keyboard-mapped sampler, and fitting to tempo changes pitch.", proof: { window: "slicer" } },
       { f: "Edison audio editor", s: "no", how: "No separate wave editor; clip editing is on the timeline." },
-      { f: "Song / pattern mode switch", s: "no", how: "The rack plays a pattern; the song is the Playlist." },
+      { f: "Song / pattern mode switch", s: "yes", how: "In the Channel Rack, Play pattern loops one pattern and Play song plays the whole Playlist from the start; the two never sound together.", proof: { window: "rack" } },
       ...shared("synth", "multitrack", "takes", "fx", "vst", "automation", "keydetect", "bounce", "tempomap"),
     ],
   },
