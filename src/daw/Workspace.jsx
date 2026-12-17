@@ -44,6 +44,8 @@ import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
 import MidiImport from "./MidiImport.jsx";
 import AudioToMidiPanel from "./AudioToMidiPanel.jsx";
+import ModulatorPanel from "./ModulatorPanel.jsx";
+import { writeInto } from "./modulator.js";
 import LoopLibrary from "./LoopLibrary.jsx";
 import PerformancePanel from "./PerformancePanel.jsx";
 import KeyActions from "./KeyActions.jsx";
@@ -2599,6 +2601,14 @@ export default function Workspace({ workflow }) {
             try { await putSource(meta.id, wav); } catch { setStoreErr("The tuned take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
             setMsg(`${name} is a new take — moved about ${cents} cents on average${kept ? "; the original is the previous take in the playlist menu" : ""}.`);
           }} />
+        {workflow.modulators && (
+          <ModulatorPanel tracks={session.tracks} allowed={autoAllowed} bpm={bpmHere} busy={!!busy || recording}
+            onWrite={(id, param, pts, from, to) => {
+              if (!pts.length) { setErr("Nothing to write for those settings."); return; }
+              commit((s) => setAuto(s, id, param, writeInto(laneOf(s.tracks.find((t) => t.id === id), param), pts, from, to)));
+              setMsg(`Wrote ${pts.length} points into the ${param} lane. Open Tracks and pick the ${param} lane to see or edit them; Undo puts it back.`);
+            }} />
+        )}
         {workflow.audioMidi && (
           <AudioToMidiPanel tracks={session.tracks.filter((t) => playlistOf(t).regions.length)} measure={measureTrackAudio} bpm={bpmHere} busy={!!busy || recording}
             onNotes={(name, notes) => { setMidiIn({ take: { name, bpm: bpmHere, notes, soundKey: "piano", soundLabel: "Piano" }, n: Date.now() }); setView("midi"); setMsg(`${notes.length} note${notes.length === 1 ? "" : "s"} found. They are in the MIDI window to fix and send to a track.`); }} />

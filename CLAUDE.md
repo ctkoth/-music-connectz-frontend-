@@ -4139,3 +4139,17 @@ solo (`measureTrackAudio`) and opens the result in the MIDI window as a Piano pa
 - Witchcraft's "Audio to MIDI" compare row moves "not yet" → "in part" (proof: the `audioMidi` flag). The panel is on Intuition too.
 - Driven at 412px in Witchcraft: a generated tone → the MIDI window opened with "Audio 1 (as notes)", 1 note, no sideways scroll, no errors. **Not checked** on a real sung line,
   and not listened to.
+
+## DAW wave 4: Trump Toupee's Modulator — an LFO written into a volume or pan lane
+
+`src/daw/modulator.js` (pure, `modulator.test.mjs`) and `ModulatorPanel.jsx` (`workflow.modulators`, `data-tour="daw-modulator"`). Pick a track, volume or pan, a shape (sine,
+triangle, square, saw), a cycle length (1/16 note to 2 bars), a depth and how many bars; **Write into the lane** puts the wave in as ordinary automation points from bar 1,
+replacing what that lane held in that stretch (`writeInto`; points outside stay). One Undo step.
+
+- **It is NOT a live modulator**, and the panel says so: the points are editable in Tracks and the bounce plays them (drawn = heard = bounced), but nothing is modulated in
+  real time and there are no other sources (envelopes, notes). The compare row is "in part" (proof: the `modulators` flag).
+- **It is StatZ's (or the sample's)** because writing a lane is automation, the same rule as drawing one; locked shows `StatzSample`. Free of credits; nothing leaves the device.
+- Depth is bounded by the parameter's range (±24 dB volume, ±1 pan); values are clamped; a square keeps its two points 12 ms apart so the lane cleaner (10 ms) loses none. 16 points a
+  cycle, at most the lane's 2000.
+- Driven at 412px as StatZ in Trump Toupee: 4 bars of a 1-bar sine wrote 65 points into the volume lane, no sideways scroll, no errors. **Not heard by ear**; the shape
+  was checked as points, not as sound.

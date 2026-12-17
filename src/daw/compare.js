@@ -142,7 +142,7 @@ export const COMPARE = {
     rows: [
       { f: "Arrangement and mixer", s: "yes", how: "Record, edit and mix on a timeline.", proof: { window: "edit" } },
       { f: "Clip launcher", s: "part", how: "A grid of loops in the session key and tempo with scenes, one clip a column, launched on the bar and recordable to the timeline. It launches loops the engine makes, not your own recorded clips.", proof: { flag: "launcher" } },
-      { f: "Modulators", s: "no", how: "Nothing modulates a parameter but automation lanes." },
+      { f: "Modulators", s: "part", how: "An LFO (sine, triangle, square, saw) written into a volume or pan lane as editable points; not live, and no envelope or note sources.", proof: { flag: "modulators" } },
       { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
       { f: "Nested device chains", s: "no", how: "A track has one flat list of effects." },
       { f: "Hybrid tracks (audio and notes on one track)", s: "part", how: "A track holds audio; a MIDI take is rendered to audio on it and opens back in the piano roll.", proof: { window: "midi" } },
