@@ -13,6 +13,7 @@ export const WITCHCRAFT = {
   windows: ["loops", "perform", "edit", "mix"],
   windowNames: { edit: "Tracks", mix: "Mixer" },
   editMode: "grid",
+  audioMidi: true,
 };
 
 export default function Witchcraft() {

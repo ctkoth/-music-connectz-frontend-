@@ -4124,3 +4124,18 @@ In "Manage projects" every area and every OPEN project has ▲ ▼ (`moveBody`, 
 - **They go to the device's downloads, nothing is uploaded, and nothing is charged** (no daily Pro Tools count: it changes no session). The size is on the button before it is pressed, and the message says the browser may ask once to allow several downloads. A render that fails stops and says how many were already made.
 - Compare row "Region / batch render" is "yes", proof `{flag:"batch"}`. Azrael still has JSFX, scripting, surround and video as "not yet".
 - Driven at 412px: a generated clip imported, the button read "Render 1 clip · ≈ 1.9 MB", one file downloaded with the right name, no sideways scroll, no errors. **Not driven with several clips** (one pipeline, several in the unit test) and **not listened to**.
+
+## DAW wave 3: Audio to MIDI — one melody line becomes notes in the piano roll (Witchcraft, Intuition)
+
+`src/daw/audioToMidi.js` (pure, `audioToMidi.test.mjs`) reads the pitch track `autotune.js` already makes (YIN, every 5 ms) and turns it into
+`[pitch, startBeat, lengthBeats, velocity]`; `AudioToMidiPanel.jsx` (`workflow.audioMidi`, `data-tour="daw-audio-midi"`) renders the track's audio
+solo (`measureTrackAudio`) and opens the result in the MIDI window as a Piano part to fix and send to a track. Free and on the device; the track is untouched.
+
+- **One line of melody, said before the press.** Pitches round to the nearest semitone, timing is as played (quantize in the piano roll), every note
+  has the same velocity because loudness is not read, and chords and drums cannot be notes. Nothing found says so ("no pitched sound" vs "no steady note");
+  it never invents notes.
+- **A note is 80 ms or more** (`MIN_NOTE_MS`): shorter runs of one pitch are dropped, and the same pitch either side of a gap of up to 40 ms is one note.
+  A five-reading median first, so one stray reading is not a note. At most 2000 notes per conversion (the engine's bound, not a tier's).
+- Witchcraft's "Audio to MIDI" compare row moves "not yet" → "in part" (proof: the `audioMidi` flag). The panel is on Intuition too.
+- Driven at 412px in Witchcraft: a generated tone → the MIDI window opened with "Audio 1 (as notes)", 1 note, no sideways scroll, no errors. **Not checked** on a real sung line,
+  and not listened to.

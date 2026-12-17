@@ -118,7 +118,7 @@ export const COMPARE = {
       { f: "Performance panel (live loop launching)", s: "part", how: "Twelve pads launch loops in your key and tempo on the next bar (or beat), a loop replaces its family's, and a recorded performance goes on the timeline as clips, one track a pad. No scenes and no launching from a MIDI controller or the computer keyboard.", proof: { window: "perform" } },
       { f: "Video scoring", s: "no", how: "No video on the timeline." },
       { f: "Notation", s: "no", how: "No score view." },
-      { f: "Audio to MIDI", s: "no", how: "No converting a recording into notes." },
+      { f: "Audio to MIDI", s: "part", how: "One melody line to notes, rounded to the semitone, same loudness; no chords or drums.", proof: { flag: "audioMidi" } },
       ...shared("multitrack", "takes", "pianoroll", "fx", "automation", "pitchfix", "keydetect", "vst", "bounce", "tempomap"),
     ],
   },

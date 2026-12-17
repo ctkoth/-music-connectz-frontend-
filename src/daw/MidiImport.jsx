@@ -51,7 +51,7 @@ export default function MidiImport({ daw, bpm, busy: working, initial, onSend, o
     const t = initial?.take;
     if (!t) return;
     setErr("");
-    setTempRows([[t.soundKey, t.soundLabel]]);
+    setTempRows(INSTRUMENTS.some(([k]) => k === t.soundKey) ? [] : [[t.soundKey, t.soundLabel]]);
     setFile({ name: t.name, bpm: t.bpm, cut: false, tracks: [{ name: t.name, channel: 0, program: 0, drums: false, notes: t.notes }] });
     setPick({ 0: t.soundKey }); setOn({ 0: true }); setRollOf(0);
   }, [initial?.take, initial?.n]); // eslint-disable-line react-hooks/exhaustive-deps

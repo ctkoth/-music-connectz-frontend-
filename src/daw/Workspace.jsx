@@ -43,6 +43,7 @@ import { registerTemp } from "./synth/userPatches.js";
 import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
 import MidiImport from "./MidiImport.jsx";
+import AudioToMidiPanel from "./AudioToMidiPanel.jsx";
 import LoopLibrary from "./LoopLibrary.jsx";
 import PerformancePanel from "./PerformancePanel.jsx";
 import KeyActions from "./KeyActions.jsx";
@@ -2598,6 +2599,10 @@ export default function Workspace({ workflow }) {
             try { await putSource(meta.id, wav); } catch { setStoreErr("The tuned take is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
             setMsg(`${name} is a new take — moved about ${cents} cents on average${kept ? "; the original is the previous take in the playlist menu" : ""}.`);
           }} />
+        {workflow.audioMidi && (
+          <AudioToMidiPanel tracks={session.tracks.filter((t) => playlistOf(t).regions.length)} measure={measureTrackAudio} bpm={bpmHere} busy={!!busy || recording}
+            onNotes={(name, notes) => { setMidiIn({ take: { name, bpm: bpmHere, notes, soundKey: "piano", soundLabel: "Piano" }, n: Date.now() }); setView("midi"); setMsg(`${notes.length} note${notes.length === 1 ? "" : "s"} found. They are in the MIDI window to fix and send to a track.`); }} />
+        )}
         <div className={workflow.browser ? "grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]" : ""}>
           {workflow.browser && <DragonBrowser tracks={session.tracks} statzOk={autoAllowed} onTones={setDragonTones}
                                               onEffect={dragonEffect} onTone={dragonTone} onLoop={(id) => dragonLoop(id, null, null)} />}
