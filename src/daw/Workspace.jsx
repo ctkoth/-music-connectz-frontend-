@@ -64,6 +64,7 @@ import {
   addMarker, COUNT_INS, punchPlan, emptyTakeCount, removeEmptyTakes, dropIfEmptied, setLoop, toggleLoop, endOf, updateMarker, removeMarker, snapIf, SESSION_KEYS, projectTitle,
 } from "./session.js";
 import { sliceChannels, takeFileName, wavBytes } from "./takeFile.js";
+import { batchPlan, batchMb } from "./batchRender.js";
 import { cleanInserts, onlySettingsChanged } from "./plugins.js";
 import { fxKey, laneOf, specOf as specOfFx, trimPass, writePass } from "./automation.js";
 import { fmtBpm, hasTempoChanges, meterAt, tempoAt, tempoSummary, timeAtBar } from "./tempoMap.js";
@@ -1633,6 +1634,24 @@ export default function Workspace({ workflow }) {
     return out;
   };
   const mbOf = (frames, ch = 2) => wavBytes(frames, ch, 24) / 1048576;
+  // Region / batch render (Reaper): every clip to its own WAV, as it sounds in the mix. Free; the files go to the device's downloads, nothing is uploaded.
+  const batchInfo = workflow.batch ? batchPlan(session) : null;
+  const batchNow = async () => {
+    const plan = batchPlan(sRef.current);
+    if (!plan.clips.length) { setMsg("There are no clips on an audible track to render."); return; }
+    setErr(""); let done = 0;
+    try {
+      for (const [i, c] of plan.clips.entries()) {
+        setBusy(`Rendering clip ${i + 1} of ${plan.clips.length}: ${c.name || c.file}…`);
+        const buf = await printTrack(c.trackId, { fx: true, start: c.start, end: c.end, only: [c.id] });
+        const url = URL.createObjectURL(daw.toWav(buf, 24));
+        const a = document.createElement("a"); a.href = url; a.download = c.file; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000); done += 1;
+        await new Promise((r) => setTimeout(r, 300));   // browsers refuse a burst of downloads
+      }
+      setMsg(`Rendered ${done} clip${done === 1 ? "" : "s"} to your downloads, each with its effects and a ${3}-second tail, numbered in timeline order.${plan.left ? ` ${plan.left} more were left out: one batch holds ${plan.clips.length}.` : ""} Your browser may ask once to allow several downloads.`);
+    } catch (e) { setErr(`${e.message}${done ? ` (${done} clip${done === 1 ? " was" : "s were"} rendered before it stopped.)` : ""}`); } finally { setBusy(""); }
+  };
   /** What a freeze will add to the device, before it is pressed (null when the track is empty or already frozen). */
   const freezeMb = (t) => {
     const span = !t.frozen && consolidateSpan(session, t.id);
@@ -2425,6 +2444,13 @@ export default function Workspace({ workflow }) {
                         className={`px-2.5 py-1.5 ${session.editMode === m ? "bg-white/20 text-white" : "text-white/55"}`}>{MODE_LABEL[m].label}</button>
               ))}
             </div>
+            {workflow.batch && batchInfo && batchInfo.clips.length > 0 && (
+              <button type="button" disabled={!!busy || recording} data-tour="daw-batch" onClick={batchNow}
+                      title="Region / batch render (Reaper): every clip on an audible track becomes its own 24-bit WAV, as it sounds in the mix (effects on, fader and pan not printed), numbered in timeline order. Free; saved to this device's downloads, nothing is uploaded."
+                      className="rounded-lg border border-white/15 px-2 py-1 text-white/70 disabled:opacity-40">
+                💾 Render {batchInfo.clips.length} clip{batchInfo.clips.length === 1 ? "" : "s"} to files · ≈ {batchMb(batchInfo).toFixed(1)} MB · free
+              </button>
+            )}
             {workflow.razor && (
               <button type="button" aria-pressed={razorOn} data-tour="daw-razor"
                       title="Razor edits (Reaper): drag one rectangle across tracks and time, then cut it at its edges, take it out (leaving the gap or closing it) or make it the loop. Nothing moves until you press one of those. Free; Undo puts it back."

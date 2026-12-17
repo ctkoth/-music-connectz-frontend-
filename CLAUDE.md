@@ -4114,3 +4114,13 @@ and an uploaded photo replaced the placeholder in the bubble; no sideways scroll
 ## Lilith wave 12: areas and projects move up and down
 
 In "Manage projects" every area and every OPEN project has ▲ ▼ (`moveBody`, the same body headings use); the first can't go up and the last can't go down (disabled, not hidden); a finished project shows none. The filter chips follow the server's order. Free, pays nothing, reorders labels only. Merge the backend first: an older server ignores `move`. Driven at 412px: an area moved above another, two project chips swapped, no sideways scroll, no errors.
+
+## DAW wave 2: Azrael renders every clip to its own file (Reaper's region / batch render)
+
+`workflow.batch` (Azrael) adds **💾 Render N clips to files · ≈ X MB · free** to the edit toolbar (`data-tour="daw-batch"`); `src/daw/batchRender.js` (pure, `batchRender.test.mjs`) lists what would be rendered and names the files.
+
+- **It is Freeze's render per clip** (`printTrack` with `fx: true` and `only: [clip]`), so a file is the clip as it sounds in the mix: effects on, `TAIL` (3 s) of reverb/delay kept, fader, pan and automation NOT printed. Muted tracks are skipped; every clip on a playing take is included.
+- **Files are numbered in timeline order** (`01-Vox-Hook.wav`), names are made safe and a repeated name stays two files. At most `MAX_BATCH` (64), the engine's bound and not a plan's number; past it the screen says how many were left out.
+- **They go to the device's downloads, nothing is uploaded, and nothing is charged** (no daily Pro Tools count: it changes no session). The size is on the button before it is pressed, and the message says the browser may ask once to allow several downloads. A render that fails stops and says how many were already made.
+- Compare row "Region / batch render" is "yes", proof `{flag:"batch"}`. Azrael still has JSFX, scripting, surround and video as "not yet".
+- Driven at 412px: a generated clip imported, the button read "Render 1 clip · ≈ 1.9 MB", one file downloaded with the right name, no sideways scroll, no errors. **Not driven with several clips** (one pipeline, several in the unit test) and **not listened to**.

@@ -133,7 +133,7 @@ export const COMPARE = {
       { f: "Routing matrix", s: "part", how: "Sends to shared buses; no arbitrary track-to-track routing.", proof: { mod: "session", name: "cleanSends" } },
       { f: "Razor edits", s: "yes", how: "Drag one area across tracks and time; cut it at its edges, take it out, ripple it out or make it the loop.", proof: { flag: "razor" } },
       { f: "JSFX", s: "no", how: "No user-written effects." },
-      { f: "Region / batch render", s: "no", how: "One bounce, or stems per track; not per region." },
+      { f: "Region / batch render", s: "yes", how: "Every clip on an audible track becomes its own 24-bit WAV, numbered in timeline order, effects on.", proof: { flag: "batch" } },
       ...shared("scripting", "multitrack", "takes", "automation", "sends", "groups", "vst", "fx", "bounce", "tempomap", "video"),
     ],
   },
