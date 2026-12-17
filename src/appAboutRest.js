@@ -161,9 +161,9 @@ export const ABOUT_REST = {
     next: ["membershipz", "profilez"],
   },
   adz: {
-    does: "Watch a rewarded video ad and earn 🍥. The ad plays in the Android app; on the web this tab shows your status and earnings and points you to the app.",
-    gets: "🍥 paid when the ad finishes and Google confirms it.",
-    cost: "Free. It costs you only your attention, and the reward is what the app says it is.",
+    does: "Rewarded video ads are off right now. This tab shows what you already earned and other ways to earn 🍥.",
+    gets: "Your past ad earnings, and ways to earn that do pay.",
+    cost: "Free. There is nothing to watch or buy here.",
     next: ["offerz", "membershipz"],
   },
   offerz: {
