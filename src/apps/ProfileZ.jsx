@@ -59,7 +59,7 @@ function Verify18Card() {
   const [waiting, setWaiting] = useState(false);
 
   const load = () => api("/api/economy/identity/").then((r) => { setSt(r); return r; })
-    .catch(() => { setSt((p) => p || { verified_18plus: false, stripe_enabled: false }); return null; });
+    .catch(() => { setSt((p) => p || { verified_18plus: false, stripe_enabled: false, failed: true }); return null; });
 
   useEffect(() => {
     // A verify return (?verify=done): the server asks Stripe how it ended, so ask until it says.
@@ -121,12 +121,20 @@ function Verify18Card() {
             <p className="flex items-center gap-2 text-sm text-white/70"><Loader size={13} className={waiting ? "animate-spin" : ""} /> {last.detail}</p>
           )}
           <p className="text-[11px] text-white/50">Verify your age with a government ID + selfie (via Stripe Identity) to unlock VybeZ (finding a date), LookZMaxZ and other adult features. We never store your ID — Stripe handles it.</p>
-          <button className="re-btn !w-auto px-4" onClick={start} disabled={busy || !st.stripe_enabled || st.can_start === false || holding}>
+          <button className="re-btn !w-auto px-4" onClick={start} disabled={busy || (!st.failed && !st.stripe_enabled) || st.can_start === false || holding}>
             {busy ? <Loader size={14} className="animate-spin" /> : <ShieldCheck size={14} />} {busy ? "Starting…" : last?.needs_you ? "Open the check again" : last?.stale ? "Start a new check" : last?.result === "failure" ? "Try again" : "Verify I'm 18+"}
           </button>
           {st.can_start === false && !holding && <p className="text-[11px] text-mcz-ember">3 checks did not pass in the last 24 hours — try again tomorrow.</p>}
           {st.can_start && st.attempts_left_today < 3 && <p className="text-[11px] text-white/55">{st.attempts_left_today} {st.attempts_left_today === 1 ? "try" : "tries"} left today.</p>}
-          {!st.stripe_enabled && <p className="text-[11px] text-white/55">Verification is being switched on — check back soon.</p>}
+          {/* A failed status request used to read as "being switched on", which says the feature is off when
+              all that happened is that the server did not answer. Say which, and let them ask again. */}
+          {st.failed && (
+            <p className="text-[11px] text-mcz-ember">
+              Couldn't load your verification status — the server didn't answer. Nothing is wrong with your account.{" "}
+              <button type="button" className="underline" onClick={() => { setSt(null); load(); }}>Retry</button>
+            </p>
+          )}
+          {!st.failed && !st.stripe_enabled && <p className="text-[11px] text-white/55">Verification is being switched on — check back soon.</p>}
         </>
       )}
       {msg && <p className="text-[11px] text-white/70">{msg}</p>}
