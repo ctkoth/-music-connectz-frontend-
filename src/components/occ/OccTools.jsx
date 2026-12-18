@@ -8,7 +8,12 @@ import { asList } from "../../shape.js";
 import { goToSpot } from "../../goto.js";
 
 const BTN = "rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/5 disabled:opacity-40";
-const msgOf = (e) => e?.data?.detail || e?.message || "Something went wrong.";
+// A refusal's detail must be text: rendering an object as a React child takes the whole screen down.
+const msgOf = (e) => {
+  const d = e?.data?.detail;
+  const t = typeof d === "string" ? d : (d && typeof d.detail === "string" ? d.detail : "");
+  return t || e?.message || "Something went wrong.";
+};
 
 function Card({ "data-tour": tour, title, note, children }) {
   return (
