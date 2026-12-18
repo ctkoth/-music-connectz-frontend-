@@ -3390,7 +3390,7 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
                 </button>
               ) : (
                 <button className="neon-btn-primary !w-auto px-3 py-1.5 text-xs inline-flex items-center gap-1"
-                        disabled={sets.length === 0}
+                        disabled={!routine && sets.length === 0}
                         title={routine ? `Start ${title} again` : "Saves this workout as a routine, then starts it"}
                         onClick={begin}>
                   <Play size={12} /> {routine ? "Begin" : "Save & begin"}
