@@ -20,7 +20,7 @@ import { Link, useParams } from "react-router-dom";
 import { keepQuizResult } from "../quizResult.js";
 import JoinLink from "../components/JoinLink.jsx";
 import { Loader2, RotateCcw } from "lucide-react";
-import { api } from "../api.js";
+import { api, tokenStore } from "../api.js";
 import { track } from "../track.js";
 import { LOGO } from "../logo.js";
 import { Medal } from "../BadgeWear.jsx";
@@ -56,7 +56,9 @@ export default function PersonalityTest() {
     setBusy(true); setMsg("");
     try {
       const out = await api("/api/economy/personalityz/test/", {
-        method: "POST", auth: false, body: { depth, answers },
+        // Signed in: send the sign-in, so the server saves the result to the profile (it says `saved`).
+        // This was always `auth: false`, so even a member's own result was never kept.
+        method: "POST", auth: Boolean(tokenStore.get()), body: { depth, answers },
       });
       setResult(out);
       if (!out?.saved) keepQuizResult(out);
