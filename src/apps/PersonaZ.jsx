@@ -237,7 +237,7 @@ export default function PersonaZ() {
 
                 {isOpen && mode === "mine" && (
                   <div className="mt-3 space-y-3">
-                    <p className="text-xs text-white/50">Tap a skill to claim it, then set when you started — a full date, or just the year for older skills.</p>
+                    <p className="text-xs text-white/50">Tap a skill to claim it, then set when you started — the full date, or just the year if it was over a year ago.</p>
                     {Object.entries(tree).map(([cat, skills]) => (
                       <div key={cat}>
                         <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-white/60">{cat}</p>
