@@ -27,6 +27,39 @@ export const KIND_EMOJI = Object.fromEntries(KINDS.map(([k, l]) => [k, l.split("
 
 const toList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
+// The pronouns most people use, as the dropdown's choices. Anything else is still allowed ("Other…"),
+// because pronouns are the member's own words and a list that cannot be left is a list that excludes.
+export const COMMON_PRONOUNS = ["she/her", "he/him", "they/them", "she/they", "he/they", "any/all", "it/its"];
+const OTHER = "__other";
+
+/** A dropdown of the common pronouns, with Other… for a free-typed value. A value saved before this
+ *  existed (free text) that is not in the list opens straight on Other… with its text kept. */
+export function PronounsPick({ value, onChange, className }) {
+  const val = value || "";
+  const known = COMMON_PRONOUNS.includes(val);
+  const [other, setOther] = useState(false);
+  const showOther = other || (val !== "" && !known);
+  const pick = (x) => {
+    if (x === OTHER) { setOther(true); if (known) onChange(""); return; }
+    setOther(false);
+    onChange(x);
+  };
+  return (
+    <>
+      <select data-nomemo="true" aria-label="Pronouns" className={className}
+              value={showOther ? OTHER : val} onChange={(e) => pick(e.target.value)}>
+        <option value="">Prefer not to say</option>
+        {COMMON_PRONOUNS.map((x) => <option key={x} value={x}>{x}</option>)}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {showOther && (
+        <input className={`${className} mt-2`} maxLength={24} placeholder="Your pronouns" aria-label="Your pronouns"
+               value={known ? "" : val} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </>
+  );
+}
+
 /** The device's own timezone — what a member almost always means. */
 export const deviceTimezone = () => {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; }
@@ -69,8 +102,7 @@ export function ProfileFieldsEditor({ value, onChange }) {
       <GenderDeclare value={v.gender} onChange={(g) => set("gender", g)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs text-white/50">Pronouns
-          <input className={input} maxLength={24} placeholder="she/her, they/them…"
-                 value={v.pronouns || ""} onChange={(e) => set("pronouns", e.target.value)} />
+          <PronounsPick className={input} value={v.pronouns} onChange={(x) => set("pronouns", x)} />
         </label>
         <label className="block text-xs text-white/50">Label / management
           <input className={input} maxLength={100} placeholder="Independent"
