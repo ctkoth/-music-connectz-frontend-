@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, tokenStore } from "../api.js";
 import { clearReturn, readReturn, stashReturn, takeReturn } from "./returnTo.js";
+import { clearQuizResult, storedQuizResult } from "../quizResult.js";
 
 const AuthContext = createContext(null);
 
@@ -67,6 +68,27 @@ export function AuthProvider({ children }) {
     });
     return persist(res);
   }
+
+  // A PersonalitieZ result taken while signed out is kept on the device (quizResult.js) and was only
+  // ever sent when somebody CREATED an account, so a member who took the test and then signed in to
+  // the account they already had lost it, and had to take it again. Adopt it on sign-in — but only
+  // into an empty slot: a four-letter answer the member declared on purpose is never overwritten by
+  // an older result sitting in the browser. Failure leaves it kept for the next sign-in.
+  async function adoptStoredQuiz() {
+    const q = storedQuizResult();
+    if (!q?.code) return;
+    try {
+      const me = await api("/api/economy/profile/");
+      if (!me?.personality) {
+        await api("/api/economy/profile/", { method: "POST", body: { personality: q.code } });
+      }
+      clearQuizResult();
+    } catch { /* kept; tried again next time */ }
+  }
+
+  // Runs whenever a signed-in session exists — a fresh sign-in, or a member who was already signed in
+  // on the device that took the test — so it is one place and cannot run twice at once.
+  useEffect(() => { if (user) adoptStoredQuiz(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function login({ identifier, password, code }) {
     const res = await api("/api/auth/login/", {
