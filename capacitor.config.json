@@ -3,7 +3,7 @@
   "appName": "Music ConnectZ",
   "webDir": "dist",
   "server": {
-    "url": "https://www.musicconnectz.net",
+    "url": "https://musicconnectz.net",
     "cleartext": false,
     "allowNavigation": [
       "www.musicconnectz.net",
