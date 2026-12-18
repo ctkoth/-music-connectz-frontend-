@@ -118,6 +118,11 @@ export default function PersonaZ() {
   const edit = (fn) => { setSel((cur) => fn(cur || [])); setDirty(true); setMsg(""); };
   const togglePersona = (key, label) => edit((cur) => (cur.some((p) => p.key === key)
     ? cur.filter((p) => p.key !== key) : [...cur, { key, name: label, skills: [] }]));
+  // Tapping a skill under a persona that is not yours yet claims the persona AND the skill in one move, so
+  // every skill is a door to its start date rather than a label you had to unlock with "This is me" first.
+  const claimSkill = (key, label, sk) => edit((cur) => (cur.some((p) => p.key === key)
+    ? cur.map((p) => (p.key !== key || p.skills.some((s) => s.name === sk) ? p : { ...p, skills: [...p.skills, { name: sk }] }))
+    : [...cur, { key, name: label, skills: [{ name: sk }] }]));
   const toggleSkill = (key, sk) => edit((cur) => cur.map((p) => (p.key !== key ? p : {
     ...p, skills: p.skills.some((s) => s.name === sk) ? p.skills.filter((s) => s.name !== sk) : [...p.skills, { name: sk }],
   })));
@@ -232,18 +237,23 @@ export default function PersonaZ() {
 
                 {isOpen && mode === "mine" && (
                   <div className="mt-3 space-y-3">
-                    {!mine && <p className="text-xs text-white/50">Press “This is me” to add skills and their start dates.</p>}
+                    <p className="text-xs text-white/50">Tap a skill to claim it, then set when you started — a full date, or just the year for older skills.</p>
                     {Object.entries(tree).map(([cat, skills]) => (
                       <div key={cat}>
                         <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-white/60">{cat}</p>
                         <div className="grid gap-1.5 sm:grid-cols-2">
                           {Object.keys(skills).map((sk) => (
-                            mine ? (
+                            mine && mine.skills.some((s) => s.name === sk) ? (
                               <Skill key={sk} k={sk} have={mine.skills.find((s) => s.name === sk)}
                                 onToggle={() => toggleSkill(key, sk)} onDate={(d, prec) => setStart(key, sk, d, prec)}
                                 onPrice={(v) => setPrice(key, sk, v)} onGenres={(g) => setGenres(key, sk, g)} personaKey={key} />
+                            ) : mine ? (
+                              <Skill key={sk} k={sk} have={undefined} onToggle={() => toggleSkill(key, sk)} personaKey={key} />
                             ) : (
-                              <span key={sk} className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/60">{labelForSkill(sk)}</span>
+                              <button key={sk} type="button" onClick={() => claimSkill(key, label, sk)}
+                                className="rounded-lg border border-white/10 px-2 py-1 text-left text-xs text-white/70 hover:border-mcz-cyan/50 hover:text-mcz-cyan">
+                                {labelForSkill(sk)}
+                              </button>
                             )
                           ))}
                         </div>
