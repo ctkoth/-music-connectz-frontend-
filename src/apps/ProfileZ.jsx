@@ -430,7 +430,7 @@ function AvatarCard() {
   // leaks a blob for the life of the page.
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  function pick(e) {
+  async function pick(e) {
     const f = e.target.files?.[0];
     e.target.value = ""; // let the same file be re-picked after a cancel
     if (!f) return;
@@ -438,9 +438,19 @@ function AvatarCard() {
     if (!f.type.startsWith("image/")) return setMsg("That file isn't an image. Use a JPG, PNG, WebP or GIF.");
     const capMb = avatarCap ?? AVATAR_MAX_MB_FALLBACK;
     if (f.size > capMb * 1024 * 1024) return setMsg(`That image is too big — keep it under ${capMb}MB.`);
+    // On Android a picked file can be a handle to something that is not on the phone yet (Google Photos,
+    // a cloud copy) or that the browser may not read again later. The preview can look fine and the
+    // upload then dies as a bare "Failed to fetch" with nothing sent. Read the bytes NOW, while the
+    // member is looking, and upload that copy — a failure here says what to do about it.
+    let stable;
+    try {
+      stable = new File([await f.arrayBuffer()], f.name || "avatar", { type: f.type, lastModified: Date.now() });
+    } catch {
+      return setMsg("Couldn't read that photo from your phone. If it's in Google Photos or the cloud, download it to the phone first, or pick a different one.");
+    }
     if (preview) URL.revokeObjectURL(preview);
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    setFile(stable);
+    setPreview(URL.createObjectURL(stable));
   }
 
   function discard() {
@@ -459,7 +469,12 @@ function AvatarCard() {
       setMyAvatar(d?.avatar || null);
       discard();
       setMsg("Profile picture saved.");
-    } catch (e) { setMsg(e.message || "Couldn't save that picture."); }
+    } catch (e) {
+      // A browser reports a connection that never reached the server as "Failed to fetch" — say what it means.
+      setMsg(/failed to fetch|networkerror|load failed/i.test(e?.message || "")
+        ? "Couldn't reach the server to save that picture — nothing was changed. Check your connection and press Save again."
+        : (e.message || "Couldn't save that picture."));
+    }
     finally { setBusy(false); }
   }
 
