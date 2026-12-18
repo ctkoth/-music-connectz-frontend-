@@ -4,7 +4,6 @@ import { BrowserRouter } from "react-router-dom";
 import Root from "./Root.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
-import { initAdMob } from "./admob.js";
 import { listenForAppReturn } from "./externalAuth.js";
 import { startAutoMemo } from "./autoMemo.js";
 import { startEmojiPad } from "./emojiPad.js";
@@ -17,8 +16,6 @@ import { guardDomForTranslators } from "./domGuard.js";
 // Before React renders anything: a page translator rewriting our text must never take a screen down.
 guardDomForTranslators();
 
-// Wire native rewarded ads (no-op on web).
-initAdMob();
 // A Facebook/Spotify login run in a Chrome tab comes back as a deep link.
 listenForAppReturn();
 startAutoMemo();

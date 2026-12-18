@@ -12,7 +12,7 @@ import {
 const KEY = (app) => `mcz_rack_${app}`;
 const load = (app) => { try { return cleanRack(JSON.parse(localStorage.getItem(KEY(app)) || "null")); } catch { return cleanRack(null); } };
 
-export default function ChannelRack({ app, daw, bpm, busy, onSend, onRack = null, liveUse = {}, onLive = null, adopt = null }) {
+export default function ChannelRack({ app, daw, bpm, busy, onSend, onRack = null, liveUse = {}, onLive = null, adopt = null, onSong = null, onStopSong = null, songPlaying = false }) {
   const [rack, setRack] = useState(() => load(app));
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
@@ -41,6 +41,7 @@ export default function ChannelRack({ app, daw, bpm, busy, onSend, onRack = null
   // (Re)start the loop from whatever the pattern is now.
   const start = async () => {
     setErr("");
+    if (songPlaying) onStopSong?.();                 // pattern mode and song mode never sound together
     try {
       const l = live.current || (live.current = { ctx: new (window.AudioContext || window.webkitAudioContext)(), src: null, t0: 0, len: 1 });
       if (l.ctx.state !== "running") await l.ctx.resume();
@@ -102,6 +103,12 @@ export default function ChannelRack({ app, daw, bpm, busy, onSend, onRack = null
         {playing
           ? <button type="button" className="neon-btn-primary !w-auto px-3" onClick={stop}><Square size={14} /> Stop</button>
           : <button type="button" className="neon-btn-primary !w-auto px-3" onClick={start} disabled={empty}><Play size={14} /> Play pattern</button>}
+        {onSong && (
+          songPlaying
+            ? <button type="button" className="neon-btn-primary !w-auto px-3" onClick={onStopSong} data-tour="rack-song"><Square size={14} /> Stop song</button>
+            : <button type="button" className="neon-btn !w-auto px-3" onClick={() => { if (playing) stop(); onSong(); }} data-tour="rack-song"
+                title="Play the whole Playlist from the start, as the song. Pattern mode loops just this pattern. The two never play together.">▶ Play song · free</button>
+        )}
         <div className="flex overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Pattern">
           {rack.patterns.map((p, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === rack.current} title={p.name}

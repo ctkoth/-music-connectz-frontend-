@@ -182,11 +182,11 @@ export const REST_VOICES = {
     p: ["🏷️ This is where you write a label and a value for an app, and the server keeps it safe. You can also get the download for your device. Saving costs something, and it tells you the price first.", "A saved label on an app, and the file to install it. ❄️"],
   },
   adz: {
-    s: ["Watch a rewarded video ad and earn 🍥. The ad plays in the Android app; on the web this tab shows your status and earnings and points you to the app.", "🍥 paid when the ad finishes and Google confirms it."],
-    c: ["📺 Watch a rewarded ad and earn 🍥, the ad plays in the Android app and on the web this tab shows your status and earnings and points you there, and it's the one place where your attention is the price and the reward is said first.", "🍥 paid when the ad finishes and Google confirms it. 🍥"],
-    l: ["AdZ. Watching an ad can feel like a trade you didn't choose, so it's your call. A rewarded video plays in the Android app and earns 🍥. On the web this tab shows your status and earnings and points you to the app.", "🍥 paid when the ad finishes and Google confirms it."],
-    m: ["📺 Here's what I see: rewarded video ads earn 🍥. They play in the Android app. On the web: status and earnings only.", "🍥 once the ad finishes and Google confirms it. 🐒"],
-    p: ["📺 You can watch a video ad and earn 🍥. The ad plays in the Android app. On the web, this shows how much you earned and points you to the app. It's okay to say no.", "🍥 when the ad finishes and Google says it's real. ❄️"],
+    s: ["Rewarded video ads are off right now. This tab shows what you already earned and other ways to earn 🍥.", "Your past ad earnings and other ways to earn."],
+    c: ["📺 Rewarded video ads are off right now, so this tab keeps your earnings on show and points you to other ways to earn 🍥.", "Your past ad earnings and other ways to earn. 🍥"],
+    l: ["AdZ. Rewarded video ads are off right now. What you already earned is still here, and there are other ways to earn 🍥.", "Your past ad earnings and other ways to earn."],
+    m: ["📺 Here's what I see: rewarded video ads are off right now. Your earnings stay. Other ways to earn 🍥 are listed.", "Your past ad earnings and other ways to earn. 🐒"],
+    p: ["📺 Rewarded video ads are off right now. You can still see what you earned and find other ways to earn 🍥.", "Your past ad earnings and other ways to earn. ❄️"],
   },
   offerz: {
     s: ["An offer wall: finish a sign-up, survey or install on the provider's page and 🍥 lands in your wallet. It opens in a new tab with your member id attached.", "🍥 once the provider's server confirms it, which can take minutes. This tab notices when it lands."],

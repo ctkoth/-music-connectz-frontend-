@@ -9,8 +9,10 @@ import { Loader2, LogOut, ChevronLeft, ChevronRight, Volume2, VolumeX, Bell, X, 
 import { isSoundOn, playSoundPreview, setSoundOn } from "./sound.js";
 import { track } from "./track.js";
 import { openable } from "./openable.js";
+import { useMyAvatar, resetMyAvatar } from "./myAvatar.js";
 import { goToSpot, openMember } from "./goto.js";
 import AppIntro from "./components/AppIntro.jsx";
+import ParentButton from "./components/ParentButton.jsx";
 import { heldTabs, stableSlots, stopAll } from "./recordingHold.js";
 import { TabSlotContext, useHolds } from "./useRecordingHold.js";
 import RecordingBar from "./components/RecordingBar.jsx";
@@ -742,7 +744,7 @@ const TAB_ABOUT = {
   profilez: "🎭 Your public identity — pick every PersonaZ you play, set ZodiacZ from your birthday, and choose the NationalitieZ that represent your ancestry.",
   specz: "⭐ User metadata & UGC you attach to any app. A StatZ perk: buy SpecZ with SpinaZ to tune how your apps read you.",
   membershipz: "💳 MembershipZ — upgrade your tier to reach further. Lower platform fees, more Energy per top-up, more daily AI prompts, and the StatZ-only SpecZ marketplace. Connect with more collaborators. Founding members lock in a discount for life.",
-  adz: "📺 AdZ — watch a short rewarded ad and earn SpinaZ. Ads play in the mobile app via AdMob; your reward lands automatically when the ad finishes.",
+  adz: "📺 AdZ — rewarded video ads are off right now. Your past ad earnings still show here.",
   offerz: "🎁 OfferZ — complete offers (surveys, sign-ups, installs) on the offerwall and earn SpinaZ, credited automatically once the provider confirms.",
   mimez: "🤫 MimeZ — silent-performance training and practice drills.",
   directz: "🎬 DirectZ — directing tools and guided sessions.",
@@ -796,7 +798,12 @@ function TabSlot({ tab, active, children }) {
 function Home() {
   const { user, logout: signOut } = useAuth();
   // A recorder left running would outlive the session it belongs to.
-  const logout = () => { stopAll(); clearSessionHold(); signOut(); };
+  const logout = () => { stopAll(); clearSessionHold(); resetMyAvatar(); signOut(); };
+  // The header bubble: their uploaded photo, else the picture from a linked sign-in. A URL that fails to
+  // load is remembered so the placeholder shows instead of a broken image.
+  const uploaded = useMyAvatar();
+  const [photoBroken, setPhotoBroken] = useState("");
+  const myPhoto = [uploaded, user?.avatar_url].find((u) => u && u !== photoBroken) || "";
   // Reminders and quiet hours run on the member's own clock; until the
   // browser has said which, the server assumes US Eastern.
   useEffect(() => { if (user) reportTimezone(); }, [user]);
@@ -1088,7 +1095,10 @@ function Home() {
             className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
             title="ProfileZ — ctrl/cmd-click for a new tab"
           >
-            <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />
+            {/* Their own photo; until they have one, the linked sign-in picture, then the placeholder. */}
+            {myPhoto
+              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 rounded-full object-cover" />
+              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />}
           </a>
           <NotificationsButton onClick={() => setNotificationsOpen(true)} />
           <SoundzButton onClick={() => setSoundzOpen(true)} />
@@ -1108,7 +1118,7 @@ function Home() {
       {/* pb leaves room for the fixed PickConnectZ dock */}
       {/* A playing track adds its bar (and a compact bar is smaller) above the dock, so the bottom of whatever is
           open — an editor's last tools, a form's save button — stays reachable instead of sitting under it. */}
-      <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-52" : "pb-64") : "pb-40"}`}>
+      <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-60 sm:pb-52" : "pb-72 sm:pb-64") : "pb-52 sm:pb-40"}`}>
         <p className="mb-4 text-xs text-white/60">
           Signed in as <span className="text-white/80" data-ugc="true">{user?.username}</span>
         </p>
@@ -1170,6 +1180,8 @@ function Home() {
               <CelebrationLayer />
               <HoroscopeLayer />
             </ErrorBoundary>
+            {/* The way back to the group this app lives in (SingZ → SkillZ). */}
+            <ParentButton tab={tab} />
             {/* What this app is, for somebody who has never opened it. */}
             <AppIntro tab={tab} label={active?.label} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
             {/* One slot per mounted app: the one on screen, plus any that is

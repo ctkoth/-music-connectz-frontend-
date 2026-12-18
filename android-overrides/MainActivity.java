@@ -1,6 +1,9 @@
 package net.musicconnectz.app;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -8,10 +11,17 @@ import android.os.Looper;
 import android.webkit.ConsoleMessage;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebStorage;
+import android.util.Log;
 import android.webkit.WebView;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.WebViewListener;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,9 +52,93 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    // A crash that Android reports as "closed because this app has a bug" leaves nothing the member can
+    // screenshot, so the trace is written to a file and shown on the next launch.
+    private static final String CRASH_FILE = "last_crash.txt";
+    // A dead page renderer is survived by rebuilding the screen, but not in a loop.
+    private static final long RECREATE_COOLDOWN_MS = 20_000;
+    private static long lastRecreateAt = 0;
+
+    private void saveCrash(String text) {
+        try (FileOutputStream o = new FileOutputStream(new File(getFilesDir(), CRASH_FILE))) {
+            o.write((new java.util.Date() + "\n" + text).getBytes("UTF-8"));
+        } catch (Throwable ignored) { }
+    }
+
+    private String takeCrash() {
+        File f = new File(getFilesDir(), CRASH_FILE);
+        if (!f.exists()) return null;
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    private void installCrashLog() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((th, e) -> {
+            saveCrash("thread " + th.getName() + "\n" + Log.getStackTraceString(e)
+                + "\n\n" + nativeFactsSafe() + "\n\nevents:\n" + eventsText());
+            if (prev != null) prev.uncaughtException(th, e);
+        });
+    }
+
+    private String eventsText() {
+        StringBuilder ev = new StringBuilder();
+        synchronized (events) { for (String e : events) ev.append("• ").append(e).append('\n'); }
+        return ev.length() == 0 ? "(none)\n" : ev.toString();
+    }
+
+    private String nativeFactsSafe() {
+        try {
+            return "Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + "), " + Build.MODEL;
+        } catch (Throwable t) { return ""; }
+    }
+
+    private void showCrash(String text, boolean cancelable) {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Music ConnectZ crashed last time")
+            .setMessage("Screenshot this, or tap Copy, and send it to support.\n\n" + text)
+            .setCancelable(cancelable)
+            .setPositiveButton("Copy", (d, w) -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("crash", text));
+            })
+            .setNegativeButton("Close", null)
+            .show();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        installCrashLog();
+        try {
+            super.onCreate(savedInstanceState);
+        } catch (Throwable t) {
+            // The app failed while starting. Show why on the screen instead of closing.
+            String trace = Log.getStackTraceString(t);
+            saveCrash("onCreate failed\n" + trace);
+            try {
+                TextView tv = new TextView(this);
+                tv.setText("Music ConnectZ could not start.\n\n" + trace);
+                tv.setTextIsSelectable(true);
+                tv.setPadding(32, 64, 32, 32);
+                ScrollView sv = new ScrollView(this);
+                sv.addView(tv);
+                setContentView(sv);
+            } catch (Throwable ignored) { }
+            return;
+        }
+        String last = takeCrash();
+        if (last != null) handler.post(() -> showCrash(last, true));
         if (getBridge() == null) return;
         getBridge().addWebViewListener(new WebViewListener() {
             @Override public void onPageStarted(WebView v) { note("start " + v.getUrl()); }
@@ -52,8 +146,22 @@ public class MainActivity extends BridgeActivity {
             @Override public void onReceivedError(WebView v) { note("NET ERROR on " + v.getUrl()); }
             @Override public void onReceivedHttpError(WebView v) { note("HTTP ERROR on " + v.getUrl()); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                note("RENDERER GONE crashed=" + (d != null && d.didCrash()));
-                return false;
+                boolean crashed = d != null && d.didCrash();
+                note("RENDERER GONE crashed=" + crashed);
+                // Returning false makes Android kill the whole app ("closed because this app has a bug").
+                // True keeps the app alive; the dead WebView is replaced by recreating the screen, once
+                // per cooldown so a page that always kills its renderer cannot loop.
+                long now = System.currentTimeMillis();
+                boolean again = now - lastRecreateAt > RECREATE_COOLDOWN_MS;
+                saveCrash("The page's renderer " + (crashed ? "crashed" : "was killed (usually out of memory)")
+                    + (again ? " — screen rebuilt" : " again within 20 s — not rebuilt")
+                    + "\n\n" + nativeFactsSafe() + "\n\nevents:\n" + eventsText());
+                handler.post(() -> {
+                    if (isFinishing()) return;
+                    if (again) { lastRecreateAt = System.currentTimeMillis(); recreate(); }
+                    else { String t = takeCrash(); showCrash(t == null ? "renderer keeps dying" : t, true); }
+                });
+                return true;
             }
         });
         WebView wv = webView();

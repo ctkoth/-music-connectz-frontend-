@@ -16,6 +16,7 @@
 import Term from "../components/Term.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import CrewPicker from "../components/CrewPicker.jsx";
+import SkillSplit from "../components/SkillSplit.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import PartnerzMark from "../components/PartnerzMark.jsx";
 import DealCard, { dealGroup } from "../components/DealCard.jsx";
@@ -282,6 +283,7 @@ function Deal({ deal, onAction, onRate, onDistribute, onFlash, onPatch, busy }) 
         ))}
       </ul>
 
+      <SkillSplit dealId={deal.id} names={(deal.participants || []).map((p) => p.username).filter(Boolean)} />
       {["draft", "funded", "delivered"].includes(deal.status) && <EscrowWindow deal={deal} />}
       <AdvancePay deal={deal} onAction={onAction} busy={busy} />
 

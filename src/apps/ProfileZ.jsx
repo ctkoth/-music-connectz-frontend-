@@ -1,3 +1,4 @@
+import { setMyAvatar } from "../myAvatar.js";
 import TwoFactorCard from "../components/TwoFactorCard.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +59,7 @@ function Verify18Card() {
   const [waiting, setWaiting] = useState(false);
 
   const load = () => api("/api/economy/identity/").then((r) => { setSt(r); return r; })
-    .catch(() => { setSt((p) => p || { verified_18plus: false, stripe_enabled: false }); return null; });
+    .catch(() => { setSt((p) => p || { verified_18plus: false, stripe_enabled: false, failed: true }); return null; });
 
   useEffect(() => {
     // A verify return (?verify=done): the server asks Stripe how it ended, so ask until it says.
@@ -120,12 +121,20 @@ function Verify18Card() {
             <p className="flex items-center gap-2 text-sm text-white/70"><Loader size={13} className={waiting ? "animate-spin" : ""} /> {last.detail}</p>
           )}
           <p className="text-[11px] text-white/50">Verify your age with a government ID + selfie (via Stripe Identity) to unlock VybeZ (finding a date), LookZMaxZ and other adult features. We never store your ID — Stripe handles it.</p>
-          <button className="re-btn !w-auto px-4" onClick={start} disabled={busy || !st.stripe_enabled || st.can_start === false || holding}>
+          <button className="re-btn !w-auto px-4" onClick={start} disabled={busy || (!st.failed && !st.stripe_enabled) || st.can_start === false || holding}>
             {busy ? <Loader size={14} className="animate-spin" /> : <ShieldCheck size={14} />} {busy ? "Starting…" : last?.needs_you ? "Open the check again" : last?.stale ? "Start a new check" : last?.result === "failure" ? "Try again" : "Verify I'm 18+"}
           </button>
           {st.can_start === false && !holding && <p className="text-[11px] text-mcz-ember">3 checks did not pass in the last 24 hours — try again tomorrow.</p>}
           {st.can_start && st.attempts_left_today < 3 && <p className="text-[11px] text-white/55">{st.attempts_left_today} {st.attempts_left_today === 1 ? "try" : "tries"} left today.</p>}
-          {!st.stripe_enabled && <p className="text-[11px] text-white/55">Verification is being switched on — check back soon.</p>}
+          {/* A failed status request used to read as "being switched on", which says the feature is off when
+              all that happened is that the server did not answer. Say which, and let them ask again. */}
+          {st.failed && (
+            <p className="text-[11px] text-mcz-ember">
+              Couldn't load your verification status — the server didn't answer. Nothing is wrong with your account.{" "}
+              <button type="button" className="underline" onClick={() => { setSt(null); load(); }}>Retry</button>
+            </p>
+          )}
+          {!st.failed && !st.stripe_enabled && <p className="text-[11px] text-white/55">Verification is being switched on — check back soon.</p>}
         </>
       )}
       {msg && <p className="text-[11px] text-white/70">{msg}</p>}
@@ -422,14 +431,14 @@ function AvatarCard() {
   const input = useRef(null);
 
   useEffect(() => {
-    api("/api/economy/profile/").then((d) => setUrl(d?.avatar || null)).catch(() => {});
+    api("/api/economy/profile/").then((d) => { setUrl(d?.avatar || null); setMyAvatar(d?.avatar || null); }).catch(() => {});
   }, []);
 
   // Revoke the object URL when it changes or the card unmounts, or every pick
   // leaks a blob for the life of the page.
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  function pick(e) {
+  async function pick(e) {
     const f = e.target.files?.[0];
     e.target.value = ""; // let the same file be re-picked after a cancel
     if (!f) return;
@@ -437,9 +446,19 @@ function AvatarCard() {
     if (!f.type.startsWith("image/")) return setMsg("That file isn't an image. Use a JPG, PNG, WebP or GIF.");
     const capMb = avatarCap ?? AVATAR_MAX_MB_FALLBACK;
     if (f.size > capMb * 1024 * 1024) return setMsg(`That image is too big — keep it under ${capMb}MB.`);
+    // On Android a picked file can be a handle to something that is not on the phone yet (Google Photos,
+    // a cloud copy) or that the browser may not read again later. The preview can look fine and the
+    // upload then dies as a bare "Failed to fetch" with nothing sent. Read the bytes NOW, while the
+    // member is looking, and upload that copy — a failure here says what to do about it.
+    let stable;
+    try {
+      stable = new File([await f.arrayBuffer()], f.name || "avatar", { type: f.type, lastModified: Date.now() });
+    } catch {
+      return setMsg("Couldn't read that photo from your phone. If it's in Google Photos or the cloud, download it to the phone first, or pick a different one.");
+    }
     if (preview) URL.revokeObjectURL(preview);
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    setFile(stable);
+    setPreview(URL.createObjectURL(stable));
   }
 
   function discard() {
@@ -455,9 +474,15 @@ function AvatarCard() {
       body.append("avatar", file);
       const d = await api("/api/economy/profile/avatar/", { method: "POST", body });
       setUrl(d?.avatar || null);
+      setMyAvatar(d?.avatar || null);
       discard();
       setMsg("Profile picture saved.");
-    } catch (e) { setMsg(e.message || "Couldn't save that picture."); }
+    } catch (e) {
+      // A browser reports a connection that never reached the server as "Failed to fetch" — say what it means.
+      setMsg(/failed to fetch|networkerror|load failed/i.test(e?.message || "")
+        ? "Couldn't reach the server to save that picture — nothing was changed. Check your connection and press Save again."
+        : (e.message || "Couldn't save that picture."));
+    }
     finally { setBusy(false); }
   }
 
@@ -467,6 +492,7 @@ function AvatarCard() {
     try {
       const d = await api("/api/economy/profile/avatar/", { method: "DELETE" });
       setUrl(d?.avatar || null);
+      setMyAvatar(d?.avatar || null);
       discard();
       setMsg("Picture removed.");
     } catch (e) { setMsg(e.message || "Couldn't remove it."); }

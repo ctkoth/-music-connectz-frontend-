@@ -229,3 +229,34 @@ test("a post with no coach key at all is exactly what it was before reads existe
   assert.equal(m.description, "my own words");
   assert.equal(m.title, "T by a — Music ConnectZ");
 });
+
+test("static public pages get their own title and canonical, with no fetch", async () => {
+  for (const p of ["/try/singz", "/try/rapz", "/try", "/explore", "/tool/metz", "/try/SINGZ/"]) {
+    assert.equal(routeFor(p).kind, "static", p);
+  }
+  let fetched = false;
+  const html = await htmlFor("/try/singz", {
+    getShell: shell,
+    fetchImpl: async () => { fetched = true; throw new Error("no fetch for a static page"); },
+  });
+  assert.equal(fetched, false);
+  assert.match(html, /<title>Free AI Singing Coach/);
+  assert.match(html, /rel="canonical" href="https:\/\/musicconnectz\.net\/try\/singz"/);
+});
+
+test("every static page has a distinct title, a title short enough to show and a description", () => {
+  const titles = new Set();
+  for (const p of ["/try", "/try/singz", "/try/rapz", "/try/guitarz", "/try/bodiez", "/explore", "/guide", "/test", "/tool/metz"]) {
+    const m = metaFor("static", null, { path: p });
+    assert.ok(m.title.length <= 70, `${p}: ${m.title.length}`);
+    assert.ok(m.description.length > 40 && m.description.length <= 200, p);
+    assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(m.title + m.description), `${p} has an emoji`);
+    assert.ok(!titles.has(m.title), `${p} repeats a title`);
+    titles.add(m.title);
+  }
+});
+
+test("an unknown /try/<key> is not given a made-up page", () => {
+  assert.equal(routeFor("/try/nonsense"), null);
+  assert.equal(metaFor("static", null, { path: "/try/nonsense" }), null);
+});

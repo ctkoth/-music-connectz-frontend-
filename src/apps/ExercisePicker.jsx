@@ -23,6 +23,7 @@ import { createContext, useContext, useEffect, useId, useMemo, useRef, useState 
 import { Plus, Search, X } from "lucide-react";
 import EquipmentPicker, { EQUIPMENT_LABEL, toggleEquipment } from "./EquipmentPicker.jsx";
 import { suggest } from "../exerciseSearch.js";
+import MusclePick, { toggleMuscle } from "../components/MusclePick.jsx";
 
 export const MUSCLE_LABEL = {
   abs: "Abs", back: "Back", biceps: "Biceps", cardio: "Cardio", chest: "Chest",
@@ -145,7 +146,8 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
   const uid = useId();
   const listId = `${uid}-list`;
   const [query, setQuery] = useState("");
-  const [muscle, setMuscle] = useState("");
+  const [muscle, setMuscle] = useState([]);   // several at once; none = every muscle
+  const [muscleOpen, setMuscleOpen] = useState(false);
   const [gear, setGear] = useState([]);            // equipment toggles; none = any, as everywhere else
   const [gearOpen, setGearOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -185,16 +187,11 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
     } else if (ev.key === "Escape") setOpen(false);
   }
 
-  const heading = !typed && !muscle && !gear.length ? (shown.some((e) => e.times_done > 0) ? "Your recent exercises" : "Exercises") : `${results.length} match${results.length === 1 ? "" : "es"}`;
+  const heading = !typed && !muscle.length && !gear.length ? (shown.some((e) => e.times_done > 0) ? "Your recent exercises" : "Exercises") : `${results.length} match${results.length === 1 ? "" : "es"}`;
 
   return (
     <div ref={rootRef} className="relative w-full space-y-1.5">
       <div className="flex gap-2">
-        <select aria-label="Narrow by muscle" value={muscle} onChange={(e) => { setMuscle(e.target.value); setActive(0); setOpen(true); }}
-                className="max-w-[40%] shrink-0 rounded-lg border border-white/[0.08] bg-black/40 px-2 py-2 text-xs text-white outline-none">
-          <option value="">All muscles</option>
-          {Object.entries(MUSCLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
         <div className="relative min-w-0 flex-1">
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/55" aria-hidden="true" />
           <input role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-label={label}
@@ -212,6 +209,11 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" aria-expanded={muscleOpen}
+                className={`pill ${muscle.length ? "pill-on" : "hover:text-white"}`}
+                onClick={() => setMuscleOpen(!muscleOpen)}>
+          {muscle.length ? `Muscles: ${muscle.map((m) => MUSCLE_LABEL[m] || m).join(", ")}` : "By muscle"}
+        </button>
         <button type="button" aria-expanded={gearOpen}
                 className={`pill ${gear.length ? "pill-on" : "hover:text-white"}`}
                 onClick={() => setGearOpen(!gearOpen)}>
@@ -223,6 +225,8 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
           </button>
         )}
       </div>
+      {muscleOpen && <MusclePick selected={muscle} onToggle={(k) => { setMuscle(toggleMuscle(muscle, k)); setActive(0); setOpen(true); }}
+                                 onClear={() => { setMuscle([]); setOpen(true); }} />}
       {gearOpen && <EquipmentPicker selected={gear} onToggle={(k) => { setGear(toggleEquipment(gear, k)); setActive(0); setOpen(true); }} />}
 
       {open && !creating && (
@@ -242,7 +246,7 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
               </span>
             </li>
           ))}
-          {shown.length === 0 && <li role="presentation" className="px-2.5 py-2 text-xs text-white/55">No exercise matches{muscle ? ` in ${MUSCLE_LABEL[muscle]}` : ""}{gear.length ? " with that equipment" : ""}.</li>}
+          {shown.length === 0 && <li role="presentation" className="px-2.5 py-2 text-xs text-white/55">No exercise matches{muscle.length ? ` in ${muscle.map((m) => MUSCLE_LABEL[m]).join(" or ")}` : ""}{gear.length ? " with that equipment" : ""}.</li>}
           {results.length > shown.length && (
             <li role="presentation" className="px-2.5 py-1 text-[11px] text-white/60">+{results.length - shown.length} more — keep typing to narrow</li>
           )}
@@ -256,7 +260,7 @@ export default function ExercisePicker({ exercises, all, value, onChange, label 
       )}
 
       {creating && (
-        <CustomExerciseForm initialName={canCreate ? query.trim() : ""} initialMuscle={muscle}
+        <CustomExerciseForm initialName={canCreate ? query.trim() : ""} initialMuscle={muscle.length === 1 ? muscle[0] : ""}
                             onCreated={(ex) => { pick(ex); }}
                             onUseExisting={(id) => { const e = (all || exercises).find((x) => x.id === id); if (e) pick(e); }}
                             onCancel={() => setCreating(false)} />

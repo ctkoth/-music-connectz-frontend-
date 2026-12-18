@@ -3,8 +3,12 @@
 import { htmlFor, routeFor } from "./seo/meta.mjs";
 
 export const config = {
-  // Only the public routes (posts, profiles, playlists, score cards). Everything else never enters this function.
-  matcher: ["/p/:id", "/u/:username", "/pl/:id", "/s/:token"],
+  // The public routes (posts, profiles, playlists, score cards, trial doors). Everything else never enters this function.
+  matcher: [
+    "/p/:id", "/u/:username", "/pl/:id", "/s/:token",
+    // Static public pages: each gets its own title, description and canonical.
+    "/try", "/try/:key", "/explore", "/guide", "/test", "/tool/:key",
+  ],
 };
 
 export default async function middleware(request) {

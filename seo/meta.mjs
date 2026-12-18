@@ -66,7 +66,66 @@ export const ROUTES = [
   },
 ];
 
+// Public pages with no API record behind them: the free trial doors and tools.
+// Each needs its OWN title, description and canonical or every one of them
+// answers to the homepage's tags (a duplicate-content signal, and the same
+// unfurl for every share). Keyed by lowercase path; no fetch, no member text.
+const COACH = (name, what, extra = "") => ({
+  title: `Free AI ${name} Coach — Scored Take | Music ConnectZ`,
+  description: clamp(`Record or upload a clip and get a free AI score on ${what}, with what worked, what to fix and one drill. No account needed.${extra}`, 200),
+});
+export const STATIC_PAGES = {
+  "/try": {
+    title: "Try the AI Music Coaches Free — No Account | Music ConnectZ",
+    description: "Pick an instrument, record or upload a take and get a free AI score with feedback and a drill. One free take a day, no sign-up.",
+  },
+  "/try/singz": COACH("Singing", "pitch, tone, breath, range and agility"),
+  "/try/rapz": COACH("Rap", "flow, timing, breath, clarity and delivery"),
+  "/try/guitarz": COACH("Guitar", "timing, tone, technique and consistency"),
+  "/try/bassz": COACH("Bass", "timing, groove, tone and technique"),
+  "/try/keyz": COACH("Keyboard", "timing, touch, accuracy and expression"),
+  "/try/drumz": COACH("Drum", "timing, groove, dynamics and control"),
+  "/try/violinz": COACH("Violin", "intonation, bowing, tone and rhythm"),
+  "/try/flutez": COACH("Flute", "tone, breath, intonation and rhythm"),
+  "/try/saxz": COACH("Saxophone", "tone, breath, intonation and rhythm"),
+  "/try/clarinetz": COACH("Clarinet", "tone, breath, intonation and rhythm"),
+  "/try/trumpetz": COACH("Trumpet", "tone, breath, intonation and rhythm"),
+  "/try/producez": COACH("Music Production", "your beat or mix"),
+  "/try/bodiez": {
+    title: "Free Workout Log & Exercise Tracker — BodieZ | Music ConnectZ",
+    description: "Log a free exercise with BodieZ: weight, reps and sets, with progress tracking built for performers. No sign-up needed.",
+  },
+  "/explore": {
+    title: "Explore Music, Artists & Playlists | Music ConnectZ",
+    description: "Discover tracks, videos and artists posted on Music ConnectZ, rated by real members and coached by AI.",
+  },
+  "/guide": {
+    title: "How Music ConnectZ Works — Guide | Music ConnectZ",
+    description: "Learn how AI coaching, XP, ratings, collaboration deals and playlists work on Music ConnectZ.",
+  },
+  "/test": {
+    title: "PersonalitieZ Test — Free Personality Quiz | Music ConnectZ",
+    description: "Take the free four-axis personality test and see your type. Declared by you, never a score or a ranking.",
+  },
+  "/tool/metz": {
+    title: "Free Online Metronome — MetZ | Music ConnectZ",
+    description: "A free, no-account online metronome for practice. Set the tempo and keep time.",
+  },
+  "/tool/tunerz": {
+    title: "Free Online Instrument Tuner — TunerZ | Music ConnectZ",
+    description: "A free, no-account online tuner that listens through your microphone. Tune any instrument.",
+  },
+  "/tool/chordz": {
+    title: "Free Chord Finder & Chord Charts — ChordZ | Music ConnectZ",
+    description: "Look up chords and charts free, with no account. Built for practice and songwriting.",
+  },
+};
+
 export function routeFor(pathname) {
+  const sp = String(pathname || "").replace(/\/+$/, "").toLowerCase() || "/";
+  if (Object.prototype.hasOwnProperty.call(STATIC_PAGES, sp)) {
+    return { kind: "static", key: sp, path: null };
+  }
   for (const r of ROUTES) {
     const m = r.test.exec(pathname || "");
     if (m) return { kind: r.kind, key: m[1], path: r.api(m[1]) };
@@ -110,6 +169,28 @@ function skillNames(personas) {
 
 /** Turn one API payload into the tags this page should carry. */
 export function metaFor(kind, data, { origin = DEFAULT_ORIGIN, path = "/" } = {}) {
+  if (kind === "static") {
+    const key = String(path || "").replace(/\/+$/, "").toLowerCase();
+    const page = Object.prototype.hasOwnProperty.call(STATIC_PAGES, key) ? STATIC_PAGES[key] : null;
+    if (!page) return null;
+    const base = origin.replace(/\/$/, "");
+    const url = base + key;
+    return {
+      title: page.title,
+      description: page.description,
+      image: base + FALLBACK_IMAGE,
+      type: "website",
+      url,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: page.title,
+        url,
+        description: page.description,
+        isPartOf: { "@id": `${DEFAULT_ORIGIN}/#site` },
+      },
+    };
+  }
   if (!data || typeof data !== "object") return null;
   const url = origin.replace(/\/$/, "") + path;
   const card = origin.replace(/\/$/, "") + FALLBACK_IMAGE;
@@ -280,6 +361,10 @@ export async function htmlFor(pathname, { getShell, fetchImpl = fetch,
   const route = routeFor(pathname);
   const shell = await getShell();
   if (!route) return shell;
+  if (route.kind === "static") {
+    const sm = metaFor("static", null, { origin, path: pathname });
+    return sm ? injectMeta(shell, sm) : shell;
+  }
   let data;
   try {
     const res = await fetchImpl(api.replace(/\/$/, "") + route.path, {

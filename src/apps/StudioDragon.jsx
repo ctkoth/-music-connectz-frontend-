@@ -10,8 +10,8 @@ export const STUDIO_DRAGON = {
   emoji: "🐉",
   icon: "studiodragon.png",
   tagline: "One window, drag and drop everything — drop a sound on a track, an effect on a channel, a song section where it goes.",
-  windows: ["edit", "song", "drummer"],
-  windowNames: { edit: "Arrange", song: "Songwriter", drummer: "Drummer" },
+  windows: ["edit", "song", "drummer", "show"],
+  windowNames: { edit: "Arrange", song: "Songwriter", drummer: "Drummer", show: "Show page" },
   editMode: "grid",
   oneWindow: true,      // the mixer sits under the arrangement instead of behind a tab
   browser: true,        // effects, tones and loops, each draggable onto a track

@@ -16,9 +16,11 @@ export function matchRank(name, query) {
   return rank;
 }
 
-/** The suggestions for what is typed, narrowed by muscle. Pure, so it can be tested. */
+/** The suggestions for what is typed, narrowed by muscle: one key, or a list of keys (any of them;
+ * an empty list is every muscle). Pure, so it can be tested. */
 export function suggest(exercises, query, muscle) {
-  const pool = exercises.filter((e) => !muscle || e.muscle_group === muscle);
+  const want = Array.isArray(muscle) ? muscle : muscle ? [muscle] : [];
+  const pool = want.length ? exercises.filter((e) => want.includes(e.muscle_group)) : exercises;
   const scored = [];
   for (const e of pool) {
     const r = matchRank(e.name, query);

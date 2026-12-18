@@ -14,6 +14,7 @@ export const TRUMP_TOUPEE = {
   windows: ["edit", "mix", "perform"],
   windowNames: { perform: "Launcher" },
   launcher: true,
+  modulators: true,
   editMode: "grid",
 };
 

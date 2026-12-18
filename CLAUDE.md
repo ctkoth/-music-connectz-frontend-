@@ -4062,3 +4062,122 @@ The filter strip gains a `🗂 <area>` chip per area (`inProject` reads `area:<i
 - **Two-factor** (`TwoFactorCard.jsx` in ProfileZ, the code box in `Login.jsx`): the server's wording throughout; recovery codes shown once.
 - **OCC** (`components/occ/OccTools.jsx`): editor, console, search, TellZ and GitZ. GitZ says there is no remote and no push.
 - **VoiceZ StyleZ** (`apps/VoiceZStyleZ.jsx`): every character's tone settings side by side, read from `/characterz/` and `/voicez/`. Free; edits go through CharacterZ.
+
+## Skill split on a CollabZ deal
+
+`components/SkillSplit.jsx` on every deal card: the contract (skill, member, agreed %), whether everyone has signed (accepting the
+deal signs), each row's rating and where it came from, the share it earns now and its floor — all the server's
+(`/collab/<id>/split/`). The starter edits it; the draft must show 100% before Save, and the screen says a change asks everyone to
+accept again. Each row carries a SocialBar on `skill:<post>:<skill>`, which is where listeners rate that skill on the song.
+
+## Every child app has a button to its parent (SingZ → SkillZ)
+
+`ParentButton.jsx` sits at the top of every app that lives under a ToolZ category, above the "what is this app" card: "← SkillZ" over
+SingZ, "← StudioZ" over DawZ. It opens the parent's own screen, not Home, and it is free and leaves nothing behind. `parents.js` decides
+which parent: it reads `toolzMenuData.js` (the menu's list, moved out of `ToolZMenu.jsx` so the shell can read it without the menu), so
+the button and the menu cannot disagree. An app under several parents shows the one the member OPENED IT FROM (remembered per tab in
+sessionStorage by the menu's open handler), else the narrowest; ToolZ and GroupZ hold nearly everything and are only the answer when
+nothing narrower does. A category's own entry is not its child, an app under no category gets no button, and a standalone shell gets none
+(it has no ToolZ). The press hands the category to the menu (`handOff("toolz", …)`), which takes it only if it is a real category.
+`parents.test.mjs` pins it; every coach's parent is SkillZ. Not driven in a browser here (no backend running).
+
+## The dock is on every page, on a phone too, and holds the tier's number of apps
+
+PickConnectZ's strip of the member's own apps used to exist only from 640px up: on a phone the dock was four fixed tabs, so a pinned app
+showed on no page at all. `appsRow` now draws the same list in a strip above the four tabs (and in the wide dock), so the two cannot differ;
+the `+` opens the app list, where the pin on each tile puts an app in the dock.
+
+The dock holds the plan's number of apps (`dock_apps` from `/limits/`: Free 3, Premium 6, StatZ 12; the lowest plan's until the server
+answers). `dockSlots.js` shares those spots between three kinds: **pins** (the member's own), **most used** (default 2) and **last used**
+(default 1: the app opened most recently, other than the one on screen). Defaults never take the last spot, so Free's three are one pin,
+one most-used and one last-used. **Premium and above choose both automatic numbers** (steppers in the app list, kept on the device in
+`mcz_dock_auto`); Free sees the defaults and is told Premium can change them. A chosen number is the member's to spend, so Premium may give
+every spot to automatic ones. The steppers cannot squeeze out pins already held. Nobody loses a pin when a number moves: only a NEW pin is
+refused. The floating now-playing bar and the page's bottom padding grew to clear the taller phone dock. Merge the backend first (until
+`dock_apps` is served, the dock holds three). Not driven in a browser here, so the phone layout is unseen.
+
+### The top of an app: back, forward, and the parent's own icon; and the header bubble is the member's own photo
+
+`ParentButton.jsx` is now a row: **Back** and **Forward** (the browser's history through react-router's `navigate(-1)` / `navigate(1)`, so they agree with the
+browser's buttons and the phone's back gesture; dimmed rather than hidden when there is nowhere to go, so the row does not jump) and the parent drawn
+as **its own icon plus its name** (`CATEGORY_ICON_KEY`, now in `toolzMenuData.js` so the menu and this button read one list). `navReach.js` decides
+whether either arrow has anywhere to go (`history.state.idx`, and whether the browser holds entries after this one: exact for back, and forward is what this page load has seen). Standalone shells get none of it.
+
+**Forward is exact, found by driving it.** The first cut guessed forward from `history.length`, which also counts earlier page loads, so it read "yes" on every
+fresh page. `navReach.js` now remembers the furthest position reached in this page load (a push ends whatever was ahead, going back leaves it ahead); after a full
+reload forward reads "no" until the member goes back again.
+
+The header's round bubble (`App.jsx`) shows the member's uploaded photo (`myAvatar.js`, read once from `/api/economy/profile/`, shared, updated by ProfileZ on upload
+and removal, cleared on sign-out), else the picture from a linked sign-in (`user.avatar_url`), else the placeholder; a URL that fails to load falls back to the
+next rather than showing a broken image. Driven in a 412px browser as `corey`: the parent button showed the SkillZ icon over SingZ, Back and Forward moved between SingZ and the SkillZ screen and dimmed correctly,
+and an uploaded photo replaced the placeholder in the bubble; no sideways scroll, no console errors.
+## Lilith wave 12: areas and projects move up and down
+
+In "Manage projects" every area and every OPEN project has ▲ ▼ (`moveBody`, the same body headings use); the first can't go up and the last can't go down (disabled, not hidden); a finished project shows none. The filter chips follow the server's order. Free, pays nothing, reorders labels only. Merge the backend first: an older server ignores `move`. Driven at 412px: an area moved above another, two project chips swapped, no sideways scroll, no errors.
+
+## DAW wave 2: Azrael renders every clip to its own file (Reaper's region / batch render)
+
+`workflow.batch` (Azrael) adds **💾 Render N clips to files · ≈ X MB · free** to the edit toolbar (`data-tour="daw-batch"`); `src/daw/batchRender.js` (pure, `batchRender.test.mjs`) lists what would be rendered and names the files.
+
+- **It is Freeze's render per clip** (`printTrack` with `fx: true` and `only: [clip]`), so a file is the clip as it sounds in the mix: effects on, `TAIL` (3 s) of reverb/delay kept, fader, pan and automation NOT printed. Muted tracks are skipped; every clip on a playing take is included.
+- **Files are numbered in timeline order** (`01-Vox-Hook.wav`), names are made safe and a repeated name stays two files. At most `MAX_BATCH` (64), the engine's bound and not a plan's number; past it the screen says how many were left out.
+- **They go to the device's downloads, nothing is uploaded, and nothing is charged** (no daily Pro Tools count: it changes no session). The size is on the button before it is pressed, and the message says the browser may ask once to allow several downloads. A render that fails stops and says how many were already made.
+- Compare row "Region / batch render" is "yes", proof `{flag:"batch"}`. Azrael still has JSFX, scripting, surround and video as "not yet".
+- Driven at 412px: a generated clip imported, the button read "Render 1 clip · ≈ 1.9 MB", one file downloaded with the right name, no sideways scroll, no errors. **Not driven with several clips** (one pipeline, several in the unit test) and **not listened to**.
+
+## DAW wave 3: Audio to MIDI — one melody line becomes notes in the piano roll (Witchcraft, Intuition)
+
+`src/daw/audioToMidi.js` (pure, `audioToMidi.test.mjs`) reads the pitch track `autotune.js` already makes (YIN, every 5 ms) and turns it into
+`[pitch, startBeat, lengthBeats, velocity]`; `AudioToMidiPanel.jsx` (`workflow.audioMidi`, `data-tour="daw-audio-midi"`) renders the track's audio
+solo (`measureTrackAudio`) and opens the result in the MIDI window as a Piano part to fix and send to a track. Free and on the device; the track is untouched.
+
+- **One line of melody, said before the press.** Pitches round to the nearest semitone, timing is as played (quantize in the piano roll), every note
+  has the same velocity because loudness is not read, and chords and drums cannot be notes. Nothing found says so ("no pitched sound" vs "no steady note");
+  it never invents notes.
+- **A note is 80 ms or more** (`MIN_NOTE_MS`): shorter runs of one pitch are dropped, and the same pitch either side of a gap of up to 40 ms is one note.
+  A five-reading median first, so one stray reading is not a note. At most 2000 notes per conversion (the engine's bound, not a tier's).
+- Witchcraft's "Audio to MIDI" compare row moves "not yet" → "in part" (proof: the `audioMidi` flag). The panel is on Intuition too.
+- Driven at 412px in Witchcraft: a generated tone → the MIDI window opened with "Audio 1 (as notes)", 1 note, no sideways scroll, no errors. **Not checked** on a real sung line,
+  and not listened to.
+
+## DAW wave 4: Trump Toupee's Modulator — an LFO written into a volume or pan lane
+
+`src/daw/modulator.js` (pure, `modulator.test.mjs`) and `ModulatorPanel.jsx` (`workflow.modulators`, `data-tour="daw-modulator"`). Pick a track, volume or pan, a shape (sine,
+triangle, square, saw), a cycle length (1/16 note to 2 bars), a depth and how many bars; **Write into the lane** puts the wave in as ordinary automation points from bar 1,
+replacing what that lane held in that stretch (`writeInto`; points outside stay). One Undo step.
+
+- **It is NOT a live modulator**, and the panel says so: the points are editable in Tracks and the bounce plays them (drawn = heard = bounced), but nothing is modulated in
+  real time and there are no other sources (envelopes, notes). The compare row is "in part" (proof: the `modulators` flag).
+- **It is StatZ's (or the sample's)** because writing a lane is automation, the same rule as drawing one; locked shows `StatzSample`. Free of credits; nothing leaves the device.
+- Depth is bounded by the parameter's range (±24 dB volume, ±1 pan); values are clamped; a square keeps its two points 12 ms apart so the lane cleaner (10 ms) loses none. 16 points a
+  cycle, at most the lane's 2000.
+- Driven at 412px as StatZ in Trump Toupee: 4 bars of a 1-bar sine wrote 65 points into the volume lane, no sideways scroll, no errors. **Not heard by ear**; the shape
+  was checked as points, not as sound.
+
+## DAW wave 5: Fruity Möbius's song / pattern mode — Play pattern loops one pattern, Play song plays the Playlist
+
+The Channel Rack now has **▶ Play song · free** beside **Play pattern** (`onSong` / `onStopSong` / `songPlaying` from `Workspace`, which just calls its own `startPlay(0)` / `stopPlay`).
+Pattern mode loops the rack's pattern on its own context; song mode is the ordinary transport from the start of the Playlist (live pattern clips included). **The two never sound together**:
+starting either stops the other, and the song button turns into **Stop song** while it runs. No new engine and no new state; the compare row moves "not yet" → "built" (proof: the `rack` window).
+Not built: FL's per-pattern song markers on the Playlist, or switching the mode from the transport bar. Driven at 412px in Fruity Möbius: Play song → Stop song → Play song, no sideways scroll, no errors. Not listened to.
+
+## DAW wave 6: Fruity Möbius's Edison — a wave editor that never touches the recording until you put it back
+
+`src/daw/wave.js` (pure, `wave.test.mjs`) and `EdisonPanel.jsx` (window `edison`, beside the Slicer). Open the clip selected in the Playlist, or a file; drag across the
+wave to select a stretch; then Reverse, Fade in / out, Normalize (to −1 dBFS), Silence, Cut out, Keep only this, Flip polarity or Gain (±24 dB).
+
+- **Every edit makes a NEW copy** in a history (20 deep), so Undo is exact and the input is never changed in place (tested). A selection under 5 ms is the whole recording, and the screen says which it is before an edit.
+- **Nothing is changed until "Put back in the clip"**, which swaps the clip's source for the edited one as one session Undo step (the stretch/warp path); "Send to its own track" makes a new clip instead. Both are free, on the device, 24-bit.
+- **Gain and Normalize stop at full scale** and silence is left alone by Normalize. Each edit states in words what it did ("Cut out … 1.60 s comes out. Undo takes it back.").
+- Compare row "Edison audio editor" is "part" (proof: the `edison` window): no spectral view, no recording into it, no batch processing.
+- Driven at 412px in Fruity Möbius: selected 0.80–2.40 s, Reverse, Cut out (4.00 → 2.40 s), Undo (back to 4.00 s), Send to track; no sideways scroll, no errors. **Not listened to.** "Put back in the clip" was driven afterwards: a 4.00 s clip opened from the Playlist, a stretch cut (2.40 s), Put back, and the clip read "tone (edited)" with no errors.
+
+## DAW wave 7: Studio Dragon's Show page — the song as a few big cues, and nothing else changes
+
+`src/daw/show.js` (pure, `show.test.mjs`) and `ShowPage.jsx` (window `show`, "Show page" in Studio Dragon). The song's **sections** become the cues; with no sections the **markers** stand in
+(and the screen says so). The current cue is named large, the time to the next is counted, and **Back / Play / Next** plus a tap on any cue jump the playhead (a tap keeps playing if the song is playing).
+
+- **It only moves the playhead and starts / stops the transport** the other windows use, so nothing in the song changes and there is nothing to undo. Free, on the device, and the screen says so.
+- **No invented end**: the last cue says "Last cue — nothing after it"; before the first cue it says so. Back inside a cue's first 2 s goes to the cue before, otherwise it restarts this one (`stepTo`).
+- Compare row "Show page (live performance)" is "part" (proof: the `show` window): no setlist of separate songs, no live hardware, no video.
+- Driven at 412px in Studio Dragon: two sections added to an imported clip, Next moved Intro → Verse ("Last cue"), Play read "Now playing", no sideways scroll, no errors. A cue beyond the end of the audio plays nothing (the sections add 8 bars each; a 4 s clip ends first) — that is the engine, not the page. **Not listened to**, not tried with markers in the browser or on a real phone.

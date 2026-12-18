@@ -13,6 +13,7 @@ export const INTUITION = {
   windows: ["song", "players", "drummer", "loops", "rack", "edit", "mix"],
   windowNames: { edit: "Tracks", mix: "Mixer", rack: "Step Sequencer", players: "Session Players" },
   editMode: "grid",
+  audioMidi: true,
 };
 
 export default function Intuition() {

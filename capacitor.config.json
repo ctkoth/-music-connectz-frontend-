@@ -6,6 +6,8 @@
     "url": "https://musicconnectz.net",
     "cleartext": false,
     "allowNavigation": [
+      "www.musicconnectz.net",
+      "musicconnectz.net",
       "github.com",
       "*.github.com",
       "twitter.com",

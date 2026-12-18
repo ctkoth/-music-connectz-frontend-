@@ -31,20 +31,10 @@ npx cap add android                # first time only (generates android/)
 npx cap sync android               # copies dist/ + plugins into android/
 ```
 
-## 3b. AdMob (rewarded ads) — one-time native config
-The `@capacitor-community/admob` plugin is already a dependency and the JS is
-wired (`src/admob.js`). After `npx cap add android`, add your **AdMob App ID**
-to `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
-```xml
-<meta-data
-    android:name="com.google.android.gms.ads.APPLICATION_ID"
-    android:value="ca-app-pub-3658889039365644~9083203545"/>
-```
-Then `npx cap sync android`. The **rewarded unit id**
-(`ca-app-pub-3658889039365644/7551318384`) is served from the backend
-(`ADMOB_REWARDED_UNIT_ID`), so you don't hard-code it here. Also set, in Render:
-`ADMOB_APP_ID` and `ADMOB_REWARDED_UNIT_ID`, and point AdMob's **SSV callback**
-at `https://admin.musicconnectz.net/api/economy/adz/admob-ssv/`.
+## 3b. AdMob — removed (Dec 2026)
+The plugin is gone. The APK had no AdMob app ID, and AdMob does not allow rewards that can be
+wagered or transferred, as SpinaZ can. Do not add it back without an ad reward balance that
+cannot be cashed out, wagered, sent or spent.
 
 ## 4. Point Gradle at your keystore
 Create `android/keystore.properties` (do **not** commit it):
@@ -105,6 +95,6 @@ just to push a new build: bump `versionCode`/`versionName` → `npx cap sync and
 
 ## Heads-up: "webview-only app" policy
 Google can reject apps that are *only* a website wrapper with no added value. Our
-app adds native value (rewarded ads via AdMob, and more), which strengthens the
+app adds native value (name the native features that ship), which strengthens the
 case. Make sure at least one native feature is wired before Production submission,
 and describe that value in the listing.

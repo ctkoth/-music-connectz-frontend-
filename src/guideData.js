@@ -160,7 +160,7 @@ export const GUIDE = [
     { icon: "💳", name: "MembershipZ", tab: "membershipz",
       does: "The plans, what each holds, and what you used in your last 30 days." },
     { icon: "📺", name: "AdZ", tab: "adz",
-      does: "Watch a rewarded ad and earn 🍥. The ad plays in the Android app." },
+      does: "Rewarded video ads are off right now. Your past ad earnings show here." },
     { icon: "🎁", name: "OfferZ", tab: "offerz",
       does: "An offer wall: finish a sign-up or survey and 🍥 lands in your wallet." },
     { icon: "🗺️", name: "QuestZ", tab: "mimez",

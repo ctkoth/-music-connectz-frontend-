@@ -12,6 +12,7 @@ export const AZRAEL = {
   windows: ["edit", "mix", "actions"],
   editMode: "slip",
   razor: true,
+  batch: true,
 };
 
 export default function Azrael() {
