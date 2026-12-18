@@ -21,6 +21,7 @@ import { keepQuizResult } from "../quizResult.js";
 import JoinLink from "../components/JoinLink.jsx";
 import { Loader2, RotateCcw } from "lucide-react";
 import { api, tokenStore } from "../api.js";
+import { useAuth } from "../auth/AuthContext.jsx";
 import { track } from "../track.js";
 import { LOGO } from "../logo.js";
 import { Medal } from "../BadgeWear.jsx";
@@ -30,6 +31,7 @@ import { IconImg } from "../IconImg.jsx";
 const LABEL = { basic: "the short one", advanced: "the long one" };
 
 export default function PersonalityTest() {
+  const { user } = useAuth();
   const { depth: raw } = useParams();
   const depth = raw === "advanced" ? "advanced" : "basic";
   const [spec, setSpec] = useState(null);
@@ -91,7 +93,11 @@ export default function PersonalityTest() {
           <img src={LOGO} alt="Music ConnectZ" className="h-9 w-9 rounded-xl shadow-neon" />
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
-        <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
+        {/* This page is public, so it used to say "Sign in" even to a member who was signed in, which
+            read as being logged out by taking the test. Say who it is, and give the way back. */}
+        {user
+          ? <Link to="/profile" className="text-sm text-white/60 hover:text-white">Signed in as {user.username} · back to ProfileZ</Link>
+          : <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>}
       </header>
 
       {result ? (
