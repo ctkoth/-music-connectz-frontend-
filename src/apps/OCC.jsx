@@ -30,7 +30,7 @@ import { CUSTOM_ICONS, IconImg } from "../IconImg.jsx";
 import MediaFields from "../MediaFields.jsx";
 import RunClock from "../components/RunClock.jsx";
 import OccChat from "../components/occ/OccChat.jsx";
-import { Gitz, OccConsole, OccEditor, OccSearch, Tellz } from "../components/occ/OccTools.jsx";
+import { BuyEnergy, Gitz, OccConsole, OccEditor, OccSearch, Tellz } from "../components/occ/OccTools.jsx";
 import { doorsFor, gridTabs } from "../components/occ/occRoutes.js";
 import { perSecondText, runFailure, runLimit, runTimeoutMs } from "../components/occ/occPrice.js";
 import { goToSpot, openMember } from "../goto.js";
@@ -848,6 +848,7 @@ export default function OCC() {
           <OccConsole />
           <Tellz />
           <Gitz />
+          <BuyEnergy />
         </>
       )}
 

@@ -4181,3 +4181,11 @@ wave to select a stretch; then Reverse, Fade in / out, Normalize (to −1 dBFS),
 - **No invented end**: the last cue says "Last cue — nothing after it"; before the first cue it says so. Back inside a cue's first 2 s goes to the cue before, otherwise it restarts this one (`stepTo`).
 - Compare row "Show page (live performance)" is "part" (proof: the `show` window): no setlist of separate songs, no live hardware, no video.
 - Driven at 412px in Studio Dragon: two sections added to an imported clip, Next moved Intro → Verse ("Last cue"), Play read "Now playing", no sideways scroll, no errors. A cue beyond the end of the audio plays nothing (the sections add 8 bars each; a 4 s clip ends first) — that is the engine, not the page. **Not listened to**, not tried with markers in the browser or on a real phone.
+
+## Buy Energy at 80%: the price and the gain are on each pack, and only Energy is sold (Corey, Dec 2026)
+
+`BuyEnergy` in `components/occ/OccTools.jsx` (`data-tour="occ-buyenergy"`, OCC), over `/api/economy/energy/buy/`. Each pack button reads
+`−$0.80 💵  +100 ⚡` before it is pressed; a pack the wallet cannot cover is disabled, and the server's refusal says nothing was charged.
+Every number and the note are the server's. On Premium and StatZ the card says adding funds gives more ⚡ per dollar than buying
+here (`topup.better`). **There is no way to buy SpinaZ cheaper, or at all, here** (Corey's call). A failed fetch renders no card.
+Driven at 430px as a Free member with $3.00: $3.00 → $2.20, 48 → 148 ⚡. Merge the backend first.

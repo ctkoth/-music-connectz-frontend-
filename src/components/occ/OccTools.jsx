@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.js";
 import { asList } from "../../shape.js";
 import { goToSpot } from "../../goto.js";
+import { ENERGY, MONEY } from "../../resources.js";
 
 const BTN = "rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/5 disabled:opacity-40";
 // A refusal's detail must be text: rendering an object as a React child takes the whole screen down.
@@ -186,6 +187,51 @@ export function Gitz() {
       {asList(d.commits).map((c) => (
         <p key={c.id} className="text-[11px] text-white/70">● {c.message} <span className="text-white/40">· {c.files} files</span></p>
       ))}
+    </Card>
+  );
+}
+
+const dollars = (c) => `$${(Number(c || 0) / 100).toFixed(2)}`;
+
+/** Buy Energy with wallet money. The price (-) and the gain (+) sit on each button before it is
+ *  pressed; every number, the rule and the refusals are the server's (energy_buy.py). Only Energy
+ *  is sold this way. SpinaZ is earned, never bought. */
+export function BuyEnergy() {
+  const [q, setQ] = useState(undefined);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api("/api/economy/energy/buy/").then(setQ).catch(() => setQ(null)), []);
+  useEffect(() => { load(); }, [load]);
+  if (!q) return null;                         // an older server, or a failed read: no card, no guess
+  const packs = [1, 5, 10].map((n) => n * q.pack).filter((e) => e >= q.min && e <= q.max);
+  const priceOf = (e) => (e / q.pack) * q.cents_per_100;
+  const buy = (e) => {
+    setBusy(true);
+    api("/api/economy/energy/buy/", { method: "POST", body: { energy: e } })
+      .then((r) => { setNote(`Bought ${r.bought.toLocaleString()} ${ENERGY} for ${dollars(r.paid_cents)}.`); load(); })
+      .catch((err) => setNote(msgOf(err))).finally(() => setBusy(false));
+  };
+  return (
+    <Card data-tour="occ-buyenergy" title={`${ENERGY} Buy Energy`}
+          note={`${q.note} You have ${dollars(q.balance_cents)} ${MONEY} and ${Number(q.balance_energy).toLocaleString()} ${ENERGY}.`}>
+      <div className="flex flex-wrap gap-1">
+        {packs.map((e) => {
+          const price = priceOf(e);
+          return (
+            <button key={e} className={BTN} disabled={busy || price > q.balance_cents} onClick={() => buy(e)}>
+              <span className="text-mcz-ember">{"\u2212"}{dollars(price)} {MONEY}</span>{" "}
+              <span className="text-emerald-300">+{e.toLocaleString()} {ENERGY}</span>
+            </button>
+          );
+        })}
+      </div>
+      {packs.some((e) => priceOf(e) > q.balance_cents) && (
+        <p className="text-[10px] text-white/50">A pack your balance cannot cover is greyed out; nothing is charged for it.</p>
+      )}
+      {q.topup?.better && (
+        <p className="text-[10px] text-white/60">On your plan, adding funds gives you {Number(q.topup.energy_per_dollar).toLocaleString()} {ENERGY} per dollar, which is more than buying here.</p>
+      )}
+      {note && <p role="status" className="text-[11px] text-white/70">{note}</p>}
     </Card>
   );
 }
