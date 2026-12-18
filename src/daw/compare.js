@@ -160,7 +160,7 @@ export const COMPARE = {
       { f: "Impact drum machine", s: "part", how: "The Drummer plays styles; no pad sampler.", proof: { window: "drummer" } },
       { f: "Scratch pads", s: "yes", how: "Save the arrangement as a named pad, try another, swap back; the sound is shared.", proof: { flag: "scratch" } },
       { f: "Melodyne (ARA)", s: "no", how: "Autotune to a key only; no note-by-note editor." },
-      { f: "Show page (live performance)", s: "no", how: "No live set view." },
+      { f: "Show page (live performance)", s: "part", how: "A big-button view of the song's sections: tap a cue to jump to it, see which one is playing and how long to the next. It moves the playhead only; no setlist of separate songs, no live hardware or video.", proof: { window: "show" } },
       ...shared("multitrack", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "keydetect", "bounce", "tempomap"),
     ],
   },

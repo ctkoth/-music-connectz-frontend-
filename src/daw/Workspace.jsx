@@ -23,6 +23,7 @@ import { renderPattern } from "./rack.js";
 import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
 import SlicerPanel from "./SlicerPanel.jsx";
 import EdisonPanel from "./EdisonPanel.jsx";
+import ShowPage from "./ShowPage.jsx";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -111,7 +112,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -2494,7 +2495,10 @@ export default function Workspace({ workflow }) {
         )}
       </div>
 
-      {view === "edison" ? (
+      {view === "show" ? (
+        <ShowPage session={session} playhead={playhead} playing={playing} busy={busy}
+                  onGo={(t, forcePlay) => { if (forcePlay) startPlay(t); else seek(t); }} onStop={stopPlay} />
+      ) : view === "edison" ? (
         <EdisonPanel daw={daw} busy={busy}
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; }}
                      onReplace={async (regionId, blob, name) => {

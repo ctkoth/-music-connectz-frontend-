@@ -4171,3 +4171,13 @@ wave to select a stretch; then Reverse, Fade in / out, Normalize (to −1 dBFS),
 - **Gain and Normalize stop at full scale** and silence is left alone by Normalize. Each edit states in words what it did ("Cut out … 1.60 s comes out. Undo takes it back.").
 - Compare row "Edison audio editor" is "part" (proof: the `edison` window): no spectral view, no recording into it, no batch processing.
 - Driven at 412px in Fruity Möbius: selected 0.80–2.40 s, Reverse, Cut out (4.00 → 2.40 s), Undo (back to 4.00 s), Send to track; no sideways scroll, no errors. **Not listened to.** "Put back in the clip" was driven afterwards: a 4.00 s clip opened from the Playlist, a stretch cut (2.40 s), Put back, and the clip read "tone (edited)" with no errors.
+
+## DAW wave 7: Studio Dragon's Show page — the song as a few big cues, and nothing else changes
+
+`src/daw/show.js` (pure, `show.test.mjs`) and `ShowPage.jsx` (window `show`, "Show page" in Studio Dragon). The song's **sections** become the cues; with no sections the **markers** stand in
+(and the screen says so). The current cue is named large, the time to the next is counted, and **Back / Play / Next** plus a tap on any cue jump the playhead (a tap keeps playing if the song is playing).
+
+- **It only moves the playhead and starts / stops the transport** the other windows use, so nothing in the song changes and there is nothing to undo. Free, on the device, and the screen says so.
+- **No invented end**: the last cue says "Last cue — nothing after it"; before the first cue it says so. Back inside a cue's first 2 s goes to the cue before, otherwise it restarts this one (`stepTo`).
+- Compare row "Show page (live performance)" is "part" (proof: the `show` window): no setlist of separate songs, no live hardware, no video.
+- Driven at 412px in Studio Dragon: two sections added to an imported clip, Next moved Intro → Verse ("Last cue"), Play read "Now playing", no sideways scroll, no errors. A cue beyond the end of the audio plays nothing (the sections add 8 bars each; a 4 s clip ends first) — that is the engine, not the page. **Not listened to**, not tried with markers in the browser or on a real phone.
