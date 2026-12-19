@@ -167,6 +167,10 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
       <NoteRhymes text={note.text} onPick={addWord} />
       {onOpenNote && <NoteLinks wid={wid} text={note.text} others={others} onOpen={onOpenNote} onInsert={addWord} />}
       <NoteVersions wid={wid} onRestore={restored} />
+      <div className="flex flex-wrap items-center gap-2" data-tour="sentencez-save">
+        <button type="button" className="re-btn !w-auto px-4" disabled={empty && !kept.html && !kept.text} onClick={keeping.saveNow}>💾 Save now · free</button>
+        <p className="text-xs text-white/60" role="status">{keeping.status.text || "Saved to this device as you type, and to your account a moment later."}</p>
+      </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={print}>📄 PDF</button>

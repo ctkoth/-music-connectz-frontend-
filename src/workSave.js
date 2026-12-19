@@ -115,6 +115,20 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
     return () => window.removeEventListener("beforeunload", ask);
   }, []);
 
+  // The Save button: send exactly what is on the screen now, whatever the timers are doing, and say so.
+  const saveNow = () => {
+    if (dataRef.current == null) { setStatus({ kind: "idle", text: "Nothing to save yet." }); return; }
+    const snap = { updated: Math.max(Date.now(), Number(pending.current?.updated || 0) + 1), name: ids.current.name, data: dataRef.current };
+    if (device) writeDevice(ids.current.app, ids.current.wid, snap);
+    lastJson.current = JSON.stringify(dataRef.current);
+    clearTimeout(sendTimer.current);
+    clearTimeout(retryTimer.current);
+    failures.current = 0;
+    pending.current = snap;
+    setStatus({ kind: "saving", text: "Saving…" });
+    sendNow(snap);
+  };
+
   const restore = () => {
     if (!offer) return;
     if (device) writeDevice(app, wid, { updated: Date.now(), name: offer.name, data: offer.data });
@@ -139,5 +153,5 @@ export function useWorkSave({ app, wid, data, name = "", apply, device = true, a
     clearTimeout(retryTimer.current);
     pending.current = null;
   }, []);
-  return { offer, restore, dismiss, status, cancel };
+  return { offer, restore, dismiss, status, cancel, saveNow };
 }

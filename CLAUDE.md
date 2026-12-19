@@ -4297,3 +4297,5 @@ A member lost a lot of SentenceZ work. Autosave already existed (the device copy
 - The device copy was already there for a reload, and still is; none of this changes what is stored or what a member is told before they leave (the unsent-change prompt stays).
 
 Still true: the account refuses a note over `MAX_JSON_BYTES` (413), and a failed send says so in the bar under the note. Not driven: a second device, a phone killing the tab, Safari.
+
+**A Save button sits at the bottom of the note (Dec 2026):** "💾 Save now · free" under the note (`data-tour="sentencez-save"`), with the bar's own status beside it ("Kept on your account · 10:13 PM"). It is `useWorkSave().saveNow`: send exactly what is on the screen now, whatever the timers are doing, stamped later than anything still pending, and say "Saving…" until the account answers. The autosave stays; this is the press a member can see working. Driven at 412px: typed, pressed, the line read Kept on your account.
