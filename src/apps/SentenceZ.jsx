@@ -24,6 +24,7 @@ import Doors from "../components/Doors.jsx";
 import { DeviceList, DeviceRead, Gain } from "../components/Devices.jsx";
 import GhostBoard from "../components/GhostBoard.jsx";
 import { improvePayload } from "../improve.js";
+import { changeLine, movedLine } from "../noteShare.js";
 import { goToSpot } from "../goto.js";
 
 const LENS_KEY = "mcz_ghost_lens";
@@ -61,6 +62,9 @@ export default function SentenceZ() {
   const [genre, setGenre] = useState("");
   const [ranked, setRanked] = useState(false);
   const [boardV, setBoardV] = useState(0);
+  const [writer, setWriter] = useState(null);   // Sentence ConnectZ's price, so it is on this screen before anything is pressed
+  const [before, setBefore] = useState(null);   // the last read of this note, so a re-read says how it moved
+  useEffect(() => { api("/api/economy/sentencez/").then(setWriter).catch(() => {}); }, []);
 
   const load = () => api("/api/economy/writecoach/").then((d) => { setS(d); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "The writing coach didn't load."));
@@ -103,7 +107,7 @@ export default function SentenceZ() {
       const r = await api(`/api/economy/works/sentencez/${w}/`);
       writeDevice("sentencez", w, { updated: r.updated, name: r.name, data: r.data });
     } catch (e) { setMsg(e.message || "That note didn't open."); return; }
-    setOpen(null); setRes(null); setNote({ title: "", text: "" });
+    setOpen(null); setRes(null); setBefore(null); setNote({ title: "", text: "" });
     setTimeout(() => { loadNotes(); setOpen(w); }, 30);
   }
   const back = () => { setOpen(null); setMsg(""); setRes(null); loadNotes(); };
@@ -114,13 +118,14 @@ export default function SentenceZ() {
     try { localStorage.removeItem(`mcz_work:sentencez:${wid}`); } catch { /* blocked */ }
     keepLocal(readIndex().filter((n) => n.wid !== wid));
     setRemote((r) => r.filter((n) => n.wid !== wid));
-    setOpen(null); setRes(null);
+    setOpen(null); setRes(null); setBefore(null);
   }
 
   async function score() {
     setBusy(true); setMsg(""); setRes(null); setPicked([]);
     try {
       const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens, genre } });
+      if (res?.score_exact != null && r.score_exact !== res.score_exact) setBefore(res.score_exact);
       setRes(r); setRanked(!!r.ranked); load();
     } catch (e) { setMsg(e.message || "Couldn't score that. Nothing was charged."); }
     finally { setBusy(false); }
@@ -231,6 +236,7 @@ export default function SentenceZ() {
             <RatingNumber value={res.score} exact={res.score_exact} outOf />
             <p className="flex-1 text-[13px] text-white/75">{res.verdict}</p>
           </div>
+          {movedLine(before, res.score_exact) && <p className="text-[12px] text-emerald-300">{movedLine(before, res.score_exact)}</p>}
           <div>
             <button type="button" className="re-btn !w-auto px-3" aria-pressed={ranked} onClick={rank}>
               {ranked ? "🏆 On the leaderboards · take off" : "🏆 Put on the leaderboards · free"}
@@ -266,6 +272,12 @@ export default function SentenceZ() {
           )}
           {res.devices && <DeviceRead used={res.devices} ideas={res.suggestions} combos={res.combos} picked={picked} onPick={pick} />}
           <div className="space-y-1">
+            {changeLine(res) && <p className="text-[12px] text-emerald-300">{changeLine(res)}</p>}
+            {writer && (
+              <p className="text-[12px]">
+                Fixing it in Sentence ConnectZ: <Price amount={writer.cost_cents} emoji={PROMPTZ} freeToday={writer.free_today} /> <AiEnergy /> <span className="text-white/55">· charged there, only when you press Write, not if it fails</span>
+              </p>
+            )}
             <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => handOff("sentenceconnectz", "", improvePayload(text, res, picked))}>
               Export &amp; improve in Sentence ConnectZ →
             </button>

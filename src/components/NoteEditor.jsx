@@ -20,6 +20,7 @@ import NoteVersions from "./NoteVersions.jsx";
 import NoteLinks from "./NoteLinks.jsx";
 import { deleteConfirm } from "../noteTrash.js";
 import { NoteStyle } from "../noteFormatExt.js";
+import NoteShare from "./NoteShare.jsx";
 import NoteTools from "./NoteTools.jsx";
 import { SECTIONS } from "../noteTools.js";
 import { noteDocument, noteHtml, noteName, wordCount } from "../notes.js";
@@ -162,6 +163,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
       <div style={{ fontSize: look.size }} className="[&_.ProseMirror]:!text-[1em] [&_.ProseMirror_p]:text-[1em]"><EditorContent editor={editor} /></div>
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
       <NoteTools text={note.text} />
+      <NoteShare wid={wid} text={note.text} />
       <NoteRhymes text={note.text} onPick={addWord} />
       {onOpenNote && <NoteLinks wid={wid} text={note.text} others={others} onOpen={onOpenNote} onInsert={addWord} />}
       <NoteVersions wid={wid} onRestore={restored} />

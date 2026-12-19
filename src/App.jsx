@@ -34,6 +34,7 @@ import { useNowPlaying } from "./nowPlaying.js";
 import { usePageTitle } from "./pageTitle.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Tour from "./Tour.jsx";
+import LilithEarned from "./components/LilithEarned.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import { reportTimezone } from "./push.js";
 import SoundzPanel from "./components/SoundzPanel.jsx";
@@ -148,6 +149,7 @@ const OnboardZ = lazy(lazyRoute(() => import("./apps/OnboardZ.jsx")));
 const PublicPost = lazy(lazyRoute(() => import("./apps/PublicPost.jsx")));
 const PublicBattle = lazy(lazyRoute(() => import("./apps/PublicBattle.jsx")));
 const PublicLesson = lazy(lazyRoute(() => import("./apps/PublicLesson.jsx")));
+const NoteShared = lazy(lazyRoute(() => import("./apps/NoteShared.jsx")));
 const ScoreCard = lazy(lazyRoute(() => import("./apps/ScoreCard.jsx")));
 const PublicProfile = lazy(lazyRoute(() => import("./apps/PublicProfile.jsx")));
 const LookSample = lazy(lazyRoute(() => import("./apps/LookSample.jsx")));
@@ -1299,6 +1301,7 @@ function Home() {
       )}
 
       {/* Habit reminders notification panel */}
+      <LilithEarned />
       <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
 
       {/* Sound preferences panel */}
@@ -1446,6 +1449,7 @@ export default function App() {
       <Route path="/b/:id" element={<PublicBattle />} />
       <Route path="/l/:id" element={<PublicLesson />} />
       <Route path="/s/:token" element={<ScoreCard />} />
+      <Route path="/n/:token" element={<NoteShared />} />
       <Route path="/rate/:handle" element={<RateInvite />} />
       <Route path="/lookmaxz/sample" element={<LookSample />} />
       {/* Invite and share links already sent say /lookmaxz, which was never a route (the tab lives at /lookmax). */}
