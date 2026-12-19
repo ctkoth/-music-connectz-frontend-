@@ -34,6 +34,7 @@ import { playSound } from "../sound.js";
 import { track, anonId } from "../track.js";
 import TierUpgradePrompt from "../components/TierUpgradePrompt.jsx";
 import PostWithRead from "../components/PostWithRead.jsx";
+import ImportPost from "../components/ImportPost.jsx";
 import HeardList from "../components/HeardList.jsx";
 import Inspiration from "../components/Inspiration.jsx";
 import ExtraScores, { extraFields } from "../components/ExtraScores.jsx";
@@ -1630,6 +1631,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             <button type="button" className="text-[11px] text-white/60 underline" onClick={() => { askId.current++; setAsking(false); }}>Cancel</button>
           </div>
         </div>
+      )}
+      {!trial && !IN_SHELL_COACH && !blocked && !blob && !fromPost && !recording && !refMode && (
+        <ImportPost appKey={appKey} disabled={busy}
+                    onPick={(h) => { setMode("take"); setFromPost(h); setTakeGone(false); setResult(null); setMsg(""); setStopNote("");
+                      if (h.genre) setGenreQuiet(h.genre); }} />
       )}
       {!trial && !IN_SHELL_COACH && !blocked && !blob && !fromPost && !recording && price?.links && (() => {
         const v = coachLinkVerdict(linkUrl, price.links);
