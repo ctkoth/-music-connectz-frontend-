@@ -538,6 +538,12 @@ export default function SentenceConnectZ() {
               <RunClock running={busy} budgetSeconds={budgetOf(s)} what="Writing" />
             </div>
             {royaltyLine && <p className="text-xs text-white/50">{royaltyLine}</p>}
+            {!IN_SHELL && (
+              <div className="flex flex-wrap items-center gap-2" data-tour="sentenceconnectz-save">
+                <button type="button" className="re-btn !w-auto px-4" disabled={nothingYet} onClick={keeping.saveNow}>💾 Save now · free</button>
+                <p className="text-xs text-white/60" role="status">{keeping.status.text || "Your words, locks and feedback are kept on this device as you type, and on your account a moment later."}</p>
+              </div>
+            )}
           </>
         )}
         {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}

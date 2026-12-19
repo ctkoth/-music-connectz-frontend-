@@ -4308,3 +4308,7 @@ Backend first (`sentencez.py`; its CLAUDE.md has the rules). `components/LockLin
 - **Your feedback for the writer** (`FeedbackBox`, every kind but a coach result, `data-tour="sentencez-feedback"`): free text up to the server's `feedback_max`, with the count beside it, sent as `feedback`. It says the writer follows it as far as its own rules allow and that locked lines always win — it is direction, not a way round the rules.
 - Both are kept with the form (`kept.locked`, `kept.feedback`), so a reload does not lose them.
 - Driven at 412px: the lock count updated as a line was ticked, no sideways scroll, and the request carried `feedback`. **Not driven:** a full revise run with a lock against the real model (no key here; the server tests pin the enforcement with replies in the three shapes), and the lock list with a very long song. **Merge the backend first**: an older server ignores both fields, so the screen would promise a lock nothing enforces.
+
+## Sentence ConnectZ has a Save now button under Write it
+
+`data-tour="sentenceconnectz-save"`: "💾 Save now · free" with the status line beside it, using the same `useWorkSave().saveNow` as SentenceZ. It sends what is on the screen (words, locks, feedback) to the account at once; autosave is unchanged. Hidden in standalone shells (they keep nothing on the account) and disabled while the form is empty. Not driven in a browser.
