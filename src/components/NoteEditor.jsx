@@ -1,5 +1,8 @@
 // One SentenceZ note: a title and a formatted page. Saved as it is typed, on the device and the account (src/workSave.js).
 import { useEffect, useRef, useState } from "react";
+import { LyricLook, refresh } from "../lyricDecor.js";
+import LyricStylePanel, { useLyricLook } from "./LyricStylePanel.jsx";
+import { loadDict } from "./RhymePad.jsx";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -34,7 +37,7 @@ const TOOLS = [
   ["⌫", "Clear formatting", (c) => c.unsetAllMarks().clearNodes().unsetTextAlign()],
 ];
 
-const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 text-base leading-relaxed focus:outline-none "
+const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 leading-relaxed focus:outline-none "
   + "[&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold "
   + "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3";
 
@@ -51,14 +54,28 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
   const [note, setNote] = useState(() => ({ title: String(kept.title || ""), html: noteHtml(kept), text: String(kept.text || "") }));
   const [msg, setMsg] = useState("");
   const placed = useRef(false);   // has the member put a cursor in the page yet
+  const { prefs, look, canPick, setLook } = useLyricLook();
+  const [colourRhymes, setColourRhymes] = useState(() => { try { return localStorage.getItem("mcz_note_rhyme_colour") === "1"; } catch { return false; } });
+  const [dict, setDict] = useState(null);
+  const [dictErr, setDictErr] = useState("");
+  const lookRef = useRef({});
+  lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, TextAlign.configure({ types: ["heading", "paragraph"] })],
+    extensions: [StarterKit, Highlight, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
     onFocus: () => { placed.current = true; },
     onUpdate: ({ editor: e }) => setNote((n) => ({ ...n, html: e.getHTML(), text: plain(e) })),
   });
   const on = useEditorState({ editor, selector: ({ editor: e }) => TOOLS.map(([, , , active]) => !!(active && e?.isActive(...active))) });
+
+  useEffect(() => { if (editor) refresh(editor.view); }, [editor, look, dict, colourRhymes]);
+  useEffect(() => {
+    if (!colourRhymes || dict) return;
+    setDictErr("");
+    loadDict().then(setDict).catch(() => setDictErr("Couldn't load the rhyme dictionary. Check the connection and switch rhyme colours off and on."));
+  }, [colourRhymes, dict]);
+  const flipRhymes = () => { const v = !colourRhymes; setColourRhymes(v); try { localStorage.setItem("mcz_note_rhyme_colour", v ? "1" : ""); } catch { /* private window */ } };
 
   const empty = !note.title.trim() && !note.text.trim();
   const name = noteName(note.title, note.text);
@@ -113,7 +130,17 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
                   onClick={() => editor?.chain().focus(placed.current ? undefined : "end").insertContent(`<h3>${s}</h3><p></p>`).run()}>＋ {s}</button>
         ))}
       </div>
-      <EditorContent editor={editor} />
+      <div className="space-y-2" data-tour="sentencez-look">
+        <LyricStylePanel prefs={prefs} look={look} canPick={canPick} onChange={setLook} />
+        <button type="button" role="switch" aria-checked={colourRhymes} onClick={flipRhymes}
+                className={`rounded-full px-2.5 py-1 text-[13px] ring-1 ${colourRhymes ? "bg-mcz-cyan/20 text-mcz-cyan ring-mcz-cyan/40" : "bg-white/5 text-white/70 ring-white/15"}`}>
+          🎨 Rhyme colours in the page {colourRhymes ? "on" : "off"} · free
+        </button>
+        {dictErr && <p className="text-xs text-mcz-ember">{dictErr}</p>}
+        {colourRhymes && !dict && !dictErr && <p className="text-xs text-white/55">Loading the rhyme dictionary…</p>}
+        <p className="text-[11px] text-white/50">Put a line like Verse, Chorus, Bridge, Intro or Outro (the buttons above add them) and everything under it is tinted as that part. Only how it looks changes — your note and its Word and PDF files are exactly as typed.</p>
+      </div>
+      <div style={{ fontSize: look.size }} className="[&_.ProseMirror]:!text-[1em] [&_.ProseMirror_p]:text-[1em]"><EditorContent editor={editor} /></div>
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
       <NoteTools text={note.text} />
       <NoteRhymes text={note.text} onPick={addWord} />

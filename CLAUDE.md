@@ -4189,3 +4189,18 @@ wave to select a stretch; then Reverse, Fade in / out, Normalize (to −1 dBFS),
 Every number and the note are the server's. On Premium and StatZ the card says adding funds gives more ⚡ per dollar than buying
 here (`topup.better`). **There is no way to buy SpinaZ cheaper, or at all, here** (Corey's call). A failed fetch renders no card.
 Driven at 430px as a Free member with $3.00: $3.00 → $2.20, 48 → 148 ⚡. Merge the backend first.
+## Font size, colour-coded parts and rhymes, bold and italic: the rhyme pad and SentenceZ (Corey, Dec 2026)
+
+`src/lyricStyle.js` (pure, tested) is the one look; `components/LyricStylePanel.jsx` is the control (`useLyricLook` reads/writes it, one saved look on this device,
+`mcz_lyric_style`) and both screens read it: Sentence ConnectZ's rhyme pad and SentenceZ's note editor. Corey asked for SentenceZ as well as Sentence ConnectZ.
+
+- **The tier buys PICKING, never whether.** Everyone gets font size (12–28 px) and the default colours. Premium and StatZ (`canPickColors`) choose the colour of each part
+  of the song (intro, verse, chorus, bridge, outro) and each of the eight rhyme families, and make any of them bold or italic. Free sees the swatches locked with the sentence. A pick
+  is KEPT if the plan lapses and the defaults show until it is back (`effective`), so nothing is lost. Junk becomes the default for that one slot, never a refusal.
+- **Parts are headers, never guessed.** A line like `[Verse 1]`, `(Chorus x2)`, `Bridge:` or a bare `Outro` (headings in SentenceZ, which its section buttons add) tints everything under it until the next
+  header; lyrics that merely contain the word ("I walk the bridge") are not headers. `Hook` is coloured as a chorus (SentenceZ's own button writes Hook). Lines before any header stay plain. Header lines are left out of the rhyme and syllable reading.
+- **SentenceZ is decorations only** (`lyricDecor.js`, a ProseMirror plugin): the note's html, text, saves and Word/PDF are untouched. Rhyme underlines in the page need the dictionary, so they are a switch
+  ("Rhyme colours in the page", off by default, loads ~0.8 MB once). In the page the rhyme families have colour only; the pad also prints each family's letter, so there colour is never the only clue.
+- Font size scales body text in SentenceZ; its H1–H3 keep their own sizes. SentenceZ's toolbar already had B and I for the selected text; this adds bold/italic per PART and per rhyme family.
+- Driven at 412px as Free (pickers locked, size changed to 18 px, default colours) and as StatZ (green verse, italic verse, bold rhyme A). Not driven: the Sentence ConnectZ rhyme pad in a browser (build and unit tests only), Safari, a phone.
+- Not built: colours that follow a note to other devices (they are per device), per-note looks, and colours in the Word/PDF export.

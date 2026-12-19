@@ -7,8 +7,10 @@
 // validated against this app's surface; a ninth family is underlined dotted with its letter rather than reusing a colour.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyze, findRhymes, parseDict } from "../rhymes.js";
+import { RHYME_COLORS, SECTIONS, fmtStyle, headerOf, labelOf, sectionsOf, tint } from "../lyricStyle.js";
+import LyricStylePanel, { useLyricLook } from "./LyricStylePanel.jsx";
 
-const PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+const PALETTE = RHYME_COLORS;
 const LETTER = (i) => (i < 26 ? String.fromCharCode(65 + i) : `${i + 1}`);
 const DRAFT_KEY = "mcz_rhyme_pad";
 const OPEN_KEY = "mcz_rhyme_pad_open";
@@ -33,6 +35,7 @@ export default function RhymePad({ seed = null }) {
   const [rare, setRare] = useState(false);
   const area = useRef(null);
   const box = useRef(null);
+  const { prefs, look, canPick, setLook } = useLyricLook();
 
   useEffect(() => {
     if (!open || dict) return;
@@ -50,7 +53,10 @@ export default function RhymePad({ seed = null }) {
     setTimeout(() => { try { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* old browser */ } }, 50);
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const a = useMemo(() => (dict ? analyze(dict, text, mode) : null), [dict, text, mode]);
+  // Header lines ("[Verse 1]") are labels, not lyrics: they are left out of the rhyme and syllable reading.
+  const plain = useMemo(() => text.split("\n").map((l) => (headerOf(l) ? "" : l)).join("\n"), [text]);
+  const a = useMemo(() => (dict ? analyze(dict, plain, mode) : null), [dict, plain, mode]);
+  const parts = useMemo(() => sectionsOf(text.split("\n")), [text]);
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(query.trim()), 250); return () => clearTimeout(t); }, [query]);
   const found = useMemo(() => (dict && q ? findRhymes(dict, q, { rare }) : null), [dict, q, rare]);
@@ -94,7 +100,9 @@ export default function RhymePad({ seed = null }) {
       {err && <p className="text-xs text-mcz-ember">{err}</p>}
       {!dict && !err && <p className="text-xs text-white/55">Loading the pronouncing dictionary…</p>}
 
-      <textarea ref={area} className="neon-input min-h-48 w-full font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)}
+      <LyricStylePanel prefs={prefs} look={look} canPick={canPick} onChange={setLook} />
+
+      <textarea ref={area} className="neon-input min-h-48 w-full font-mono" style={{ fontSize: look.size }} value={text} onChange={(e) => setText(e.target.value)}
                 placeholder="Write a verse. Rhymes get marked below as you go." aria-label="Rhyme pad" spellCheck={false} />
 
       {a && text.trim() && (
@@ -105,24 +113,32 @@ export default function RhymePad({ seed = null }) {
                 const first = a.lines.flatMap((l) => l.words.filter((w) => w.family === i).map((w) => l.text.slice(w.start, w.end)))[0];
                 return (
                   <span key={f.key} className="inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-white/80">
-                    <span aria-hidden="true" className="inline-block h-1 w-3 rounded" style={i < PALETTE.length ? { background: PALETTE[i] } : { borderTop: "2px dotted #ffffff80" }} />
+                    <span aria-hidden="true" className="inline-block h-1 w-3 rounded" style={i < PALETTE.length ? { background: look.rhymes[i] } : { borderTop: "2px dotted #ffffff80" }} />
                     {LETTER(i)} · {first} ×{f.count}
                   </span>
                 );
               })}
             </div>
           )}
-          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/25 p-2 font-mono text-sm leading-7">
-            {a.lines.map((l, li) => (
-              <div key={li} className="flex gap-3">
+          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/25 p-2 font-mono leading-7" style={{ fontSize: look.size }}>
+            {a.lines.map((l, li) => {
+              const part = parts[li] || {};
+              const col = part.section ? look.sections[part.section] : null;
+              const raw = text.split("\n")[li] ?? "";
+              return (
+              <div key={li} className="flex gap-3 rounded-sm"
+                   style={col ? { borderLeft: `4px solid ${col}`, background: tint(col, part.header ? 0.22 : 0.09), paddingLeft: 6 } : { paddingLeft: 10 }}>
                 <span className="w-8 shrink-0 text-right text-[11px] text-white/40" title={l.guessed ? "Some words aren't in the dictionary — counted from spelling" : "Syllables"}>
-                  {l.text.trim() ? `${l.guessed ? "~" : ""}${l.syllables}` : ""}
+                  {!part.header && l.text.trim() ? `${l.guessed ? "~" : ""}${l.syllables}` : ""}
                 </span>
-                <span className="min-w-0 whitespace-pre-wrap break-words text-white/85">
+                {part.header ? (
+                  <span className="min-w-0 font-semibold" style={{ color: col, ...fmtStyle(look.fmt, part.section) }}>{raw.trim()}</span>
+                ) : (
+                <span className="min-w-0 whitespace-pre-wrap break-words text-white/85" style={part.section ? fmtStyle(look.fmt, part.section) : undefined}>
                   {pieces(l).map((p, pi) => (p.w && p.w.family >= 0 ? (
                     <button key={pi} type="button" onClick={() => setQuery(p.text)} title={`Family ${LETTER(p.w.family)} — find rhymes for “${p.text}”`}
-                            className="text-white" style={{ textDecoration: "underline", textDecorationThickness: "3px", textUnderlineOffset: "4px",
-                              textDecorationColor: PALETTE[p.w.family] || "#ffffff80", textDecorationStyle: p.w.family < PALETTE.length ? "solid" : "dotted" }}>
+                            className="text-white" style={{ ...fmtStyle(look.fmt, `r${p.w.family}`), textDecoration: "underline", textDecorationThickness: "3px", textUnderlineOffset: "4px",
+                              textDecorationColor: look.rhymes[p.w.family] || "#ffffff80", textDecorationStyle: p.w.family < PALETTE.length ? "solid" : "dotted" }}>
                       {p.text}<sup className="ml-px text-[9px] text-white/55">{LETTER(p.w.family)}</sup>
                     </button>
                   ) : p.w ? (
@@ -130,12 +146,25 @@ export default function RhymePad({ seed = null }) {
                             className={p.w.guessed ? "italic text-white/70" : ""}>{p.text}</button>
                   ) : <span key={pi}>{p.text}</span>))}
                 </span>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
+          {parts.some((x) => x.section) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60" aria-label="Parts of the song">
+              {SECTIONS.filter((sx) => parts.some((x) => x.section === sx.key)).map((sx) => (
+                <span key={sx.key} className="inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-white/80">
+                  <span aria-hidden="true" className="inline-block h-3 w-1 rounded" style={{ background: look.sections[sx.key] }} />
+                  {labelOf(sx.key)} ×{parts.filter((x) => x.section === sx.key && x.header).length}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="text-[11px] leading-relaxed text-white/45">
             Numbers are syllables per line; <span className="italic">italic</span> words aren't in the dictionary, so their count (marked ~) and
             rhymes are read from spelling — a guess. Short words like "the" only count at the end of a line. Tap any word to find its rhymes.
+            Put a line like [Verse 1], [Chorus], [Bridge], [Intro] or [Outro] before a part and it is coloured as that part.
           </p>
         </div>
       )}
