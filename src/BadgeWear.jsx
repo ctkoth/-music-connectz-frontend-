@@ -22,6 +22,7 @@ import { lazy, Suspense, useState } from "react";
 import { CUSTOM_ICONS, IconImg } from "./IconImg.jsx";
 import { asList } from "./shape.js";
 import { SIGN_ART } from "./scoreCard.js";
+import { badgeCode, writeupFor } from "./personalityWriteups.js";
 
 // The sheet a medal opens (who else wears it). Lazy, so a card that is never
 // tapped never loads it.
@@ -123,11 +124,25 @@ export function BadgeWearList({ badges, title, holders = true, mine = false }) {
               {b.effect_note && (
                 <span className="block text-emerald-300/85"><b className="font-semibold">Does:</b> {b.effect_note}</span>
               )}
+              <TypeWriteup code={badgeCode(b)} />
             </span>
           </li>
         ))}
       </ul>
       {sheet}
     </div>
+  );
+}
+
+/** Under a personality badge: what that declared type tends to look like in a collaboration. Nothing for any other badge. */
+export function TypeWriteup({ code }) {
+  const w = writeupFor(code);
+  if (!w) return null;
+  return (
+    <span className="mt-1 block border-l-2 border-mcz-cyan/40 pl-2 text-white/70" data-tour="personality-writeup">
+      <span className="block">{w.about}</span>
+      <span className="block"><b className="font-semibold text-white/80">Shines as:</b> {w.shines}</span>
+      <span className="block"><b className="font-semibold text-white/80">Watch for:</b> {w.watch}</span>
+    </span>
   );
 }

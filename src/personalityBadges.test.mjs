@@ -70,3 +70,13 @@ test("no badge from the server means no offer, never an invented one", () => {
   assert.deepEqual(typeLines([], "IS"), []);
   assert.deepEqual(typeLines(axes, "ISTJ"), []);
 }
+
+{
+  const { writeupFor, badgeCode, WRITEUPS } = await import("./personalityWriteups.js");
+  const assert = (await import("node:assert/strict")).default;
+  assert.equal(Object.keys(WRITEUPS).length, 16);
+  assert.ok(writeupFor("entj").about);
+  assert.equal(writeupFor("EN--"), null);
+  assert.equal(badgeCode({ key: "personality_intj" }), "INTJ");
+  assert.equal(badgeCode({ key: "sober" }), "");
+}

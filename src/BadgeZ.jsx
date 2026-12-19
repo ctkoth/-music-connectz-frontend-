@@ -24,7 +24,7 @@ import { IconImg } from "./IconImg.jsx";
 // The medal is drawn in one place. This screen and every profile that wears a
 // badge have to agree about what a badge looks like, or the same badge reads
 // as two different things depending on where you meet it.
-import { Medal } from "./BadgeWear.jsx";
+import { Medal, TypeWriteup } from "./BadgeWear.jsx";
 import { goToSpot } from "./goto.js";
 import { COLOR_CLASS, mineOf, personalityRows, sharedRule, typeLines, withoutPersonality } from "./personalityBadges.js";
 import { usePersonalityAxes } from "./PersonalitieZ.jsx";
@@ -217,6 +217,7 @@ function PersonalityBadges({ rows, heldKeys }) {
                   {lines.map((l) => (
                     <span key={l.code} className="block"><b className="text-mcz-cyan">{l.code}</b> {l.label}{l.blurb ? <> — {l.blurb}</> : null}</span>
                   ))}
+                  <TypeWriteup code={r.personality} />
                 </span>
               </li>
             );
