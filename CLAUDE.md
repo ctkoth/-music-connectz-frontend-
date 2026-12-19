@@ -4247,3 +4247,16 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteShe
 - ★ pins to the top and is free. Driven at 412px as Free: a note filed under "Album" with two tags, pinned, a search for "midnight" showing the body snippet,
   the folder chip filtering the list, no sideways scroll, no errors. Not driven: Premium/StatZ numbers, Safari. **Merge the backend first**: an older server
   ignores the new query and has no `meta/`, so the chips never appear.
+
+## SentenceZ: [[links]] between notes
+
+Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteLinks.jsx` (a closed "🔗 Links to other notes · free" section in the open note,
+`data-tour="sentencez-links"`) and `src/noteLinks.js` (pure, tested). Write `[[Another note's title]]` in a note; the server resolves titles to the member's own notes.
+
+- **The panel shows both ends**: where this note points (**Open**, or amber "no note has this title yet" with **Create it · free**) and which notes link here. A line
+  under it says a link follows its note if the note is renamed — the server rewrites `[[old]]` in the other notes when the name changes.
+- **Create makes an empty note with that title and opens it**; nothing is created until the press. **Add a link to…** inserts `[[Title]]` at the cursor from the member's own list.
+- **Opening another note from inside one fetches its account copy first** (`goNote`), so a note made a second ago, or edited on another device, never opens as an empty page over words.
+- The panel re-reads 1.6 s after the text stops changing while it is open (the server reads the autosaved copy). Driven at 412px as Free: a note linking to an existing and a missing
+  title, Create opened the new note, its panel read "1 linking here · Linked from Verse", a rename on the account turned `[[Chorus]]` into `[[Hook]]` in the other note; no sideways
+  scroll, no errors. Not driven: Premium/StatZ, Safari. **Merge the backend first**: an older server answers 404 and the panel shows its error once opened.

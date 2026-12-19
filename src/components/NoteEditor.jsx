@@ -13,6 +13,7 @@ import WorkSaveBar from "./WorkSaveBar.jsx";
 import NoteRhymes from "./NoteRhymes.jsx";
 import NoteFormatBar from "./NoteFormatBar.jsx";
 import NoteVersions from "./NoteVersions.jsx";
+import NoteLinks from "./NoteLinks.jsx";
 import { deleteConfirm } from "../noteTrash.js";
 import { NoteStyle } from "../noteFormatExt.js";
 import NoteTools from "./NoteTools.jsx";
@@ -53,7 +54,7 @@ function download(name, type, body) {
 }
 
 /** `onChange({ title, text })` follows the note; `onSaved(name)` fires when the member changes it; `onDelete()` removes it. */
-export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
+export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNote, others }) {
   const [kept] = useState(() => readDevice("sentencez", wid)?.data || {});
   const [note, setNote] = useState(() => ({ title: String(kept.title || ""), html: noteHtml(kept), text: String(kept.text || "") }));
   const [msg, setMsg] = useState("");
@@ -156,6 +157,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
       <NoteTools text={note.text} />
       <NoteRhymes text={note.text} onPick={addWord} />
+      {onOpenNote && <NoteLinks wid={wid} text={note.text} others={others} onOpen={onOpenNote} onInsert={addWord} />}
       <NoteVersions wid={wid} onRestore={restored} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>

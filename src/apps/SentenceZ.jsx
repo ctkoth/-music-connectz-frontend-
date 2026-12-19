@@ -95,6 +95,17 @@ export default function SentenceZ() {
     setOpen(wid);
   }
   const saved = (name) => keepLocal([{ wid: open, name, updated: Date.now() }, ...readIndex().filter((n) => n.wid !== open)]);
+  // Open another note from inside one. Its account copy is fetched first (it may be new, or newer than this device's), so the page
+  // never opens empty over a note that has words.
+  async function goNote(w) {
+    setMsg("");
+    try {
+      const r = await api(`/api/economy/works/sentencez/${w}/`);
+      writeDevice("sentencez", w, { updated: r.updated, name: r.name, data: r.data });
+    } catch (e) { setMsg(e.message || "That note didn't open."); return; }
+    setOpen(null); setRes(null); setNote({ title: "", text: "" });
+    setTimeout(() => { loadNotes(); setOpen(w); }, 30);
+  }
   const back = () => { setOpen(null); setMsg(""); setRes(null); loadNotes(); };
   async function remove() {
     const wid = open;
@@ -170,7 +181,7 @@ export default function SentenceZ() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <button type="button" className="re-link text-sm" onClick={back}>← All notes</button>
-      <NoteEditor key={open} wid={open} onChange={setNote} onSaved={saved} onDelete={remove} />
+      <NoteEditor key={open} wid={open} onChange={setNote} onSaved={saved} onDelete={remove} onOpenNote={goNote} others={notes.filter((n) => n.wid !== open && n.name)} />
       {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
 
       {!s ? <LoadGate error={loadErr} what="the writing coach" onRetry={load} /> : (
