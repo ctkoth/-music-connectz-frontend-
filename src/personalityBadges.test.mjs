@@ -56,3 +56,17 @@ test("no badge from the server means no offer, never an invented one", () => {
   assert.equal(keepOffer({ badge: null }), null);
   assert.equal(keepOffer(null), null);
 });
+
+// typeLines: a type's description is its four letters as the server's axes word them.
+{
+  const { typeLines } = await import("./personalityBadges.js");
+  const axes = [
+    { left: { code: "I", label: "Inward", blurb: "b1" }, right: { code: "E", label: "Outward", blurb: "b2" } },
+    { left: { code: "N", label: "Ideas", blurb: "b3" }, right: { code: "S", label: "Facts", blurb: "b4" } },
+  ];
+  const assert = (await import("node:assert/strict")).default;
+  assert.deepEqual(typeLines(axes, "IS").map((l) => l.code), ["I", "S"]);
+  assert.deepEqual(typeLines(axes, "IX"), []);
+  assert.deepEqual(typeLines([], "IS"), []);
+  assert.deepEqual(typeLines(axes, "ISTJ"), []);
+}

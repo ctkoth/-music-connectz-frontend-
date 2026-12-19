@@ -51,3 +51,18 @@ export function keepOffer(result) {
     note: "Free account. It is yours the moment you join, with the letters you just answered.",
   };
 }
+
+/** What a type's four letters say, read off the server's own axes (label + blurb per letter), in slot order.
+ *  Nothing about a type is typed here: no nickname, no theory, only what each letter the member would be
+ *  declaring means. [] when the axes have not arrived or the code is not four letters. */
+export function typeLines(axes, code) {
+  const letters = String(code || "").toUpperCase();
+  if (!Array.isArray(axes) || axes.length === 0 || letters.length !== axes.length) return [];
+  const out = [];
+  for (let i = 0; i < axes.length; i++) {
+    const side = [axes[i]?.left, axes[i]?.right].find((s) => s && s.code === letters[i]);
+    if (!side) return [];
+    out.push({ code: side.code, label: side.label, blurb: side.blurb || "" });
+  }
+  return out;
+}

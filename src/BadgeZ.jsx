@@ -26,7 +26,8 @@ import { IconImg } from "./IconImg.jsx";
 // as two different things depending on where you meet it.
 import { Medal } from "./BadgeWear.jsx";
 import { goToSpot } from "./goto.js";
-import { COLOR_CLASS, mineOf, personalityRows, sharedRule, withoutPersonality } from "./personalityBadges.js";
+import { COLOR_CLASS, mineOf, personalityRows, sharedRule, typeLines, withoutPersonality } from "./personalityBadges.js";
+import { usePersonalityAxes } from "./PersonalitieZ.jsx";
 
 export default function BadgeZ({ username, onWear }) {
   const [data, setData] = useState(null);
@@ -177,6 +178,7 @@ function PersonalityBadges({ rows, heldKeys }) {
   const navigate = useNavigate();
   const mine = mineOf(rows, heldKeys);
   const rule = sharedRule(rows);
+  const axes = usePersonalityAxes();
   return (
     <div className="space-y-2 border-t border-white/[0.08] pt-3" data-tour="badgez-personalities">
       <p className="text-[10px] uppercase tracking-widest text-white/50">
@@ -199,6 +201,28 @@ function PersonalityBadges({ rows, heldKeys }) {
           );
         })}
       </ul>
+      {/* Each type, with its badge: what its four letters say, straight from the server's axes. A declaration,
+          never a score; neither side of any axis is better. Renders nothing until the axes arrive. */}
+      {axes.length > 0 && (
+        <ul className="space-y-2" data-tour="badgez-personality-descriptions">
+          {rows.map((r) => {
+            const lines = typeLines(axes, r.personality);
+            if (!lines.length) return null;
+            const yours = heldKeys.has(r.key);
+            return (
+              <li key={r.key} className={`flex items-start gap-2 rounded-lg border bg-white/[0.03] p-2 ${COLOR_CLASS[r.color] || "border-white/10"} ${yours ? "ring-2 ring-mcz-gold" : ""}`}>
+                <Medal badge={r} className="h-16 w-16 shrink-0" />
+                <span className="min-w-0 text-[11px] leading-relaxed text-white/70">
+                  <b className="text-sm text-white/90">{r.personality}</b>{yours && <span className="ml-1 text-mcz-gold">· yours</span>}
+                  {lines.map((l) => (
+                    <span key={l.code} className="block"><b className="text-mcz-cyan">{l.code}</b> {l.label}{l.blurb ? <> — {l.blurb}</> : null}</span>
+                  ))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="neon-btn-primary !w-auto px-4 py-2 text-xs" onClick={() => navigate("/test")}>
           {mine ? "Retake the test" : "Find your type"}
