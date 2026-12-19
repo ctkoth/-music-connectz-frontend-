@@ -7,6 +7,9 @@ import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Highlight from "@tiptap/extension-highlight";
+import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
+import NoteInsertBar from "./NoteInsertBar.jsx";
+import { allowedUri } from "../noteInsert.js";
 import { useWorkSave } from "../workSave.js";
 import { readDevice, writeDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
@@ -44,7 +47,8 @@ const TOOLS = [
 
 const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 leading-relaxed focus:outline-none "
   + "[&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold "
-  + "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3";
+  + "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3 [&_a]:text-cyan-300 [&_a]:underline "
+  + "[&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-white/25 [&_td]:p-1.5 [&_td]:align-top [&_th]:border [&_th]:border-white/25 [&_th]:bg-white/10 [&_th]:p-1.5 [&_th]:text-left [&_td_p]:m-0 [&_th_p]:m-0";
 
 function download(name, type, body) {
   const url = URL.createObjectURL(new Blob([body], { type }));
@@ -66,7 +70,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
   const lookRef = useRef({});
   lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, NoteStyle, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
+    extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true, isAllowedUri: (url) => allowedUri(url), HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Highlight, Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, NoteStyle, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
     onFocus: () => { placed.current = true; },
@@ -136,6 +140,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
         ))}
       </div>
       <NoteFormatBar editor={editor} />
+      <NoteInsertBar editor={editor} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Add a section">
         {SECTIONS.map((s) => (
           <button key={s} type="button" className="rounded-full bg-white/5 px-2.5 py-1 text-[12px] text-white/75 ring-1 ring-white/10"

@@ -4259,3 +4259,14 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteLin
 - The panel re-reads 1.6 s after the text stops changing while it is open (the server reads the autosaved copy). Driven at 412px as Free: a note linking to an existing and a missing
   title, Create opened the new note, its panel read "1 linking here · Linked from Verse", a rename on the account turned `[[Chorus]]` into `[[Hook]]` in the other note; no sideways
   scroll, no errors. Not driven: Premium/StatZ, Safari. **Merge the backend first**: an older server answers 404 and the panel shows its error once opened.
+
+## SentenceZ: links and tables in the note (images are not built)
+
+`components/NoteInsertBar.jsx` under the font bar (`data-tour="sentencez-insert"`), `src/noteInsert.js` (pure, tested). Free at every tier, on the device, nothing sent. No backend change.
+
+- **A link is closed on the way in and out.** `cleanHref` accepts only http, https and mailto (a bare `example.com` becomes https, a bare address becomes mailto); `javascript:`, `data:`, `file:` and every other scheme are refused with a sentence. The editor's own link mark uses the same function (`isAllowedUri`), so a pasted or reloaded note cannot carry one either. Links open in a new tab with `noopener noreferrer nofollow`, and a click inside the editor edits rather than navigates.
+- **Select words and press Link to link them; with nothing selected it inserts the address.** The bar shows the link under the cursor and **Remove link** (the words stay).
+- **Tables** are 1-12 rows by 1-8 columns (`TABLE_MAX_*`, the page's bound, not a tier's), first row a header. + / − row and column, Tab moves between cells, and Delete table confirms and says Undo brings it back. A row or column button disables at the bound and the size is stated beside it.
+- **Word / PDF carry both** (`noteDocument` gained table and link styles). The note's saved html is the editor's own, so a table is stored and synced like any text.
+- **Not built, said plainly:** images (they need the uploads quota, a size rule and the server's media route, which is its own wave), merged cells, column resizing, and table styling.
+- Driven at 412px as Free: a refused `javascript:` link, a link on selected words, a 3x3 table typed into and grown to 4x4; no sideways scroll, no errors. Not driven: Word opening the export, Safari.
