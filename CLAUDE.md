@@ -4218,3 +4218,16 @@ Free at every tier: they are ordinary writing tools, and a tier that said whethe
   count on the button and says "Undo brings them all back" (it is one editor step). Replacements keep the style of the text they replace.
 - Driven at 412px as Free: red + serif on a line, "night" found twice, Replace all gave "day after day" with the style kept, Ctrl+Z brought it back; no sideways scroll, no errors. Not driven: Word opening the file, Safari, a phone.
 - Still missing against Word (said honestly): font size per selection, tables, images, links, spell check, page layout, comments, tracked changes, headers and footers.
+
+## SentenceZ: Trash and earlier versions (Corey, Dec 2026)
+
+Backend first (`worksaves.py`; its CLAUDE.md has the rules). `src/noteTrash.js` (pure, tested) words them; `components/TrashList.jsx` is on the note list and `components/NoteVersions.jsx` in the open note.
+
+- **Delete is "Move to Trash"** and the confirm says it can be restored for 30 days. The Trash (closed until opened, fetched then) lists what is there with when it was moved and the server's `purge_at` ("Gone on Jan 18 unless you restore it"),
+  **Restore · free** and **Delete for good** (a confirm that says it cannot be undone). The days, the purge and every refusal are the server's.
+- **Earlier versions** (a closed section under the rhymes, `data-tour="sentencez-versions"`): the server's note says when one is made by itself (at most every 20 minutes while writing), what rolls off and that a hand-saved one never rolls off for
+  an automatic one; the count is stated before any press ("1 of 3 kept · Premium keeps 6 versions, StatZ keeps 12 versions", both from the server). **Save a version now · free** takes an optional name. Each row has Look (a preview of the text),
+  **Restore** (confirm: "What is there now is kept as a version first") and Delete. A restore puts the server's data in the page and in this device's copy at the server's stamp.
+- Driven at 412px as Free against the real stack: a note, a named version, a second line, Look, Restore (the page went back to the first line), Move to Trash, the Trash listing it, Restore, and it was back in the list; no sideways scroll, no errors.
+  Not driven: the 20-minute automatic version in a browser (unit-tested with the clock moved), a Premium or StatZ count, Safari.
+- **Merge the backend first**: an older server answers 404 to versions (the section shows nothing) and hard-deletes a note on "Move to Trash", which the confirm text would then misstate.

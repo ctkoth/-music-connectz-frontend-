@@ -8,10 +8,12 @@ import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Highlight from "@tiptap/extension-highlight";
 import { useWorkSave } from "../workSave.js";
-import { readDevice } from "../workSaveCore.js";
+import { readDevice, writeDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
 import NoteRhymes from "./NoteRhymes.jsx";
 import NoteFormatBar from "./NoteFormatBar.jsx";
+import NoteVersions from "./NoteVersions.jsx";
+import { deleteConfirm } from "../noteTrash.js";
 import { NoteStyle } from "../noteFormatExt.js";
 import NoteTools from "./NoteTools.jsx";
 import { SECTIONS } from "../noteTools.js";
@@ -79,16 +81,23 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
   }, [colourRhymes, dict]);
   const flipRhymes = () => { const v = !colourRhymes; setColourRhymes(v); try { localStorage.setItem("mcz_note_rhyme_colour", v ? "1" : ""); } catch { /* private window */ } };
 
+  function applyData(d) {
+    const html = noteHtml(d);
+    editor?.commands.setContent(html, { emitUpdate: false });
+    setNote({ title: String(d.title || ""), html, text: editor ? plain(editor) : String(d.text || "") });
+  }
+  // A version put back: the server already holds it; this device's copy and the page take it.
+  function restored(r) {
+    writeDevice("sentencez", wid, { updated: r.updated, name: r.name, data: r.data });
+    applyData(r.data);
+  }
+
   const empty = !note.title.trim() && !note.text.trim();
   const name = noteName(note.title, note.text);
   // A note emptied by hand is saved empty; a brand new one that was never typed in is not saved at all.
   const keeping = useWorkSave({
     app: "sentencez", wid, name, data: empty && !kept.html && !kept.text ? null : note,
-    apply: (d) => {
-      const html = noteHtml(d);
-      editor?.commands.setContent(html, { emitUpdate: false });
-      setNote({ title: String(d.title || ""), html, text: editor ? plain(editor) : String(d.text || "") });
-    },
+    apply: (d) => applyData(d),
   });
 
   const [opened] = useState(note);
@@ -147,13 +156,14 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
       <p className="text-[11px] text-white/55">{wordCount(note.text).toLocaleString()} words · {note.text.length.toLocaleString()} characters</p>
       <NoteTools text={note.text} />
       <NoteRhymes text={note.text} onPick={addWord} />
+      <NoteVersions wid={wid} onRestore={restored} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.doc`, "application/msword", noteDocument(note.title, note.html))}>📝 Word</button>
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={print}>📄 PDF</button>
         <button type="button" className="re-btn !w-auto px-3" disabled={empty} onClick={() => download(`${file}.txt`, "text/plain", `${note.title}\n\n${note.text}`)}>Text</button>
         <button type="button" className="rounded border border-white/15 px-3 text-sm text-mcz-ember"
-                onClick={() => { if (window.confirm(`Delete "${name}"? This removes it from this device and your account.`)) { keeping.cancel(); onDelete(); } }}>
-          🗑 Delete
+                onClick={() => { if (window.confirm(deleteConfirm(name))) { keeping.cancel(); onDelete(); } }}>
+          🗑 Move to Trash
         </button>
       </div>
       {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}

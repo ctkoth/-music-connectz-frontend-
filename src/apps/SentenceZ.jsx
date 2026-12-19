@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
 import { readDevice, writeDevice } from "../workSaveCore.js";
+import TrashList from "../components/TrashList.jsx";
 import NoteEditor from "../components/NoteEditor.jsx";
 import { INDEX_KEY, mergeNotes, noteName } from "../notes.js";
 import { handOff } from "../handoff.js";
@@ -126,6 +127,7 @@ export default function SentenceZ() {
             <span className="text-[11px] text-white/55">{opening === n.wid ? "Opening…" : new Date(n.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
           </button>
         ))}
+        <TrashList onChanged={loadNotes} />
         <GhostBoard />
         {!notes.length && <p className="text-sm text-white/55">{query ? "No note has that in its title." : "No notes yet. Press New note."}</p>}
       </div>
