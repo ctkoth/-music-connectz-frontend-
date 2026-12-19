@@ -211,6 +211,36 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
                    ...(p.precision === "year" ? { precision: "year" } : {}),
                    ...(p.end && p.end_precision === "year" ? { end_precision: "year" } : {}) }));
 
+  // "Select several": tap any skills (picked or not), give ONE start (a date, or just the year for
+  // the old ones) and apply it to all. A skill that wasn't picked yet is picked by applying. Only
+  // the FIRST stint's start moves; later "picked it back up" stints and any stop date stay, except
+  // a stop that would now fall before the new start, which is dropped rather than left impossible.
+  const [multi, setMulti] = useState(false);
+  const [sel, setSel] = useState([]);
+  const [bulk, setBulk] = useState({ start: "", precision: "" });
+  const toggleSel = (label) => setSel((s) => (s.includes(label) ? s.filter((x) => x !== label) : [...s, label]));
+  const allLabels = Object.values(cats).flatMap((e) => Object.values(e));
+  const exitMulti = () => { setMulti(false); setSel([]); setBulk({ start: "", precision: "" }); };
+
+  function applyBulk() {
+    if (!bulk.start || !sel.length) return;
+    const next = { ...picked };
+    const nextDraft = {};
+    for (const label of sel) {
+      const rows = rowsFor(label).map((r) => ({ ...r }));
+      const { precision: _old, ...first } = rows[0] || {};
+      const dropEnd = first.end && first.end < bulk.start;
+      if (dropEnd) { delete first.end; delete first.end_precision; }
+      rows[0] = { ...first, start: bulk.start, ...(bulk.precision === "year" ? { precision: "year" } : {}) };
+      nextDraft[label] = rows;
+      const c = clean(rows);
+      next[label] = c.length ? { name: label, periods: c } : { name: label };
+    }
+    setDraft((d) => ({ ...d, ...nextDraft }));
+    onChange(Object.values(next));
+    exitMulti();
+  }
+
   function toggle(label) {
     const next = { ...picked };
     if (label in next) {
@@ -245,6 +275,41 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
           add the end date and the years you were away don't count. Picked it back up? Add another stretch.
         </p>
 
+        <div className="sticky top-0 z-10 -mx-1 mb-3 rounded-lg border border-white/10 bg-black/80 p-2 backdrop-blur">
+          {!multi ? (
+            <button onClick={() => setMulti(true)} className="text-[11px] text-mcz-cyan hover:brightness-125">
+              ☑ Select several — set one start for all of them
+            </button>
+          ) : (
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-white/70">
+                Tap the skills that share a start. {sel.length ? `${sel.length} selected.` : "None selected yet."}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-white/55">Started</span>
+                <SkillDateInput start={bulk.start} precision={bulk.precision} max={today}
+                  onChange={(v, prec) => setBulk({ start: v, precision: prec })}
+                  label="Started (all selected)"
+                  inputClass="rounded border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-white/70 outline-none" />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button disabled={!bulk.start || !sel.length} onClick={applyBulk}
+                  className="re-btn !w-auto px-3 py-1 text-[11px] disabled:opacity-40">
+                  Apply to {sel.length || "…"} skill{sel.length === 1 ? "" : "s"}
+                </button>
+                <button onClick={() => setSel(sel.length === allLabels.length ? [] : allLabels)}
+                  className="text-[10px] text-white/55 hover:text-white">
+                  {sel.length === allLabels.length ? "Clear selection" : "Select all"}
+                </button>
+                <button onClick={exitMulti} className="text-[10px] text-white/55 hover:text-white">Cancel</button>
+              </div>
+              <p className="text-[10px] text-white/45">
+                Free, and nothing is lost: only each skill's first start changes. Unpicked skills you select get picked.
+              </p>
+            </div>
+          )}
+        </div>
+
         {Object.entries(cats).map(([cat, entries]) => (
           <div key={cat} className="mb-4">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-mcz-ember">{cat}</p>
@@ -256,10 +321,13 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
                 const act = on ? skillActivity(picked[label]) : null;
                 return (
                   <div key={key}>
-                    <button onClick={() => toggle(label)}
+                    <button onClick={() => (multi ? toggleSel(label) : toggle(label))}
+                      aria-pressed={multi ? sel.includes(label) : undefined}
                       className={`w-full rounded-lg border px-3 py-1.5 text-left text-xs transition ${
-                        on ? "border-mcz-gold/70 bg-mcz-gold/10 text-white"
+                        multi && sel.includes(label) ? "border-mcz-cyan bg-mcz-cyan/10 text-white"
+                        : on ? "border-mcz-gold/70 bg-mcz-gold/10 text-white"
                            : "border-white/10 bg-black/30 text-white/60 hover:bg-white/5"}`}>
+                      {multi && <span className="mr-1.5">{sel.includes(label) ? "☑" : "☐"}</span>}
                       {on && <Check size={11} className="mr-1 inline text-mcz-gold" />}{label}
                     </button>
 
