@@ -4260,7 +4260,7 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteLin
   title, Create opened the new note, its panel read "1 linking here · Linked from Verse", a rename on the account turned `[[Chorus]]` into `[[Hook]]` in the other note; no sideways
   scroll, no errors. Not driven: Premium/StatZ, Safari. **Merge the backend first**: an older server answers 404 and the panel shows its error once opened.
 
-## SentenceZ: links and tables in the note (images are not built)
+## SentenceZ: links, tables and pictures in the note
 
 `components/NoteInsertBar.jsx` under the font bar (`data-tour="sentencez-insert"`), `src/noteInsert.js` (pure, tested). Free at every tier, on the device, nothing sent. No backend change.
 
@@ -4268,5 +4268,6 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteLin
 - **Select words and press Link to link them; with nothing selected it inserts the address.** The bar shows the link under the cursor and **Remove link** (the words stay).
 - **Tables** are 1-12 rows by 1-8 columns (`TABLE_MAX_*`, the page's bound, not a tier's), first row a header. + / − row and column, Tab moves between cells, and Delete table confirms and says Undo brings it back. A row or column button disables at the bound and the size is stated beside it.
 - **Word / PDF carry both** (`noteDocument` gained table and link styles). The note's saved html is the editor's own, so a table is stored and synced like any text.
-- **Not built, said plainly:** images (they need the uploads quota, a size rule and the server's media route, which is its own wave), merged cells, column resizing, and table styling.
-- Driven at 412px as Free: a refused `javascript:` link, a link on selected words, a 3x3 table typed into and grown to 4x4; no sideways scroll, no errors. Not driven: Word opening the export, Safari.
+- **Pictures** (`NoteInsertBar`, `src/noteImageExt.js`; no backend change): **Add picture** uploads through the ordinary `/api/economy/uploads/`, so the plan's per-file and storage caps decide and the server's refusal is shown unreworded; the file is in FileZ and counts toward storage, and the line beside the control says so, and that anyone with a picture's address can open it (the media route is unauthenticated, as for every post). The note stores only the server's stable `/api/economy/media/<id>/<name>` address, never a storage URL (signed ones expire). **A note can only show our own uploads:** `cleanImageSrc` drops pasted outside addresses and `data:` URIs (a tracking pixel, or a note that balloons) on paste and on reload. PNG, JPEG, WebP and GIF only (no SVG). Alt text is the member's, up to 200 characters. Remove picture takes it out of the note and leaves the file in FileZ. A failed upload adds nothing and charges nothing.
+- **Not built, said plainly:** merged cells, column resizing, table styling, image resizing and captions, and drag-and-drop or paste of image files.
+- Driven at 412px as Free: a refused `javascript:` link, a link on selected words, a 3x3 table typed into and grown to 4x4, a PNG uploaded and shown with its alt text, an outside image pasted (dropped) and an SVG refused; no sideways scroll, no errors. Not driven: Word opening the export, Safari.

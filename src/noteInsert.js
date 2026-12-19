@@ -27,3 +27,25 @@ export function tableSize(rows, cols) {
 /** Whether one more row / column fits (what the buttons say before they are pressed). */
 export const canAddRow = (rows) => rows < TABLE_MAX_ROWS;
 export const canAddCol = (cols) => cols < TABLE_MAX_COLS;
+
+// Images: a note only ever shows a picture the member uploaded to us (the server's stable media address), never a pasted outside address
+// or a data: URI (a tracking pixel, or a note that balloons). The server's tier caps decide whether the upload is accepted.
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+export const IMAGE_ALT_MAX = 200;
+const MEDIA = /^\/api\/economy\/media\/\d+\/[^/?#\s]+$/;
+
+/** An address from the editor or a pasted note -> the same address if it is one of OUR uploads, else "". */
+export function cleanImageSrc(v) {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (MEDIA.test(s)) return s;
+  try { const u = new URL(s); return /^https?:$/.test(u.protocol) && !u.search && !u.hash && MEDIA.test(u.pathname) ? s : ""; } catch { return ""; }
+}
+/** Why a picked file can't go in a note, or "" when it can. The size and the plan's storage are the server's to refuse. */
+export function imageProblem(file) {
+  if (!file) return "Pick a picture first.";
+  if (!IMAGE_TYPES.includes(String(file.type || "").toLowerCase())) return "Pictures here are PNG, JPEG, WebP or GIF.";
+  if (!file.size) return "That file is empty.";
+  return "";
+}
+export const cleanAlt = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, IMAGE_ALT_MAX);

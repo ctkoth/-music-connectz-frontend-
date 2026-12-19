@@ -19,3 +19,18 @@ test("tables: sizes are whole numbers inside the bounds", () => {
   assert.equal(canAddRow(TABLE_MAX_ROWS), false); assert.equal(canAddRow(2), true);
   assert.equal(canAddCol(TABLE_MAX_COLS), false); assert.equal(canAddCol(2), true);
 });
+
+import { cleanImageSrc, imageProblem, cleanAlt, IMAGE_ALT_MAX } from "./noteInsert.js";
+test("images: only our own uploads are shown", () => {
+  assert.equal(cleanImageSrc("https://admin.musicconnectz.net/api/economy/media/12/pic.png"), "https://admin.musicconnectz.net/api/economy/media/12/pic.png");
+  assert.equal(cleanImageSrc("/api/economy/media/3/a.jpg"), "/api/economy/media/3/a.jpg");
+  for (const bad of ["", "data:image/png;base64,AAAA", "https://evil.example/pixel.gif", "javascript:x", "https://x.net/api/economy/media/12/pic.png?track=1", "/api/economy/media/x/a.png", "https://x.net/api/economy/media/12/"]) assert.equal(cleanImageSrc(bad), "", bad);
+});
+test("images: file checks and alt text", () => {
+  assert.equal(imageProblem({ type: "image/png", size: 10 }), "");
+  assert.match(imageProblem({ type: "image/svg+xml", size: 10 }), /PNG/);
+  assert.match(imageProblem({ type: "image/png", size: 0 }), /empty/);
+  assert.match(imageProblem(null), /Pick/);
+  assert.equal(cleanAlt("  a \n b  "), "a b");
+  assert.equal(cleanAlt("x".repeat(500)).length, IMAGE_ALT_MAX);
+});

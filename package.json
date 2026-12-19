@@ -31,6 +31,7 @@
     "@capacitor/core": "6.1.2",
     "@capacitor/ios": "^6.1.2",
     "@tiptap/extension-highlight": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-table": "^3.35.2",
     "@tiptap/extension-text-align": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
