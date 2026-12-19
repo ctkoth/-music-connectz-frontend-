@@ -11,6 +11,8 @@ import { useWorkSave } from "../workSave.js";
 import { readDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
 import NoteRhymes from "./NoteRhymes.jsx";
+import NoteFormatBar from "./NoteFormatBar.jsx";
+import { NoteStyle } from "../noteFormatExt.js";
 import NoteTools from "./NoteTools.jsx";
 import { SECTIONS } from "../noteTools.js";
 import { noteDocument, noteHtml, noteName, wordCount } from "../notes.js";
@@ -61,7 +63,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
   const lookRef = useRef({});
   lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
-    extensions: [StarterKit, Highlight, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
+    extensions: [StarterKit, Highlight, NoteStyle, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
     onFocus: () => { placed.current = true; },
@@ -123,6 +125,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete }) {
           </button>
         ))}
       </div>
+      <NoteFormatBar editor={editor} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Add a section">
         {SECTIONS.map((s) => (
           <button key={s} type="button" className="rounded-full bg-white/5 px-2.5 py-1 text-[12px] text-white/75 ring-1 ring-white/10"

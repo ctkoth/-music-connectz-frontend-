@@ -4204,3 +4204,17 @@ Driven at 430px as a Free member with $3.00: $3.00 → $2.20, 48 → 148 ⚡. Me
 - Font size scales body text in SentenceZ; its H1–H3 keep their own sizes. SentenceZ's toolbar already had B and I for the selected text; this adds bold/italic per PART and per rhyme family.
 - Driven at 412px as Free (pickers locked, size changed to 18 px, default colours) and as StatZ (green verse, italic verse, bold rhyme A). Not driven: the Sentence ConnectZ rhyme pad in a browser (build and unit tests only), Safari, a phone.
 - Not built: colours that follow a note to other devices (they are per device), per-note looks, and colours in the Word/PDF export.
+
+## SentenceZ: font family, text colour, and find & replace (Corey, Dec 2026)
+
+`components/NoteFormatBar.jsx` (under the toolbar, `data-tour="sentencez-format"`), `src/noteFormat.js` (pure, tested) and `src/noteFormatExt.js` (one TipTap mark, `noteStyle`).
+Free at every tier: they are ordinary writing tools, and a tier that said whether somebody may pick a font would be the ladder rule's counter-example. On the device.
+
+- **Closed on the way in and out.** Fonts are five of ours (`FONTS`: sans, serif, mono, handwriting, display; each a web-safe stack, no download) and a colour is a plain `#rrggbb`
+  (`cleanTextColor`; `rgb()` is accepted because that is what a browser reports, names, urls and anything else are refused). A pasted or reloaded note's `font-family` / `color`
+  are read through the same two functions, so a foreign font or a style trick is dropped rather than kept, and the note's html (and its Word file) can only ever carry ours.
+- **Applies to the selection, or to what is typed next** (a mark, not a block style); "Normal" and the font menu's first row take it off again. It is written as a `<span style>` that Word reads.
+- **Find & replace is plain text, never a pattern** (`findMatches`: match case, whole words, no overlaps). Next/Previous select the match; Replace does one; **Replace all (N)** states the
+  count on the button and says "Undo brings them all back" (it is one editor step). Replacements keep the style of the text they replace.
+- Driven at 412px as Free: red + serif on a line, "night" found twice, Replace all gave "day after day" with the style kept, Ctrl+Z brought it back; no sideways scroll, no errors. Not driven: Word opening the file, Safari, a phone.
+- Still missing against Word (said honestly): font size per selection, tables, images, links, spell check, page layout, comments, tracked changes, headers and footers.
