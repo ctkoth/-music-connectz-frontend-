@@ -20,3 +20,9 @@ test("names, counts and the document", () => {
   assert.equal(wordCount("  two   words\n"), 2);
   assert.match(noteDocument("<x>", "<p>y</p>"), /<h1>&lt;x&gt;<\/h1><p>y<\/p>/);
 });
+
+test("a newer device copy keeps the account's pin, folder and tags, and pinned notes lead", () => {
+  const list = mergeNotes([{ wid: "a", name: "A", updated: 1, pinned: true, folder: "Album", tags: ["hook"] }, { wid: "b", name: "B", updated: 9 }], [{ wid: "a", name: "A2", updated: 5 }]);
+  assert.deepEqual(list.map((n) => n.wid), ["a", "b"]);
+  assert.deepEqual([list[0].name, list[0].pinned, list[0].folder, list[0].tags], ["A2", true, "Album", ["hook"]]);
+});

@@ -16,10 +16,12 @@ export function mergeNotes(remote, local, query = "") {
   const by = new Map();
   for (const n of [...(remote || []), ...(local || [])]) {
     const had = by.get(n.wid);
-    if (!had || Number(n.updated) > Number(had.updated)) by.set(n.wid, { wid: n.wid, name: n.name || "", updated: Number(n.updated) || 0 });
+    const meta = { pinned: !!(n.pinned ?? had?.pinned), folder: n.folder ?? had?.folder ?? "", tags: n.tags ?? had?.tags ?? [] };   // a device copy has no pin, folder or tags: keep the account's
+    if (!had || Number(n.updated) > Number(had.updated)) by.set(n.wid, { wid: n.wid, name: n.name || "", updated: Number(n.updated) || 0, ...meta });
+    else if (n.pinned !== undefined || n.folder !== undefined) by.set(n.wid, { ...had, ...meta });
   }
   const q = query.trim().toLowerCase();
-  return [...by.values()].filter((n) => !q || n.name.toLowerCase().includes(q)).sort((a, b) => b.updated - a.updated);
+  return [...by.values()].filter((n) => !q || n.name.toLowerCase().includes(q)).sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
 }
 
 /** What a note is listed as: its title, else its first line. */

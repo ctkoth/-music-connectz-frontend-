@@ -5,11 +5,13 @@
 //
 // It decides nothing: the dimensions, the price, the limit, the threshold and every
 // number come from /api/economy/writecoach/.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
 import { readDevice, writeDevice } from "../workSaveCore.js";
 import TrashList from "../components/TrashList.jsx";
+import { Organise, Shelves } from "../components/NoteShelves.jsx";
+import { filtering, listUrl, metaUrl, showLocalOnly } from "../noteOrganise.js";
 import NoteEditor from "../components/NoteEditor.jsx";
 import { INDEX_KEY, mergeNotes, noteName } from "../notes.js";
 import { handOff } from "../handoff.js";
@@ -39,6 +41,9 @@ export default function SentenceZ() {
   const [s, setS] = useState(null);
   const [loadErr, setLoadErr] = useState("");
   const [remote, setRemote] = useState([]);
+  const [info, setInfo] = useState(null);       // the list's folders, tags, folder number and search snippets
+  const [view, setView] = useState({ folder: "all", tag: "", pinned: false });
+  const [organising, setOrganising] = useState("");
   const [local, setLocal] = useState(localNotes);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(null);       // the wid on screen, or null for the list
@@ -59,9 +64,20 @@ export default function SentenceZ() {
 
   const load = () => api("/api/economy/writecoach/").then((d) => { setS(d); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "The writing coach didn't load."));
-  const loadNotes = () => api("/api/economy/works/?app=sentencez").then((d) => setRemote(d.works || []))
+  const loadNotes = (v = view, q = query) => api(listUrl({ ...v, q })).then((d) => { setRemote(d.works || []); setInfo(d); })
     .catch(() => { /* signed out or offline: this device's notes are still listed */ });
-  useEffect(() => { load(); loadNotes(); }, []);
+  // One request per pause in typing, and a ticket so a slow old answer cannot overwrite a newer one.
+  const ticket = useRef(0);
+  useEffect(() => {
+    const t = ++ticket.current;
+    const id = setTimeout(() => { api(listUrl({ ...view, q: query })).then((d) => { if (t === ticket.current) { setRemote(d.works || []); setInfo(d); } }).catch(() => {}); }, query ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [view, query]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pin = async (n) => {
+    try { await api(metaUrl(n.wid), { method: "PATCH", body: { pinned: !n.pinned } }); loadNotes(); }
+    catch (e) { setMsg(e.message || "That didn't save."); }
+  };
+  useEffect(() => { load(); }, []);
 
   const keepLocal = (list) => { writeIndex(list); setLocal(list); };
 
@@ -108,7 +124,8 @@ export default function SentenceZ() {
     handOff("sentenceconnectz", "", { kind: d.fixer, text });
   }
 
-  const notes = mergeNotes(remote, local, query);
+  // The account answers the search (title, tags and the words inside a note). A note only on this device has its title matched here.
+  const notes = mergeNotes(remote, showLocalOnly(view) ? local.filter((n) => !query.trim() || String(n.name || "").toLowerCase().includes(query.trim().toLowerCase())) : [], "");
   const over = !!s && text.length > s.max_chars;
   const m = ae?.xp_multiplier || 1;
 
@@ -119,17 +136,33 @@ export default function SentenceZ() {
           <h2 className="flex-1 font-display text-xl font-extrabold">SentenceZ</h2>
           <button className="neon-btn-primary !w-auto px-4" onClick={() => openNote(`n${Date.now().toString(36)}`)}>＋ New note</button>
         </div>
-        <input className="neon-input !py-2 text-sm" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
+        <input className="neon-input !py-2 text-sm" placeholder="Search titles, tags and the words inside notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
         {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
+        <Shelves info={info ? { ...info, works: remote } : null} view={view} setView={setView} />
         {notes.map((n) => (
-          <button key={n.wid} type="button" className="re-card block w-full text-left" disabled={!!opening} onClick={() => openNote(n.wid)}>
-            <span className="block truncate font-bold">{n.name || "Untitled"}</span>
-            <span className="text-[11px] text-white/55">{opening === n.wid ? "Opening…" : new Date(n.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
-          </button>
+          <div key={n.wid} className="re-card space-y-2">
+            <div className="flex items-start gap-2">
+              <button type="button" className="min-w-0 flex-1 text-left" disabled={!!opening} onClick={() => openNote(n.wid)}>
+                <span className="block truncate font-bold">{n.name || "Untitled"}</span>
+                <span className="text-[11px] text-white/55">
+                  {opening === n.wid ? "Opening…" : new Date(n.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {n.folder ? ` · 📁 ${n.folder}` : ""}{(n.tags || []).map((t) => ` #${t}`).join("")}
+                </span>
+                {info?.matches?.[n.wid] && <span className="mt-0.5 block text-[11px] italic text-white/70">{info.matches[n.wid]}</span>}
+              </button>
+              {remote.some((r) => r.wid === n.wid) && (
+                <>
+                  <button type="button" className={`px-1 text-lg ${n.pinned ? "text-amber-300" : "text-white/40"}`} aria-pressed={!!n.pinned} aria-label={n.pinned ? "Unpin" : "Pin to the top"} title={n.pinned ? "Unpin" : "Pin to the top · free"} onClick={() => pin(n)}>★</button>
+                  <button type="button" className="px-1 text-xs text-white/60 underline" onClick={() => setOrganising(organising === n.wid ? "" : n.wid)}>Organise</button>
+                </>
+              )}
+            </div>
+            {organising === n.wid && <Organise key={n.wid} note={n} info={info} onChanged={() => loadNotes()} />}
+          </div>
         ))}
         <TrashList onChanged={loadNotes} />
         <GhostBoard />
-        {!notes.length && <p className="text-sm text-white/55">{query ? "No note has that in its title." : "No notes yet. Press New note."}</p>}
+        {!notes.length && <p className="text-sm text-white/55">{filtering({ ...view, q: query }) ? "No note matches. Search looks at titles, tags and the words inside each note." : "No notes yet. Press New note."}</p>}
       </div>
     );
   }

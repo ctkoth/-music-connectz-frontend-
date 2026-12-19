@@ -4231,3 +4231,19 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `src/noteTrash.js` 
 - Driven at 412px as Free against the real stack: a note, a named version, a second line, Look, Restore (the page went back to the first line), Move to Trash, the Trash listing it, Restore, and it was back in the list; no sideways scroll, no errors.
   Not driven: the 20-minute automatic version in a browser (unit-tested with the clock moved), a Premium or StatZ count, Safari.
 - **Merge the backend first**: an older server answers 404 to versions (the section shows nothing) and hard-deletes a note on "Move to Trash", which the confirm text would then misstate.
+
+## SentenceZ: pin, folders, tags and a search that reads inside the notes
+
+Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteShelves.jsx` (`Shelves` chips, `Organise` editor) and `src/noteOrganise.js`
+(pure, tested) on the note list. It decides nothing: which notes match, the plan's number of folders and every refusal are the server's.
+
+- **Search reads titles, tags and the words inside each note**, plain words and every one of them somewhere, one request per pause in typing (a ticket stops a
+  slow old answer overwriting a newer one). A hit in a body shows the member's own words around it. A note only on this device still matches by title.
+- **Chips narrow the list**: All, ★ Pinned, No folder, each folder with its count, each tag with its count; pressing a chip again clears it. Chips only appear
+  once there is something to narrow by. Folder, tag and pin filters show account notes only (a device-only note has no folder to be in).
+- **Organise is a small editor under a note, free, and states the number first** ("2 of 3 folders · Premium keeps 6 folders, StatZ keeps 12 folders"). A NEW
+  folder name at the number disables Save and says every folder stays; picking one you already have is always allowed. Only changed fields are sent
+  (`metaBody`), through their own endpoint, so organising can never overwrite the text and typing can never undo a folder.
+- ★ pins to the top and is free. Driven at 412px as Free: a note filed under "Album" with two tags, pinned, a search for "midnight" showing the body snippet,
+  the folder chip filtering the list, no sideways scroll, no errors. Not driven: Premium/StatZ numbers, Safari. **Merge the backend first**: an older server
+  ignores the new query and has no `meta/`, so the chips never appear.
