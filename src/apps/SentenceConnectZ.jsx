@@ -26,6 +26,8 @@ import RunClock from "../components/RunClock.jsx";
 import RhymePad from "../components/RhymePad.jsx";
 import { CopyBlock } from "../components/CopyButton.jsx";
 import { pieceText } from "../copyText.js";
+import { LockLines, FeedbackBox } from "../components/LockLines.jsx";
+import { lockedBody } from "../lyricLock.js";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { briefCut, cutNote, nextTierBrief, pickKind, takeBody, takeFrom, takeKindFor, visibleKinds } from "../sentencez.js";
 
@@ -185,6 +187,7 @@ function RevisionChanges({ r, note }) {
     <CopyBlock text={fixed} className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 pt-10 text-sm">
       <p className="text-white/80">
         Kept <b>{r.kept_lines} of {r.total_lines}</b> of your lines word for word · {r.changes?.length || 0} fixed
+        {r.locked_lines ? <> · <b>{r.locked_lines}</b> locked, untouched</> : null}
       </p>
       {(r.changes || []).map((c, i) => (
         <div key={i} className="rounded bg-white/5 p-2">
@@ -257,7 +260,9 @@ export default function SentenceConnectZ() {
   const [picked, setPicked] = useState([]);      // which of them the member is using
   const [hidden, setHidden] = useState(false);   // the suggestions, minimised
   const [fixFactors, setFixFactors] = useState(() => (Array.isArray(keptForm.fixFactors) ? keptForm.fixFactors.map(String) : []));   // Fix my lyrics: only these change
-  const [goal, setGoal] = useState(() => String(keptForm.goal || ""));                 // the inspiration's principles, applied to the member's own lyrics
+  const [goal, setGoal] = useState(() => String(keptForm.goal || ""));
+  const [heldLines, setHeldLines] = useState(() => (Array.isArray(keptForm.locked) ? keptForm.locked.map(String) : []));   // lines the writer must not change
+  const [feedback, setFeedback] = useState(() => String(keptForm.feedback || ""));                            // the member's direction to the writer                 // the inspiration's principles, applied to the member's own lyrics
   const [fixNotes, setFixNotes] = useState({});       // what Inspiration said about each, if it came from there
   const [fromTake, setFromTake] = useState(null);     // a coach result written up here: { takeId, takeApp, facts } — the server's
   const [angle, setAngle] = useState("");             // the member's own angle on that take: the only words they add
@@ -327,8 +332,8 @@ export default function SentenceConnectZ() {
   const [insp, setInsp] = useState(null);
   // StatZ keeps what is being written on the account too (src/workSave.js). Off in the standalone shell: that build sends
   // nothing it did not already send, and a draft is more than the writer's own answer.
-  const kept = useMemo(() => ({ kind, topic, genre, goal, fixFactors, draft, prio }), [kind, topic, genre, goal, fixFactors, draft, prio]);
-  const nothingYet = !topic && !genre && !goal && !draft && !fixFactors.length;
+  const kept = useMemo(() => ({ kind, topic, genre, goal, fixFactors, draft, prio, locked: heldLines, feedback }), [kind, topic, genre, goal, fixFactors, draft, prio, heldLines, feedback]);
+  const nothingYet = !topic && !genre && !goal && !draft && !fixFactors.length && !feedback;
   const keeping = useWorkSave({
     app: "sentenceconnectz", wid: "form", active: !IN_SHELL, data: nothingYet ? null : kept,
     apply: (d) => {
@@ -336,6 +341,7 @@ export default function SentenceConnectZ() {
       setTopic(String(d.topic || "")); setGenre(String(d.genre || "").slice(0, 60)); setGoal(String(d.goal || ""));
       setFixFactors(Array.isArray(d.fixFactors) ? d.fixFactors.map(String) : []);
       setDraft(String(d.draft || ""));
+      setHeldLines(Array.isArray(d.locked) ? d.locked.map(String) : []); setFeedback(String(d.feedback || ""));
       if (d.prio && typeof d.prio === "object") setPrio(d.prio);
     },
   });
@@ -352,7 +358,8 @@ export default function SentenceConnectZ() {
       if (dialsHere && Object.keys(prio).length) body.priorities = prio;
       if (inspHere && insp) body.reference = insp.url;
       if (kind === "lyrics") Object.assign(body, { majority, minority });
-      if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}) });
+      if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}), locked: lockedBody(heldLines, topic) });
+      if (feedback.trim()) body.feedback = feedback.trim();
     }
     if (current?.hashtags) Object.assign(body, hashtagBody(tags, platform));
     let w;
@@ -491,6 +498,8 @@ export default function SentenceConnectZ() {
                   onChange={(e) => takeBrief(e.target.value)}
                 />
                 <BriefCount s={s} value={topic} cut={cutBy} />
+                {kind === "revise" && <LockLines text={topic} locked={heldLines} onChange={setHeldLines} max={s?.lock_max} disabled={busy} />}
+                <FeedbackBox value={feedback} onChange={setFeedback} max={s?.feedback_max} disabled={busy} />
                 <input className="neon-input w-full" maxLength={60} aria-label={current?.style_label || "Genre / style (optional)"}
                   placeholder={current?.style_label || "Genre / style (optional)"}
                   value={genre} onChange={(e) => setGenre(e.target.value)} />

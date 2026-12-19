@@ -4299,3 +4299,12 @@ A member lost a lot of SentenceZ work. Autosave already existed (the device copy
 Still true: the account refuses a note over `MAX_JSON_BYTES` (413), and a failed send says so in the bar under the note. Not driven: a second device, a phone killing the tab, Safari.
 
 **A Save button sits at the bottom of the note (Dec 2026):** "💾 Save now · free" under the note (`data-tour="sentencez-save"`), with the bar's own status beside it ("Kept on your account · 10:13 PM"). It is `useWorkSave().saveNow`: send exactly what is on the screen now, whatever the timers are doing, stamped later than anything still pending, and say "Saving…" until the account answers. The autosave stays; this is the press a member can see working. Driven at 412px: typed, pressed, the line read Kept on your account.
+
+## Sentence ConnectZ: lock lines, and give the writer feedback (Dec 2026)
+
+Backend first (`sentencez.py`; its CLAUDE.md has the rules). `components/LockLines.jsx` and `src/lyricLock.js` (pure, tested).
+
+- **Lock lines the writer won't change** (Fix my lyrics, `data-tour="sentencez-lock"`): every non-empty line of the pasted lyrics gets a tick; a repeated line is one lock and holds every copy. The sentence says what a lock does and what a failure costs BEFORE the press ("the writer will copy it back word for word. If it cannot, the run is refused and nothing is charged."), free. A lock follows its WORDS, so editing the lyrics drops a lock whose line is gone (`stillThere`). The request carries the lines (`lockedBody`); **the server enforces it** (a changed locked line is put back, a missing one refuses the run), and the result says "N locked, untouched".
+- **Your feedback for the writer** (`FeedbackBox`, every kind but a coach result, `data-tour="sentencez-feedback"`): free text up to the server's `feedback_max`, with the count beside it, sent as `feedback`. It says the writer follows it as far as its own rules allow and that locked lines always win — it is direction, not a way round the rules.
+- Both are kept with the form (`kept.locked`, `kept.feedback`), so a reload does not lose them.
+- Driven at 412px: the lock count updated as a line was ticked, no sideways scroll, and the request carried `feedback`. **Not driven:** a full revise run with a lock against the real model (no key here; the server tests pin the enforcement with replies in the three shapes), and the lock list with a very long song. **Merge the backend first**: an older server ignores both fields, so the screen would promise a lock nothing enforces.
