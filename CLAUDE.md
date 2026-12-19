@@ -4286,3 +4286,14 @@ Backend first (`notes_share.py`; its CLAUDE.md has the rules). `components/NoteS
 ## Lilith rewards engagement automatically: nothing to set up, a popup says why
 
 Backend first (`lilith_engage.py`; its CLAUDE.md has the rules and the cost exposure). `components/LilithEngage.jsx` (top of Lilith, `data-tour="lilith-engage"`) lists today's standing quests for EVERY member with the gain beside each (+5 🍥), progress, "Paid today" and a **Do it →** that lands on the control; the ceiling left is stated ("15 of 20 left to earn today"). `components/LilithEarned.jsx` (mounted in the shell, asks for notifications once a minute while the tab is visible and shows a `lilith_done` one) is the popup: "Lilith paid you +5 🍥 for what you did today: make a post.", **Open Lilith** and **Got it** (both mark it read). It renders nothing on a failed fetch, and an older server sends no `engage`, so the card is simply absent. The hourly sweep means a reward can arrive up to an hour after the action, and the card says "within the hour". Driven at 412px: a post, the sweep, the popup on login, Open Lilith landing on the card with the post paid; no sideways scroll, no errors. **Merge the backend first.**
+
+## Autosave leaves nothing to a timer (`workSave.js`, Dec 2026)
+
+A member lost a lot of SentenceZ work. Autosave already existed (the device copy on every change, the account copy after two quiet seconds), and four holes sat under it, each now closed:
+
+- **A long run of typing never sent.** The two-second timer restarted on every keystroke, so somebody typing without a pause kept pushing the send back. It is now two quiet seconds but never more than ten behind (`MAX_WAIT_MS`). Driven: 13 s of nonstop typing reached the account once at the ten-second mark; before, not at all.
+- **Leaving sent nothing at the moment of leaving.** Closing the tab, leaving the screen or a phone putting the page away now sends what is pending (`pagehide` and unmount), with `keepalive` so the request outlives the page (`api(..., {keepalive})`; the browser caps such a body at 64 KB, above which it goes as before and the device copy holds it). Driven: words typed an instant before navigating away were on the account.
+- **"A newer copy is on your account" retried three times to no purpose.** Another device wrote later, so the same stamp can never win. It now fetches that copy and puts the Restore / Keep-this-device's choice on screen, and "Keep this device's" stamps itself later than the copy it replaces, so a clock that is behind cannot lose to its own account.
+- The device copy was already there for a reload, and still is; none of this changes what is stored or what a member is told before they leave (the unsent-change prompt stays).
+
+Still true: the account refuses a note over `MAX_JSON_BYTES` (413), and a failed send says so in the bar under the note. Not driven: a second device, a phone killing the tab, Safari.

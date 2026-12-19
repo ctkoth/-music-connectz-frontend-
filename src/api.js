@@ -135,7 +135,7 @@ function timeoutError(ms, what = "took longer than") {
   return e;
 }
 
-async function doFetch(path, { method, body, isForm, extraHeaders, token, timeoutMs }) {
+async function doFetch(path, { method, body, isForm, extraHeaders, token, timeoutMs, keepalive }) {
   const headers = { ...(isForm ? {} : { "Content-Type": "application/json" }), ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   const ms = timeoutMs || (isForm ? SERVER_PHASE_MS : DEFAULT_TIMEOUT_MS);
@@ -146,6 +146,7 @@ async function doFetch(path, { method, body, isForm, extraHeaders, token, timeou
       method,
       headers,
       signal: ctrl.signal,
+      ...(keepalive ? { keepalive: true } : {}),
       body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
     });
   } catch (e) {
@@ -275,11 +276,13 @@ export async function api(path, {
   onProgress,
   // Per-call override. Defaults are 30s, or 3 minutes for a multipart body.
   timeoutMs,
+  // Lets a request finish after the page is gone (leaving, closing the tab). The browser caps such a body at 64 KB.
+  keepalive,
 } = {}) {
   // FormData bodies (file uploads) go as multipart — let the browser set the
   // Content-Type + boundary; don't JSON-encode.
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-  const opts = { method, body, isForm, extraHeaders: headers, timeoutMs };
+  const opts = { method, body, isForm, extraHeaders: headers, timeoutMs, keepalive };
   // A progress callback is only meaningful for a body with bytes in it.
   const send = onProgress && isForm
     ? (o) => xhrUpload(path, { ...o, onProgress })
