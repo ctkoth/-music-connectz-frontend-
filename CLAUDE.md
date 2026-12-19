@@ -705,10 +705,9 @@ Four things not to soften:
 - **The axes, labels and slot order come from `/api/economy/personalityz/`.**
   Nothing about them is typed into a screen — a client splitting the letters
   itself would be the second place the slot order lives.
-- **Neither side is better, and the copy says so.** It is a declaration, not a
-  score, and it never moves a rating or a skill level. No type nicknames and
-  no personality descriptions: Myers-Briggs is somebody's trademark, and this
-  stores what a member told us rather than publishing a theory about them.
+- **Neither side is better, and the copy says so.** It is a declaration, not a score, and it never moves a rating or a
+  skill level. Corey's call: each type's write-up (`personalityWriteups.js`, shown under the type in BadgeZ and on a worn
+  badge, and on `public/personalitiez.html`) is published; the earlier "no type descriptions" rule is withdrawn.
 - **The "nobody matched" line is the SERVER'S**, rendered unreworded. An empty
   grid means either nobody matches or nobody has said, and only the server
   knows which — on a field this new it is nearly always the second.
