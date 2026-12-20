@@ -35,9 +35,13 @@ export default function PostTake({ appKey, take, onClose }) {
   }
 
   const kept = !!info?.file?.kept;
+  // A score (or the coach's read, which carries numbers) goes up only with the recording that earned it; the server
+  // enforces the same rule, so this only says so before the button is pressed.
+  const needsRecording = score || feedback;
+  const blocked = needsRecording && !kept;
   async function post() {
     setBusy(true); setErr("");
-    try { setDone(await api(url, { method: "POST", body: { score, feedback, recording: recording && kept, visibility: vis } })); }
+    try { setDone(await api(url, { method: "POST", body: { score, feedback, recording: (recording || needsRecording) && kept, visibility: vis } })); }
     catch (e) { setErr(e.message || "Couldn't post it."); }
     finally { setBusy(false); }
   }
@@ -74,11 +78,11 @@ export default function PostTake({ appKey, take, onClose }) {
       <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={score} onChange={(e) => setScore(e.target.checked)} /> The score</label>
       <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={feedback} onChange={(e) => setFeedback(e.target.checked)} /> The coach's feedback</label>
       <label className={`flex items-center gap-2 text-[12px] ${kept ? "text-white/75" : "text-white/30"}`}>
-        <input type="checkbox" checked={recording && kept} disabled={!kept} onChange={(e) => setRecording(e.target.checked)} />
-        The recording — {kept ? "so it plays on the post" : "not kept, so there is nothing to play"}
+        <input type="checkbox" checked={(recording || needsRecording) && kept} disabled={!kept || needsRecording} onChange={(e) => setRecording(e.target.checked)} />
+        The recording — {kept ? (needsRecording ? "always goes with the score, so it plays on the post" : "so it plays on the post") : "not kept, so there is nothing to play"}
       </label>
       {!kept && info.file?.why && <p className="text-[11px] text-white/55">{info.file.why}</p>}
-      {!kept && <p className="text-[11px] text-mcz-gold" data-post-keep-hint>To let people HEAR what was scored, tick “Keep this take” before you send the next one to the coach (free, counts toward your storage). A take that was not kept can post its score and read, but there is no recording to play.</p>}
+      {!kept && <p className="text-[11px] text-mcz-gold" data-post-keep-hint>To let people HEAR what was scored, tick “Keep this take” before you send the next one to the coach (free, counts toward your storage). A score is posted only with the recording that earned it, so this take can't post its score or read — untick both to post just the title.</p>}
       <label className="flex items-center gap-2 text-[12px] text-white/60">
         Who sees it
         <select data-nomemo="true" aria-label="Who sees this post" value={vis} onChange={(e) => setVis(e.target.value)} className="neon-input !w-auto !py-1 text-[11px]">
@@ -87,7 +91,7 @@ export default function PostTake({ appKey, take, onClose }) {
         </select>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={post} disabled={busy || slotsOut} className="re-btn !w-auto px-3 text-[12px]">{busy ? "Posting…" : "Post it"}</button>
+        <button type="button" onClick={post} disabled={busy || slotsOut || blocked} className="re-btn !w-auto px-3 text-[12px]">{busy ? "Posting…" : "Post it"}</button>
         {slotsOut
           ? <span className="text-[11px] text-mcz-ember">Today's {s.cap} posts are used — nothing was posted or charged. They renew tomorrow{buy?.packs_left > 0 ? ", or add more for today:" : "."}</span>
           : <span className="text-[11px] text-emerald-300">Free <span className="text-white/60">— counts as 1 of today's {s.cap} submissions ({s.used} used)</span></span>}

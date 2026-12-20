@@ -30,8 +30,11 @@ export function PostPlayer({ post, color }) {
   const [wave, setWave] = useState(null);
   const np = useNowPlaying();
   const src = post.media?.audio || (post.media_type === "audio" ? post.media_url : "");
+  // A take recorded on camera was scored as video: play that file, never nothing.
+  const video = !src ? (post.media?.video || (post.media_type === "video" ? post.media_url : "")) : "";
   const item = `post:${post.id}`;
   useEffect(() => { if (src) waveFor(src).then(setWave).catch(() => {}); }, [src]);
+  if (video) return <video src={video} controls preload="metadata" playsInline className="mt-2 max-h-72 w-full rounded-lg bg-black" aria-label={`Play ${post.title}`} />;
   if (!src) return null;
   const on = np.track?.item === item;
   return (
