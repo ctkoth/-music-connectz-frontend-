@@ -4373,3 +4373,7 @@ Changes from it: (1) `NextBar` (`nextBar.js`, `components/NextBar.jsx`) puts a *
 ## JournalZ wave 5: remind me to write
 
 `components/JournalReminder.jsx` above the Calendar section: a checkbox, an hour picker once on, and the server's note (it only tells, pays nothing, free). The notice's button opens JournalZ (`notifTarget`: `journalz:write`). Merge the backend first (done). Not driven in a browser.
+
+## Apps for you, from PersonalitieZ and other things a member declared
+
+`personalityApps.js`: one suggestion per DECLARED letter (a way in with its reason; neither side is better, nothing inferred, "-" gets nothing). `aspectApps.js`: languages → KeyConnectZ, birthday → ZodiacZ, nationalities → CollabZ's member filter. **Religion, politics, preferences, substances and health deliberately get no suggestions**: using the most sensitive things somebody told us to steer them to apps is not what they agreed to (a test pins it). Both render under the persona list in `AppsForYou`, each with a button that lands on the app; with no PersonalitieZ set there is a "Set your PersonalitieZ for more" button. Not driven in a browser.
