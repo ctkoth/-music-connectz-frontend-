@@ -3,7 +3,7 @@
 import { FOCUS_COACHES } from "./focus.js";
 
 export const CORE = ["score", "post", "rate"];          // what the completion bonus asks for
-export const ORDER = ["notify", "profile", "score", "post", "rate", "skills", "birthday", "heritage", "refer"];
+export const ORDER = ["notify", "profile", "post", "score", "rate", "skills", "birthday", "heritage", "refer"];
 
 /** Steps in ORDER; unknown keys keep their place at the end. */
 export const ordered = (steps) => [...steps].sort((a, b) => (ORDER.indexOf(a.key) + 99) % 99 - (ORDER.indexOf(b.key) + 99) % 99);

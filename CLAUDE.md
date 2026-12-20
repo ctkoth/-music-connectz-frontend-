@@ -4339,3 +4339,7 @@ Backend first (`politicz.py`, `welcome_nudges.py`, `newpost_notify.py`; its CLAU
 - **Order for a new member: notifications, then persona, then score, post, ratings, then the rest** (`onboardOrder.ORDER`). The notifications step (`OnboardZ.jsx`, only where this browser can do push and has not been told no) asks the browser's own permission when the button is pressed, never on load, and says what it is for before; the welcome bonus still asks only for score, post and ratings.
 - **`notifTarget.js`** reads `item_id` (`post:`, `battle:`, `venue:`, `collab:`, `playlist:`, `lilith:`, `welcome:<step>:<tab>`) into a button; the labels for the optional profile steps say "(optional)" where the topic is sensitive. Unknown ids get no button.
 - Not driven in a browser. **Merge the backend first.**
+
+## Welcoming new members earns 🍥, and a post comes before the score in OnboardZ (Dec 2026)
+
+Backend first (`welcome_reward.py`). A "say hi" notice opens a compose to the new member (`notifTarget`: `member:<name>`, `dm:<name>`). The server pays the welcomer when the new member replies or the welcomer rates their post; the screen decides nothing. OnboardZ's order is now notifications, persona, **post**, score, ratings (`onboardOrder.ORDER`); the bonus still asks only for score, post and ratings.

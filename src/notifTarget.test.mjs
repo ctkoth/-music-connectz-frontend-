@@ -24,3 +24,9 @@ test("what a member made in another app opens that app", () => {
 test("the owner's new-member note opens FunnelZ", () => {
   assert.deepEqual(notifTarget({ item_id: "funnel:12" }), { label: "See where they go", tab: "funnelz" });
 });
+
+test("a new member's notice opens a message to them", () => {
+  assert.deepEqual(notifTarget({ item_id: "member:newbie" }), { label: "Say hi to @newbie", say: "newbie" });
+  assert.equal(notifTarget({ item_id: "dm:newbie" }).label, "Message @newbie");
+  assert.equal(notifTarget({ item_id: "member:a b" }), null);
+});

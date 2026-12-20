@@ -11,6 +11,9 @@ export function notifTarget(n) {
   m = id.match(/^welcome:([a-z]+):([a-z0-9_-]+)$/);
   if (m) return { label: ({ persona: "Pick my PersonaZ", score: "Get my score", post: "Make a post", rate: "Rate a post", return: "See what to do", personality: "Add my PersonaliteZ", languages: "Add my languages", nationalities: "Add where I am from", sign: "Set my birthday", religion: "Open it (optional)", politics: "Open it (optional)", preferences: "Open it (optional)", substances: "Open it (optional)", health: "Open HealthZ" })[m[1]] || "Open it", tab: m[2] };
   if (/^funnel:\d+$/.test(id)) return { label: "See where they go", tab: "funnelz" };
+  // A new member: say hi / message them. The button opens a compose already addressed to them (the member writes the words).
+  m = id.match(/^(member|dm):([A-Za-z0-9_]{3,20})$/);
+  if (m) return { label: m[1] === "member" ? `Say hi to @${m[2]}` : `Message @${m[2]}`, say: m[2] };
   if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
   m = id.match(/^(battle|venue|collab|playlist):\d+$/);

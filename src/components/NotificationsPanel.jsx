@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Bell, X, Check, Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
+import { handOff } from "../handoff.js";
 import { KIND_LABEL, notifTarget } from "../notifTarget.js";
 import PushSettings from "./PushSettings.jsx";
 import HabitSchedules from "./HabitSchedules.jsx";
@@ -147,6 +148,7 @@ export default function NotificationsPanel({ isOpen, onClose }) {
                       const t = notifTarget(notif);
                       if (!t) return null;
                       const cls = "mt-1.5 inline-block rounded-md bg-mcz-cyan/15 px-2.5 py-1 text-[12px] font-semibold text-mcz-cyan hover:bg-mcz-cyan/25";
+                      if (t.say) return <button type="button" className={cls} onClick={() => handOff("messagez", "messagez-compose", { people: [t.say] })}>{t.label} →</button>;
                       return t.href
                         ? <a href={t.href} className={cls}>{t.label} →</a>
                         : <button type="button" className={cls} onClick={() => goToSpot(t.tab)}>{t.label} →</button>;

@@ -4,7 +4,7 @@ import { coreDone, firstCoach, nextStep, ordered } from "./onboardOrder.js";
 
 test("the persona comes first, then the score; the other profile fields wait until after posting and rating", () => {
   const keys = ordered([{ key: "birthday" }, { key: "refer" }, { key: "post" }, { key: "score" }, { key: "rate" }, { key: "profile" }, { key: "notify" }]).map((s) => s.key);
-  assert.deepEqual(keys, ["notify", "profile", "score", "post", "rate", "birthday", "refer"]);
+  assert.deepEqual(keys, ["notify", "profile", "post", "score", "rate", "birthday", "refer"]);
 });
 
 test("one next step: the first not done", () => {
