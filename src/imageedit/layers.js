@@ -13,6 +13,22 @@ export const MAX_SIDE = 4096;       // a canvas this size is ~64 MB of pixels in
 // How many layers a picture may hold is the TIER's (`imagez_layers` from /limits/,
 // null = unlimited); the model never caps it, so an unlimited tier is unlimited.
 // Brush tips, in ladder order: a tier may use the first `imagez_layers` of them (Free 3, Premium 6, StatZ all).
+/** Shape kinds a layer may be; the first three are the originals and keep their place. */
+export const SHAPES = [["rect", "Rectangle"], ["ellipse", "Ellipse"], ["line", "Line"], ["round", "Rounded rectangle"], ["triangle", "Triangle"], ["star", "Star"], ["hexagon", "Hexagon"]];
+const SHAPE_KEYS = new Set(SHAPES.map(([k]) => k));
+/** Points of a polygon-like shape in a w by h box, as [x, y] pairs. */
+export function shapePoints(shape, w, h) {
+  if (shape === "triangle") return [[w / 2, 0], [w, h], [0, h]];
+  if (shape === "hexagon") return [[w * 0.25, 0], [w * 0.75, 0], [w, h / 2], [w * 0.75, h], [w * 0.25, h], [0, h / 2]];
+  if (shape === "star") {
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.2 : 0.5; // outer points reach the box edge, inner ones sit at 40% of that
+       pts.push([w * (0.5 + r * Math.cos(a)), h * (0.5 + r * Math.sin(a))]); }
+    return pts;
+  }
+  return null;
+}
+
 export const TIPS = [["round", "Round"], ["square", "Square"], ["soft", "Soft"], ["marker", "Marker"],
   ["calligraphy", "Calligraphy"], ["spray", "Spray"], ["chalk", "Chalk"], ["star", "Star"]];
 const TIP_KEYS = new Set(TIPS.map(([k]) => k));
@@ -148,7 +164,8 @@ export function makeLayer(spec = {}) {
   };
   if (kind === "fill") return { ...base, color: spec.color || "#ffffff" };
   if (kind === "shape") return {
-    ...base, shape: ["rect", "ellipse", "line"].includes(spec.shape) ? spec.shape : "rect",
+    ...base, shape: SHAPE_KEYS.has(spec.shape) ? spec.shape : "rect",
+    corner: clamp(spec.corner ?? 20, 0, 50),
     w: Math.round(clamp(spec.w ?? 200, -MAX_SIDE, MAX_SIDE)), h: Math.round(clamp(spec.h ?? 200, -MAX_SIDE, MAX_SIDE)),
     color: spec.color || "#22d3ee", filled: spec.filled !== false, line: clamp(spec.line ?? 8, 1, 200),
   };

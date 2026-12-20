@@ -4434,3 +4434,12 @@ correction is averaged over 30 ms at a note's edges so a move eases in instead o
 - Driven at 412px: font then size on one selection, a two-item checklist with one ticked (saved as `data-checked="true" data-type="taskItem"`), two headings in the outline and the jump landing inside "Hook", no sideways scroll, no errors.
   **Not driven:** the Report button on the public page (the unit and backend tests cover it), Word opening a checklist export, Safari, a phone. Merge the backend first: an older server answers the report's owner view without a `note` kind.
 - Still not built for SentenceZ: spell check beyond the browser's, comments and tracked changes, image resize and captions, merged table cells, drag-and-drop or paste of image files.
+
+## ImageZ wave 1: three more filters and four more shapes, on the device and free
+
+Audit first: layers, masks, selections, curves, clone/heal, text styles, actions and AI cutout were already there. The real gaps were the filter list and the shape kinds.
+
+- **Filters** (`filters.js`): **Motion blur** (Direction in degrees, distance in px), **Reduce noise** (a median, so edges stay where a blur would soften them) and **Find edges** (Sobel on brightness, strength by Amount). They are APPENDED after the original eight, so a plan's "first N filters" ladder never changes what a tier already had (`filters.test.mjs` pins the first eight). The slider takes an optional `amountLabel` / `amountUnit`, so Direction reads as degrees and not as an "Amount".
+- **Shapes** (`layers.js` `SHAPES`, `shapePoints`, `render.js`): Rounded rectangle (Corners 0-50% of the short side), Triangle, Star, Hexagon beside the original Rectangle, Ellipse and Line. Junk kinds become a rectangle; polygons are tested to stay inside their box. A project saved before this has no `corner` and draws at 20%.
+- Driven at 412px: the three filters in the list, a star dragged onto the canvas, no sideways scroll, no console errors. Not driven: applying each filter to a real photo, Safari (`roundRect` needs a current browser; older ones skip the rounded shape).
+- Still not built: Liquify, skew / perspective transform, content-aware fill, rulers and a grid overlay.

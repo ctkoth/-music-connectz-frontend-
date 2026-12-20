@@ -36,7 +36,7 @@ import Doors from "../components/Doors.jsx";
 import {
   ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
   duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas,
-  shapeFromDrag, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
+  shapeFromDrag, SHAPES, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
 import ImageScore from "../components/ImageScore.jsx";
 import { colourAt, dataUrlOf, exportDoc, loadImage, rasterize, renderDoc, selCanvas, selOverlay } from "../imageedit/render.js";
@@ -1040,8 +1040,9 @@ export default function ImageZ() {
           {tool === "shape" && (
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <select className="neon-input !w-auto" data-nomemo="true" value={shape.shape} onChange={(e) => setShape({ ...shape, shape: e.target.value })}>
-                <option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="line">Line</option>
+                {SHAPES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
+              {shape.shape === "round" && <label className="flex items-center gap-1">Corners <input type="range" min="0" max="50" value={shape.corner ?? 20} onChange={(e) => setShape({ ...shape, corner: +e.target.value })} /> {shape.corner ?? 20}%</label>}
               {shape.shape !== "line" && <label className="flex items-center gap-1"><input type="checkbox" checked={shape.filled} onChange={(e) => setShape({ ...shape, filled: e.target.checked })} /> Filled</label>}
               <label className="flex items-center gap-1">Line <input type="range" min="1" max="100" value={shape.line} onChange={(e) => setShape({ ...shape, line: +e.target.value })} /> {shape.line}px</label>
               <label className="flex items-center gap-1">Colour <input type="color" value={brush.color} onChange={(e) => setBrush({ ...brush, color: e.target.value })} /></label>
@@ -1451,7 +1452,7 @@ export default function ImageZ() {
             }}>
               {Object.entries(FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}{okFilters.has(k) ? "" : " — upgrade"}</option>)}
             </select>
-            {FILTERS[filt.key].amount && <label className="flex items-center gap-2">Amount <input type="range" min={FILTERS[filt.key].amount[0]} max={FILTERS[filt.key].amount[1]} value={filt.amount} onChange={(e) => setFilt({ ...filt, amount: +e.target.value })} className="flex-1" /> {filt.amount}</label>}
+            {FILTERS[filt.key].amount && <label className="flex items-center gap-2">{FILTERS[filt.key].amountLabel || "Amount"} <input type="range" min={FILTERS[filt.key].amount[0]} max={FILTERS[filt.key].amount[1]} value={filt.amount} onChange={(e) => setFilt({ ...filt, amount: +e.target.value })} className="flex-1" /> {filt.amount}{FILTERS[filt.key].amountUnit || ""}</label>}
             {FILTERS[filt.key].radius && <label className="flex items-center gap-2">Radius <input type="range" min={FILTERS[filt.key].radius[0]} max={FILTERS[filt.key].radius[1]} value={filt.radius} onChange={(e) => setFilt({ ...filt, radius: +e.target.value })} className="flex-1" /> {filt.radius}px</label>}
             {okFilters.has(filt.key) ? (
               <button className="re-btn" onClick={() => {
