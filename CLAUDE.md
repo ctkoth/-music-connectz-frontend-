@@ -4343,3 +4343,7 @@ Backend first (`politicz.py`, `welcome_nudges.py`, `newpost_notify.py`; its CLAU
 ## Welcoming new members earns 🍥, and a post comes before the score in OnboardZ (Dec 2026)
 
 Backend first (`welcome_reward.py`). A "say hi" notice opens a compose to the new member (`notifTarget`: `member:<name>`, `dm:<name>`). The server pays the welcomer when the new member replies or the welcomer rates their post; the screen decides nothing. OnboardZ's order is now notifications, persona, **post**, score, ratings (`onboardOrder.ORDER`); the bonus still asks only for score, post and ratings.
+
+## JournalZ wave 4: On this day — what you wrote on this date in earlier years
+
+Backend first (`journalz_insight.JournalOnThisDayView`, `GET journalz/onthisday/[?day=][&journal=]`). A fourth tab in the Calendar, counts & tags section. Own entries only, earlier years only, newest first, each with years ago, title and a 160-character snippet; a day with none says so and invents nothing. A junk `day` or `journal` is a 400. Free, scores nothing. Merge the backend first: an older server answers 404 and the tab shows its error. Not driven in a browser.

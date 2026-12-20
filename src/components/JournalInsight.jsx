@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { barPercents, canPreview, dayAction, entriesWord, longestLine, monthGrid, monthShort, monthTitle, tagBody } from "../journalInsight.js";
 
-const TABS = [["calendar", "Calendar"], ["stats", "Counts"], ["tags", "Tags"]];
+const TABS = [["calendar", "Calendar"], ["today", "On this day"], ["stats", "Counts"], ["tags", "Tags"]];
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 
 // Calendar, counts and a tag manager for the diary. Decides nothing: which days have entries, every figure and what a
@@ -29,6 +29,7 @@ export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag
             ))}
           </div>
           {tab === "calendar" && <Calendar shelf={shelf} onOpenDay={onOpenDay} onWriteDay={onWriteDay} />}
+          {tab === "today" && <OnThisDay shelf={shelf} />}
           {tab === "stats" && <Stats shelf={shelf} />}
           {tab === "tags" && <Tags onPickTag={onPickTag} onChanged={onChanged} flash={flash} />}
         </>
@@ -48,6 +49,25 @@ function useFetch(url) {
       .catch((e) => { if (t === ticket.current) { setData(null); setErr(e.message || "Couldn't load that."); } });
   }, [url]);
   return [data, err, setData];
+}
+
+function OnThisDay({ shelf }) {
+  const [d, err] = useFetch(`/api/economy/journalz/onthisday/${shelf ? `?journal=${encodeURIComponent(shelf)}` : ""}`);
+  if (err) return <p className="text-xs text-mcz-ember">{err}</p>;
+  if (!d) return <p className="text-xs text-white/50">Loading…</p>;
+  if (!d.entries.length) return <p className="text-xs text-white/60">Nothing from this date in earlier years yet. {d.note}</p>;
+  return (
+    <div className="space-y-2" data-tour="journalz-onthisday">
+      <p className="text-[11px] text-white/50">{d.note}</p>
+      {d.entries.map((e) => (
+        <div key={e.id} className="re-card p-2 text-xs">
+          <div className="text-white/60">{e.years_ago === 1 ? "1 year ago" : `${e.years_ago} years ago`} · {e.day}{e.starred ? " ⭐" : ""}</div>
+          {e.title && <div className="font-semibold">{e.title}</div>}
+          {e.snippet && <div className="text-white/70">{e.snippet}</div>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Calendar({ shelf, onOpenDay, onWriteDay }) {
