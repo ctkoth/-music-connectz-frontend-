@@ -179,6 +179,10 @@ function PersonalityBadges({ rows, heldKeys }) {
   const mine = mineOf(rows, heldKeys);
   const rule = sharedRule(rows);
   const axes = usePersonalityAxes();
+  // Tap any type — yours or not — to read about it; tap it again to close. Reading is free and declares nothing.
+  const [open, setOpen] = useState("");
+  const sel = rows.find((r) => r.key === open) || null;
+  const selLines = sel ? typeLines(axes, sel.personality) : [];
   return (
     <div className="space-y-2 border-t border-white/[0.08] pt-3" data-tour="badgez-personalities">
       <p className="text-[10px] uppercase tracking-widest text-white/50">
@@ -193,14 +197,29 @@ function PersonalityBadges({ rows, heldKeys }) {
         {rows.map((r) => {
           const yours = heldKeys.has(r.key);
           return (
-            <li key={r.key} title={`${r.name} — ${r.art || ""}`.trim()}
-                className={`rounded-lg border bg-white/[0.03] p-1 ${COLOR_CLASS[r.color] || "border-white/10"} ${yours ? "ring-2 ring-mcz-gold" : "opacity-55"}`}>
-              <Medal badge={r} className="aspect-square w-full" />
-              <span className="mt-0.5 block truncate text-center text-[10px] text-white/70">{r.personality}</span>
+            <li key={r.key} title={`${r.name} — ${r.art || ""}`.trim()}>
+              <button type="button" aria-pressed={open === r.key} onClick={() => setOpen(open === r.key ? "" : r.key)}
+                className={`w-full rounded-lg border bg-white/[0.03] p-1 ${COLOR_CLASS[r.color] || "border-white/10"} ${open === r.key ? "ring-2 ring-mcz-cyan" : yours ? "ring-2 ring-mcz-gold" : "opacity-70 hover:opacity-100"}`}>
+                <Medal badge={r} className="aspect-square w-full" />
+                <span className="mt-0.5 block truncate text-center text-[10px] text-white/70">{r.personality}</span>
+              </button>
             </li>
           );
         })}
       </ul>
+      {sel && (
+        <div className={`flex items-start gap-2 rounded-lg border bg-white/[0.04] p-2 ${COLOR_CLASS[sel.color] || "border-white/10"}`} data-tour="badgez-personality-selected" role="status">
+          <Medal badge={sel} className="h-16 w-16 shrink-0" />
+          <span className="min-w-0 text-[11px] leading-relaxed text-white/70">
+            <b className="text-sm text-white/90">{sel.personality}</b>{heldKeys.has(sel.key) && <span className="ml-1 text-mcz-gold">· yours</span>}
+            {selLines.map((l) => (
+              <span key={l.code} className="block"><b className="text-mcz-cyan">{l.code}</b> {l.label}{l.blurb ? <> — {l.blurb}</> : null}</span>
+            ))}
+            <TypeWriteup code={sel.personality} />
+            <span className="mt-1 block text-white/45">A type is something you say, not a score. Neither side is better.</span>
+          </span>
+        </div>
+      )}
       {/* Each type, with its badge: what its four letters say, straight from the server's axes. A declaration,
           never a score; neither side of any axis is better. Renders nothing until the axes arrive. */}
       {axes.length > 0 && (
