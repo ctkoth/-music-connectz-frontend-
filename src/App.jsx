@@ -12,6 +12,7 @@ import { openable } from "./openable.js";
 import { useMyAvatar, resetMyAvatar } from "./myAvatar.js";
 import { goToSpot, openMember } from "./goto.js";
 import AppIntro from "./components/AppIntro.jsx";
+import NextBar from "./components/NextBar.jsx";
 import ParentButton from "./components/ParentButton.jsx";
 import { heldTabs, stableSlots, stopAll } from "./recordingHold.js";
 import { TabSlotContext, useHolds } from "./useRecordingHold.js";
@@ -1196,6 +1197,7 @@ function Home() {
                 </ErrorBoundary>
               </TabSlot>
             ))}
+            <NextBar tab={tab} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
           </div>
           {splitKey && (
             <div className="min-w-0" data-splitpane
