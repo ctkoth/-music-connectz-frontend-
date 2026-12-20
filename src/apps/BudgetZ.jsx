@@ -11,6 +11,7 @@ import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { saveText } from "../download.js";
 import BudgetRules from "../components/BudgetRules.jsx";
+import BudgetGoals from "../components/BudgetGoals.jsx";
 import BudgetTrends from "../components/BudgetTrends.jsx";
 import { ROLLOVER_HELP, carriedLine } from "../budgetTrends.js";
 import { usd, compareLine, changeText, previewLine, canImport, importBody, editBody, isArrived, listQuery } from "../budgetImport.js";
@@ -141,6 +142,7 @@ export default function BudgetZ() {
         <div className="re-card"><p className="text-[11px] text-white/50">Left</p><p className={`font-bold ${d.left_cents < 0 ? "text-mcz-ember" : "text-white"}`}>{usd(d.left_cents)}</p></div>
       </div>
 
+      <BudgetGoals />
       <BudgetTrends month={month} />
 
       <BudgetRules month={month} onChange={() => { load(); loadCmp(); }} />

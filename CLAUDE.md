@@ -4351,3 +4351,7 @@ Backend first (`journalz_insight.JournalOnThisDayView`, `GET journalz/onthisday/
 ## "Apps for you" on the home screen (Dec 2026)
 
 `components/AppsForYou.jsx`, first card on the focus home: the apps that fit the PersonaZ the member DECLARED (`beginnerApps.appsFor`, six at most), each with its reason and a button that lands on the app via `goToSpot`; no persona gets the starter four and a "Choose your PersonaZ" button. Declared, never inferred; nothing opens or costs anything until tapped. Not driven in a browser.
+
+## BudgetZ wave 4: savings goals screen
+
+`components/BudgetGoals.jsx` above "Month by month": goals with saved / target, a bar, Put aside / Take back, Delete (confirms; nothing else changes), and Add goal · free. The plan's count, the note and every refusal are the server's; at the number the form is replaced by the sentence that every goal stays. Merge the backend first (done). Not driven in a browser.
