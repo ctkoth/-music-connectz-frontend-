@@ -78,6 +78,7 @@ export default function PostTake({ appKey, take, onClose }) {
         The recording — {kept ? "so it plays on the post" : "not kept, so there is nothing to play"}
       </label>
       {!kept && info.file?.why && <p className="text-[11px] text-white/55">{info.file.why}</p>}
+      {!kept && <p className="text-[11px] text-mcz-gold" data-post-keep-hint>To let people HEAR what was scored, tick “Keep this take” before you send the next one to the coach (free, counts toward your storage). A take that was not kept can post its score and read, but there is no recording to play.</p>}
       <label className="flex items-center gap-2 text-[12px] text-white/60">
         Who sees it
         <select data-nomemo="true" aria-label="Who sees this post" value={vis} onChange={(e) => setVis(e.target.value)} className="neon-input !w-auto !py-1 text-[11px]">

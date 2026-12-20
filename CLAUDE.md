@@ -4359,3 +4359,7 @@ Backend first (`journalz_insight.JournalOnThisDayView`, `GET journalz/onthisday/
 ## Profile checklist, and vote reminders (Dec 2026)
 
 Backend first (`welcome_nudges.checklist`, `GET economy/profile/checklist/`). `components/ProfileChecklist.jsx` in ProfileZ lists the optional aspects (PersonalitieZ, LanguageZ, NationalitieZ, birthday/ZodiacZ, ReligionZ, PoliticZ, PreferenceZ, SubstanceZ, HealthZ) as ticked or not, each unticked one with its sentence and an "Add it" button that lands on the control. `done` is a fact read from the profile, nothing is required, none of it is a score; PreferenceZ and SubstanceZ are absent for a known minor. Vote reminders (`vote_nudges.py`, hourly in `send_welcome_nudges`) arrive as a bell entry opening the battle: "🗳 Vote on …: rate both sides — +1 ⚡ a rating, free." Not driven in a browser.
+
+## "Post this score" sits under the numbers, and the recording rides with it when it was kept (Dec 2026)
+
+`ScoreDetails` takes `postId` and draws **📮 Post this score · free** directly under the skill breakdown (the same `PostTake` panel as the history row, opened in place). On a fresh result the id is the server's `post_take` door's; on a history row it is the take's own (not for Other's work, not in a shell without PostZ). The recording is ticked by default when the take was kept, and the post then plays it. A take that was NOT kept has no file to play, and the panel now says how to fix it for the next one ("Keep this take" before sending). Keeping by default for everybody is a privacy-policy change and was not made here.

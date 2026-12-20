@@ -2148,7 +2148,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined)),
           }))} />
 
-          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} />}
+          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} postId={!trial && !IN_SHELL_COACH && !result.reference ? ((result.exports || []).find((d) => d.kind === "post_take") || {}).id : null} />}
           {!hasCardFirst(result) && result.strengths?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">{result.reference ? "What this track does well" : "What worked"}</p>

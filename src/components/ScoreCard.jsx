@@ -7,6 +7,7 @@ import { useState } from "react";
 import { goToSpot } from "../goto.js";
 import { shellHas } from "../standalone.js";
 import { RatingNumber, RatingRing } from "./Rating.jsx";
+import PostTake from "./PostTake.jsx";
 import { ScoreBreakdown } from "./Radar.jsx";
 import { RUNG_CLASS, rungStates, tierArt, tierClass } from "../scoreCard.js";
 import { useRankReveal } from "../useRankReveal.js";
@@ -164,7 +165,8 @@ function WorkItem({ item }) {
 
 /** What is working, then what to work on, each with its exercise. The coach's own lines ride beside them, and the
  *  coach's own drills sit behind a disclosure so the card stays short. */
-export function ScoreDetails({ card, appKey, practice = [] }) {
+export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
+  const [posting, setPosting] = useState(false);
   if (!card) return null;
   const strengths = card.strengths || [];
   const work = card.work || [];
@@ -172,6 +174,17 @@ export function ScoreDetails({ card, appKey, practice = [] }) {
     <div className="space-y-3">
       {/* The take's own numbers as a radar and a list. Nothing renders for an older server that sends no parts. */}
       <ScoreBreakdown parts={card.parts} />
+      {/* One tap from the numbers to a post: the same panel as "Post it" below, opened right here so nobody hunts for it. Free; the
+          panel says what goes in the post and what is left out before anything is made. */}
+      {postId && appKey && (
+        <div className="space-y-1.5" data-score-post>
+          <button type="button" onClick={() => setPosting((v) => !v)} aria-expanded={posting}
+                  className="neon-btn inline-flex !w-auto items-center gap-2 px-3 py-1.5 text-xs">
+            📮 Post this score <span className="font-semibold text-emerald-300">· free</span>
+          </button>
+          {posting && <PostTake appKey={appKey} take={{ id: postId }} onClose={() => setPosting(false)} />}
+        </div>
+      )}
       {card.feedback && (
         <p className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[13px] font-semibold leading-snug text-white/90" data-score-feedback>
           {card.feedback}

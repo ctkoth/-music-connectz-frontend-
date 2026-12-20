@@ -161,7 +161,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             </div>
           )}
           <MixTips tips={t.mix_tips} />
-          {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} />}
+          {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} postId={!shellHas("postz") || t.other ? null : t.id} />}
           {!hasCardFirst(t) && read.strengths?.length > 0 && (
             <div>
               <p className="text-[10px] uppercase tracking-widest text-emerald-300/80">What worked</p>
