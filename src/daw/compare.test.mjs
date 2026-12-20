@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { COMPARE, STATUS, summary, tally } from "./compare.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SHARED_WINDOWS = ["midi", "synth", "vst"];          // Workspace adds these to every DAW
+const SHARED_WINDOWS = ["midi", "synth", "vst", "pitched"];          // Workspace adds these to every DAW
 const FILES = {
   arsenal: "Arsenal", fruitymobius: "FruityMobius", formulawon: "FormulaWon", intuition: "Intuition",
   witchcraft: "Witchcraft", azrael: "Azrael", trumptoupee: "TrumpToupee", studiodragon: "StudioDragon",

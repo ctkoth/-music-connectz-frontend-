@@ -23,6 +23,7 @@ import { renderPattern } from "./rack.js";
 import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
 import SlicerPanel from "./SlicerPanel.jsx";
 import EdisonPanel from "./EdisonPanel.jsx";
+import PitchEditorPanel from "./PitchEditorPanel.jsx";
 import ShowPage from "./ShowPage.jsx";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
@@ -112,7 +113,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth", pitched: "Pitch Editor" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -2117,6 +2118,17 @@ export default function Workspace({ workflow }) {
   const armed = armedAll[0] || null;
   const armedNames = armedAll.length > 2 ? `${armedAll.length} tracks` : armedAll.map((t) => t.name).join(" + ");
 
+
+  // What the Edison and Pitch editor windows share: the clip selected in the Playlist, putting an edited sound back in it, and sending it to its own track.
+  const clipForEditor = () => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; };
+  const replaceClipSound = async (regionId, blob, name) => {
+                       const h = findRegion(sRef.current, regionId); if (!h) throw new Error("That clip isn't on the Playlist any more. Send the edit to its own track instead.");
+                       const meta = await daw.decode(await blob.arrayBuffer(), name);
+                       commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
+                       try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+                     };
+  const sendEditedSound = async (blob, name) => { await bring([{ name, blob }], { own: true }); };
+
   return (
     <div className="space-y-3" style={skinFilter(skin) ? { filter: skinFilter(skin) } : undefined}>
       <header className="flex items-center gap-3">
@@ -2435,7 +2447,7 @@ export default function Workspace({ workflow }) {
       {/* Edit tools */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="flex flex-wrap overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Window">
-          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst"].map((w) => (
+          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst", "pitched"].map((w) => (
             <button key={w} type="button" role="tab" aria-selected={view === w} onClick={() => setView(w)}
                     className={`px-3 py-1.5 ${view === w ? "bg-mcz-cyan/25 text-white" : "text-white/60"}`}>{workflow.windowNames?.[w] || WINDOW_NAME[w] || w}</button>
           ))}
@@ -2499,15 +2511,9 @@ export default function Workspace({ workflow }) {
         <ShowPage session={session} playhead={playhead} playing={playing} busy={busy}
                   onGo={(t, forcePlay) => { if (forcePlay) startPlay(t); else seek(t); }} onStop={stopPlay} />
       ) : view === "edison" ? (
-        <EdisonPanel daw={daw} busy={busy}
-                     selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; }}
-                     onReplace={async (regionId, blob, name) => {
-                       const h = findRegion(sRef.current, regionId); if (!h) throw new Error("That clip isn't on the Playlist any more. Send the edit to its own track instead.");
-                       const meta = await daw.decode(await blob.arrayBuffer(), name);
-                       commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
-                       try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
-                     }}
-                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); }} />
+        <EdisonPanel daw={daw} busy={busy} selectedClip={clipForEditor} onReplace={replaceClipSound} onSend={sendEditedSound} />
+      ) : view === "pitched" ? (
+        <PitchEditorPanel daw={daw} busy={busy} selectedClip={clipForEditor} onReplace={replaceClipSound} onSend={sendEditedSound} />
       ) : view === "slicer" ? (
         <SlicerPanel daw={daw} bpm={bpmHere} busy={busy}
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}

@@ -4400,3 +4400,22 @@ Wired so far: JournalZ (entry days, On this day), Sonday cards (start and due), 
 is invalid and fires both): give the row its own "open" control beside the date.
 **Also done in the same pass:** the profile checklist, MembershipZ's app names, CallZ's recent calls, journal tags and RatingsRoyalty posts, CoachZ students (backend now sends `username`)
 and the owner's TabOpens list all open what they list. Later in the pass: BodieZ session rows and muscle "last trained", weight logs, Measurements, Parcel Primate sent and scheduled dates. **Still plain text:** LogZ rows, BudgetZ lines, and any date typed into a sentence string (a `DateLink` is a button, so it cannot sit inside a template literal or inside another button).
+
+## DAW wave 8: the Pitch Editor — Melodyne's idea for one voice, on Autotune's own pitch reader (Dec 2026)
+
+`src/daw/pitchedit.js` (pure, `pitchedit.test.mjs`) and `PitchEditorPanel.jsx` (window `pitched` "Pitch Editor", in EVERY DAW beside MIDI / Synth / VST; `compare.test.mjs` lists it in `SHARED_WINDOWS`).
+Open the clip selected in the Playlist (or a file); the pitch `autotune.detect` reads is cut into NOTES (`segment`: a note holds until the pitch stays more than 0.8 of a semitone
+away for 3 readings, one stray reading is never a note, a blip under 80 ms is left as sung and not editable, up to 800 notes), each with its own pitch to a fraction. A note can be
+dragged up or down (steps of 5 cents), nudged by buttons (−1 semitone, −10 ¢, +10 ¢, +1 semitone, for keyboards and phones where dragging is hard), have its **vibrato and drift** calmed
+(0% dead straight) or exaggerated (200%), or be snapped to a key and scale at an amount. The edit is rendered with the SAME TD-PSOLA the Autotune uses, so **timing never moves**, and the
+correction is averaged over 30 ms at a note's edges so a move eases in instead of clicking.
+
+- **Looking is free at every tier; changing and rendering are StatZ's (or the sample's)**, the same `daw_autotune` feature as Autotune (the backend label now names both). A locked member still sees
+  the notes and plays the original, and the panel says so with `StatzSample`. Nothing is uploaded and nothing is charged.
+- **The recording is never changed in place.** "Put back in the clip" swaps the clip's source through the same path Edison uses (one Playlist Undo step), "Send to its own track" makes a new clip.
+  Undo inside the editor is exact (30 deep), and Snap replaces a note's earlier move (it snaps from what was SUNG, so the result never depends on the order of presses).
+- **Verified, not reasoned:** a 220 Hz sine edited +2 semitones is detected at 59.0 afterwards with the length unchanged (`pitchedit.test.mjs`); in a 412px browser two notes were found, +1 semitone read A3 → A#3, Snap and Hear ran and
+  Send put the result on its own track, with no page error and no sideways scroll.
+- **Honest limits, said on the screen:** one voice or one melody line (no chords, duets or drums); pitch only (no per-note timing or formant control, so big moves, more than about three semitones, sound less natural); no ARA hand-off from a host.
+  Compare rows: "Pitch correction" is now yes, "Flex Pitch" and "Melodyne (ARA)" are part.
+- Not checked: by ear on a real sung line, a very long clip (the detector is the slow part, so only the first 3 minutes are opened), Safari, a real phone.
