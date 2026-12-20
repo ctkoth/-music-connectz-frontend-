@@ -1,3 +1,5 @@
+import { memberStep } from "../memberStep.js";
+import { channel } from "../track.js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, tokenStore } from "../api.js";
 import { clearReturn, readReturn, stashReturn, takeReturn } from "./returnTo.js";
@@ -38,6 +40,8 @@ export function AuthProvider({ children }) {
   function persist(res) {
     tokenStore.set(res.access, res.refresh);
     setUser(res.user);
+    // Where a NEW account came from, for the owner. The server only takes it for an account made in the last half hour.
+    memberStep("join", channel());
     return res.user;
   }
 

@@ -1,4 +1,5 @@
 import { BUILDS, detectPlatform } from "../downloadBuilds.js";
+import { memberStep } from "../memberStep.js";
 import Term from "../components/Term.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
 import { useEffect, useState } from "react";
@@ -181,7 +182,7 @@ function MembershipZInner() {
         {ANDROID_BUILD && detectPlatform() === "android" && (   // only where it installs (Corey: take the .apk off desktop)
           // Offered to every member on every plan, on an Android phone. Free, and said so: it is not a perk being sold —
           // the same file is in SpecZ and on the landing and signup pages.
-          <a href={ANDROID_BUILD.href} target="_blank" rel="noreferrer"
+          <a href={ANDROID_BUILD.href} target="_blank" rel="noreferrer" onClick={() => memberStep("download", ANDROID_BUILD.key)}
              className="mt-1 flex items-start gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/5 p-2 text-[11px] text-white/75 hover:border-emerald-300/50">
             <span aria-hidden="true">{ANDROID_BUILD.emoji}</span>
             <span>

@@ -9,6 +9,7 @@ import { startTour } from "../Tour.jsx";
 import { goToSpot } from "../goto.js";
 import { SPINAZ, ENERGY } from "../resources.js";
 import IntentPicker from "../components/IntentPicker.jsx";
+import { appsFor } from "../beginnerApps.js";
 import { handOff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
 import { storedTrialApp } from "../trialToken.js";
@@ -404,6 +405,22 @@ export default function OnboardZ() {
         </div>
       )}
 
+      {/* The persona is the first step; once there is one, the apps for it are the answer to "what do I do here". A suggestion with its
+          reason — nothing opens or costs anything until it is tapped. */}
+      {(me?.personas?.length || 0) > 0 && (
+        <div className="re-card space-y-1.5" data-tour="onboardz-apps-for-you">
+          <p className="text-sm font-bold text-white">Apps to start with, for what you play</p>
+          <p className="text-[11px] text-white/55">Chosen from the PersonaZ you picked. Free to open; every price is beside its button before you press it.</p>
+          <ul className="space-y-1">
+            {appsFor((me.personas || []).map((p) => (typeof p === "string" ? p : p?.name))).map((a) => (
+              <li key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
+                <button type="button" className="rounded-md bg-mcz-cyan/10 px-2 py-1 font-semibold text-mcz-cyan hover:bg-mcz-cyan/20" onClick={() => goToSpot(a.tab)}>{a.tab} →</button>
+                <span className="text-white/70">{a.why}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {next && card(next, true)}
       {rest.length > 0 && (
         <button type="button" className="text-xs font-semibold text-white/60 hover:text-white" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>

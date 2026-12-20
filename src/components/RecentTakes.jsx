@@ -61,6 +61,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
   // Only a take whose recording was kept can play on its card.
   const canPlay = !!(t.file?.kept && t.file.url);
   const [play, setPlay] = useState(false);
+  const [postMsg, setPostMsg] = useState("");
   // The promo post is a paid Sentence ConnectZ run, and no standalone shell has
   // that writer in its listing or its data-safety answers — so no shell offers it.
   const doors = (t.exports || []).filter((e) => shellHas(e.tab) && !(IN_SHELL && e.kind === "promo"))
@@ -192,6 +193,16 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
                     className="text-mcz-cyan hover:underline">Open where it came from</button>
           )}
 
+          {t.post_url && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2 text-[12px]" data-tour={`${appKey}-take-post`}>
+              <span className="text-white/60">You posted this one.</span>
+              <a href={t.post_url} className="text-mcz-cyan underline">Open the post</a>
+              <button type="button" className="rounded-md bg-mcz-cyan/10 px-2 py-1 text-mcz-cyan hover:bg-mcz-cyan/20"
+                      onClick={async () => { const how = await shareLink({ text: "The coach's read", url: `${window.location.origin}${t.post_url}` });
+                        setPostMsg(how === "shared" ? "Shared." : how === "copied" ? "Link copied — paste it anywhere." : ""); }}>Share the post · free</button>
+              {postMsg && <span className="text-emerald-300">{postMsg}</span>}
+            </div>
+          )}
           {doors.length > 0 && (
             <div className="space-y-1.5 border-t border-white/[0.06] pt-2">
               <p className="text-[10px] uppercase tracking-widest text-white/55">Take it further</p>

@@ -24,6 +24,7 @@ import { SPINAZ } from "../resources.js";
 import { goToTab } from "../goto.js";
 import { playSound } from "../sound.js";
 import { buildsFor, detectPlatform } from "../downloadBuilds.js";
+import { memberStep } from "../memberStep.js";
 
 const when = (iso) => {
   const d = new Date(iso);
@@ -131,7 +132,7 @@ export default function SpecZ() {
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {buildsFor(detectPlatform()).map((b) => (
-            <a key={b.key} href={b.href} target="_blank" rel="noreferrer"
+            <a key={b.key} href={b.href} target="_blank" rel="noreferrer" onClick={() => memberStep("download", b.key)}
                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-2.5 transition hover:border-mcz-cyan/50">
               <p className="text-[13px] font-semibold text-white">{b.emoji} {b.label}</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-white/60">{b.note}</p>

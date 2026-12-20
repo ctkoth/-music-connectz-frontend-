@@ -3,6 +3,7 @@
 // about installing is the one the old single tile carried. Free, no account.
 import { Download } from "lucide-react";
 import { BUILDS } from "../downloadBuilds.js";
+import { memberStep } from "../memberStep.js";
 
 const AAB = BUILDS.find((b) => b.key === "android-aab");
 
@@ -10,7 +11,7 @@ const AAB = BUILDS.find((b) => b.key === "android-aab");
 export function AabLink() {
   if (!AAB) return null;
   return (
-    <a href={AAB.href} target="_blank" rel="noreferrer" data-testid="download-android-aab"
+    <a href={AAB.href} target="_blank" rel="noreferrer" onClick={() => memberStep("download", AAB.key)} data-testid="download-android-aab"
        className="mt-1 block text-center text-[11px] text-mcz-cyan hover:underline">
       {AAB.emoji} {AAB.label} — for uploading to Google Play, not for installing
     </a>
@@ -22,7 +23,7 @@ export default function DownloadTile({ build, className = "", info = false, phon
   const android = build.key === "android";
   return (
     <>
-    <a href={build.href} target="_blank" rel="noreferrer"
+    <a href={build.href} target="_blank" rel="noreferrer" onClick={() => memberStep("download", build.key)}
        className={`flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-sm transition hover:border-mcz-cyan/50 ${className}`}
        data-testid={`download-${build.key}`}>
       <Download size={15} className="shrink-0 text-mcz-cyan" />

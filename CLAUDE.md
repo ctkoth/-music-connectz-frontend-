@@ -4312,3 +4312,15 @@ Backend first (`sentencez.py`; its CLAUDE.md has the rules). `components/LockLin
 ## Sentence ConnectZ has a Save now button under Write it
 
 `data-tour="sentenceconnectz-save"`: "💾 Save now · free" with the status line beside it, using the same `useWorkSave().saveNow` as SentenceZ. It sends what is on the screen (words, locks, feedback) to the account at once; autosave is unchanged. Hidden in standalone shells (they keep nothing on the account) and disabled while the form is empty. Not driven in a browser.
+
+## The owner sees where each member goes, and a beginner's first apps come from their persona (Dec 2026)
+
+Backend first (`memberpath.py`, `MemberStep`; its CLAUDE.md has the rules). `components/MemberPaths.jsx` in FunnelZ under "What members open", owner-only (the server is the lock).
+
+- **Per member, navigation only.** Each member with where they joined from (`joined_from`: the `?src=` channel, "direct", or "joined before this was recorded"), the tabs they opened (counts, most first), the app files they pressed download on, and a step-by-step trail when the row is opened. Who downloaded the Android or Windows file is the one list at the top. Members who joined and opened nothing are named in amber ("the ones who did not know what to do"). The anonymous "What members open" counts are unchanged and stay anonymous.
+- **Client half** (`memberStep.js`, `memberStepCore.js`): `memberStep(kind, key)` is fire-and-forget and silent when signed out. Called from `persist()` in AuthContext (a `join` with `channel()` on every sign-in: the server only takes it for an account under half an hour old), `reportTabOpen` (a `tab`), and every download link (`DownloadTile`, SpecZ, MembershipZ: a `download`). **A new download link must call it.**
+- **Logged-out downloads are not recorded**: there is no member to name, and a new funnel kind would be a count, not a person.
+- **The privacy policy names it** (Usage & device data): which apps you open, where you joined from and which file you downloaded, owner-only, 90 days, deleted with the account.
+- **OnboardZ asks for the persona first** (`onboardOrder.ORDER`: profile, then score, post, rate…; the bonus still asks only for score, post and ratings). Once there is a persona, an "Apps to start with, for what you play" card (`beginnerApps.js`, declared personas only, each with its reason, every tab checked against App.jsx by a test) answers "what do I do here"; nobody with a persona gets the defaults. Nothing opens or costs anything until tapped.
+- **A take opens and shares the post made from it** (`t.post_url`, set when `TakePostView` posts; "You posted this one · Open the post · Share the post"), on every row including Other's work.
+- Not driven in a browser. **Merge the backend first**: an older server answers 404 and MemberPaths shows its error only to the owner.

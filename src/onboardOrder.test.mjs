@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { coreDone, firstCoach, nextStep, ordered } from "./onboardOrder.js";
 
-test("the score comes first, and profile fields wait until after posting and rating", () => {
+test("the persona comes first, then the score; the other profile fields wait until after posting and rating", () => {
   const keys = ordered([{ key: "birthday" }, { key: "refer" }, { key: "post" }, { key: "score" }, { key: "rate" }, { key: "profile" }]).map((s) => s.key);
-  assert.deepEqual(keys, ["score", "post", "rate", "profile", "birthday", "refer"]);
+  assert.deepEqual(keys, ["profile", "score", "post", "rate", "birthday", "refer"]);
 });
 
 test("one next step: the first not done", () => {
