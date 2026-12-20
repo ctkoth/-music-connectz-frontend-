@@ -18,6 +18,23 @@ export function fontKeyOf(css) {
   return hit ? hit.key : "";
 }
 
+// Text size per selection: a closed list of pixel sizes (readable at both ends, and each one is a real size in the Word file). 16 is the page's own size.
+export const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48];
+export const BASE_SIZE = 16;
+export const cssOfSize = (n) => (SIZES.includes(Number(n)) ? `${Number(n)}px` : "");
+/** "18px" or "14pt" or 18 -> 18, else null. Only a size on the list is kept: anything pasted in that is not one of ours is dropped. */
+export function cleanSize(v) {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(px|pt)?\s*$/i.exec(String(v ?? ""));
+  if (!m) return null;
+  const px = m[2] && m[2].toLowerCase() === "pt" ? Math.round((Number(m[1]) * 4) / 3) : Math.round(Number(m[1]));
+  return SIZES.includes(px) ? px : null;
+}
+/** One step up (+1) or down (-1) the list from `current` (the page size when none), stopping at the ends. */
+export function stepSize(current, dir) {
+  const i = SIZES.indexOf(cleanSize(current) ?? BASE_SIZE);
+  return SIZES[Math.min(SIZES.length - 1, Math.max(0, (i < 0 ? SIZES.indexOf(BASE_SIZE) : i) + (dir < 0 ? -1 : 1)))];
+}
+
 export const TEXT_COLORS = [
   { color: "#ef4444", label: "Red" }, { color: "#f97316", label: "Orange" }, { color: "#eab308", label: "Yellow" },
   { color: "#22c55e", label: "Green" }, { color: "#06b6d4", label: "Cyan" }, { color: "#3b82f6", label: "Blue" },

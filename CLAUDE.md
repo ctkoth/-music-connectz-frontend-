@@ -4419,3 +4419,18 @@ correction is averaged over 30 ms at a note's edges so a move eases in instead o
 - **Honest limits, said on the screen:** one voice or one melody line (no chords, duets or drums); pitch only (no per-note timing or formant control, so big moves, more than about three semitones, sound less natural); no ARA hand-off from a host.
   Compare rows: "Pitch correction" is now yes, "Flex Pitch" and "Melodyne (ARA)" are part.
 - Not checked: by ear on a real sung line, a very long clip (the detector is the slow part, so only the first 3 minutes are opened), Safari, a real phone.
+
+## SentenceZ wave 1: text size per selection, checklists, an outline, and reporting a shared note (Corey, Dec 2026)
+
+- **Text size** (`noteFormat.js` `SIZES`, the `size` attribute of the one `noteStyle` mark, `NoteFormatBar`): a **Size** menu and **A− / A+** beside Font. A closed list (10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48 px; 16 is the page's
+  own), read on the way in and out through `cleanSize` (a pasted "19px" or "huge" is dropped, "12pt" becomes 16 px) and written as `font-size:Npx`, which Word keeps. It applies to the selection or to what is typed next, and
+  **merges with font and colour on the same text** (driven: Georgia + 32 px in one span). It is separate from the page-wide size in the look panel (that one scales the whole note; this one overrides it for the words picked).
+- **Checklists** (`☑ Tasks` in the toolbar; TipTap's `TaskList` / `TaskItem`, nested allowed). Ticking is the member's and pays nothing. The note's saved html carries `data-type="taskItem"` with `data-checked`; **Word and PDF get ☐ / ☑ in
+  front of the words** (`notes.exportHtml`), not broken checkbox markup. `@tiptap/extension-list` is imported through StarterKit's own dependency and is NOT in `package.json` (adding it hit an npm peer conflict); if StarterKit ever stops
+  pulling it in, add it then.
+- **Outline** (`NoteOutline.jsx`, `noteOutline.js`): a closed section, drawn only with two or more headings, one tap jumps to each heading and indents relative to the shallowest one in use. Free; it changes nothing in the note.
+- **Report a shared note** (`ReportNote.jsx` on `/n/<token>`): signed-in members report, a visitor is asked to sign in; the owner's queue reads the words and can take the link down (backend `note:<token>`). The queue offers Remove and
+  Dismiss for a note and never Edit (`queueActions`).
+- Driven at 412px: font then size on one selection, a two-item checklist with one ticked (saved as `data-checked="true" data-type="taskItem"`), two headings in the outline and the jump landing inside "Hook", no sideways scroll, no errors.
+  **Not driven:** the Report button on the public page (the unit and backend tests cover it), Word opening a checklist export, Safari, a phone. Merge the backend first: an older server answers the report's owner view without a `note` kind.
+- Still not built for SentenceZ: spell check beyond the browser's, comments and tracked changes, image resize and captions, merged table cells, drag-and-drop or paste of image files.

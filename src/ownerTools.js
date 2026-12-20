@@ -66,6 +66,8 @@ export const editedLabel = (item) => (item?.edited_by_owner ? "edited by the pla
 export function queueActions(row) {
   if (!row?.item || row.item.gone) return ["dismiss"];
   if (row.item.locked || !row.actionable) return ["dismiss"];
+  // A shared note is the member's own writing: it is taken down (the public link goes, the note stays theirs), never edited.
+  if (row.item.kind === "note") return ["delete", "dismiss"];
   return row.item.kind === "profile" ? ["edit", "dismiss"] : ["edit", "delete", "dismiss"];
 }
 

@@ -64,3 +64,7 @@ test("a locked message, a gone item and an unsupported kind can only be dismisse
   assert.deepEqual(queueActions({ item: { kind: "profile" }, actionable: true }), ["edit", "dismiss"]);
   assert.equal(actionLabel.delete, "Remove");
 });
+
+test("a shared note can only be taken down or dismissed, never edited", () => {
+  assert.deepEqual(queueActions({ item: { kind: "note" }, actionable: true }), ["delete", "dismiss"]);
+});
