@@ -40,6 +40,9 @@ export default function BudgetZ() {
   const [edit, setEdit] = useState(null);         // { id, arrived, line, form }
   const [imp, setImp] = useState({ text: "", neg: true, preview: null });
   const [note, setNote] = useState("");
+  // The bank card's own message. `err` renders at the top of the screen, which is off-screen by the time somebody
+  // is pressing Link a bank, so a failure there looked like a button that did nothing.
+  const [bankMsg, setBankMsg] = useState("");
 
   useEffect(() => { const h = setTimeout(() => setQNow(filt.q), 300); return () => clearTimeout(h); }, [filt.q]);
   const load = useCallback(() => api(`/api/economy/budgetz/${listQuery(month, { q: qNow, category: filt.category })}`)
@@ -105,6 +108,7 @@ export default function BudgetZ() {
 
   const link = async () => {
     setBusy(true);
+    setBankMsg("Opening Stripe…");
     try {
       const s = await api("/api/economy/budgetz/bank/session/", { method: "POST", body: {} });
       const Stripe = await loadStripeJs();
@@ -113,8 +117,9 @@ export default function BudgetZ() {
       const accounts = (res.financialConnectionsSession?.accounts || []).map((a) => ({ id: a.id, label: a.display_name || a.institution_name }));
       await api("/api/economy/budgetz/bank/link/", { method: "POST", body: { accounts } });
       const r = await api("/api/economy/budgetz/bank/sync/", { method: "POST", body: {} });
-      setD(r); setErr(r.added ? "" : "Linked. Nothing new to import yet.");
-    } catch (e) { setErr(e.message || "Couldn't link the bank."); } finally { setBusy(false); }
+      setD(r); setErr("");
+      setBankMsg(r.added ? `Linked. Imported ${r.added}.` : "Linked. Nothing new to import yet.");
+    } catch (e) { setBankMsg(e.message || "Couldn't link the bank."); } finally { setBusy(false); }
   };
   const earnings = async () => {
     setBusy(true);
@@ -236,6 +241,7 @@ export default function BudgetZ() {
         <p className="text-sm font-semibold text-white">Bank</p>
         <p className="text-[12px] text-white/60">{d.link_note}</p>
         {d.banks.map((b) => <p key={b.id} className="text-[12px] text-white/70">🏦 {b.label || "Linked account"}</p>)}
+        {bankMsg && <p role="status" className="text-[12px] text-mcz-ember">{bankMsg}</p>}
         {d.can_link && (
           <div className="flex gap-2">
             <button className="pill" disabled={busy} onClick={link}>Link a bank</button>
