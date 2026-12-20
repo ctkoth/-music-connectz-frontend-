@@ -4355,3 +4355,7 @@ Backend first (`journalz_insight.JournalOnThisDayView`, `GET journalz/onthisday/
 ## BudgetZ wave 4: savings goals screen
 
 `components/BudgetGoals.jsx` above "Month by month": goals with saved / target, a bar, Put aside / Take back, Delete (confirms; nothing else changes), and Add goal · free. The plan's count, the note and every refusal are the server's; at the number the form is replaced by the sentence that every goal stays. Merge the backend first (done). Not driven in a browser.
+
+## Profile checklist, and vote reminders (Dec 2026)
+
+Backend first (`welcome_nudges.checklist`, `GET economy/profile/checklist/`). `components/ProfileChecklist.jsx` in ProfileZ lists the optional aspects (PersonalitieZ, LanguageZ, NationalitieZ, birthday/ZodiacZ, ReligionZ, PoliticZ, PreferenceZ, SubstanceZ, HealthZ) as ticked or not, each unticked one with its sentence and an "Add it" button that lands on the control. `done` is a fact read from the profile, nothing is required, none of it is a score; PreferenceZ and SubstanceZ are absent for a known minor. Vote reminders (`vote_nudges.py`, hourly in `send_welcome_nudges`) arrive as a bell entry opening the battle: "🗳 Vote on …: rate both sides — +1 ⚡ a rating, free." Not driven in a browser.

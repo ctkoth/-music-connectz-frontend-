@@ -41,6 +41,7 @@ import LocationShare from "../components/LocationShare.jsx";
 import HealthNote from "../components/HealthNote.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
 import InventoryZ from "../components/InventoryZ.jsx";
+import ProfileChecklist from "../components/ProfileChecklist.jsx";
 import SuperfanZ from "../components/SuperfanZ.jsx";
 import { MyClassZ } from "../components/ClassZ.jsx";
 import { MyRequirementZ } from "../components/RequirementPickers.jsx";
@@ -906,6 +907,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
 
       <VoiceCard />
 
+      <ProfileChecklist />
       <Verify18Card />
       <TwoFactorCard />
       <HealthNote where="profile" />
