@@ -226,9 +226,26 @@ function UpgradeCTAs({ tiers }) {
           {usd(statz.price_cents)} {MONEY}<span className="text-sm text-white/50">/mo</span>
         </p>
         {founding && !founding.sold_out && (
-          <p className="relative mt-1 text-xs font-semibold text-mcz-ember">
-            🎟️ or {usd(founding.lifetime_cents)} {MONEY} lifetime — {founding.remaining} founding seats left
-          </p>
+          <>
+            {/* The founding rate per month, on the card before anything is pressed: it is the reason to upgrade now
+                (it is lower) and the reason to stay (it is kept for as long as the subscription runs). */}
+            {founding.month_cents > 0 && (
+              <p className="relative mt-2 text-base font-extrabold text-mcz-ember">
+                🎟️ Founding 50: {usd(founding.month_cents)} {MONEY}<span className="text-xs font-semibold text-white/60">/mo</span>
+                {founding.month_cents < statz.price_cents && (
+                  <span className="ml-1.5 text-xs font-semibold text-white/50 line-through">{usd(statz.price_cents)}</span>
+                )}
+              </p>
+            )}
+            {founding.month_cents > 0 && (
+              <p className="relative mt-0.5 text-[11px] text-white/60">
+                Keep that rate as long as you stay — we never raise it underneath you.
+              </p>
+            )}
+            <p className="relative mt-1 text-xs font-semibold text-mcz-ember">
+              🎟️ or {usd(founding.lifetime_cents)} {MONEY} lifetime — {founding.remaining} founding seats left
+            </p>
+          </>
         )}
       </Link>
 

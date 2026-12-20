@@ -371,6 +371,9 @@ export default function BodieZTrial() {
               {usd(result.upgrade.month_cents)} {MONEY}/mo
               {result.upgrade.founding && !result.upgrade.founding.sold_out && (
                 <span className="ml-2 text-mcz-ember">
+                  {result.upgrade.founding.month_cents > 0 && (
+                    <>Founding 50: {usd(result.upgrade.founding.month_cents)} {MONEY}/mo, kept while you stay · </>
+                  )}
                   or {usd(result.upgrade.founding.lifetime_cents)} {MONEY} lifetime —
                   {" "}{result.upgrade.founding.remaining} founding seats left
                 </span>
