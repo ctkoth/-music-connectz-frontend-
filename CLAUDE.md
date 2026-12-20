@@ -4377,3 +4377,7 @@ Changes from it: (1) `NextBar` (`nextBar.js`, `components/NextBar.jsx`) puts a *
 ## Apps for you, from PersonalitieZ and other things a member declared
 
 `personalityApps.js`: one suggestion per DECLARED letter (a way in with its reason; neither side is better, nothing inferred, "-" gets nothing). `aspectApps.js`: languages → KeyConnectZ, birthday → ZodiacZ, nationalities → CollabZ's member filter. **Religion, politics, preferences, substances and health deliberately get no suggestions**: using the most sensitive things somebody told us to steer them to apps is not what they agreed to (a test pins it). Both render under the persona list in `AppsForYou`, each with a button that lands on the app; with no PersonalitieZ set there is a "Set your PersonalitieZ for more" button. Not driven in a browser.
+
+## The personality test is worded for the member's PersonaZ
+
+The test asks for `?persona=` (a logged-in member's first declared persona, or `?persona=` in the URL for a visitor) and the server words the first four statements per axis for their work (`personalityz.PERSONA_BANK`: producer, designer, writer, video, developer, manager; every other persona keeps the music wording). Ids and the side at each position are unchanged, so scoring, balance and the advanced statements are identical and a code means the same whichever wording was asked; the screen says which wording it used. Backend first.

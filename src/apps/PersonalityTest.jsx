@@ -43,11 +43,17 @@ export default function PersonalityTest() {
   useEffect(() => {
     let on = true;
     setSpec(null); setAnswers({}); setResult(null); setMsg("");
-    api(`/api/economy/personalityz/test/?depth=${depth}`, { auth: false })
+    // The statements are worded for the member's own declared PersonaZ (same questions, same sides, so a code means the same). A visitor can
+    // pass ?persona=; with none, or one with no wording of its own, it is the music wording.
+    const asked = new URLSearchParams(window.location.search).get("persona");
+    const who = asked ? Promise.resolve(asked)
+      : user ? api("/api/economy/profile/").then((d) => { const l = (d && (d.personas || d.profile?.personas)) || []; const f = l[0]; return typeof f === "string" ? f : f?.name || ""; }).catch(() => "")
+      : Promise.resolve("");
+    who.then((persona) => api(`/api/economy/personalityz/test/?depth=${depth}${persona ? `&persona=${encodeURIComponent(persona)}` : ""}`, { auth: false }))
       .then((d) => { if (on) { setSpec(d); track("quiz_view", { depth }); } })
       .catch((e) => on && setMsg(e.message || "Couldn't load the questions."));
     return () => { on = false; };
-  }, [depth]);
+  }, [depth, !!user]);
 
   const done = useMemo(
     () => (spec ? spec.questions.filter((q) => answers[q.id] !== undefined).length : 0),
@@ -209,6 +215,7 @@ export default function PersonalityTest() {
             </p>
             {/* Before the first question, not after the result. */}
             <p className="mt-2 text-[11px] leading-relaxed text-white/55">{spec.note}</p>
+            {spec.worded_for && <p className="mt-1 text-[11px] text-white/55" data-test-worded>The first questions are worded for your work ({spec.worded_for}). The questions behind them, and what each letter means, are the same for everyone.</p>}
           </div>
 
           <div className="space-y-3">
