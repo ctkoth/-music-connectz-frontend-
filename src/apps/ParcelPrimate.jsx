@@ -1,3 +1,4 @@
+import DateLink from "../components/DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import { CalendarClock, ExternalLink, Eye, FileText, Loader2, Mail, MessageSquare, Newspaper, Save, Send, Trash2 } from "lucide-react";
 import { api } from "../api.js";
@@ -435,7 +436,7 @@ export default function ParcelPrimate() {
             {d.scheduled.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
                 <span className="min-w-0"><b className="block truncate">{c.subject}</b>
-                  <span className="text-white/60">{c.status === "sending" ? "Sending now" : `Goes at ${when(c.send_at)} or within the hour after`} · {audLabel(d, c.audience)}</span></span>
+                  <span className="text-white/60">{c.status === "sending" ? "Sending now" : <>Goes at <DateLink day={c.send_at}>{when(c.send_at)}</DateLink> or within the hour after</>} · {audLabel(d, c.audience)}</span></span>
                 {c.status === "scheduled" && (
                   <span className="flex shrink-0 gap-2">
                     <button className="re-link" onClick={() => open(c)}>Edit</button>

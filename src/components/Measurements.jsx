@@ -1,5 +1,6 @@
 // Tape measurements (bodiez_lifts.py): a part and a length, against the member's own last one. Private, never rated, never a
 // body-fat figure — the server's note says so above the form. Inches for a member who uses pounds, centimetres otherwise.
+import DateLink from "./DateLink.jsx";
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { fromCm, lenUnit, toCm } from "../liftMath.js";
@@ -47,14 +48,14 @@ export default function Measurements({ unit }) {
                 <span className="font-semibold text-white">{p.label}</span>
                 <span className="text-lg font-extrabold text-white">{fmt(p.latest.cm)}</span>
                 {p.change_cm != null && <span className="text-white/70">{p.change_cm > 0 ? "▲ +" : p.change_cm < 0 ? "▼ " : ""}{fromCm(p.change_cm, lu)} {lu} since the first ({p.history.length} logged)</span>}
-                <span className="text-white/40">{new Date(p.latest.at).toLocaleDateString()}</span>
+                <DateLink day={p.latest.at}>{new Date(p.latest.at).toLocaleDateString()}</DateLink>
               </div>
               <details>
                 <summary className="cursor-pointer text-white/50">History</summary>
                 <ul className="mt-1">
                   {p.history.map((h) => (
                     <li key={h.id} className="flex items-center gap-2 text-white/70">
-                      {new Date(h.at).toLocaleDateString()} · {fmt(h.cm)}
+                      <DateLink day={h.at}>{new Date(h.at).toLocaleDateString()}</DateLink> · {fmt(h.cm)}
                       <button type="button" className="text-white/40 hover:text-mcz-ember" aria-label={`Delete the ${p.label} measurement from ${new Date(h.at).toLocaleDateString()}`} onClick={() => del(h.id)}>✕</button>
                     </li>
                   ))}

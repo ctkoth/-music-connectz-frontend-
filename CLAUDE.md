@@ -4399,4 +4399,4 @@ full ISO time names the member's LOCAL day (`dayOnly.js`, tested), and the click
 Wired so far: JournalZ (entry days, On this day), Sonday cards (start and due), VenueZ start, Lilith's due. **Never put the link inside another button** (a button in a button
 is invalid and fires both): give the row its own "open" control beside the date.
 **Also done in the same pass:** the profile checklist, MembershipZ's app names, CallZ's recent calls, journal tags and RatingsRoyalty posts, CoachZ students (backend now sends `username`)
-and the owner's TabOpens list all open what they list. **Still plain text** (not yet audited for dates): BodieZ session dates, LogZ, Measurements, ParcelPrimate schedules, BudgetZ lines.
+and the owner's TabOpens list all open what they list. Later in the pass: BodieZ session rows and muscle "last trained", weight logs, Measurements, Parcel Primate sent and scheduled dates. **Still plain text:** LogZ rows, BudgetZ lines, and any date typed into a sentence string (a `DateLink` is a button, so it cannot sit inside a template literal or inside another button).

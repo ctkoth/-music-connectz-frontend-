@@ -1,3 +1,4 @@
+import DateLink from "./DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import { BarChart3, Download, Loader2 } from "lucide-react";
 import { api } from "../api.js";
@@ -112,7 +113,7 @@ export default function ParcelReports() {
                     <li key={r.id} className="space-y-0.5 rounded-lg border border-white/10 p-2">
                       <div className="flex flex-wrap items-baseline gap-x-2">
                         <b className="min-w-0 break-words text-white">{r.subject}</b>
-                        <span className="text-white/50">{new Date(r.sent_at).toLocaleDateString()} · {r.audience_label} · {r.doors.join(" + ")}</span>
+                        <span className="text-white/50"><DateLink day={r.sent_at}>{new Date(r.sent_at).toLocaleDateString()}</DateLink> · {r.audience_label} · {r.doors.join(" + ")}</span>
                       </div>
                       <div className="flex flex-wrap items-baseline gap-x-3 text-white/70">
                         <span>{r.reached} reached</span>
