@@ -4347,3 +4347,7 @@ Backend first (`welcome_reward.py`). A "say hi" notice opens a compose to the ne
 ## JournalZ wave 4: On this day — what you wrote on this date in earlier years
 
 Backend first (`journalz_insight.JournalOnThisDayView`, `GET journalz/onthisday/[?day=][&journal=]`). A fourth tab in the Calendar, counts & tags section. Own entries only, earlier years only, newest first, each with years ago, title and a 160-character snippet; a day with none says so and invents nothing. A junk `day` or `journal` is a 400. Free, scores nothing. Merge the backend first: an older server answers 404 and the tab shows its error. Not driven in a browser.
+
+## "Apps for you" on the home screen (Dec 2026)
+
+`components/AppsForYou.jsx`, first card on the focus home: the apps that fit the PersonaZ the member DECLARED (`beginnerApps.appsFor`, six at most), each with its reason and a button that lands on the app via `goToSpot`; no persona gets the starter four and a "Choose your PersonaZ" button. Declared, never inferred; nothing opens or costs anything until tapped. Not driven in a browser.

@@ -15,6 +15,7 @@ import { planWords } from '../tierCount.js';
 import { loadLimits } from '../limits.js';
 import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SUPPORT, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
 import './ToolZMenu.css';
+import AppsForYou from './AppsForYou.jsx';
 import { LOGO } from "../logo.js";
 import { TOOLZ_MENU, flattenApps, CATEGORY_ICON_KEY } from '../toolzMenuData.js';
 
@@ -407,6 +408,7 @@ export default function ToolZMenu() {
         </p>
       </div>
 
+      {FOCUS_MODE && user && <AppsForYou />}
       {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}
 
       <HomeAppSearch onOpen={openFocus} />
