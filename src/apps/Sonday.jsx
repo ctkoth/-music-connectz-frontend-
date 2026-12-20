@@ -1,3 +1,4 @@
+import DateLink from "../components/DateLink.jsx";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Globe, Loader2, Lock, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { api } from "../api.js";
@@ -378,8 +379,8 @@ function Board({ id, onBack, onGone, meta }) {
                 <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-white/60">
                   <span>
                     {card.comments_n > 0 && <span className="mr-1" title="Notes on this card">💬 {card.comments_n}</span>}
-                    {card.start_date && <span>{card.start_date} → </span>}
-                    {card.due_date && <span className={new Date(card.due_date) < new Date(new Date().toDateString()) ? "text-mcz-ember" : ""}>due {card.due_date}</span>}
+                    {card.start_date && <span><DateLink day={card.start_date} /> → </span>}
+                    {card.due_date && <span className={new Date(card.due_date) < new Date(new Date().toDateString()) ? "text-mcz-ember" : ""}>due <DateLink day={card.due_date} /></span>}
                     {card.open_in && (
                       <button className="re-link ml-1" onClick={(e) => { e.stopPropagation(); openCard(card.open_in); }}>
                         open <ExternalLink size={9} className="inline" />

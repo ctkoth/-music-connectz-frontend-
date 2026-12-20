@@ -1,5 +1,6 @@
 // What members actually open, as counts per tab. Owner-only (FunnelZ). Anonymous by construction: the server stores a
 // number per day per tab and nothing that could say who opened it. The fold-away decision is the owner's, so this only shows.
+import { goToTab } from "../goto.js";
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
@@ -37,7 +38,7 @@ export default function TabOpens() {
               <ul className="space-y-1">
                 {d.rows.map((r) => (
                   <li key={r.app} className="flex items-center gap-2 text-[12px]">
-                    <span className="w-28 shrink-0 truncate text-white/80">{r.app}</span>
+                    <button type="button" className="w-28 shrink-0 truncate text-left text-mcz-cyan hover:underline" onClick={() => goToTab(r.app)}>{r.app}</button>
                     <span aria-hidden className="h-2 rounded bg-mcz-cyan/60" style={{ width: `${top ? Math.max(2, Math.round((r.opens / top) * 100)) : 0}%`, maxWidth: "55%" }} />
                     <span className="tabular-nums text-white/70">{r.opens.toLocaleString()}</span>
                   </li>

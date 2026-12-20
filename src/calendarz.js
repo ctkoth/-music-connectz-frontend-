@@ -33,3 +33,9 @@ export function buildQuery({ start, end, sources, q, member, group }) {
 }
 export const toggleSource = (list, key) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
 export const timeOf = (e) => (e.all_day ? "" : new Date(e.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+
+// A day handed over by `DateLink`: the month to show and the day to pick. Junk is null, never today.
+export function dayFromHandoff(p) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(p?.day || ""));
+  return m ? { y: +m[1], m: +m[2] - 1, key: p.day } : null;
+}

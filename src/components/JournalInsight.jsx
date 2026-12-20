@@ -1,3 +1,4 @@
+import DateLink from "./DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { api } from "../api.js";
@@ -29,8 +30,8 @@ export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag
             ))}
           </div>
           {tab === "calendar" && <Calendar shelf={shelf} onOpenDay={onOpenDay} onWriteDay={onWriteDay} />}
-          {tab === "today" && <OnThisDay shelf={shelf} />}
-          {tab === "stats" && <Stats shelf={shelf} />}
+          {tab === "today" && <OnThisDay shelf={shelf} onOpenDay={onOpenDay} />}
+          {tab === "stats" && <Stats shelf={shelf} onPickTag={onPickTag} />}
           {tab === "tags" && <Tags onPickTag={onPickTag} onChanged={onChanged} flash={flash} />}
         </>
       )}
@@ -51,7 +52,7 @@ function useFetch(url) {
   return [data, err, setData];
 }
 
-function OnThisDay({ shelf }) {
+function OnThisDay({ shelf, onOpenDay }) {
   const [d, err] = useFetch(`/api/economy/journalz/onthisday/${shelf ? `?journal=${encodeURIComponent(shelf)}` : ""}`);
   if (err) return <p className="text-xs text-mcz-ember">{err}</p>;
   if (!d) return <p className="text-xs text-white/50">Loading…</p>;
@@ -61,7 +62,8 @@ function OnThisDay({ shelf }) {
       <p className="text-[11px] text-white/50">{d.note}</p>
       {d.entries.map((e) => (
         <div key={e.id} className="re-card p-2 text-xs">
-          <div className="text-white/60">{e.years_ago === 1 ? "1 year ago" : `${e.years_ago} years ago`} · {e.day}{e.starred ? " ⭐" : ""}</div>
+          <div className="text-white/60">{e.years_ago === 1 ? "1 year ago" : `${e.years_ago} years ago`} · <DateLink day={e.day} />{e.starred ? " ⭐" : ""}
+            <button type="button" className="ml-2 text-mcz-cyan hover:underline" onClick={() => onOpenDay?.(e.day)}>open entries →</button></div>
           {e.title && <div className="font-semibold">{e.title}</div>}
           {e.snippet && <div className="text-white/70">{e.snippet}</div>}
         </div>
@@ -121,7 +123,7 @@ function Calendar({ shelf, onOpenDay, onWriteDay }) {
   );
 }
 
-function Stats({ shelf }) {
+function Stats({ shelf, onPickTag }) {
   const [s, err] = useFetch(`/api/economy/journalz/stats/${shelf ? `?journal=${encodeURIComponent(shelf)}` : ""}`);
   if (err) return <p role="alert" className="text-[12px] text-mcz-ember">{err}</p>;
   if (!s) return <p className="text-[12px] text-white/50">Loading…</p>;
@@ -182,7 +184,7 @@ function Stats({ shelf }) {
         <div>
           <p className="re-label mb-1">Tags you use most ({s.tags_used} in all)</p>
           <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {asList(s.top_tags).map((t) => <span key={t.tag} className="pill">#{t.tag} · {t.count}</span>)}
+            {asList(s.top_tags).map((t) => <button type="button" key={t.tag} className="pill hover:!border-mcz-cyan/60" onClick={() => onPickTag?.(t.tag)}>#{t.tag} · {t.count}</button>)}
           </div>
         </div>
       )}

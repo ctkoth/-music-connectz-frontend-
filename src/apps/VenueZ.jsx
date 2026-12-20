@@ -28,6 +28,7 @@
 //      the room's own list. Both halves are stated on the control, and the
 //      quote comes from the server's own `quote_for` via /quote/ so what the
 //      button says is what the booking will do.
+import DateLink from "../components/DateLink.jsx";
 import Term from "../components/Term.jsx";
 import Empty from "../components/Empty.jsx";
 import ThoroughMark from "../components/ThoroughMark.jsx";
@@ -511,7 +512,7 @@ function Venue({ v, onChanged, onFlash }) {
 
       <div className="space-y-1 text-[12px] text-white/65">
         <p className="flex items-center gap-1.5">
-          <CalendarClock size={12} className="text-mcz-cyan" /> {when(v.starts_at)} · {v.hours}h
+          <CalendarClock size={12} className="text-mcz-cyan" /> <DateLink day={v.starts_at}>{when(v.starts_at)}</DateLink> · {v.hours}h
         </p>
         <p className="flex items-center gap-1.5">
           <MapPin size={12} className="text-mcz-cyan" /> {v.area}

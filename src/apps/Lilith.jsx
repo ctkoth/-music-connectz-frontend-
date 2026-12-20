@@ -20,6 +20,7 @@
 // It decides nothing. Every number, label, bucket, cap and voice line is the
 // server's — a client that knew a self-made task pays 1 🍥 would be the second
 // place that number lives, which is how "20 free prompts" ended up in nine.
+import DateLink from "../components/DateLink.jsx";
 import { useEffect, useState } from "react";
 import {
   ArrowRight, Check, ChevronDown, Flame, Loader2, Plus, Trash2,
@@ -431,7 +432,7 @@ export default function Lilith() {
                 {t.source === "platform" && <span className="text-white/30">pays where you do it</span>}
                 {searching && t._in && <span className="text-white/40">in {labels.find((b) => b.key === t._in)?.label || t._in}</span>}
                 {!t.done_at && dueText(t) && (
-                  <span className={dueText(t).late ? "text-mcz-ember" : "text-white/60"}>{dueText(t).text}</span>
+                  <span className={dueText(t).late ? "text-mcz-ember" : "text-white/60"}><DateLink day={t.due_day}>{dueText(t).text}</DateLink></span>
                 )}
                 {!t.done_at && whenText(t) && (
                   <span className="text-white/60" title="Its When date">⏳ {whenText(t).text}</span>

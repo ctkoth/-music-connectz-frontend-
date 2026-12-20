@@ -11,6 +11,7 @@
 // (`/journalz/cost/`), the character limit (`limits.js`), the QuestZ reward,
 // and every price on a destination row. Nothing here is retyped, which is the
 // rule that stopped "20 free prompts" drifting into nine places.
+import DateLink from "../components/DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   Calendar, Clock, Download, Loader2, Lock, MapPin, Pencil, Plus, RefreshCw, Search,
@@ -611,11 +612,12 @@ export default function JournalZ() {
           {look.count === 0 && <p className="text-[12px] text-white/60">
             Nothing on this date in another year yet — this one grows as you keep it.</p>}
           {asList(look.years).map((e) => (
-            <button type="button" key={e.id} className="block w-full rounded-lg border border-white/[0.06] p-2 text-left hover:border-mcz-cyan/40"
-                    onClick={() => { setView("mine"); setDayFilter(e.day); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-              <p className="text-[11px] text-mcz-gold">{e.day} <span className="text-mcz-cyan">· open →</span></p>
+            <div key={e.id} className="rounded-lg border border-white/[0.06] p-2">
+              <p className="text-[11px] text-mcz-gold"><DateLink day={e.day} />
+                <button type="button" className="ml-2 text-mcz-cyan hover:underline"
+                        onClick={() => { setView("mine"); setDayFilter(e.day); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>open entries →</button></p>
               <p className="text-[12px] text-white/70">{e.title || e.body?.slice(0, 120)}</p>
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -681,7 +683,7 @@ export default function JournalZ() {
         {entries.map((e) => (
           <article key={e.id} className="neon-frame space-y-2 p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[12px] font-bold text-mcz-gold">{e.day}</span>
+              <span className="text-[12px] font-bold text-mcz-gold"><DateLink day={e.day} /></span>
               {!e.mine && (
                 <button className="pill !py-0 text-[10px]" onClick={() => openMember(e.author)}>@{e.author}</button>
               )}

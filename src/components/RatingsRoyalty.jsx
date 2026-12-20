@@ -41,7 +41,7 @@ export default function RatingsRoyalty() {
             <ul className="space-y-1 text-[12px]">
               {rated.map((p) => (
                 <li key={p.post_id} className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="truncate text-white/80">{p.title || `Post #${p.post_id}`}</span>
+                  <a href={`/p/${p.post_id}`} className="truncate text-mcz-cyan hover:underline">{p.title || `Post #${p.post_id}`} →</a>
                   <span className={p.factor < 1 ? "text-mcz-ember" : "text-emerald-300"}>
                     {p.factor < 1 ? "−" : p.factor > 1 ? "+" : ""}{p.factor === 1 ? "base rate" : `${Math.abs(p.pct - 100)}%`} <span className="text-white/55">· earns {p.pct}% of the base rate · {p.why}</span>
                   </span>

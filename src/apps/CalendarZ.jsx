@@ -4,7 +4,8 @@ import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
-import { buildQuery, dayOf, gridDays, gridRange, groupByDay, iso, timeOf, toggleSource } from "../calendarz.js";
+import { onHandoff } from "../handoff.js";
+import { dayFromHandoff, buildQuery, dayOf, gridDays, gridRange, groupByDay, iso, timeOf, toggleSource } from "../calendarz.js";
 
 // CalendarZ: every date the platform already holds for you, read from the app that owns it. It decides nothing: what is on it,
 // who an event involves, the birthday privacy rule and the search rule are the server's (calendarz.py). Free; pays nothing.
@@ -21,6 +22,11 @@ export default function CalendarZ() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const ticket = useRef(0);
+
+  useEffect(() => onHandoff("calendarz", (p) => {
+    const d = dayFromHandoff(p);
+    if (d) { setYm({ y: d.y, m: d.m }); setPick(d.key); }
+  }), []);
 
   const days = useMemo(() => gridDays(ym.y, ym.m), [ym]);
   useEffect(() => {

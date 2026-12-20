@@ -1,3 +1,4 @@
+import { openMember } from "../goto.js";
 import { goToSpot } from "../goto.js";
 import Empty from "../components/Empty.jsx";
 import { useState, useEffect } from "react";
@@ -91,7 +92,9 @@ export default function CoachZ() {
                   className="flex justify-between items-center p-3 rounded bg-white/[0.03] hover:bg-white/[0.06] border border-white/5"
                 >
                   <div>
-                    <p className="font-semibold text-white">{student.name}</p>
+                    {student.username
+                      ? <button type="button" className="font-semibold text-mcz-cyan hover:underline" onClick={() => openMember(student.username)}>{student.name}</button>
+                      : <p className="font-semibold text-white">{student.name}</p>}
                     <p className="text-xs text-white/50">
                       {student.takes_submitted} takes submitted
                     </p>

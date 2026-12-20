@@ -4390,3 +4390,13 @@ MembershipZ's "App by app" names open that app, CallZ's recent calls open the ot
 **The audit is NOT finished.** A scan of every rendered list found ~255 candidates (about half are dropdown options or chart ticks); the real ones still
 without a tap include BugZ rows, FunnelZ rows, SpecZ's stranded list, BudgetTrends categories, SentenceZ's "Your reads", MetricZ cards, DupeZ groups and
 BodieZ's muscle and step lists. Rule for new screens: a list row is a button to where its thing lives.
+
+### Any date opens CalendarZ (Corey, Dec 2026)
+
+`components/DateLink.jsx` is the one control: a date a screen shows becomes a dotted link that opens THAT day in CalendarZ, the screen that gathers every date a member
+holds (starts, goals, due dates, birthdays). It hands the day over (`handOff("calendarz", ..., {day})`, read by `dayFromHandoff` in CalendarZ), a junk value stays plain text, a
+full ISO time names the member's LOCAL day (`dayOnly.js`, tested), and the click stops propagating so a date inside a clickable card (Sonday) does not also open the card.
+Wired so far: JournalZ (entry days, On this day), Sonday cards (start and due), VenueZ start, Lilith's due. **Never put the link inside another button** (a button in a button
+is invalid and fires both): give the row its own "open" control beside the date.
+**Also done in the same pass:** the profile checklist, MembershipZ's app names, CallZ's recent calls, journal tags and RatingsRoyalty posts, CoachZ students (backend now sends `username`)
+and the owner's TabOpens list all open what they list. **Still plain text** (not yet audited for dates): BodieZ session dates, LogZ, Measurements, ParcelPrimate schedules, BudgetZ lines.
