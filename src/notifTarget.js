@@ -14,6 +14,7 @@ export function notifTarget(n) {
   // A new member: say hi / message them. The button opens a compose already addressed to them (the member writes the words).
   m = id.match(/^(member|dm):([A-Za-z0-9_]{3,20})$/);
   if (m) return { label: m[1] === "member" ? `Say hi to @${m[2]}` : `Message @${m[2]}`, say: m[2] };
+  if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
   if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
   m = id.match(/^(battle|venue|collab|playlist):\d+$/);

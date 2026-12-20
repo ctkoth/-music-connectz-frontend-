@@ -30,3 +30,7 @@ test("a new member's notice opens a message to them", () => {
   assert.equal(notifTarget({ item_id: "dm:newbie" }).label, "Message @newbie");
   assert.equal(notifTarget({ item_id: "member:a b" }), null);
 });
+
+test("the journal reminder opens JournalZ", () => {
+  assert.equal(notifTarget({ item_id: "journalz:write", text: "x" }).tab, "journalz");
+});

@@ -29,6 +29,7 @@ import { handOff, onHandoff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import MentionText from "../MentionParser.jsx";
 import JournalShelves from "../components/JournalShelves.jsx";
+import JournalReminder from "../components/JournalReminder.jsx";
 import JournalInsight from "../components/JournalInsight.jsx";
 import JournalStart from "../components/JournalStart.jsx";
 import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
@@ -624,11 +625,14 @@ export default function JournalZ() {
       )}
 
       {view === "mine" && (
+        <>
+        <JournalReminder />
         <JournalInsight shelf={shelf} flash={flash}
                         onPickTag={(t) => { setTag(t); setDayFilter(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onOpenDay={(d) => { setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onWriteDay={(d) => { setDay(d); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                         onChanged={load} />
+        </>
       )}
 
       {/* ---- filters ------------------------------------------------------ */}
