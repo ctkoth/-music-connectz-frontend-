@@ -194,7 +194,7 @@ Still what something draws today; custom art takes over where a default exists.
 | `toolz.sentencez.jpg` | — | current art for registry key sentencez_editor.png, kept as the fallback |
 | `toolz.videoz.png` | — | current art for registry key videoz.png, kept as the fallback |
 
-## No place — no tab, app or registry key uses these (32)
+## No place — no tab, app or registry key uses these (33)
 | File | Registry key | Note |
 |---|---|---|
 | `bodiez-old.jpg` | — |  |
@@ -223,6 +223,7 @@ Still what something draws today; custom art takes over where a default exists.
 | `profilez.filez.png` | — |  |
 | `profilez.languagez.jpg` | — |  |
 | `profilez.philosophiez.jpg` | — |  |
+| `profilez.politicz.jpg` | — | ProfileZ has a politics field but no icon slot for it; its art is drawn beside the field instead |
 | `soundcloud.engagement.jpg` | — |  |
 | `toolz.chordz.jpg` | — |  |
 | `toolz.drumz.jpg` | — |  |

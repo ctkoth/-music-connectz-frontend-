@@ -1,0 +1,25 @@
+// Where a notification points, as a button: the server writes the target into `item_id` and this only reads it.
+//   post:<id>              -> open that post
+//   welcome:<step>:<tab>   -> the app the reminder is about
+//   lilith:<id>            -> Lilith
+//   battle|venue|collab|playlist:<id> -> that app
+// Anything else has no button (never a made-up one).
+export function notifTarget(n) {
+  const id = String(n?.item_id || "");
+  let m = id.match(/^post:(\d+)$/);
+  if (m) return { label: n.text?.startsWith("Your post") ? "Open your post" : "Open the post", href: `/p/${m[1]}` };
+  m = id.match(/^welcome:([a-z]+):([a-z0-9_-]+)$/);
+  if (m) return { label: ({ persona: "Pick my PersonaZ", score: "Get my score", post: "Make a post", rate: "Rate a post", return: "See what to do", personality: "Add my PersonaliteZ", languages: "Add my languages", nationalities: "Add where I am from", sign: "Set my birthday", religion: "Open it (optional)", politics: "Open it (optional)", preferences: "Open it (optional)", substances: "Open it (optional)", health: "Open HealthZ" })[m[1]] || "Open it", tab: m[2] };
+  if (/^funnel:\d+$/.test(id)) return { label: "See where they go", tab: "funnelz" };
+  if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };
+  // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
+  m = id.match(/^(battle|venue|collab|playlist):\d+$/);
+  if (m) {
+    const own = /^Your /.test(n.text || "");
+    return { label: ({ battle: own ? "See your battle" : "Open the battle", venue: own ? "See your night" : "See the night",
+                       collab: own ? "Open your collab" : "Open the deal", playlist: own ? "Open your playlist" : "Open the playlist" })[m[1]],
+             tab: ({ battle: "battlez", venue: "venuez", collab: "collabz", playlist: "playlistz" })[m[1]] };
+  }
+  return null;
+}
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post" };

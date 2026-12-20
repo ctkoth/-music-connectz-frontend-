@@ -234,6 +234,7 @@ const NOTE = {
   "personaz.actor.jpg": "Actor is not one of the 11 PersonaZ in personas.py or the registry",
   "personaz.actress.jpg": "Actress is not one of the 11 PersonaZ in personas.py or the registry",
   "profilez.religionz.jpg": "ProfileZ has a religion field but no icon slot for it",
+  "profilez.politicz.jpg": "ProfileZ has a politics field but no icon slot for it; its art is drawn beside the field instead",
   "lilith.routinez.jpg": "no Lilith Routines tab or key; HabitZ (habitz.png) is the nearest surface",
   "logo.jpg": "the logo is registered as logo.png -> /mcz-logo-v5.jpg at the site root",
   "mcz-logo-v5.jpg": "the same logo is already served from the site root (/mcz-logo-v5.jpg)",

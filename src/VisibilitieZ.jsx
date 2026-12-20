@@ -28,7 +28,7 @@ const NAMES = {
   display_name: "Display name", first_name: "First name", last_name: "Last name",
   bio: "Bio", personas: "PersonaZ", links: "Links", badge_title: "Badge title",
   avatar: "Avatar", gender: "Gender", sign: "Star sign", regions: "Regions",
-  nationalities: "Nationalities", sober: "Sober", personality: "PersonalitieZ",
+  nationalities: "Nationalities", sober: "Sober", personality: "PersonalitieZ", religion: "ReligionZ", politics: "PoliticZ",
   attracted_to: "Attracted to", age: "Age", birthday: "Birthday",
   location: "Location", substances: "SubstanceZ",
   superfan: "On artists' SuperfanZ 🫶 lists",

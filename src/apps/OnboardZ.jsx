@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { celebrate } from "../celebrate.js";
-import { Gift, Copy, Check, User, Star, Send, ArrowRight, PartyPopper, Cake, Info, Swords, ChevronDown, Compass } from "lucide-react";
+import { Bell, Gift, Copy, Check, User, Star, Send, ArrowRight, PartyPopper, Cake, Info, Swords, ChevronDown, Compass } from "lucide-react";
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
@@ -10,6 +10,7 @@ import { goToSpot } from "../goto.js";
 import { SPINAZ, ENERGY } from "../resources.js";
 import IntentPicker from "../components/IntentPicker.jsx";
 import { appsFor } from "../beginnerApps.js";
+import { enablePush, pushState, pushSupport } from "../push.js";
 import { handOff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
 import { storedTrialApp } from "../trialToken.js";
@@ -97,6 +98,20 @@ export default function OnboardZ() {
   const [ref, setRef] = useState(null);
   const [done, setDone] = useState(loadDone);
   const [copied, setCopied] = useState(false);
+  // Notifications come FIRST (Corey): reminders and "somebody posted" notices only reach a member who has said yes. The step exists only
+  // where this browser can do push and has not been told no; the browser's own prompt appears when the button is pressed, never on load.
+  const [pushMsg, setPushMsg] = useState("");
+  const pushable = (() => { try { return pushSupport().ok && Notification.permission !== "denied"; } catch { return false; } })();
+  const pushOn = (() => { try { return Notification.permission === "granted"; } catch { return false; } })();
+  async function turnOnPush() {
+    setPushMsg("");
+    try {
+      const s = await pushState();
+      if (!s?.enabled) { setPushMsg("Notifications by push are not switched on here yet — you'll still see them in the bell."); mark("notify"); return; }
+      await enablePush(s.public_key);
+      mark("notify"); setPushMsg("Notifications are on.");
+    } catch (e) { setPushMsg(e?.message || "Couldn't turn them on."); }
+  }
   const [claim, setClaim] = useState(null); // OnboardZ completion reward result
   const [bday, setBday] = useState("");
   const [savingBday, setSavingBday] = useState(false);
@@ -145,6 +160,12 @@ export default function OnboardZ() {
   }
 
   const steps = [
+    ...(pushable ? [{ key: "notify", icon: <Bell size={18} />, title: "Turn on notifications",
+      desc: "So you hear when somebody rates or comments on your work, and about new posts, battles and collabs.",
+      what: "Your phone or browser asks once. You choose which kinds in Notification settings, and you can switch them all off again.",
+      why: "Almost everything here is two-sided: a rating, a battle, a collab. A reply you never hear about is a reply that did not happen.",
+      how: "Press the button, then allow when your browser asks. Free. 'New post' notices stay in the bell unless you choose push for them.",
+      done: pushOn || !!done.notify, act: turnOnPush, cta: "Turn them on" }] : []),
     { key: "score", icon: <Star size={18} />, title: "Get your first score",
       desc: `Free — record or upload 8–15 seconds in ${COACH_NAME[coach]}, and the AI coach scores it out of 10 and says what to fix.`,
       what: "One take, scored by the coach — the number, what worked, and the one thing to fix first.",
@@ -215,7 +236,7 @@ export default function OnboardZ() {
   ];
 
   // Every step's link opens the app the task lives in and lands on the control.
-  const go = (s) => { s.onGo?.(); goToSpot(s.tab, s.target); };
+  const go = (s) => { if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
 
   const complete = steps.filter((s) => s.done).length;
   // The bonus asks for what makes a member stay — a score, a post, ratings — not the profile paperwork.
@@ -256,6 +277,7 @@ export default function OnboardZ() {
                   )}
                 </div>
                 <p className="text-[12px] text-white/50">{s.desc}</p>
+                {s.key === "notify" && pushMsg && <p role="status" className="text-[12px] text-emerald-300">{pushMsg}</p>}
 
                 {/* The point of OnboardZ: say what it is, why it's worth doing,
                     and exactly how — not just a checkbox to clear. */}

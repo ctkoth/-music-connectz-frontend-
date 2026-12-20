@@ -20,6 +20,7 @@ import MemberName from "../MemberName.jsx";
 import { FollowToggle, MemberStatus } from "../components/MemberRow.jsx";
 import { PersonalityFilter, personalityQuery } from "../PersonalitieZ.jsx";
 import { ReligionFilter, religionQuery, useReligions } from "../ReligionZ.jsx";
+import { PoliticsFilter, politicsQuery, usePolitics } from "../PoliticZ.jsx";
 import { LanguageFilter, languageQuery, useLanguages } from "../LanguageZ.jsx";
 import { SignLink } from "../components/Horoscope.jsx";
 import { goToSpot, goToTab } from "../goto.js";
@@ -46,7 +47,7 @@ function Chip({ on, children, ...rest }) {
   );
 }
 
-function MemberCard({ m, religionLabel, languageLabel }) {
+function MemberCard({ m, religionLabel, politicsLabel, languageLabel }) {
   return (
     <div className="re-card space-y-2">
       <div className="flex items-center gap-3">
@@ -77,6 +78,9 @@ function MemberCard({ m, religionLabel, languageLabel }) {
         {/* The label comes from the SAME lookup the filter builds, off the
             server's own list — never re-derived from the key by guessing at
             a title case, which is the second place this list would live. */}
+        {m.politics && politicsLabel?.[m.politics] && (
+          <span className="pill">🗳️ {politicsLabel[m.politics]}</span>
+        )}
         {m.religion && religionLabel[m.religion] && (
           <span className="pill">🕊️ {religionLabel[m.religion]}</span>
         )}
@@ -107,6 +111,7 @@ function MemberCard({ m, religionLabel, languageLabel }) {
 export default function VybeZ() {
   const [personality, setPersonality] = useState({});
   const [religions, setReligions] = useState([]);
+  const [politics, setPolitics] = useState([]);
   const [langFilter, setLangFilter] = useState([]);
   const [genders, setGenders] = useState([]);
   const [soberOnly, setSoberOnly] = useState(false);
@@ -140,6 +145,8 @@ export default function VybeZ() {
   // a hundred cards on one page each firing their own request, the exact
   // per-row cost this app has already paid for once (see the feed/member
   // search N+1 writeup in CLAUDE.md).
+  const politicsList = usePolitics();
+  const politicsLabel = useMemo(() => Object.fromEntries(politicsList.map((r) => [r.key, r.label])), [politicsList]);
   const religionList = useReligions();
   const religionLabel = useMemo(
     () => Object.fromEntries(religionList.map((r) => [r.key, r.label])),
@@ -155,6 +162,8 @@ export default function VybeZ() {
     const parts = ["vybez=1"];       // names this surface, so the 18+ rule applies to it and not to other member pickers
     const p = personalityQuery(personality);
     if (p) parts.push(p);
+    const pq = politicsQuery(politics);
+    if (pq) parts.push(pq);
     const rq = religionQuery(religions);
     if (rq) parts.push(rq);
     const lq = languageQuery(langFilter);
@@ -188,7 +197,7 @@ export default function VybeZ() {
         setError(e.message || "Couldn't run that search.");
       })
       .finally(() => setLoading(false));
-  }, [personality, religions, langFilter, genders, soberOnly, ageMin, ageMax, maxKm, ranges, avoid, avoidUpTo]);
+  }, [personality, religions, politics, langFilter, genders, soberOnly, ageMin, ageMax, maxKm, ranges, avoid, avoidUpTo]);
 
   // Debounced, because three of these filters are TEXT INPUTS and `search`
   // is in the effect's deps. Typing "25" into age-min fired two full member
@@ -265,6 +274,7 @@ export default function VybeZ() {
         {more && (
           <div className="space-y-4">
             <ReligionFilter value={religions} onChange={setReligions} />
+            <PoliticsFilter value={politics} onChange={setPolitics} />
             <LanguageFilter value={langFilter} onChange={setLangFilter} />
             {subScale && (
               <div className="space-y-2">
@@ -342,7 +352,7 @@ export default function VybeZ() {
         rows.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((m) => (
-              <MemberCard key={m.username} m={m} religionLabel={religionLabel} languageLabel={languageLabel} />
+              <MemberCard key={m.username} m={m} religionLabel={religionLabel} politicsLabel={politicsLabel} languageLabel={languageLabel} />
             ))}
           </div>
         ) : (

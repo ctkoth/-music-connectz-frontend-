@@ -1,9 +1,9 @@
-// The first session's order, as pure decisions (runs in node). The PERSONA first (a foundation, and what the apps
+// The first session's order, as pure decisions (runs in node). NOTIFICATIONS first (so everything after can reach them), then the PERSONA first (a foundation, and what the apps
 // suggested to a beginner are chosen from), then a score, then the actions that make a member stay (a post, ratings), then the other profile fields, asked once the member has a reason to fill them.
 import { FOCUS_COACHES } from "./focus.js";
 
 export const CORE = ["score", "post", "rate"];          // what the completion bonus asks for
-export const ORDER = ["profile", "score", "post", "rate", "skills", "birthday", "heritage", "refer"];
+export const ORDER = ["notify", "profile", "score", "post", "rate", "skills", "birthday", "heritage", "refer"];
 
 /** Steps in ORDER; unknown keys keep their place at the end. */
 export const ordered = (steps) => [...steps].sort((a, b) => (ORDER.indexOf(a.key) + 99) % 99 - (ORDER.indexOf(b.key) + 99) % 99);

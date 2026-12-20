@@ -53,7 +53,7 @@ export default function ReligionZ({ value, onChange }) {
   return (
     <div>
       <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-        🕊️ ReligionZ
+        <img src="/icons/profilez.religionz.jpg" alt="" className="h-6 w-6 rounded-md" /> ReligionZ
       </p>
       <p className="mb-2 text-[11px] leading-relaxed text-white/55">
         A declaration, not a score — no family or branch on this list is ranked above another,

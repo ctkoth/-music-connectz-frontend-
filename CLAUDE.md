@@ -4324,3 +4324,18 @@ Backend first (`memberpath.py`, `MemberStep`; its CLAUDE.md has the rules). `com
 - **OnboardZ asks for the persona first** (`onboardOrder.ORDER`: profile, then score, post, rate…; the bonus still asks only for score, post and ratings). Once there is a persona, an "Apps to start with, for what you play" card (`beginnerApps.js`, declared personas only, each with its reason, every tab checked against App.jsx by a test) answers "what do I do here"; nobody with a persona gets the defaults. Nothing opens or costs anything until tapped.
 - **A take opens and shares the post made from it** (`t.post_url`, set when `TakePostView` posts; "You posted this one · Open the post · Share the post"), on every row including Other's work.
 - Not driven in a browser. **Merge the backend first**: an older server answers 404 and MemberPaths shows its error only to the owner.
+
+## PoliticZ, reminders for new members, new-post notices, and a button on every notification (Dec 2026)
+
+Backend first (`politicz.py`, `welcome_nudges.py`, `newpost_notify.py`; its CLAUDE.md has the rules).
+
+- **PoliticZ** (`PoliticZ.jsx`, Corey's neon art at `public/icons/profilez.politicz.jpg`): a grouped dropdown in ProfileZ ("Where I sit", "My outlook", "Something else"; the list and note are `/api/economy/politicz/`) and a filter + card chip in VybeZ. It is ReligionZ's shape and the same rule, a declaration and never a score. **Unlike ReligionZ it is PRIVATE until the member chooses**, said above the dropdown before anything is picked, and a search cannot reveal it for anybody who has not shown it. ReligionZ now draws its own art beside its header (it had an icon file and no slot).
+- **Notifications carry their target** (`notifTarget.js`): the server writes `item_id` (`post:<id>`, `welcome:<step>:<tab>`, `lilith:<id>`) and the bell draws a button from it ("Open the post", "Get my score"…), never a made-up one. The author of a post is told "Your post is live" with the same button.
+- **New-member reminders** (kind `welcome`, hourly `send_welcome_nudges`): in a member's first two weeks, the next step they have not done, in OnboardZ's order, at most every 12 hours and twice per step; never to someone here now. **New-post notices** (kind `newpost`): every member's bell, push OFF by default, public posts only. Both are mutable in notification settings and pay and cost nothing.
+- Not driven in a browser. **Merge the backend first.**
+
+## OnboardZ asks for notifications first; the bell opens what a member made (Dec 2026)
+
+- **Order for a new member: notifications, then persona, then score, post, ratings, then the rest** (`onboardOrder.ORDER`). The notifications step (`OnboardZ.jsx`, only where this browser can do push and has not been told no) asks the browser's own permission when the button is pressed, never on load, and says what it is for before; the welcome bonus still asks only for score, post and ratings.
+- **`notifTarget.js`** reads `item_id` (`post:`, `battle:`, `venue:`, `collab:`, `playlist:`, `lilith:`, `welcome:<step>:<tab>`) into a button; the labels for the optional profile steps say "(optional)" where the topic is sensitive. Unknown ids get no button.
+- Not driven in a browser. **Merge the backend first.**

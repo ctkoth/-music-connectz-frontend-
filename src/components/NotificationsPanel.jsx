@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Bell, X, Check, Loader2 } from "lucide-react";
 import { api } from "../api.js";
+import { goToSpot } from "../goto.js";
+import { KIND_LABEL, notifTarget } from "../notifTarget.js";
 import PushSettings from "./PushSettings.jsx";
 import HabitSchedules from "./HabitSchedules.jsx";
 import NextTakeToggle from "./NextTakeToggle.jsx";
@@ -137,10 +139,18 @@ export default function NotificationsPanel({ isOpen, onClose }) {
                     <div className="flex items-center gap-2 mb-1">
                       <Bell size={14} className="text-mcz-cyan flex-shrink-0" />
                       <span className="text-[11px] uppercase tracking-wider text-mcz-cyan/70">
-                        {notif.kind === "habit_reminder" ? "Habit Reminder" : notif.kind === "task_reminder" ? "Task Reminder" : notif.kind === "lilith_done" ? "Lilith ticked it" : "Update"}
+                        {KIND_LABEL[notif.kind] || "Update"}
                       </span>
                     </div>
                     <p className="text-sm text-white break-words">{notif.text}</p>
+                    {(() => {
+                      const t = notifTarget(notif);
+                      if (!t) return null;
+                      const cls = "mt-1.5 inline-block rounded-md bg-mcz-cyan/15 px-2.5 py-1 text-[12px] font-semibold text-mcz-cyan hover:bg-mcz-cyan/25";
+                      return t.href
+                        ? <a href={t.href} className={cls}>{t.label} →</a>
+                        : <button type="button" className={cls} onClick={() => goToSpot(t.tab)}>{t.label} →</button>;
+                    })()}
                     <p className="text-[11px] text-white/55 mt-1">
                       {new Date(notif.created_at).toLocaleDateString("en-US", {
                         month: "short",

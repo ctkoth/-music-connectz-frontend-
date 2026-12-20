@@ -1484,6 +1484,16 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "politicz",
+        "label": "PoliticZ",
+        "file": "profilez.politicz.jpg",
+        "art": "/icons/profilez.politicz.jpg",
+        "key": null,
+        "status": "unplaced",
+        "note": "ProfileZ has a politics field but no icon slot for it; its art is drawn beside the field instead",
+        "also": []
+      },
+      {
         "child": "preferencez",
         "label": "PreferenceZ",
         "file": "profilez.preferencez.png",

@@ -7,6 +7,7 @@ import { Loader2, Save, Zap, Gift, Copy, Check, Users, Trash2, ShieldCheck, Load
 import { api, tokenStore } from "../api.js";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import ReligionZ from "../ReligionZ.jsx";
+import PoliticZ from "../PoliticZ.jsx";
 import LanguageZ from "../LanguageZ.jsx";
 import GlowColor from "../components/GlowColor.jsx";
 import { ProfileFieldsEditor, deviceTimezone } from "../components/ProfileFieldz.jsx";
@@ -636,6 +637,8 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
   // for "hasn't said". Same shape as personality: what this screen holds is
   // exactly what the column holds.
   const [religion, setReligion] = useState("");
+  // PoliticZ — one declared stance, or ""; private until the member shows it (backend politicz.py)
+  const [politics, setPolitics] = useState("");
   // LanguageZ — {lang_key: "beginner"|"intermediate"|"fluent"}. Same shape
   // SubstanceZ already holds for "what, and how often".
   const [languages, setLanguages] = useState({});
@@ -743,6 +746,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       setSober(!!d?.sober);
       setPersonality(d?.personality || "");
       setReligion(d?.religion || "");
+      setPolitics(d?.politics || "");
       setLanguages(d?.languages && typeof d.languages === "object" ? d.languages : {});
       setPartners(Array.isArray(d?.attracted_to) ? d.attracted_to : []);
       const got = Object.fromEntries(PF_KEYS.map((k) => [k, d?.[k] ?? (["genres", "influences", "gear", "inventory"].includes(k) ? [] : "")]));
@@ -805,7 +809,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       await api("/api/economy/profile/", {
         method: "POST",
         body: { bio, substances: sober ? {} : subs, sober, attracted_to: partners,
-                nationalities: nats, personality, religion, languages, ...(pf || {}) },
+                nationalities: nats, personality, religion, politics, languages, ...(pf || {}) },
       });
       setMe(d);
       setSaved(true);
@@ -1159,6 +1163,9 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           Shia, ...). Same shape and same reasoning as PersonalitieZ above:
           a declaration filterable everywhere, never a score. */}
       <ReligionZ value={religion} onChange={setReligion} />
+
+      {/* PoliticZ — same shape, but PRIVATE until the member chooses who may see it; the note says so before anything is picked. */}
+      <PoliticZ value={politics} onChange={setPolitics} />
 
       {/* LanguageZ — languages spoken AND how well, grouped by region.
           Multi-select where ReligionZ is one-of, because a member commonly
