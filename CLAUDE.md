@@ -4381,3 +4381,12 @@ Changes from it: (1) `NextBar` (`nextBar.js`, `components/NextBar.jsx`) puts a *
 ## The personality test is worded for the member's PersonaZ
 
 The test asks for `?persona=` (a logged-in member's first declared persona, or `?persona=` in the URL for a visitor) and the server words the first four statements per axis for their work (`personalityz.PERSONA_BANK`: producer, designer, writer, video, developer, manager; every other persona keeps the music wording). Ids and the side at each position are unchanged, so scoring, balance and the advanced statements are identical and a code means the same whichever wording was asked; the screen says which wording it used. Backend first.
+
+## Anything that lists something opens it (Corey, Dec 2026)
+
+A row that states a fact and goes nowhere is the dead end this file keeps naming. The profile checklist showed ticked items with no way back to edit
+them and unticked ones with a button only; **every row is one tap now** (the whole row, "Add it →" or "Edit →", landing on the control). Also done:
+MembershipZ's "App by app" names open that app, CallZ's recent calls open the other member, JournalZ's On this day rows open that day's entries.
+**The audit is NOT finished.** A scan of every rendered list found ~255 candidates (about half are dropdown options or chart ticks); the real ones still
+without a tap include BugZ rows, FunnelZ rows, SpecZ's stranded list, BudgetTrends categories, SentenceZ's "Your reads", MetricZ cards, DupeZ groups and
+BodieZ's muscle and step lists. Rule for new screens: a list row is a button to where its thing lives.

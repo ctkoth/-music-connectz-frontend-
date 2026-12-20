@@ -7,6 +7,8 @@ import { goToSpot } from "../goto.js";
 // simply absent for a known minor (the server decides). A failed fetch renders nothing.
 const SPOT = { personality: "personalitiez", health: "healthz" };
 
+const go = (i) => goToSpot(i.key === "health" ? "healthz" : i.tab, SPOT[i.key] || i.key);
+
 export default function ProfileChecklist() {
   const [d, setD] = useState(null);
   useEffect(() => { api("/api/economy/profile/checklist/").then(setD).catch(() => {}); }, []);
@@ -17,13 +19,14 @@ export default function ProfileChecklist() {
       <p className="mt-1 text-[11px] text-white/55">{d.note}</p>
       <ul className="mt-2 space-y-1">
         {d.items.map((i) => (
-          <li key={i.key} className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span aria-hidden>{i.done ? "✅" : "⬜"}</span>
-            <span className={i.done ? "text-white/60" : "text-white"}>{i.label}</span>
-            {!i.done && <>
-              <span className="text-white/55">{i.text}</span>
-              <button type="button" className="rounded-md bg-mcz-cyan/10 px-2 py-0.5 font-semibold text-mcz-cyan hover:bg-mcz-cyan/20" onClick={() => goToSpot(i.key === "health" ? "healthz" : i.tab, SPOT[i.key] || i.key)}>Add it →</button>
-            </>}
+          <li key={i.key} className="text-[12px]">
+            <button type="button" onClick={() => go(i)} aria-label={`${i.done ? "Edit" : "Set"} ${i.label}`}
+              className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-white/5">
+              <span aria-hidden>{i.done ? "✅" : "⬜"}</span>
+              <span className={`flex-1 ${i.done ? "text-white/70" : "font-semibold text-white"}`}>{i.label}</span>
+              <span className="font-semibold text-mcz-cyan">{i.done ? "Edit →" : "Add it →"}</span>
+            </button>
+            {!i.done && <p className="pl-8 pr-1 text-white/55">{i.text}</p>}
           </li>
         ))}
       </ul>

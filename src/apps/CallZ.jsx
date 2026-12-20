@@ -16,6 +16,7 @@
 // this backend runs gunicorn with no ASGI and no channels layer, so there are
 // no WebSockets to signal over. Polling costs a few seconds at connect and
 // nothing afterwards — the audio never touches the server.
+import { openMember } from "../goto.js";
 import PlansLink from "../components/PlansLink.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onHandoff } from "../handoff.js";
@@ -394,7 +395,7 @@ export default function CallZ() {
                   className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] text-white/85">
-                    {c.direction === "outgoing" ? "→" : "←"} {c.other}
+                    {c.direction === "outgoing" ? "→" : "←"} <button type="button" className="text-mcz-cyan hover:underline" onClick={() => openMember(c.other)}>{c.other}</button>
                   </span>
                   <span className="block text-[10px] text-white/50">
                     {c.status}{c.billed_seconds || c.elapsed_seconds

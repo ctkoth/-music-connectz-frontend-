@@ -611,10 +611,11 @@ export default function JournalZ() {
           {look.count === 0 && <p className="text-[12px] text-white/60">
             Nothing on this date in another year yet — this one grows as you keep it.</p>}
           {asList(look.years).map((e) => (
-            <div key={e.id} className="rounded-lg border border-white/[0.06] p-2">
-              <p className="text-[11px] text-mcz-gold">{e.day}</p>
+            <button type="button" key={e.id} className="block w-full rounded-lg border border-white/[0.06] p-2 text-left hover:border-mcz-cyan/40"
+                    onClick={() => { setView("mine"); setDayFilter(e.day); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              <p className="text-[11px] text-mcz-gold">{e.day} <span className="text-mcz-cyan">· open →</span></p>
               <p className="text-[12px] text-white/70">{e.title || e.body?.slice(0, 120)}</p>
-            </div>
+            </button>
           ))}
         </div>
       )}

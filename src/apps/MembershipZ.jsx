@@ -14,6 +14,7 @@ import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
 import PlanMonth from "../components/PlanMonth.jsx";
 import SpinazPlans from "../components/SpinazPlans.jsx";
+import { goToTab } from "../goto.js";
 import { APP_BENEFITS, TIER_BLURB, TIER_MATRIX, TIER_ORDER } from "../tierBenefits.js";
 
 const ANDROID_BUILD = BUILDS.find((b) => b.key === "android");
@@ -278,9 +279,10 @@ function MembershipZInner() {
           <div className="mt-3 space-y-3">
             {APP_BENEFITS.map((a) => (
               <div key={a.app}>
-                <p className="flex items-center gap-2 text-[11px] font-bold text-white">
-                  <IconImg icon={a.icon} alt="" className="h-4 w-4 rounded" /> {a.app}
-                </p>
+                <button type="button" onClick={() => goToTab(a.icon.replace(/\.png$/, ""))} title={`Open ${a.app}`}
+                        className="flex items-center gap-2 text-[11px] font-bold text-white hover:text-mcz-cyan">
+                  <IconImg icon={a.icon} alt="" className="h-4 w-4 rounded" /> {a.app} <span aria-hidden className="text-mcz-cyan">→</span>
+                </button>
                 {TIER_ORDER.map((t) => a[t] === "—" ? null : (
                   <p key={t} className="pl-6 text-[11px] leading-relaxed text-white/55">
                     <span className={`mr-1 font-semibold ${t === mine ? "text-mcz-ember" : "text-white/55"}`}>
