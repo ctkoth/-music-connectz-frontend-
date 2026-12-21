@@ -31,7 +31,7 @@ export default function ModulatorPanel({ tracks, allowed, bpm, songEnd, onWrite,
         </div>
       ) : (
         <div className="mt-2 space-y-2">
-          <p className="text-white/60">Writes points into the lane from bar 1 for the bars you choose, replacing what the lane held in that stretch. They are ordinary points: move or delete them in Tracks, and the bounce plays them. It is not a live modulator and it has no other sources (envelopes, notes). Free; nothing leaves the device. Undo puts the lane back.</p>
+          <p className="text-white/60">Writes points into the lane from bar 1 for the bars you choose, replacing what the lane held in that stretch. They are ordinary points: move or delete them in Tracks, and the bounce plays them. It is not a live modulator and it has no note-triggered sources. Random steps are seeded, so the same settings always write the same steps. Free; nothing leaves the device. Undo puts the lane back.</p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1 text-white/70">Track
               <select className="neon-input !w-auto !py-1" data-nomemo="true" value={tr?.id || ""} onChange={(e) => setTrackId(e.target.value)}>

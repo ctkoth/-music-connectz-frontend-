@@ -3,12 +3,15 @@
 // Pure and tested.
 import { MAX_POINTS, PARAMS } from "./automation.js";
 
-export const SHAPES = [["sine", "Sine"], ["triangle", "Triangle"], ["square", "Square"], ["saw", "Saw (ramp up)"]];
+export const SHAPES = [["sine", "Sine"], ["triangle", "Triangle"], ["square", "Square"], ["saw", "Saw (ramp up)"], ["random", "Random steps (sample & hold)"], ["envelope", "Envelope (hit and fade, each cycle)"]];
 export const RATES = [[0.25, "1/16 note"], [0.5, "1/8 note"], [1, "1 beat"], [2, "2 beats"], [4, "1 bar"], [8, "2 bars"]];   // cycle length in beats
 export const STEPS_PER_CYCLE = 16;
 const STEP_EDGE = 0.012;                          // a square's two points sit this far apart (the lane keeps points 10 ms apart)
 
-const wave = (shape, ph) => {                      // -1..1 for a phase 0..1
+// A seeded hash, so the same request always writes the same "random" steps (what was seen is what is heard and bounced).
+const rnd = (k) => { let x = (k + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; x ^= x >>> 16; return ((x >>> 0) % 100000) / 100000; };
+const wave = (shape, ph) => {
+  if (shape === "envelope") return -1 + 2 * Math.exp(-5 * ph);   // jumps to the top at each cycle's start, then fades toward the bottom                      // -1..1 for a phase 0..1
   if (shape === "triangle") return ph < 0.5 ? -1 + 4 * ph : 3 - 4 * ph;
   if (shape === "square") return ph < 0.5 ? 1 : -1;
   if (shape === "saw") return -1 + 2 * ph;
@@ -25,6 +28,13 @@ export function lfoPoints(param, { shape = "sine", beats = 1, depth = 3, center,
   const cyc = (beats * 60) / bpm;                 // seconds per cycle
   const clampV = (v) => Math.max(sp.min, Math.min(sp.max, v));
   const out = [];
+  if (shape === "random") {                       // one held value a cycle, a new one each time, within the depth
+    for (let t = from, k = 0; t < to && out.length < MAX_POINTS - 4; k++, t = from + k * cyc) {
+      const v = clampV(mid + d * (rnd(k) * 2 - 1));
+      out.push({ t: +t.toFixed(4), v }, { t: +Math.min(to, t + cyc - STEP_EDGE).toFixed(4), v });
+    }
+    return out;
+  }
   if (shape === "square") {
     for (let t = from, k = 0; t < to && out.length < MAX_POINTS - 4; k++, t = from + (k * cyc) / 2) {
       const v = clampV(mid + (k % 2 === 0 ? d : -d));
