@@ -1107,6 +1107,7 @@ function Home() {
           <SoundzButton onClick={() => setSoundzOpen(true)} />
           <SoundToggle />
           <LangPicker />
+          <a href="https://musicconnectz.net/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-1.5 text-base leading-none hover:bg-white/10">📖</a>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
           <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
@@ -1432,6 +1433,16 @@ function PublicTool({ title, heading, blurb, el, pitch, cta }) {
 // Reaper and Pro Tools all use every pixel. Everything else keeps the readable column.
 const DAW_TABS = new Set(["arsenal", "fruitymobius", "witchcraft", "azrael", "trumptoupee", "formulawon", "intuition", "studiodragon"]);
 
+// The guide, one tap from every page: fixed top right, above the sticky header's content.
+function GuideIcon() {
+  return (
+    <a href="https://musicconnectz.net/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
+       className="fixed right-2 top-2 z-[70] flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-base leading-none hover:border-mcz-cyan/60">
+      📖
+    </a>
+  );
+}
+
 export default function App() {
   const { user } = useAuth();
   useEffect(() => { protectNames([user?.username, user?.display_name]); }, [user?.username, user?.display_name]);
@@ -1507,6 +1518,7 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {!user && <JoinBar />}
+    {!user && <GuideIcon />}
     </Suspense>
   );
 }

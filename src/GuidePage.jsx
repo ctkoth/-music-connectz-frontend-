@@ -31,7 +31,7 @@ export default function GuidePage() {
         Every app, grouped by what you use it for. Tap any app to open it. Each one shows what it does and what it costs before you use it.
       </p>
 
-      <GuideList />
+      <GuideList search />
 
       <div className="mt-8 rounded-xl border border-mcz-ember/25 bg-mcz-ember/[0.07] p-4 text-center">
         <p className="mb-3 text-sm text-white/80">Try a coach for free, no account needed.</p>
