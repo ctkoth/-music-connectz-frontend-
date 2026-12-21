@@ -4443,3 +4443,7 @@ Audit first: layers, masks, selections, curves, clone/heal, text styles, actions
 - **Shapes** (`layers.js` `SHAPES`, `shapePoints`, `render.js`): Rounded rectangle (Corners 0-50% of the short side), Triangle, Star, Hexagon beside the original Rectangle, Ellipse and Line. Junk kinds become a rectangle; polygons are tested to stay inside their box. A project saved before this has no `corner` and draws at 20%.
 - Driven at 412px: the three filters in the list, a star dragged onto the canvas, no sideways scroll, no console errors. Not driven: applying each filter to a real photo, Safari (`roundRect` needs a current browser; older ones skip the rounded shape).
 - Still not built: Liquify, skew / perspective transform, content-aware fill, rulers and a grid overlay.
+
+## Lilith wave 13: This Evening
+
+Backend first (`lilith_evening.py`; its CLAUDE.md has the rules). `EveningField` (task panel, `data-tour="lilith-evening"`) is a checkbox that says before it is touched that it is free and only groups; for a task outside Today it is disabled and says to move it to Today first. In Today, `eveningLast` puts the server's `evening` tasks after the rest (stable, each group keeps its order) under a "🌙 This evening" heading, and only when not searching. The client decides nothing: the flag is the server's, which is false outside Today. Driven at 412px: Morning email, the heading, then Evening call; no sideways scroll, no errors. Merge the backend first: an older server sends no `evening`, so nothing is grouped. Not driven: Premium/StatZ (no count to differ).

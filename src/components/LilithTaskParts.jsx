@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { afterBody, dueBody, dueText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, timesBody, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
+import { afterBody, dueBody, dueText, eveningBody, eveningText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, timesBody, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -182,6 +182,27 @@ export function Checklist({ task, limit, onChange }) {
       <p className="text-[11px] text-white/45">
         {lineHint(task, limit)}{limit ? " · " : ""}Steps pay nothing, and finishing them doesn't tick the task — that's yours to press.
       </p>
+      {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
+// Wave 13: mark a Today task for the evening. The server refuses it anywhere else and says why.
+export function EveningField({ task, onSaved }) {
+  const [err, setErr] = useState("");
+  const blocked = task.bucket !== "today" && !task.evening;
+  async function toggle(on) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/`, { method: "PATCH", body: eveningBody(on) });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That didn't save."); }
+  }
+  return (
+    <div className="space-y-1" data-tour="lilith-evening">
+      <label className={`flex items-center gap-2 ${blocked ? "text-white/40" : ""}`}>
+        <input type="checkbox" checked={!!task.evening} disabled={blocked} onChange={(e) => toggle(e.target.checked)} /> 🌙 This evening
+      </label>
+      <p className="text-[11px] text-white/55">{eveningText(task)}</p>
       {err && <p className="text-[11px] text-mcz-ember">{err}</p>}
     </div>
   );

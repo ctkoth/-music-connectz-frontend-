@@ -190,3 +190,20 @@ test("an area filter and chip read the server's effective area", () => {
   assert.equal(_ac(rows[1]), "");   // through a project: the project chip already says it
   assert.equal(_ac(rows[2]), "");
 });
+
+import { eveningLast, firstEvening, eveningBody, eveningText } from "./lilithTasks.js";
+
+test("evening tasks sit after the rest of today and each group keeps its order", () => {
+  const rows = [{ id: 1, evening: true }, { id: 2 }, { id: 3, evening: true }, { id: 4 }];
+  assert.deepEqual(eveningLast(rows).map((t) => t.id), [2, 4, 1, 3]);
+  assert.equal(firstEvening(eveningLast(rows)), 2);
+  assert.equal(firstEvening([{ id: 1 }]), -1);
+  assert.equal(firstEvening([{ id: 1, evening: true, done_at: "x" }]), -1, "a finished task starts no group");
+});
+
+test("the evening request and its words", () => {
+  assert.deepEqual(eveningBody(true), { evening: true });
+  assert.deepEqual(eveningBody(0), { evening: false });
+  assert.match(eveningText({ bucket: "anytime" }), /Move it to Today/);
+  assert.match(eveningText({ bucket: "today", evening: true }), /This evening/);
+});
