@@ -4455,3 +4455,13 @@ Backend first (`bodiez_notes.py`; its CLAUDE.md has the rules). `components/Lift
 ## JournalZ wave 6: Where & who
 
 Backend first (`JournalWhereView`; its CLAUDE.md has the rules). A fifth tab in the Calendar, counts & tags section lists the places you typed and the people you tagged with how many entries each is on and the last day; pressing a row filters the entry list to it (`place` / `person` in `listParams`, an `@` dropped), with a removable chip ("📍 Bristol ✕", "@sam ✕"). Rows are buttons with plain date text inside, never a `DateLink` (a button in a button). The server's note (counts, never a ranking, no coordinates) is shown as sent. Driven at 412px: three seeded entries, pressing @sam listed exactly the two that name sam, no sideways scroll, no errors. Merge the backend first: an older server answers 404 and the tab shows its error. Not built: a map.
+
+## VideoZ wave: detach a video's sound onto its own audio track
+
+Audit first: speed, transitions, aspect ratios, keyframes, ripple, markers, copy/paste and a frame hand-off to ImageZ were already there. The gap against Vegas and CapCut was splitting a clip's sound from its picture. `detachAudio` / `detachProblem` (`project.js`, pure, tested) and a **🔊 Detach sound** button on a selected video clip.
+
+- **Same file, same stretch, same moment**: the new audio clip copies the source, in / out, speed, volume, fades and start, so it stays in step with the picture; the video clip's volume goes to 0, so nothing is heard twice and nothing is lost. Undo is the editor's own (one step).
+- **It goes on the first audio track with room** for that stretch, else a new audio track (`addTrack`, which stops at the project's track limit and then does nothing).
+- **Refused with the reason** (`detachProblem`, shown as the button's tooltip and the button disabled): not a video clip, sound already off (volume 0), no clip, or the project's clip limit. An image or title has no sound to split.
+- Free, on the device, nothing uploaded. The audio clip is an `<audio>` element over the video file; the browser plays a video file's sound there. Driven at 412px with a real 3 s WebM that has a tone: the sound clip appeared on Audio 1 beside the picture, the button disabled itself, no sideways scroll, no errors. Not checked: by ear, a long clip, Safari (its handling of a video file in an audio element).
+- Not built: ducking music under a voice, reverse playback, and a freeze frame as a held still (the frame hand-off to ImageZ already exists for a snapshot).
