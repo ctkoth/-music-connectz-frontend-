@@ -172,6 +172,26 @@ export const GUIDE = [
     { icon: "🎭", name: "CharacterZ", tab: "characterz",
       does: "Your cast of characters for MangaZ and Anime ConnectZ, with a name, look, personality and voice." },
   ] },
+  { heading: "🧭 Inspired by", rows: [
+    // Product names are used only to say what a workflow is modeled on. The apps, names and art are our own.
+    { icon: "🎛️", name: "DawZ studios", tab: "dawz",
+      does: "Each studio is modeled on a DAW you may already know. Pick the one that feels familiar.",
+      tabs: [
+        ["⚔️ Arsenal: inspired by Pro Tools", "arsenal"],
+        ["🍊 Fruity Möbius: inspired by FL Studio", "fruitymobius"],
+        ["🎚️ Azrael: inspired by Reaper", "azrael"],
+        ["👱 Trump Toupee: inspired by Bitwig", "trumptoupee"],
+        ["🍏 FormulaWon: inspired by GarageBand", "formulawon"],
+        ["🧠 Intuition: inspired by Logic", "intuition"],
+        ["🐉 Studio Dragon: inspired by Studio One", "studiodragon"],
+      ] },
+    { icon: "📹", name: "VideoZ", tab: "videoz",
+      does: "A multitrack video editor inspired by Sony Vegas." },
+    { icon: "🎚️", name: "Mix ConnectZ", tab: "mixconnectz",
+      does: "Mastering inspired by eMastered, on your device." },
+    { icon: "💪", name: "BodieZ", tab: "bodiez",
+      does: "A workout log inspired by Jefit." },
+  ] },
   { heading: "🏠 Home", rows: [
     { icon: "💡", name: "ToolZ", tab: "toolz",
       does: "The home screen. Your most-used apps lead, the rest are grouped by purpose, and search covers all of them." },
