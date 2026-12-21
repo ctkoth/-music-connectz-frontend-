@@ -2,6 +2,7 @@
 // cell to add a note, click a note to remove it, drag a note's right edge to lengthen it. Free and on
 // the device; the edits are pianoroll.js's and the part goes back to the MIDI window to be heard or sent.
 import { useMemo, useRef, useState } from "react";
+import ScoreView from "./ScoreView.jsx";
 import { GAIN_PCT_MAX, gainLabel, panLabel } from "./partMix.js";
 import { GRIDS, barsFor, deleteSelected, isBlack, moveSelected, pitchName, quantize, rangeFor, resize, selectAll, setVelocity, setVelocitySelected, sortKeep, toggleAt, transpose } from "./pianoroll.js";
 
@@ -17,6 +18,7 @@ export default function PianoRoll({ part, onChange, onClose, mix = null, onMix =
   const setHearEdits = (v) => { setHearEditsRaw(v); try { localStorage.setItem("mcz_roll_hear", v ? "1" : "0"); } catch { /* not remembered */ } };
   const hear = (pitch) => { if (onAudition && hearEdits) onAudition(pitch); };
   const [sel, setSel] = useState(() => new Set());          // indexes of the selected notes
+  const [asScore, setAsScore] = useState(false);          // the same notes written as music (read-only)
   const [strength, setStrength] = useState(100);
   const [swing, setSwing] = useState(0);
   const [snapLen, setSnapLen] = useState(true);
@@ -132,10 +134,12 @@ export default function PianoRoll({ part, onChange, onClose, mix = null, onMix =
           </span>
         )}
         {onAudition && <label className="flex items-center gap-1 text-white/70" title="Plays a note as you add it, pick it up, or move it to a new pitch. The piano keys on the left always play."><input type="checkbox" checked={hearEdits} onChange={(e) => setHearEdits(e.target.checked)} /> Hear notes as I edit</label>}
+        <button type="button" className="re-link" aria-pressed={asScore} onClick={() => setAsScore((v) => !v)} data-tour="daw-score">{asScore ? "Show the roll" : "Show as a score"} · free</button>
         <button className="re-link ml-auto" onClick={onClose}>Done</button>
       </div>
       <p className="text-[11px] text-white/60">Click empty space to add a note. Click a note to select it (Shift adds more), drag to move it, drag its right edge to lengthen it, press Delete to remove it, arrows nudge it, Ctrl+A selects all. {notes.length} notes{sel.size ? `, ${sel.size} selected` : ""}.</p>
-      <div className="flex max-h-[420px] overflow-auto">
+      {asScore && <ScoreView notes={notes} />}
+      <div className={`flex max-h-[420px] overflow-auto ${asScore ? "hidden" : ""}`}>
         <div className="sticky left-0 z-10 shrink-0 bg-black/80">
           {pitches.map((p) => (
             <div key={p} onPointerDown={() => onAudition && onAudition(p)} className={`border-b border-black/40 pr-1 text-right text-[9px] leading-[14px] ${onAudition ? "cursor-pointer active:brightness-150" : ""} ${isBlack(p) ? "bg-neutral-800 text-white/50" : "bg-neutral-200 text-black/70"}`}

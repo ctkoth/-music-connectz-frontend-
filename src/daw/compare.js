@@ -105,7 +105,7 @@ export const COMPARE = {
       { f: "Mastering Assistant", s: "part", how: "Bounce sends the song to Mix ConnectZ's AI mastering, one press away rather than in the DAW.", proof: { mod: "session", name: "lengthOf" } },
       { f: "Session Players (bass, keys)", s: "part", how: "A bass and a keys player follow the Songwriter's chords, with a style, Busy and Hard each; strings, guitar and the like are not built, and they follow chords you picked, not a song you recorded.", proof: { window: "players" } },
       { f: "Stem Splitter", s: "no", how: "No separating a mixed song into parts." },
-      { f: "Score editor", s: "no", how: "No notation view." },
+      { f: "Score editor", s: "part", how: "Any MIDI part can be shown as written music from the piano roll: one staff, sixteenth-note rounding, ties, rests, chords, sharps. It is read-only, with no key signatures, triplets, beams or printing; you edit in the roll.", proof: { mod: "notation", name: "layout" } },
       ...shared("multitrack", "punch", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "bounce"),
     ],
   },
