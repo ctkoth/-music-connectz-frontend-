@@ -33,7 +33,7 @@ const S = {
   tempomap: { f: "Tempo and meter changes", s: "yes", how: "A change at any bar, stepped or gliding, with its own beats per bar; the grid, Snap, the click, the count-in and the counter follow it. Recordings stay where they were played.", proof: { mod: "tempoMap", name: "tempoSegments" } },
   keydetect: { f: "Key and tempo detection", s: "yes", how: "Listens to the instrumental for the key and to everything but vocals for the BPM, and says how sure it is.", proof: { mod: "instrumentalKey", name: "keySentence" } },
   bounce: { f: "Bounce to WAV", s: "yes", how: "A 24-bit WAV made by the same graph you hear, free; stems out to Mix ConnectZ.", proof: { mod: "session", name: "lengthOf" } },
-  video: { f: "Video track", s: "no", how: "No video on the timeline (VideoZ is the separate editor)." },
+  video: { f: "Video track", s: "part", how: "A Video window plays a picture along with the transport, with an offset for where the song starts. It is a reference only: not on the timeline and not in the bounce.", proof: { window: "video" } },
   scripting: { f: "Scripting", s: "no", how: "No scripts or macros." },
 };
 const shared = (...keys) => keys.map((k) => ({ ...S[k], shared: true }));
@@ -116,8 +116,8 @@ export const COMPARE = {
       { f: "Tracks and Mixer", s: "yes", how: "Record over loops, edit and mix.", proof: { window: "edit" } },
       { f: "Virtual instruments and MIDI", s: "yes", how: "The built-in synth and the piano roll.", proof: { window: "synth" } },
       { f: "Performance panel (live loop launching)", s: "part", how: "Twelve pads launch loops in your key and tempo on the next bar (or beat), a loop replaces its family's, and a recorded performance goes on the timeline as clips, one track a pad. No scenes and no launching from a MIDI controller or the computer keyboard.", proof: { window: "perform" } },
-      { f: "Video scoring", s: "no", how: "No video on the timeline." },
-      { f: "Notation", s: "no", how: "No score view." },
+      { f: "Video scoring", s: "part", how: "A Video window plays a picture along with the transport, with an offset for where the song starts. It is a reference only: not on the timeline, not in the bounce, and its sound is off unless you choose.", proof: { window: "video" } },
+      { f: "Notation", s: "part", how: "Any MIDI part can be shown as written music from the piano roll: one staff, sixteenth rounding, ties, rests, chords and sharps. Read-only, with no key signatures, triplets, beams or printing.", proof: { mod: "notation", name: "layout" } },
       { f: "Audio to MIDI", s: "part", how: "One melody line to notes, rounded to the semitone, same loudness; no chords or drums.", proof: { flag: "audioMidi" } },
       ...shared("multitrack", "takes", "pianoroll", "fx", "automation", "pitchfix", "keydetect", "vst", "bounce", "tempomap"),
     ],
