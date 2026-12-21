@@ -66,7 +66,7 @@ export const GUIDE = [
   { heading: "🧰 Tools", rows: [
     { icon: "⏱️", name: "MetZ", tab: "metz", does: "A metronome with tap tempo, time signatures, subdivisions and swing, a count-in, a tempo trainer and a choice of click sounds." },
     { icon: "🎯", name: "TunerZ", tab: "tunerz", does: "Listens through your mic and says if you're sharp or flat. Guitar, bass, ukulele, violin, viola, cello, mandolin, banjo or any note, with alternate tunings, a tone for each string and an adjustable A4." },
-    { icon: "🎼", name: "ChordZ", tab: "chordz", does: "Plays chords and scales in any key and shows the notes." },
+    { icon: "🎼", name: "ChordZ", tab: "chordz", does: "Shows how to play any chord in any key on guitar, ukulele or piano, with alternate fingerings and a capo, plays common progressions, and lists a key's scales and chords." },
     { icon: "🫁", name: "BreathZ", tab: "breathz", does: "Guided breathing for singers and rappers." },
     { icon: "✍️", name: "Sentence ConnectZ", tab: "sentenceconnectz",
       does: "An AI writer for lyrics, captions, posts, bios and résumés, in the voice you choose. It says whose voice it is before you press Write." },
