@@ -1,116 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { tuneVerdict, IN_TUNE_CENTS } from "../tuning.js";
+import {
+  tuneVerdict, IN_TUNE_CENTS, A4_DEFAULT, A4_MIN, A4_MAX, clampA4, stringFreq, centsFrom, nearestString,
+  INSTRUMENTS, tuningOf, detectorFloorHz,
+} from "../tuning.js";
+import { autoCorrelate, PITCH_MIN_HZ } from "../pitch.js";
 import { Mic, MicOff, Volume2 } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 
-const STANDARD_TUNING = {
-  guitar: [
-    { string: "E", freq: 82.41 },
-    { string: "A", freq: 110.0 },
-    { string: "D", freq: 146.83 },
-    { string: "G", freq: 196.0 },
-    { string: "B", freq: 246.94 },
-    { string: "e", freq: 329.63 },
-  ],
-  bass: [
-    { string: "E", freq: 41.2 },
-    { string: "A", freq: 55.0 },
-    { string: "D", freq: 73.42 },
-    { string: "G", freq: 98.0 },
-  ],
-  ukulele: [
-    { string: "G", freq: 392.0 },
-    { string: "C", freq: 261.63 },
-    { string: "E", freq: 329.63 },
-    { string: "A", freq: 440.0 },
-  ],
-};
-
-// Pitch detection by the McLeod method (NSDF), replacing a hand-rolled
-// autocorrelation that had two faults a tuner cannot afford.
-//
-//   * It was AMPLITUDE-SENSITIVE. The old score was
-//     `1 - Σ|x[i] - x[i+τ]| / N`, a raw difference with no normalisation, so
-//     a quiet signal produced small differences, a value near 1, and sailed
-//     past the fixed `> 0.9` threshold. A quiet room gave confident nonsense
-//     instead of "no signal".
-//   * It RETURNED ON THE FIRST peak it liked, scanning lags upward — so it
-//     took the smallest period above threshold, which is how a detector locks
-//     onto a harmonic and reports the note an octave up.
-//
-// The NSDF is normalised into [-1, 1] by construction, so one clarity
-// threshold means the same thing at any volume. And the fundamental is chosen
-// as the FIRST key maximum within `NSDF_K` of the highest one, which is the
-// standard octave-safe pick: a harmonic peak is never taller than the
-// fundamental's by more than that margin, so preferring the earliest tall
-// peak keeps the period whole.
-const NSDF_K = 0.9;          // how close to the best peak still counts
-const NSDF_MIN_CLARITY = 0.5; // below this it is noise, not a note
-const RMS_GATE = 0.01;
-const PITCH_MIN_HZ = 55;      // A1 — below any voice or guitar string
-const PITCH_MAX_HZ = 1400;    // above the top of a soprano's range
-
-function autoCorrelate(buffer, sampleRate) {
-  const SIZE = buffer.length;
-
-  let rms = 0;
-  for (let i = 0; i < SIZE; i++) rms += buffer[i] * buffer[i];
-  rms = Math.sqrt(rms / SIZE);
-  if (rms < RMS_GATE) return -1;
-
-  // Only lags that could be a musical pitch. Bounding this is what keeps an
-  // O(n²) detector inside a 60fps frame.
-  const minLag = Math.max(2, Math.floor(sampleRate / PITCH_MAX_HZ));
-  const maxLag = Math.min(Math.floor(sampleRate / PITCH_MIN_HZ),
-                          Math.floor(SIZE / 2));
-  if (maxLag <= minLag + 2) return -1;
-
-  const window = SIZE - maxLag;
-  const nsdf = new Float32Array(maxLag + 1);
-  for (let tau = minLag; tau <= maxLag; tau++) {
-    let acf = 0, norm = 0;
-    for (let i = 0; i < window; i++) {
-      const a = buffer[i], b = buffer[i + tau];
-      acf += a * b;
-      norm += a * a + b * b;
-    }
-    nsdf[tau] = norm > 0 ? (2 * acf) / norm : 0;
-  }
-
-  // Key maxima: the tallest point of each positive run.
-  const peaks = [];
-  let i = minLag;
-  while (i <= maxLag) {
-    if (nsdf[i] > 0) {
-      let top = i;
-      while (i <= maxLag && nsdf[i] > 0) {
-        if (nsdf[i] > nsdf[top]) top = i;
-        i++;
-      }
-      peaks.push(top);
-    } else i++;
-  }
-  if (!peaks.length) return -1;
-
-  let best = peaks[0];
-  for (const p of peaks) if (nsdf[p] > nsdf[best]) best = p;
-  if (nsdf[best] < NSDF_MIN_CLARITY) return -1;
-
-  const cutoff = NSDF_K * nsdf[best];
-  const chosen = peaks.find((p) => nsdf[p] >= cutoff) ?? best;
-
-  // Parabolic interpolation — a lag is a whole number of samples, and a note
-  // is not, so without this the reading quantises and the cents jump.
-  const y1 = nsdf[chosen - 1] ?? nsdf[chosen];
-  const y2 = nsdf[chosen];
-  const y3 = nsdf[chosen + 1] ?? nsdf[chosen];
-  const denom = 2 * (2 * y2 - y1 - y3);
-  const period = chosen + (denom !== 0 ? (y3 - y1) / denom : 0);
-
-  const hz = period > 0 ? sampleRate / period : -1;
-  return hz >= PITCH_MIN_HZ && hz <= PITCH_MAX_HZ ? hz : -1;
-}
 
 // Frequency -> note name, octave and cents, computed the same way
 // apps/economy/take_analyzer.freq_to_note does it on the server.
@@ -128,15 +25,15 @@ function autoCorrelate(buffer, sampleRate) {
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const A4_HZ = 440;
 
-function findClosestNote(frequency) {
+function findClosestNote(frequency, a4 = A4_HZ) {
   if (!frequency || frequency <= 0) return null;
-  const semitonesFromA4 = 12 * Math.log2(frequency / A4_HZ);
+  const semitonesFromA4 = 12 * Math.log2(frequency / a4);
   const semitone = Math.round(semitonesFromA4);
   const cents = Math.round(100 * (semitonesFromA4 - semitone));
 
   const index = ((semitone + 9) % 12 + 12) % 12;
   const octave = 4 + Math.floor((semitone + 9) / 12);
-  const exact = A4_HZ * Math.pow(2, semitone / 12);
+  const exact = a4 * Math.pow(2, semitone / 12);
 
   return {
     note: NOTE_NAMES[index],
@@ -193,7 +90,10 @@ function TunerZ() {
   const [frequency, setFrequency] = useState(0);
   const [note, setNote] = useState(null);
   const [instrument, setInstrument] = useState("guitar");
-  const [targetString, setTargetString] = useState(0);
+  const [tuningKey, setTuningKey] = useState("standard");
+  const [pinned, setPinned] = useState(null);      // a string the player chose; null means "follow what I play"
+  const [a4, setA4] = useState(A4_DEFAULT);
+  const toneRef = useRef(null);
   const [accuracy, setAccuracy] = useState(0);
   const [drillAccuracy, setDrillAccuracy] = useState(0);
   const [drillHistory, setDrillHistory] = useState([]);
@@ -210,10 +110,40 @@ function TunerZ() {
   const dataArrayRef = useRef(null);
   const sessionStartRef = useRef(null);
   const lastFrequencyRef = useRef(0);
+  // The detect loop is one closure for the whole listen, so what it reads that can change (the tuning's lowest note, the
+  // reference pitch) has to come from refs, not state.
+  const lastReadRef = useRef(0);
+  const listeningRef = useRef(false);   // the loop's own "keep going", because state is stale inside it (see startListening)
+  const floorRef = useRef(55);
+  const a4Ref = useRef(A4_DEFAULT);
+
+  // A reference tone for a string: a plain sine for a second and a half, faded so it does not click. Needs no microphone.
+  const playTone = (freq) => {
+    if (!(freq > 0)) return;
+    try {
+      if (!toneRef.current) toneRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = toneRef.current;
+      ctx.resume();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = freq;
+      const t = ctx.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 1.55);
+    } catch { /* no audio here: the tuner still works */ }
+  };
+  useEffect(() => () => { if (toneRef.current) toneRef.current.close(); }, []);
 
   const startListening = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // A tuner wants the raw sound. The browser's default voice processing (echo cancellation, noise suppression, automatic
+      // gain) includes a high-pass filter that removes a bass's low strings and moves the level under the player's hands.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
       streamRef.current = stream;
 
       const audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -221,7 +151,7 @@ function TunerZ() {
 
       const source = audioContext.createMediaStreamSource(stream);
       const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 4096;
+      analyser.fftSize = 8192;   // a 41 Hz string needs two or three periods in the window: that is 2,600+ samples past the longest lag
 
       source.connect(analyser);
       analyserRef.current = analyser;
@@ -229,6 +159,9 @@ function TunerZ() {
 
       sessionStartRef.current = Date.now();
       lastFrequencyRef.current = 0;
+      // detectPitch is this render's closure, where isListening is still false: it used to return on its first line and the
+      // loop never started, so the tuner never read a note. The loop asks a ref instead.
+      listeningRef.current = true;
       setIsListening(true);
       detectPitch();
     } catch (err) {
@@ -237,6 +170,7 @@ function TunerZ() {
   };
 
   const stopListening = async () => {
+    listeningRef.current = false;
     setIsListening(false);
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
@@ -251,7 +185,7 @@ function TunerZ() {
     if (isDrillMode && drillNote && sessionStartRef.current) {
       const durationSeconds = Math.round((Date.now() - sessionStartRef.current) / 1000);
       const finalFreq = lastFrequencyRef.current;
-      const finalNote = finalFreq > 0 ? findClosestNote(finalFreq) : null;
+      const finalNote = finalFreq > 0 ? findClosestNote(finalFreq, a4Ref.current) : null;
       const finalCentsOff = finalNote ? finalNote.cents : null;
 
       try {
@@ -280,15 +214,20 @@ function TunerZ() {
   };
 
   const detectPitch = () => {
-    if (!analyserRef.current || !isListening) return;
+    if (!analyserRef.current || !listeningRef.current) return;
+
+    // About 20 readings a second is plenty for a needle, and the bigger window a low string needs would cost a phone too much at 60.
+    const nowMs = performance.now();
+    if (nowMs - lastReadRef.current < 50) { animationFrameRef.current = requestAnimationFrame(detectPitch); return; }
+    lastReadRef.current = nowMs;
 
     analyserRef.current.getFloatTimeDomainData(dataArrayRef.current);
-    const detectedFreq = autoCorrelate(dataArrayRef.current, audioContextRef.current.sampleRate);
+    const detectedFreq = autoCorrelate(dataArrayRef.current, audioContextRef.current.sampleRate, floorRef.current);
 
     if (detectedFreq > -1) {
       setFrequency(detectedFreq);
       lastFrequencyRef.current = detectedFreq;
-      const closestNote = findClosestNote(detectedFreq);
+      const closestNote = findClosestNote(detectedFreq, a4Ref.current);
       setNote(closestNote);
     } else {
       setFrequency(0);
@@ -298,11 +237,24 @@ function TunerZ() {
     animationFrameRef.current = requestAnimationFrame(detectPitch);
   };
 
+  // The strings of the chosen tuning, at the chosen reference pitch.
+  const chromatic = instrument === "chromatic";
+  const tuning = tuningOf(instrument, tuningKey);
+  const strings = tuning.notes.map((n) => ({ string: n.replace(/\d/, ""), name: n, freq: stringFreq(n, a4) }));
+  floorRef.current = detectorFloorHz(tuning.notes, a4);
+  a4Ref.current = a4;
+  // Auto follows the string you are nearest to; pressing a string pins it. Cents are measured against THAT string — the
+  // sign is the same as everywhere else (above is sharp).
+  const autoIdx = !chromatic && frequency > 0 ? nearestString(frequency, strings.map((x) => x.freq)) : null;
+  const activeIdx = pinned != null && strings[pinned] ? pinned : autoIdx;
+  const activeString = activeIdx != null ? strings[activeIdx] : null;
+
   // In drill mode, use the target frequency from coach feedback
-  const targetFreq = isDrillMode ? drillFreq : STANDARD_TUNING[instrument][targetString].freq;
+  const targetFreq = isDrillMode ? drillFreq : chromatic ? note?.freq : activeString?.freq;
 
   // Calculate deviation from target
-  const deviation = note ? note.cents : 0;
+  const toTarget = !isDrillMode && !chromatic && activeString && frequency > 0 ? centsFrom(frequency, activeString.freq) : null;
+  const deviation = toTarget != null ? Math.round(toTarget) : note ? note.cents : 0;
   const deviationPercent = Math.max(-50, Math.min(50, deviation / 2));
 
   useEffect(() => {
@@ -399,41 +351,55 @@ function TunerZ() {
         {/* Instrument Selection (hidden in drill mode) */}
         {!isDrillMode && (
           <>
-            <div className="mb-8 rounded-xl bg-slate-800/50 p-6 backdrop-blur">
-              <label className="block text-sm font-semibold text-slate-300 mb-2">Instrument</label>
-              <select aria-label="Instrument"
-                value={instrument}
-                onChange={(e) => {
-                  setInstrument(e.target.value);
-                  setTargetString(0);
-                }}
-                className="w-full rounded bg-slate-700 px-3 py-2 text-white"
-              >
-                <option value="guitar">Guitar</option>
-                <option value="bass">Bass Guitar</option>
-                <option value="ukulele">Ukulele</option>
-              </select>
-            </div>
-
-            {/* String Selection */}
-            <div className="mb-8 rounded-xl bg-slate-800/50 p-6 backdrop-blur">
-              <label className="block text-sm font-semibold text-slate-300 mb-3">String</label>
-              <div className="grid grid-cols-3 gap-2">
-                {STANDARD_TUNING[instrument].map((string, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setTargetString(idx)}
-                    className={`rounded py-2 font-semibold transition-all ${
-                      targetString === idx
-                        ? "bg-cyan-500 text-slate-900"
-                        : "bg-slate-700 text-slate-200 hover:bg-slate-600"
-                    }`}
-                  >
-                    {string.string}
-                  </button>
-                ))}
+            <div className="mb-8 grid gap-4 rounded-xl bg-slate-800/50 p-6 backdrop-blur sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold text-slate-300 mb-2">Instrument</label>
+                <select aria-label="Instrument" value={instrument}
+                  onChange={(e) => { setInstrument(e.target.value); setTuningKey("standard"); setPinned(null); }}
+                  className="w-full rounded bg-slate-700 px-3 py-2 text-white">
+                  {Object.entries(INSTRUMENTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-300 mb-2">Tuning</label>
+                <select aria-label="Tuning" value={tuning.key} disabled={INSTRUMENTS[instrument].tunings.length < 2}
+                  onChange={(e) => { setTuningKey(e.target.value); setPinned(null); }}
+                  className="w-full rounded bg-slate-700 px-3 py-2 text-white disabled:opacity-60">
+                  {INSTRUMENTS[instrument].tunings.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="tunerz-a4" className="block text-sm font-semibold text-slate-300 mb-2">
+                  Reference pitch: A4 = {a4} Hz{a4 === A4_DEFAULT ? " (standard)" : ""}
+                </label>
+                <input id="tunerz-a4" type="range" min={A4_MIN} max={A4_MAX} value={a4}
+                  onChange={(e) => setA4(clampA4(e.target.value))} className="w-full cursor-pointer accent-cyan-500" />
+                {a4 !== A4_DEFAULT && (
+                  <button onClick={() => setA4(A4_DEFAULT)} className="mt-1 text-xs font-semibold text-cyan-300 hover:text-cyan-200">Back to 440</button>
+                )}
               </div>
             </div>
+
+            {/* Strings: auto follows what you play. Press one to pin it and hear it; press it again to let go. */}
+            {!chromatic && (
+              <div className="mb-8 rounded-xl bg-slate-800/50 p-6 backdrop-blur">
+                <label className="block text-sm font-semibold text-slate-300 mb-3">
+                  Strings {pinned == null ? "(following what you play)" : "(pinned: press it again to follow you)"}
+                </label>
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                  {strings.map((st, idx) => (
+                    <button key={idx} aria-pressed={pinned === idx}
+                      aria-label={`${st.name}${pinned === idx ? ", pinned" : ""}. Press to hear it and tune to it.`}
+                      onClick={() => { if (pinned === idx) { setPinned(null); } else { setPinned(idx); playTone(st.freq); } }}
+                      className={`rounded py-2 font-semibold transition-all ${
+                        activeIdx === idx ? "bg-cyan-500 text-slate-900" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                      } ${pinned === idx ? "ring-2 ring-white" : ""}`}>
+                      {st.string}<span className="block text-[10px] font-normal opacity-70">{st.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </>
         )}
 
@@ -442,7 +408,7 @@ function TunerZ() {
           <div className="mb-8 rounded-xl bg-slate-800/50 p-8 backdrop-blur">
             {/* Frequency & Note */}
             <div className="mb-8 text-center">
-              {!isDrillMode && <div className="text-2xl text-slate-400 mb-2">Target: {STANDARD_TUNING[instrument][targetString].string}</div>}
+              {!isDrillMode && !chromatic && <div className="text-2xl text-slate-400 mb-2">Target: {activeString ? activeString.name : "play a string"}</div>}
               {note ? (
                 <>
                   {/* The note being played, then whether it is in tune or how far off — the two things a
@@ -450,7 +416,7 @@ function TunerZ() {
                   <div className="mb-1 text-6xl font-bold text-cyan-400">{note.name}</div>
                   <div className="mb-2 text-[11px] uppercase tracking-widest text-slate-400">Note you're playing</div>
                   <div className="text-lg text-slate-300">
-                    Detected: {frequency.toFixed(1)} Hz | Target: {targetFreq?.toFixed(1)} Hz
+                    Detected: {frequency.toFixed(1)} Hz{targetFreq ? ` | Target: ${targetFreq.toFixed(1)} Hz` : ""}
                   </div>
                   <div className={`text-lg font-semibold ${
                     Math.abs(deviation) <= IN_TUNE_CENTS ? "text-emerald-400" : "text-amber-400"
