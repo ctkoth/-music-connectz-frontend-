@@ -56,6 +56,8 @@ import { estimateRoutineSeconds, fmtEstimate, routineTimeNote } from "../routine
 import { getUnit, saveUnit, fromKg, toKg, fmtWeight } from "../weightUnit.js";
 import LiftProgress from "../components/LiftProgress.jsx";
 import PlateCalc from "../components/PlateCalc.jsx";
+import BodiezCalendar from "../components/BodiezCalendar.jsx";
+import LiftNote from "../components/LiftNote.jsx";
 import Measurements from "../components/Measurements.jsx";
 import SharedRoutines from "../components/SharedRoutines.jsx";
 import EquipmentFit from "./EquipmentFit.jsx";
@@ -1704,6 +1706,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, onRelabel = 
           </span>
         )}
       </div>
+      <LiftNote exerciseId={planned.exercise_id} />
       {progressOpen && (
         <div className="rounded-lg border border-white/10 bg-black/20 p-2.5">
           <LiftProgress exerciseId={planned.exercise_id} side={side} unit={unit} compact barbell={planned.equipment === "barbell"} boxWeight={weight === "" ? null : weight} />
@@ -3298,6 +3301,8 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
           <p className="re-label">SessionZ — every workout you've logged</p>
           {meta.totals && <p className="text-[11px] text-white/60">{totalsLine(meta.totals, fmt)}, all time</p>}
         </div>
+        <BodiezCalendar activeDay={since && since === until ? since : ""}
+                        onPickDay={(d) => { setSince(d); setUntil(d); setShowFilters(true); }} />
         <Field label="Search" className="w-full" placeholder="a lift or a routine" value={q}
                onChange={(e) => setQ(e.target.value)} />
         <div className="flex flex-wrap items-center gap-3 text-xs">
