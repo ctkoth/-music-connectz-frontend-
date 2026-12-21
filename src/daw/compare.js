@@ -85,7 +85,7 @@ export const COMPARE = {
       { f: "Tracks and Mixer", s: "yes", how: "Record, arrange and mix.", proof: { window: "edit" } },
       { f: "Tuner", s: "yes", how: "TunerZ while you record.", proof: { mod: "liveTuner", name: "liveNote" } },
       { f: "Smart Instruments (chord strips)", s: "part", how: "Seven chord strips for the key: tap to hear, record taps snapped to the beat as a keys part with an optional bass. One instrument (keys), no guitar or bass strips.", proof: { mod: "strips", name: "stripChords" } },
-      { f: "Live Loops grid", s: "part", how: "A grid of loops in your key and tempo with scenes, launched on the bar and recordable to the timeline. They are loops the engine makes, not your own recorded cells.", proof: { flag: "launcher" } },
+      { f: "Live Loops grid", s: "part", how: "A grid of loops in your key and tempo with scenes, launched on the bar and recordable to the timeline. A pad can also hold one of your own recorded clips, cut or padded to whole bars; no follow actions.", proof: { flag: "launcher" } },
       { f: "Amp and pedalboard designers", s: "part", how: "Guitar FX chains, not modelled amps or pedals.", proof: { mod: "tonePresets", name: "INSTRUMENT_STARTERS" } },
       { f: "Touch keyboard and drums", s: "part", how: "Play the synth from the keyboard; no on-screen drum pads.", proof: { window: "synth" } },
       ...shared("multitrack", "takes", "pianoroll", "fx", "keydetect", "bounce", "tempomap"),
@@ -141,7 +141,7 @@ export const COMPARE = {
     name: "Trump Toupee", inspiration: "Bitwig Studio",
     rows: [
       { f: "Arrangement and mixer", s: "yes", how: "Record, edit and mix on a timeline.", proof: { window: "edit" } },
-      { f: "Clip launcher", s: "part", how: "A grid of loops in the session key and tempo with scenes, one clip a column, launched on the bar and recordable to the timeline. It launches loops the engine makes, not your own recorded clips.", proof: { flag: "launcher" } },
+      { f: "Clip launcher", s: "part", how: "A grid of pads with scenes, one clip a column, launched on the bar and recordable to the timeline. A pad can hold an engine loop in your key and tempo or one of your own recorded clips, cut or padded to whole bars (never stretched); there are no follow actions or per-clip loop regions.", proof: { flag: "launcher" } },
       { f: "Modulators", s: "part", how: "An LFO (sine, triangle, square, saw), seeded random steps or a hit-and-fade envelope, written into a volume or pan lane as editable points; not live, and no note-triggered sources.", proof: { flag: "modulators" } },
       { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
       { f: "Nested device chains", s: "part", how: "A Parallel split effect holds two chains of up to four effects each, blended A to B; one level deep (no split inside a split), and no per-chain volume or sends.", proof: { mod: "plugins", name: "cleanChains" } },

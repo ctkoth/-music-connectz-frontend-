@@ -26,6 +26,7 @@ import EdisonPanel from "./EdisonPanel.jsx";
 import PitchEditorPanel from "./PitchEditorPanel.jsx";
 import ShowPage from "./ShowPage.jsx";
 import VideoPanel from "./VideoPanel.jsx";
+import { listOwnClips } from "./ownClips.js";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -2522,7 +2523,7 @@ export default function Workspace({ workflow }) {
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "perform" ? (
-        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
+        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy} ownClips={listOwnClips(session, playlistOf)}
                           onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
       ) : view === "loops" ? (
         <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}
