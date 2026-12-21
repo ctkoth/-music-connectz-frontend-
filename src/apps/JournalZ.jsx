@@ -168,6 +168,8 @@ export default function JournalZ() {
   const [view, setView] = useState("mine");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
+  const [place, setPlace] = useState("");
+  const [person, setPerson] = useState("");
   const [dayFilter, setDayFilter] = useState("");
   const [mood, setMood] = useState("");
   const [shelf, setShelf] = useState("");            // "" all · "main" · a journal id
@@ -212,13 +214,13 @@ export default function JournalZ() {
 
   const load = () => {
     setBusy(true);
-    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter });
+    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person });
     api(`/api/economy/journalz/?${p}`)
       .then((d) => { setData(d); setErr(""); })
       .catch((e) => setErr(e.message || "Couldn't load your journal."))
       .finally(() => setBusy(false));
   };
-  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly, dayFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly, dayFilter, place, person]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api(`/api/economy/journalz/cost/?day=${day}`).then(setCost).catch(() => {}); }, [day]);
   // A new entry opens on the journal being looked at; an entry being edited keeps the one it is in.
   useEffect(() => { if (!editing) setEntryShelf(composerShelf(shelf)); }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -632,6 +634,8 @@ export default function JournalZ() {
         <JournalReminder />
         <JournalInsight shelf={shelf} flash={flash}
                         onPickTag={(t) => { setTag(t); setDayFilter(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        onPickPlace={(n) => { setPlace(n); setPerson(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        onPickPerson={(n) => { setPerson(n); setPlace(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onOpenDay={(d) => { setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onWriteDay={(d) => { setDay(d); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                         onChanged={load} />
@@ -659,6 +663,8 @@ export default function JournalZ() {
         </select>
         {tag && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setTag("")}>#{tag} ✕</button>}
         {dayFilter && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setDayFilter("")}>Only {dayFilter} ✕</button>}
+        {place && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setPlace("")}>📍 {place} ✕</button>}
+        {person && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setPerson("")}>@{person} ✕</button>}
       </div>
 
       {asList(data?.tags).length > 0 && view === "mine" && (

@@ -82,3 +82,12 @@ test("no word count anywhere on this screen's logic", async () => {
     assert.doesNotMatch(src, /\.split\(\/\\s|words_written|wordCount|\.body\.length/);
   }
 });
+
+import { listParams } from "./journalShelves.js";
+test("a place and a person narrow the list, and an @ is dropped", () => {
+  const p = listParams({ place: " Bristol ", person: "@sam" });
+  assert.equal(p.get("place"), "Bristol");
+  assert.equal(p.get("person"), "sam");
+  assert.equal(listParams({}).has("place"), false);
+  assert.equal(listParams({ place: "  " }).has("place"), false);
+});

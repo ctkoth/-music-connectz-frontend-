@@ -5,13 +5,13 @@ import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { barPercents, canPreview, dayAction, entriesWord, longestLine, monthGrid, monthShort, monthTitle, tagBody } from "../journalInsight.js";
 
-const TABS = [["calendar", "Calendar"], ["today", "On this day"], ["stats", "Counts"], ["tags", "Tags"]];
+const TABS = [["calendar", "Calendar"], ["today", "On this day"], ["stats", "Counts"], ["tags", "Tags"], ["where", "Where & who"]];
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 
 // Calendar, counts and a tag manager for the diary. Decides nothing: which days have entries, every figure and what a
 // tag rewrite would touch come from /api/economy/journalz/*. Free, spends nothing, and nothing here scores a day —
 // the server's notes say so and are shown as sent. Words written is not a number this screen has.
-export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag, onChanged, flash }) {
+export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag, onPickPlace, onPickPerson, onChanged, flash }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("calendar");
   return (
@@ -32,6 +32,7 @@ export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag
           {tab === "calendar" && <Calendar shelf={shelf} onOpenDay={onOpenDay} onWriteDay={onWriteDay} />}
           {tab === "today" && <OnThisDay shelf={shelf} onOpenDay={onOpenDay} />}
           {tab === "stats" && <Stats shelf={shelf} onPickTag={onPickTag} />}
+          {tab === "where" && <Where shelf={shelf} onPickPlace={onPickPlace} onPickPerson={onPickPerson} />}
           {tab === "tags" && <Tags onPickTag={onPickTag} onChanged={onChanged} flash={flash} />}
         </>
       )}
@@ -264,6 +265,36 @@ function Tags({ onPickTag, onChanged, flash }) {
           <button className="text-[11px] text-white/55 underline hover:text-white" onClick={() => { setPick(null); setPreview(null); }}>Cancel</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// JournalZ wave 6: the places you wrote from and the people you wrote about. Counts of what you typed; each row
+// filters the entry list to it. The server's note says there is no ranking and that coordinates are never shown.
+function Where({ shelf, onPickPlace, onPickPerson }) {
+  const [d, err] = useFetch(`/api/economy/journalz/where/${shelf ? `?journal=${encodeURIComponent(shelf)}` : ""}`);
+  if (err) return <p role="alert" className="text-xs text-mcz-ember">{err}</p>;
+  if (!d) return <p className="text-xs text-white/50">Loading…</p>;
+  const Row = ({ r, icon, onPick }) => (
+    <button type="button" onClick={() => onPick?.(r.name)} title={`Show the entries — last on ${r.last}`}
+            className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-left text-xs hover:bg-white/10">
+      <span className="min-w-0 truncate">{icon} {r.name}</span>
+      <span className="shrink-0 text-white/55">{r.count} · last {r.last}</span>
+    </button>
+  );
+  return (
+    <div className="space-y-3" data-tour="journalz-where">
+      <p className="text-[11px] text-white/50">{d.note}</p>
+      <div className="space-y-1">
+        <p className="re-label">Places ({d.places_total})</p>
+        {d.places.length ? d.places.map((r) => <Row key={r.name} r={r} icon="📍" onPick={onPickPlace} />)
+          : <p className="text-xs text-white/55">No entry has a place yet. Add one when you write and it shows here.</p>}
+      </div>
+      <div className="space-y-1">
+        <p className="re-label">People ({d.people_total})</p>
+        {d.people.length ? d.people.map((r) => <Row key={r.name} r={{ ...r, name: r.name }} icon="@" onPick={onPickPerson} />)
+          : <p className="text-xs text-white/55">No entry names anyone yet. Tag people when you write and they show here.</p>}
+      </div>
     </div>
   );
 }
