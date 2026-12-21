@@ -3,7 +3,39 @@
 import { X } from "lucide-react";
 import EqBands from "../components/EqBands.jsx";
 import InsertMeter from "./InsertMeter.jsx";
-import { EQ_GAIN, PLUGINS, presetParams } from "./plugins.js";
+import { useState } from "react";
+import { EQ_GAIN, MAX_CHAIN, PLUGINS, newInsert, presetParams } from "./plugins.js";
+
+// Effects a branch of a split can hold: anything but another split (one level of nesting) and the sidechain ducker (it needs another track).
+const BRANCH_TYPES = Object.keys(PLUGINS).filter((k) => k !== "split" && k !== "duck");
+
+function Branch({ name, list, onChange, bands }) {
+  const [open, setOpen] = useState(null);
+  const full = list.length >= MAX_CHAIN;
+  return (
+    <div className="rounded-lg border border-white/10 p-1.5" data-tour={`split-${name}`}>
+      <p className="font-semibold text-white/80">Chain {name} <span className="font-normal text-white/50">· {list.length} of {MAX_CHAIN} effects</span></p>
+      {list.length === 0 && <p className="text-white/50">Empty: the sound passes straight through.</p>}
+      <ul className="space-y-1">
+        {list.map((c, n) => (
+          <li key={c.id}>
+            <div className="flex items-center gap-1 text-white/80">
+              <input type="checkbox" checked={!!c.on} aria-label={`${PLUGINS[c.type]?.label} on`} onChange={() => onChange(list.map((x, k) => (k === n ? { ...x, on: !x.on } : x)))} />
+              <button type="button" className="flex-1 text-left hover:text-mcz-cyan" onClick={() => setOpen(open === c.id ? null : c.id)}>{PLUGINS[c.type]?.emoji} {PLUGINS[c.type]?.label}</button>
+              <button type="button" className="rounded border border-white/20 px-1.5 text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[c.type]?.label} from chain ${name}`} onClick={() => onChange(list.filter((_, k) => k !== n))}>Remove</button>
+            </div>
+            {open === c.id && <InsertEditor insert={c} bands={bands} onClose={() => setOpen(null)} onChange={(next) => onChange(list.map((x) => (x.id === c.id ? next : x)))} />}
+          </li>
+        ))}
+      </ul>
+      <select className="neon-input mt-1 !w-auto !py-1" data-nomemo="true" aria-label={`Add an effect to chain ${name}`} value="" disabled={full}
+              onChange={(e) => { if (e.target.value) onChange([...list, newInsert(e.target.value)]); }}>
+        <option value="">{full ? "Chain is full" : "+ Add an effect…"}</option>
+        {BRANCH_TYPES.map((k) => <option key={k} value={k}>{PLUGINS[k].label}</option>)}
+      </select>
+    </div>
+  );
+}
 
 /** A control's value as it reads: its own name where it has one (sync: "1/8"), otherwise the number and its unit. */
 const shown = (p, v) => (p.fmt ? p.fmt(v) : `${v}${p.unit ? ` ${p.unit}` : ""}`);
@@ -26,6 +58,14 @@ export default function InsertEditor({ insert, onChange, onClose, bands, read })
                     className="rounded border border-white/20 px-1.5 py-0.5 text-white/80 hover:border-mcz-cyan hover:text-mcz-cyan"
                     title={`Set every control to ${pr.label}. A control the preset does not name goes back to its default.`}
                     onClick={() => onChange({ ...insert, params: presetParams(insert.type, pr.key) })}>{pr.label}</button>
+          ))}
+        </div>
+      )}
+      {insert.type === "split" && (
+        <div className="space-y-1">
+          {["A", "B"].map((nm, k) => (
+            <Branch key={nm} name={nm} bands={bands} list={insert.chains?.[k] || []}
+                    onChange={(list) => { const ch = [insert.chains?.[0] || [], insert.chains?.[1] || []]; ch[k] = list; onChange({ ...insert, chains: ch }); }} />
           ))}
         </div>
       )}

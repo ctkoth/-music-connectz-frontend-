@@ -16,3 +16,20 @@ test("a cut's Q is converted to decibels, so a linear Butterworth 0.7071 is −3
   assert.ok(Math.abs(cutQ(1) - 0) < 1e-9);
   assert.ok(Number.isFinite(cutQ(0)), "a zero Q is clamped, not infinite");
 });
+
+import { cleanInsert as _ci, newInsert as _ni, onlySettingsChanged as _osc, cleanChains as _cc, MAX_CHAIN as _MC } from "./plugins.js";
+test("a parallel split keeps two chains, one level deep, capped", () => {
+  const sp = _ni("split");
+  assert.deepEqual(sp.chains, [[], []]);
+  const many = Array.from({ length: 9 }, () => _ni("gain"));
+  const c = _ci({ ...sp, chains: [[...many, _ni("split"), _ni("duck")], [_ni("comp")]] });
+  assert.equal(c.chains[0].length, _MC);
+  assert.ok(c.chains.flat().every((x) => x.type !== "split" && x.type !== "duck"));
+  assert.equal(c.chains[1][0].type, "comp");
+  assert.deepEqual(_cc("junk"), [[], []]);
+});
+test("editing a branch restarts playback; moving the blend does not", () => {
+  const a = _ni("split"), b = { ...a, chains: [[_ni("gain")], []] };
+  assert.equal(_osc([a], [b]), false);
+  assert.equal(_osc([a], [{ ...a, params: { mix: 80 } }]), true);
+});

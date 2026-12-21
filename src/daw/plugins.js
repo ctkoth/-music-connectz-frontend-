@@ -14,6 +14,7 @@ import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
 export const MAX_INSERTS = 8;
+export const MAX_CHAIN = 4;   // effects inside one branch of a split; a split never holds another split, so nesting is one level deep
 
 const P = (label, min, max, def, unit = "", step) => ({ label, min, max, default: def, unit, step: step ?? (max - min > 50 ? 1 : 0.1) });
 
@@ -166,6 +167,10 @@ export const PLUGINS = {
       mix: P("Mix", 0, 100, 25, "%"),
     },
   },
+  split: {
+    label: "Parallel split", emoji: "🔀", what: "Sends the sound down two chains at once, A and B, and blends them back together: heavy compression in A against a clean B, or a wide reverb path beside a dry one. Put effects inside each chain; the Blend slider moves from all A to all B.",
+    params: { mix: P("Blend A ↔ B", 0, 100, 50, "%") },
+  },
   widen: {
     label: "Stereo widener", emoji: "↔️", statz: true, what: "Spreads a stereo track wider (or narrows it) by turning its sides up against its centre.",
     params: { width: P("Width", 0, 200, 140, "%") },
@@ -195,6 +200,7 @@ export function newInsert(type) {
   if (!spec) return null;
   const ins = { id: `i${Date.now().toString(36)}${(seq++).toString(36)}`, type, on: true, params: Object.fromEntries(Object.entries(spec.params).map(([k, p]) => [k, p.default])) };
   if (type === "eq") ins.bands = defaultBands();
+  if (type === "split") ins.chains = [[], []];
   return ins;
 }
 
@@ -206,10 +212,18 @@ export function cleanInsert(raw) {
   const out = { id: String(raw.id || newInsert(raw.type).id), type: raw.type, on: raw.on !== false, params };
   if (raw.type === "duck" && raw.source) out.source = String(raw.source).slice(0, 40);      // the track whose level triggers it
   if (raw.type === "eq") out.bands = cleanBands(Array.isArray(raw.bands) ? raw.bands : legacyEqBands(raw.params), { gain: EQ_GAIN });
+  if (raw.type === "split") out.chains = cleanChains(raw.chains);
   // StatZ's blend for every effect that has no mix of its own: how much of it is heard against the untouched sound.
   const amt = clamp(num(raw.amount, 100), 0, 100);
   if (amt < 100) out.amount = amt;
   return out;
+}
+
+/** The two branches of a split: known effects only, no split inside a split, no sidechain ducker (it needs another track), at most MAX_CHAIN each. */
+export function cleanChains(raw) {
+  const two = Array.isArray(raw) ? raw : [];
+  return [0, 1].map((k) => (Array.isArray(two[k]) ? two[k] : [])
+    .filter((x) => x?.type !== "split" && x?.type !== "duck").map(cleanInsert).filter(Boolean).slice(0, MAX_CHAIN));
 }
 
 export const cleanInserts = (list) => (Array.isArray(list) ? list : []).map(cleanInsert).filter(Boolean).slice(0, MAX_INSERTS);
@@ -419,6 +433,22 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
+    case "split": {
+      const gA = ctx.createGain(), gB = ctx.createGain();
+      const kids = [];
+      [0, 1].forEach((k) => {
+        let tail = input;
+        for (const c of insert.chains?.[k] || []) {
+          const n = buildInsert(ctx, c, { bpm, live });
+          tail.connect(n.input); tail = n.output; kids.push(n);
+        }
+        tail.connect(k === 0 ? gA : gB);
+      });
+      gA.connect(output); gB.connect(output);
+      const update = (q) => { const m = clamp(num(q.mix, 50), 0, 100) / 100; gA.gain.value = 1 - m; gB.gain.value = m; };
+      update(p);
+      return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
+    }
     case "duck": {
       // Needs the worklet module on this context (`loadDsp`) and a sidechain track; without either it passes the sound
       // through untouched rather than going silent.
@@ -542,6 +572,6 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
 export function onlySettingsChanged(prev, next) {
   const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
   if (a.length !== b.length) return false;
-  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null]);
+  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null]);
   return a.every((x, k) => shape(x) === shape(b[k]));
 }

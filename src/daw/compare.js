@@ -144,7 +144,7 @@ export const COMPARE = {
       { f: "Clip launcher", s: "part", how: "A grid of loops in the session key and tempo with scenes, one clip a column, launched on the bar and recordable to the timeline. It launches loops the engine makes, not your own recorded clips.", proof: { flag: "launcher" } },
       { f: "Modulators", s: "part", how: "An LFO (sine, triangle, square, saw), seeded random steps or a hit-and-fade envelope, written into a volume or pan lane as editable points; not live, and no note-triggered sources.", proof: { flag: "modulators" } },
       { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
-      { f: "Nested device chains", s: "no", how: "A track has one flat list of effects." },
+      { f: "Nested device chains", s: "part", how: "A Parallel split effect holds two chains of up to four effects each, blended A to B; one level deep (no split inside a split), and no per-chain volume or sends.", proof: { mod: "plugins", name: "cleanChains" } },
       { f: "Hybrid tracks (audio and notes on one track)", s: "part", how: "A track holds audio; a MIDI take is rendered to audio on it and opens back in the piano roll.", proof: { window: "midi" } },
       ...shared("automation", "synth", "pianoroll", "multitrack", "takes", "fx", "vst", "bounce", "tempomap"),
     ],
