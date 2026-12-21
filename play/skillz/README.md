@@ -21,7 +21,7 @@ The privacy policy and delete-account page were updated for SkillZ (`public/priv
 
 ## Numbers quoted, and what recounts them
 `recount-numbers.py` (`manage.py shell < …`) checks: 3 free prompts a day (`PROMPT_ALLOWANCE`), seven coaches
-(`INSTRUMENT_APP_KEYS`), 90 s recorded video (`VIDEO_MAX_SECONDS`), 100 MB free audio (`min(MAX_MB,
+(`INSTRUMENT_APP_KEYS`), 90 s recorded video (`VIDEO_MAX_SECONDS`), 300 MB free audio (`min(MAX_MB,
 TIER_LIMITS.free.upload_mb)`), four difficulties, five scores per coach and every dimension named,
 fourteen-day consistency (`RECENT_DAYS`), two DrumZ kits (counted in `DrumZ.jsx`), lyrics only SingZ/RapZ,
 and Play's field lengths. Not quoted: any price, the Premium/StatZ rows.

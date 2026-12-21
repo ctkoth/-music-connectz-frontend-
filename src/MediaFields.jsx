@@ -260,7 +260,7 @@ export default function MediaFields({ value, onChange, label = "The work" }) {
           {tierLimited && (
             <button type="button" onClick={() => goToTab("membershipz")}
                     className="shrink-0 font-semibold text-mcz-cyan hover:underline">
-              See MembershipZ
+              Upgrade for bigger uploads
             </button>
           )}
         </p>

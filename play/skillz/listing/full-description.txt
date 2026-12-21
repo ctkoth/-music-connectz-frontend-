@@ -2,7 +2,7 @@ SkillZ puts a coach for seven instruments in one app, and it tells you what a ta
 
 The coaches: SingZ for voice, RapZ for rap, GuitarZ, BassZ, KeyZ, ViolinZ and DrumZ.
 
-Record a take. Pick a coach, press Record and play or sing. Or attach an audio or video file you already have — a video you record runs up to 90 seconds, and audio can be up to 100 MB on a free account. On camera the coach can mark delivery too. You choose a genre and one of four difficulty levels first, and SingZ and RapZ let you set the register you're aiming at.
+Record a take. Pick a coach, press Record and play or sing. Or attach an audio or video file you already have — a video you record runs up to 90 seconds, and audio can be up to 300 MB on a free account. On camera the coach can mark delivery too. You choose a genre and one of four difficulty levels first, and SingZ and RapZ let you set the register you're aiming at.
 
 Get it scored. Every coach scores five things that fit its instrument, plus Style Match for the genre you picked. SingZ scores pitch, tone, breath, range and agility. RapZ scores flow, timing, breath, clarity and delivery. GuitarZ and BassZ score timing, tone, technique and dynamics, then cleanliness or note length. KeyZ swaps in voicing. DrumZ scores timing, groove, dynamics, consistency and fills. ViolinZ scores intonation, tone, bowing, timing and vibrato. Each number sits beside its name — Flow 7, not just 7 — with what worked, what to fix and one drill to run before the next take. SingZ and RapZ can read your lyrics too, and every coach can rate your mix, if you ask. Both are off until you turn them on.
 
