@@ -1435,9 +1435,11 @@ const DAW_TABS = new Set(["arsenal", "fruitymobius", "witchcraft", "azrael", "tr
 
 // The guide, one tap from every page: fixed top right, above the sticky header's content.
 function GuideIcon() {
+  // On /guide itself it would link to the page you are on, and cover that page's own Sign in.
+  if (useLocation().pathname.startsWith("/guide")) return null;
   return (
     <a href="https://musicconnectz.net/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
-       className="fixed right-2 top-2 z-[70] block h-10 w-10 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
+       className="fixed right-2 top-2 z-[70] block h-14 w-14 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
       <img src="/icons/guidez.jpg" alt="" className="h-full w-full object-cover" />
     </a>
   );

@@ -287,7 +287,7 @@ export default function Landing() {
       <header className="mb-8 flex items-center gap-3">
         <img src={LOGO} alt="Music ConnectZ" className="h-11 w-11 shrink-0 rounded-xl shadow-neon" />
         <span className="min-w-0 font-display text-lg font-extrabold tracking-tight [overflow-wrap:anywhere]">MusicConnectZ.Net</span>
-        <Link to="/login" className="ml-auto shrink-0 text-sm text-white/60 hover:text-white">Log in</Link>
+        <Link to="/login" className="ml-auto mr-14 shrink-0 text-sm text-white/60 hover:text-white">Log in</Link>
       </header>
       <p className="-mt-4 mb-6 text-sm text-white/70">✨ AI Coaching & Gamified👾 way to make professional💲 portfolio📑 of your music🎶 related work❓</p>
 
