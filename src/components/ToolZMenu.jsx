@@ -409,7 +409,7 @@ export default function ToolZMenu() {
       </div>
 
       <a href="https://musicconnectz.net/guide" className="mx-auto mb-3 flex max-w-xl items-center justify-center gap-2 rounded-xl border border-mcz-cyan/30 bg-mcz-cyan/[0.06] px-4 py-3 text-sm font-semibold text-white hover:border-mcz-cyan/60">
-        📖 Guide: every app, what it does, what it costs <span className="text-mcz-cyan underline">musicconnectz.net/guide</span>
+        <img src="/icons/guidez.jpg" alt="" className="h-8 w-8 rounded-lg" /> GuideZ: every app, what it does, what it costs <span className="text-mcz-cyan underline">musicconnectz.net/guide</span>
       </a>
 
       {FOCUS_MODE && user && <AppsForYou />}

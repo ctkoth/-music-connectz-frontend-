@@ -1107,7 +1107,7 @@ function Home() {
           <SoundzButton onClick={() => setSoundzOpen(true)} />
           <SoundToggle />
           <LangPicker />
-          <a href="https://musicconnectz.net/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-1.5 text-base leading-none hover:bg-white/10">📖</a>
+          <a href="https://musicconnectz.net/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-8 w-8 rounded-lg" /></a>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
           <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
@@ -1437,8 +1437,8 @@ const DAW_TABS = new Set(["arsenal", "fruitymobius", "witchcraft", "azrael", "tr
 function GuideIcon() {
   return (
     <a href="https://musicconnectz.net/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
-       className="fixed right-2 top-2 z-[70] flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-base leading-none hover:border-mcz-cyan/60">
-      📖
+       className="fixed right-2 top-2 z-[70] block h-10 w-10 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
+      <img src="/icons/guidez.jpg" alt="" className="h-full w-full object-cover" />
     </a>
   );
 }
