@@ -70,6 +70,7 @@ export function GuideList({ search = false }) {
       {groups.map((group) => (
         <section key={group.heading} className="mb-8">
           <h2 className="mb-1 border-t border-white/10 pt-4 font-display text-lg font-bold text-white">{group.heading}</h2>
+          {group.note && <p className="mb-1 text-xs text-white/55">{group.note}</p>}
           <ul className="divide-y divide-white/10">
             {group.rows.map((row) => <Row key={row.name} row={row} />)}
           </ul>
