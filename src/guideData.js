@@ -64,7 +64,7 @@ export const GUIDE = [
       does: "Every rating in the app, labelled for what it measures, and the queue to give them." },
   ] },
   { heading: "🧰 Tools", rows: [
-    { icon: "⏱️", name: "MetZ", tab: "metz", does: "A metronome with any tempo, time signature and subdivisions." },
+    { icon: "⏱️", name: "MetZ", tab: "metz", does: "A metronome with tap tempo, time signatures, subdivisions and swing, a count-in, a tempo trainer and a choice of click sounds." },
     { icon: "🎯", name: "TunerZ", tab: "tunerz", does: "Listens through your mic and says if you're sharp or flat." },
     { icon: "🎼", name: "ChordZ", tab: "chordz", does: "Plays chords and scales in any key and shows the notes." },
     { icon: "🫁", name: "BreathZ", tab: "breathz", does: "Guided breathing for singers and rappers." },
