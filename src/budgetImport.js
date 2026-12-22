@@ -51,7 +51,7 @@ export function editBody(line, form) {
 }
 
 // A line from a bank, a CSV or Music ConnectZ keeps what it arrived with. A rule's line is the member's own to correct.
-export const isArrived = (l) => !!l.source && l.source !== "manual" && l.source !== "rule";
+export const isArrived = (l) => !!l.source && l.source !== "manual" && l.source !== "rule" && l.source !== "split";
 
 // The query for the month's lines. Empty filters add nothing.
 export function listQuery(month, { q, category, kind } = {}) {

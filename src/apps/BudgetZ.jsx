@@ -3,15 +3,17 @@
 // Free at every tier and typed by hand. StatZ adds the bank (Stripe Financial Connections): you sign
 // in inside Stripe's window and transactions arrive on their own. The tier buys the convenience,
 // never the budget. It adds up what was entered or imported and decides nothing — no score, no advice.
+// Wave 5: split a line across categories (✂️), parts add to the line exactly.
 // Wave 1: edit a line, import a bank's CSV (always previewed first), export, this month against last, search.
 // Every rule and sentence is the server's (budgetz.py); budgetImport.js only words it. All of it is free.
 // The server's `link_note` says who may link before anything is pressed; the screen never works out a tier.
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Scissors, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { saveText } from "../download.js";
 import BudgetRules from "../components/BudgetRules.jsx";
 import BudgetGoals from "../components/BudgetGoals.jsx";
+import BudgetSplit from "../components/BudgetSplit.jsx";
 import BudgetTrends from "../components/BudgetTrends.jsx";
 import { ROLLOVER_HELP, carriedLine } from "../budgetTrends.js";
 import { usd, compareLine, changeText, previewLine, canImport, importBody, editBody, isArrived, listQuery } from "../budgetImport.js";
@@ -38,6 +40,7 @@ export default function BudgetZ() {
   const [qNow, setQNow] = useState("");           // the debounced search actually asked for
   const [cmp, setCmp] = useState(null);
   const [edit, setEdit] = useState(null);         // { id, arrived, line, form }
+  const [split, setSplit] = useState(null);       // the line being divided (wave 5)
   const [imp, setImp] = useState({ text: "", neg: true, preview: null });
   const [note, setNote] = useState("");
   // The bank card's own message. `err` renders at the top of the screen, which is off-screen by the time somebody
@@ -261,7 +264,9 @@ export default function BudgetZ() {
       {d.filter && <p className="text-[11px] text-white/55">Showing {d.matched} of {d.lines_in_month} lines. In, Out and Left above are the whole month.</p>}
 
       <div className="space-y-1">
-        {d.lines.map((l) => (edit?.id === l.id ? (
+        {d.lines.map((l) => (split?.id === l.id ? (
+          <BudgetSplit key={l.id} line={l} cats={cats} onClose={() => setSplit(null)} onDone={async () => { setSplit(null); await load(); loadCmp(); }} />
+        ) : edit?.id === l.id ? (
           <div key={l.id} className="re-card space-y-2 text-[12px]">
             {edit.form.arrived
               ? <p className="text-white/60">This line came from {l.source === "bank" ? "your bank" : l.source === "csv" ? "a CSV" : "Music ConnectZ"}, so its amount, date and direction stay as they arrived. You can change its category and note.</p>
@@ -287,10 +292,11 @@ export default function BudgetZ() {
           </div>
         ) : (
           <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 px-2 py-1.5 text-[12px]">
-            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : l.source === "rule" ? " 🔁" : ""}</span>
+            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : l.source === "rule" ? " 🔁" : l.source === "split" ? " ✂️" : ""}</span>
             <span className="flex shrink-0 items-center gap-2">
               <span className={l.kind === "income" ? "text-emerald-300" : "text-mcz-ember"}>{l.kind === "income" ? "+" : "−"}{usd(l.amount_cents)}</span>
-              <button type="button" aria-label="Edit" onClick={() => startEdit(l)}><Pencil size={13} className="text-white/55" /></button>
+              <button type="button" aria-label="Split across categories" title="Split across categories" onClick={() => { setEdit(null); setSplit(l); }}><Scissors size={13} className="text-white/55" /></button>
+              <button type="button" aria-label="Edit" onClick={() => { setSplit(null); startEdit(l); }}><Pencil size={13} className="text-white/55" /></button>
               <button type="button" aria-label="Delete" onClick={() => del(l.id)}><Trash2 size={13} className="text-white/55" /></button>
             </span>
           </div>

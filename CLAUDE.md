@@ -4486,3 +4486,12 @@ Audit first: the coach, the tuner (`TunerZ`), the pitch detector (`pitch.js`), t
 - **Cost and gain on the controls**: both Start buttons say "free", and the text says nothing is uploaded or stored.
 - Driven at 412px against the real stack with Chromium's fake microphone: the scale run listed real cents ("F#: 138¢ sharp"), and the range run said "The first note was not held, so nothing was measured" (the fake device's beep is not a held note), with no sideways scroll and no console errors. **Not checked:** a real voice (the pitch detector is the tuner's, which is, but no sung scale was heard here), a phone, Safari. Hold time and tolerance are judgements; both are one constant.
 - Not built: following a backing track, lyrics and a pitch trace of a whole song, duets (Smule), and saving runs to the server. Those would each need a decision about what is stored.
+
+## BudgetZ wave 5: split a line across categories
+
+Backend first (`budgetz_split.py`; its CLAUDE.md has the rules). A scissors button beside Edit on every line opens `components/BudgetSplit.jsx` in place of the row; words and arithmetic are `src/budgetSplit.js` (pure, tested). The server decides: the sum, the part limit and every refusal.
+
+- **What is left is on the screen while you type** ("$40.00 goes to the last part", "$10.00 short of the line's $120.00", "$10.00 over"), green when it adds up and ember when it does not, and **Split · free** is disabled with that sentence as its title until it does. A blank amount on the LAST part means "the rest" (its placeholder says so).
+- **The cost is stated before the press**: free, the month's In/Out/Left do not change, and afterwards the parts are your own lines you can edit. A split line wears ✂️ and `isArrived` no longer treats `split` as an arrived line, so its amount can be edited like a typed one.
+- Two parts to start, up to eight (Add a part, ✕ to remove). Nothing is sent that names a total: the server checks the sum itself.
+- Driven at 412px against the real stack: a $120 receipt split to Gear $80 and Food (the rest), the short state disabled the button, both lines landed with ✂️; no sideways scroll, no console errors. Not driven: a bank-sourced line (the backend tests cover the id handling), Safari, a phone. **Merge the backend first** (done): an older server answers 404 to the split.
