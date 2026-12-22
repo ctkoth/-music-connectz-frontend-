@@ -16,7 +16,7 @@ import RunPrice from "../components/RunPrice.jsx";
 import RunClock from "../components/RunClock.jsx";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { chargeLine, drumVoice, keyChoices, keyFor, midiName, missingLine, modesFor, soundFor, soundsByName, splitKey } from "../instrumentalz.js";
+import { chargeLine, drumVoice, keyChoices, keyFor, midiName, missingLine, modesFor, regionsOf, soundFor, soundsByName, splitKey } from "../instrumentalz.js";
 import { useRemembered } from "../useRemembered.js";
 import { remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
@@ -74,7 +74,7 @@ function playLoop(work, repeats = 2) {
 
 // The synth-engine preview: each part is rendered to audio through its patch (src/daw/synth) and the loop is laid end to
 // end. Rendered on this device; free. The engine is loaded only when somebody presses Preview with it on.
-async function playLoopSynth(work, repeats = 2) {
+async function playLoopSynth(work, repeats = 2, instruments = []) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   const ctx = new Ctx();
@@ -83,7 +83,8 @@ async function playLoopSynth(work, repeats = 2) {
     const { renderNotes } = await import("../daw/instruments.js");
     const bufs = [];
     for (const tr of work.tracks) {
-      bufs.push(await renderNotes(tr.notes, soundFor(tr.instrument), { bpm: work.bpm, rate: ctx.sampleRate }));
+      const program = instruments.find((i) => i.id === tr.instrument)?.program;
+      bufs.push(await renderNotes(tr.notes, soundFor(tr.instrument, program), { bpm: work.bpm, rate: ctx.sampleRate }));
       await new Promise((r) => setTimeout(r, 0));          // let the page breathe between parts
     }
     const master = ctx.createGain();
@@ -146,7 +147,7 @@ function PresetPicker({ presets, onPick, last }) {
       <p className="text-sm text-white/70">Start from a preset <span className="text-emerald-300">free</span> <span className="text-white/50">— fills the form; nothing is composed or charged until you press Compose</span></p>
       {groups.map((g) => (
         <div key={g} className="space-y-1">
-          <p className="text-[11px] text-white/55">{g === "Rap style" ? "By rap style" : "By singing range"}</p>
+          <p className="text-[11px] text-white/55">{({ "Rap style": "By rap style", "By region": "By region" })[g] || "By singing range"}</p>
           <div className="flex flex-wrap gap-1.5">
             {presets.filter((p) => p.group === g).map((p) => (
               <button key={p.key} title={p.why} className={`pill text-[11px] ${last?.key === p.key && last?.group === g ? "!bg-white/20" : ""}`} onClick={() => onPick(p)}>{p.emoji} {p.label}</button>
@@ -169,6 +170,7 @@ export default function InstrumentalConnectZ() {
   const [bpm, setBpm] = useState(90);
   const [key, setKey] = useRemembered("instrumentalz.key", "A minor");
   const [bars, setBars] = useState(4);
+  const [region, setRegion] = useState("");
   const [prio, setPrio] = useState({});
   const [insp, setInsp] = useState(null);
   const [lastPreset, setLastPreset] = useState(null);
@@ -214,7 +216,7 @@ export default function InstrumentalConnectZ() {
     let p = null;
     if (synth !== "off") {
       setRendering(true);
-      try { p = await playLoopSynth(work); } catch { p = null; }          // a render that fails falls back to the plain sketch
+      try { p = await playLoopSynth(work, 2, s?.instruments || []); } catch { p = null; }          // a render that fails falls back to the plain sketch
       setRendering(false);
       if (ticket !== playTicket.current) { p?.ctx?.close?.(); return; }   // pressed Stop, or another piece, meanwhile
     }
@@ -269,6 +271,7 @@ export default function InstrumentalConnectZ() {
   }
 
   const keyMood = s?.keys?.find((k) => k.key === key)?.mood;
+  const regions = regionsOf(s?.instruments, s?.regions);
   const [lo, hi] = s?.bpm || [60, 200];
   const bpmOk = Number.isFinite(bpm) && bpm >= lo && bpm <= hi;
   const labelOf = (id) => s?.instruments?.find((i) => i.id === id)?.label || id;
@@ -317,15 +320,27 @@ export default function InstrumentalConnectZ() {
 
         <div>
           <p className="mb-2 text-sm text-white/70">Instruments <span className="text-white/55">(up to {s?.max_tracks ?? 6})</span></p>
+          {regions.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter instruments by region">
+              {[["", "All"], ...regions.map((r) => [r, r])].map(([value, label]) => (
+                <button key={value || "all"} onClick={() => setRegion(value)} aria-pressed={region === value}
+                  className={`pill text-[11px] ${region === value ? "!bg-white/20" : ""}`}>{label}</button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
-            {(s?.instruments || []).map((i) => (
+            {(s?.instruments || []).filter((i) => !region || i.region === region).map((i) => (
               <button key={i.id} onClick={() => toggle(i.id)} aria-pressed={picked.includes(i.id)}
+                title={i.approx ? "The nearest standard sound in a MIDI file, not the instrument itself" : i.family}
                 className={`rounded-full border px-3 py-1.5 text-sm ${picked.includes(i.id)
                   ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/70 hover:border-white/40"}`}>
-                {i.label}
+                {i.label}{i.approx && <span className="ml-1 text-[10px] text-white/45">≈</span>}
               </button>
             ))}
           </div>
+          {(s?.instruments || []).some((i) => i.approx) && (
+            <p className="mt-2 text-[11px] text-white/50">≈ the nearest standard sound in the MIDI file, not the instrument itself.</p>
+          )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
