@@ -10,6 +10,7 @@ import CharLimit from "../CharLimit.jsx";
 import { api, apiBlob } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
+import { instrumentIconBody } from "../daw/instrumentIcons.js";
 import InstrumentalInspiration from "../components/InstrumentalInspiration.jsx";
 import UseIn from "../components/UseIn.jsx";
 import RunPrice from "../components/RunPrice.jsx";
@@ -335,6 +336,11 @@ export default function InstrumentalConnectZ() {
                 title={i.approx ? "The nearest standard sound in a MIDI file, not the instrument itself" : i.family}
                 className={`rounded-full border px-3 py-1.5 text-sm ${picked.includes(i.id)
                   ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/70 hover:border-white/40"}`}>
+                {instrumentIconBody(i.id) && (
+                  <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3"
+                    strokeLinecap="round" strokeLinejoin="round" className="mr-1.5 inline-block h-4 w-4 align-[-3px]"
+                    dangerouslySetInnerHTML={{ __html: instrumentIconBody(i.id) }} />
+                )}
                 {i.label}{i.approx && <span className="ml-1 text-[10px] text-white/45">≈</span>}
               </button>
             ))}
