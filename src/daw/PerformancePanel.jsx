@@ -8,7 +8,7 @@ import { allowedLoops, loopCatalogue } from "./loops.js";
 import { keyOf, renderLoop } from "./loopRender.js";
 import { OWN_FAMILY, fitFrames } from "./ownClips.js";
 import { KEYS, MODES } from "./chords.js";
-import { QUANTS, barBeat, clipsBetween, launchScene, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
+import { FOLLOW_ACTIONS, FOLLOW_BARS, QUANTS, barBeat, clipsBetween, followUp, followValue, launchScene, parseFollow, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
 
@@ -60,6 +60,10 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
 
   const live = useRef({ ctx: null, t0: 0, spb: 60 / bpm, bpm, sources: {}, bufs: {}, running: false, timer: 0 });
   const evRef = useRef(events); evRef.current = events;
+  // Follow actions (launch.js): per pad, "after N bars stop / play the next / a random one in this column". Read by the clock's timer, so they live in refs.
+  const [follow, setFollow] = useState({});
+  const followRef = useRef(follow); followRef.current = follow;
+  const hasRef = useRef(() => false);
   const loopOf = (p) => LOOPS.find((l) => l.id === assign[p]) || ownClips.find((c) => c.id === assign[p]) || null;
   // A member's own clip is theirs, so the plan's loop count never locks it; only the pad count does.
   const usableLoop = (l) => !!l && (l.own || ok.has(l.id));
@@ -98,6 +102,7 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
     for (let c = 0; c < src.numberOfChannels; c++) out.copyToChannel(src.getChannelData(c).subarray(start, start + frames), c);
     return out;
   };
+  hasRef.current = (p) => !!loopOf(p) && !!made[p] && p < usable;
   const nowBeat = () => { const L = live.current; return L.ctx && L.running ? Math.max(0, (L.ctx.currentTime - L.t0) / L.spb) : 0; };
 
   // Play whatever is booked. Each booked event is handed to the audio clock once, at its own time.
@@ -141,7 +146,12 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
     if (!L.running) {
       L.running = true;
       L.t0 = L.ctx.currentTime + 0.08; L.spb = 60 / bpm; L.bpm = bpm; setRunning(true);
-      L.timer = window.setInterval(() => setBeat(Math.max(0, (L.ctx.currentTime - L.t0) / L.spb)), 100);
+      L.timer = window.setInterval(() => {
+        const nb = Math.max(0, (L.ctx.currentTime - L.t0) / L.spb);
+        setBeat(nb);
+        const next = followUp(evRef.current, nb, followRef.current, { cols: COLS, count: SLOTS, has: hasRef.current });
+        if (next !== evRef.current) { evRef.current = next; setEvents(next); applyEvents(); }
+      }, 100);
     }
     return L;
   };
@@ -278,6 +288,17 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
                   </optgroup>
                 ))}
               </select>
+              {launcher && loop && !locked && (
+                <select className="neon-input !w-full !py-1 text-[11px]" data-nomemo="true" aria-label={`Follow action for pad ${p + 1}`} title="What this pad does by itself after it has played for a while. Pressing it while one is booked cancels it."
+                        value={followValue(follow[p])} onChange={(e) => setFollow((f) => { const r = parseFollow(e.target.value); const n = { ...f }; if (r) n[p] = r; else delete n[p]; return n; })}>
+                  <option value="">No follow action</option>
+                  {FOLLOW_ACTIONS.map(([k, label]) => (
+                    <optgroup key={k} label={label}>
+                      {FOLLOW_BARS.map((b) => <option key={b} value={`${k}:${b}`}>{label} after {b} bar{b === 1 ? "" : "s"}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
             </div>
           );
         })()])}

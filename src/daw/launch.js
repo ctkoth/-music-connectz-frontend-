@@ -115,3 +115,58 @@ export function tileChannels(channels, length) {
     return out;
   });
 }
+
+// ---- Follow actions (Bitwig's clip follow actions) ------------------------------------------------------------------------------
+// A pad can carry a rule: after N bars, STOP, play the NEXT pad in its column, or a RANDOM other pad in its column. A rule books ordinary events
+// into the same list, so what the pads show, what is heard and what is placed on the timeline are still one list. Rules are booked a couple of bars
+// ahead as the clock runs (an endless chain cannot be precomputed). "Random" is seeded by the pad and the bar it starts on, so a recorded performance
+// replays the same way. Pressing a playing pad cancels a booked follow, as pressing cancels any booked change.
+export const FOLLOW_BARS = [1, 2, 4, 8];
+export const FOLLOW_ACTIONS = [["stop", "Stop"], ["next", "Play the next in the column"], ["random", "Play a random one in the column"]];
+export const FOLLOW_LOOKAHEAD_BARS = 2;
+export const BEATS_PER_BAR = 4;
+
+/** "next:4" → { action: "next", bars: 4 }; anything else is no rule. */
+export function parseFollow(v) {
+  const [a, b] = String(v || "").split(":"), bars = Number(b);
+  return FOLLOW_ACTIONS.some(([k]) => k === a) && FOLLOW_BARS.includes(bars) ? { action: a, bars } : null;
+}
+export const followValue = (r) => (r ? `${r.action}:${r.bars}` : "");
+
+const seeded = (pad, bar) => { let x = ((pad + 1) * 2654435761 + (bar + 1) * 40503) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+
+/** The pad a follow action plays: the next one down the same column (wrapping), or a seeded random other; null when none in the column has a sound. */
+export function followTarget(pad, action, cols, count, has, startBeat = 0) {
+  const col = pad % cols, mates = [];
+  for (let p = col; p < count; p += cols) if (p === pad || has(p)) mates.push(p);
+  const others = mates.filter((p) => p !== pad);
+  if (!others.length) return null;
+  if (action === "random") return others[Math.floor(seeded(pad, Math.floor(startBeat / BEATS_PER_BAR)) * others.length)];
+  const i = mates.indexOf(pad);
+  return mates[(i + 1) % mates.length];
+}
+
+/** Book the follow actions that fall inside the lookahead. `rules`: pad → { action, bars }. Returns the SAME array when there is nothing to book. */
+export function followUp(events, beat, rules, { cols = 4, count = 12, has = () => true, lookBars = FOLLOW_LOOKAHEAD_BARS } = {}) {
+  let out = events, changed = false;
+  for (let guard = 0; guard < 64; guard++) {          // a chain can book several steps in one look; the guard only stops a bad rule from spinning
+    let booked = false;
+    const pads = [...new Set(out.map((e) => e.pad))];
+    for (const p of pads) {
+      const rule = rules?.[p]; if (!rule) continue;
+      const mine = out.filter((e) => e.pad === p).sort((a, b) => a.at - b.at);
+      const last = mine[mine.length - 1];
+      if (!last?.on) continue;                          // stopped, or a stop is already booked: nothing follows
+      const end = last.at + rule.bars * BEATS_PER_BAR;
+      if (end > beat + lookBars * BEATS_PER_BAR + 1e-9) continue;
+      const add = [{ pad: p, at: end, on: false }];
+      if (rule.action !== "stop") {
+        const t = followTarget(p, rule.action, cols, count, has, last.at);
+        if (t != null && !playingAt(out, t, end - 1e-6) && !out.some((e) => e.pad === t && e.at >= end - 1e-9)) add.push({ pad: t, at: end, on: true });
+      }
+      out = [...out, ...add]; booked = changed = true;
+    }
+    if (!booked) break;
+  }
+  return changed ? out : events;
+}
