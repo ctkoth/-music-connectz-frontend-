@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GUIDE } from "./guideData.js";
+import { GUIDE, GUIDE_ICON } from "./guideData.js";
 import { pathFor } from "./tabPaths.js";
 
 const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
@@ -24,6 +24,16 @@ test("every guide link opens a real tab", () => {
   for (const r of rows) {
     if (r.tab) assert.ok(tabs.has(r.tab), `${r.name} links to ${r.tab}, which is not a tab`);
     for (const [label, key] of r.tabs || []) assert.ok(tabs.has(key), `${label} links to ${key}, which is not a tab`);
+  }
+});
+
+// Each row's art key must be the one its tab uses in App.jsx, so the guide can't show a different icon from the app.
+test("every guide row with a link has an icon key, and it matches the tab's own icon", () => {
+  const iconOf = (key) => app.match(new RegExp(`key: "${key}", label: "[^"]*", icon: "([^"]+)"`))?.[1];
+  for (const r of rows) {
+    if (!r.tab) continue;
+    assert.ok(GUIDE_ICON[r.tab], `${r.name} has no GUIDE_ICON entry for ${r.tab}`);
+    assert.equal(GUIDE_ICON[r.tab], iconOf(r.tab), `${r.name} icon differs from its tab's icon in App.jsx`);
   }
 });
 

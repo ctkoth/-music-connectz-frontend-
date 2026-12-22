@@ -3,15 +3,31 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { pathFor } from "./tabPaths.js";
-import { GUIDE } from "./guideData.js";
+import { GUIDE, GUIDE_ICON } from "./guideData.js";
+import { IconImg, iconSources } from "./IconImg.jsx";
 
 const linkClass = "text-white underline decoration-white/30 underline-offset-2 hover:decoration-white";
+
+// The app's own icon art. With no art committed for its key, the row keeps its emoji rather than the MCZ logo.
+function AppIcon({ tab, emoji }) {
+  const key = GUIDE_ICON[tab];
+  const emojiNode = <span aria-hidden="true">{emoji} </span>;
+  if (!key || iconSources(key).length === 0) return emojiNode;
+  return (
+    <IconImg
+      icon={key}
+      alt=""
+      fallback={emojiNode}
+      className="mr-1 inline-block h-6 w-6 rounded-md align-[-0.25em] object-contain"
+    />
+  );
+}
 
 function Row({ row }) {
   return (
     <li className="py-3 text-sm text-white/80">
       <div>
-        <span aria-hidden="true">{row.icon} </span>
+        <AppIcon tab={row.tab} emoji={row.icon} />
         {row.tab ? (
           <Link to={pathFor(row.tab)} className={`font-semibold ${linkClass}`}>{row.name}</Link>
         ) : (
