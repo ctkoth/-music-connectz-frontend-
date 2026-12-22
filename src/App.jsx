@@ -1107,7 +1107,7 @@ function Home() {
           <SoundzButton onClick={() => setSoundzOpen(true)} />
           <SoundToggle />
           <LangPicker />
-          <a href="https://musicconnectz.net/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 rounded-lg" /></a>
+          <Link to="/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 rounded-lg" /></Link>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
           <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
@@ -1438,10 +1438,10 @@ function GuideIcon() {
   // On /guide itself it would link to the page you are on, and cover that page's own Sign in.
   if (useLocation().pathname.startsWith("/guide")) return null;
   return (
-    <a href="https://musicconnectz.net/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
+    <Link to="/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
        className="fixed right-2 top-2 z-[70] block h-14 w-14 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
       <img src="/icons/guidez.jpg" alt="" className="h-full w-full object-cover" />
-    </a>
+    </Link>
   );
 }
 
