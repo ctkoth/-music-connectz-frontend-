@@ -30,7 +30,7 @@ export default function LangPicker({ corner = false }) {
     <div className={corner ? "fixed bottom-3 left-3 z-50" : "relative"} data-notranslate="true">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open}
               aria-label={`Display language: ${lang ? lang.own : "English"}`} title="Display language"
-              className={`rounded-lg p-1.5 text-base leading-none hover:bg-white/10 ${corner ? "border border-white/15 bg-black/70" : ""}`}>
+              className={`shrink-0 rounded-lg p-1.5 text-base leading-none hover:bg-white/10 ${corner ? "border border-white/15 bg-black/70" : ""}`}>
         <span aria-hidden="true">{lang ? lang.flag : "🌐"}</span>
       </button>
       {line && !open && (

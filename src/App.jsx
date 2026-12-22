@@ -500,7 +500,7 @@ function NotificationsButton({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
+      className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
       title="View notifications"
     >
       <Bell size={16} />
@@ -513,7 +513,7 @@ function SoundzButton({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
+      className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
       title="Sound preferences"
     >
       <Volume2 size={16} />
@@ -541,7 +541,7 @@ function SoundToggle() {
         setOn(next);
         if (next) playSoundPreview();
       }}
-      className={`rounded-lg p-1.5 transition hover:bg-white/10 ${
+      className={`shrink-0 rounded-lg p-1.5 transition hover:bg-white/10 ${
         on ? "text-mcz-cyan" : "text-white/55"}`}
       title={on ? "SoundZ on — resource changes make a sound" : "SoundZ off — turn sounds on"}
       aria-pressed={on}
@@ -1011,9 +1011,9 @@ function Home() {
             </a>
           </div>
 
-          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex items-center gap-2"
+          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex shrink-0 items-center gap-2"
              title="Music ConnectZ — every app">
-            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
+            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 shrink-0 rounded-lg object-cover shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
               Music ConnectZ
             </span>
@@ -1054,13 +1054,13 @@ function Home() {
 
           <a
             {...openable("/profile", () => openTab("profilez"))}
-            className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
             title="ProfileZ — ctrl/cmd-click for a new tab"
           >
             {/* Their own photo; until they have one, the linked sign-in picture, then the placeholder. */}
             {myPhoto
-              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 rounded-full object-cover" />
-              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />}
+              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />}
           </a>
           <NotificationsButton onClick={() => setNotificationsOpen(true)} />
           <SoundzButton onClick={() => setSoundzOpen(true)} />
@@ -1068,8 +1068,8 @@ function Home() {
           <LangPicker />
           <Link to="/guide" aria-label="Guide" title="Guide: what every app does" className="shrink-0 rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /></Link>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
-             className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
-          <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
+             className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
+          <button onClick={logout} className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
             <LogOut size={16} />
           </button>
         </div>
