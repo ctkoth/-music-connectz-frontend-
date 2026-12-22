@@ -52,10 +52,47 @@ test("an own event's form is checked in words and sent trimmed, blank times as e
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", end: "10:00" }), "An end time needs a start time.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "10:00", end: "09:00" }), "The end has to be after the start.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "09:00", end: "10:00" }), "");
-  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n" });
+  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n", repeat: "", repeat_until: "" });
 });
 test("an event from the calendar fills the form back in", () => {
   const f = formFrom({ event_id: 4, id: "mine:4", title: "Load-in", start: "2026-12-23T09:00:00-05:00", end: "2026-12-23T10:30:00-05:00", all_day: false, note: "n" });
-  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", start: "09:00", end: "10:30", note: "n" });
+  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", repeat: "", until: "", occurrence: "", start: "09:00", end: "10:30", note: "n" });
   assert.equal(formFrom({ event_id: 5, title: "All day", start: "2026-12-24", all_day: true }).start, "");
+});
+
+import { repeatLine, skipBody, isOccurrenceForm } from "./calendarz.js";
+const REPEATS = [{ key: "daily", label: "Every day" }, { key: "weekly", label: "Every week" }];
+
+test("an occurrence opens its series on the series' own first day, never the pressed one", () => {
+  const f = formFrom({ id: "mine:5:2026-12-15", event_id: 5, title: "Band", start: "2026-12-15T19:00:00", end: null, all_day: false,
+    repeat: "weekly", occurrence: "2026-12-15", series_day: "2026-12-01", repeat_until: "2026-12-30" });
+  assert.deepEqual([f.day, f.repeat, f.until, f.occurrence, f.id], ["2026-12-01", "weekly", "2026-12-30", "2026-12-15", 5]);
+  assert.equal(isOccurrenceForm(f), true);
+});
+test("a plain event has no repeat, no occurrence and is not an occurrence form", () => {
+  const f = formFrom({ id: "mine:6", event_id: 6, title: "x", start: "2026-12-10", all_day: true });
+  assert.deepEqual([f.repeat, f.until, f.occurrence], ["", "", ""]);
+  assert.equal(isOccurrenceForm(f), false);
+  assert.equal(isOccurrenceForm(null), false);
+});
+test("the body carries the repeat and drops an end day when nothing repeats", () => {
+  assert.deepEqual(Object.entries(eventBody({ title: " a ", day: "2026-12-01", repeat: "weekly", until: "2026-12-30" })).filter(([k]) => k.startsWith("repeat")),
+    [["repeat", "weekly"], ["repeat_until", "2026-12-30"]]);
+  const b = eventBody({ title: "a", day: "2026-12-01", repeat: "", until: "2026-12-30" });
+  assert.deepEqual([b.repeat, b.repeat_until], ["", ""]);
+});
+test("a repeat that ends before it starts is caught before the press", () => {
+  assert.match(eventProblem({ title: "a", day: "2026-12-10", repeat: "daily", until: "2026-12-01" }), /cannot end before/);
+  assert.equal(eventProblem({ title: "a", day: "2026-12-10", repeat: "daily", until: "2026-12-10" }), "");
+  assert.equal(eventProblem({ title: "a", day: "2026-12-10", repeat: "", until: "2026-12-01" }), "");
+});
+test("the repeat line uses the server's own words and never invents one", () => {
+  assert.equal(repeatLine("weekly", "", REPEATS), "Every week");
+  assert.equal(repeatLine("weekly", "2026-12-30", REPEATS), "Every week, to 2026-12-30");
+  assert.equal(repeatLine("", "", REPEATS), "");
+  assert.equal(repeatLine("daily", "", undefined), "Repeats");
+});
+test("skipping says which way it goes, both ways", () => {
+  assert.deepEqual(skipBody("2026-12-08", true), { day: "2026-12-08", skip: true });
+  assert.deepEqual(skipBody("2026-12-08", false), { day: "2026-12-08", skip: false });
 });

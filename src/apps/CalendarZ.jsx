@@ -6,7 +6,7 @@ import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { onHandoff } from "../handoff.js";
 import { saveText } from "../download.js";
-import { dayFromHandoff, buildQuery, dayOf, gridDays, groupByDay, iso, timeOf, toggleSource, weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom } from "../calendarz.js";
+import { dayFromHandoff, buildQuery, dayOf, gridDays, groupByDay, iso, timeOf, toggleSource, weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom, repeatLine, skipBody, isOccurrenceForm } from "../calendarz.js";
 
 // CalendarZ: every date the platform already holds for you, read from the app that owns it. It decides nothing: what is on it,
 // who an event involves, the birthday privacy rule and the search rule are the server's (calendarz.py). Free; pays nothing.
@@ -28,6 +28,8 @@ export default function CalendarZ() {
   const [msg, setMsg] = useState("");
   const [bump, setBump] = useState(0);
   const ticket = useRef(0);
+  const [meta, setMeta] = useState(null);             // the server's repeat choices and note (an older server sends none: no repeat control)
+  useEffect(() => { api("/api/economy/calendarz/events/").then((d) => setMeta(d)).catch(() => {}); }, []);
 
   useEffect(() => onHandoff("calendarz", (p) => {
     const d = dayFromHandoff(p);
@@ -58,8 +60,13 @@ export default function CalendarZ() {
       setForm(null); setMsg(""); setBump((n) => n + 1);
     } catch (e) { setMsg(e.message || "Couldn't save that."); }
   };
-  const del = async (id) => {
-    if (!window.confirm("Delete this event? It is only on your calendar, and nobody is told.")) return;
+  const skipDay = async () => {
+    try { await api(`/api/economy/calendarz/events/${form.id}/skip/`, { method: "POST", body: skipBody(form.occurrence, true) }); setForm(null); setMsg(""); setBump((n) => n + 1); }
+    catch (e) { setMsg(e.message || "Couldn't take that day out."); }
+  };
+  const del = async (id, series) => {
+    if (!window.confirm(series ? "Delete the whole series? Every day it falls on goes, past and future. It is only on your calendar, and nobody is told."
+      : "Delete this event? It is only on your calendar, and nobody is told.")) return;
     try { await api(`/api/economy/calendarz/events/${id}/`, { method: "DELETE" }); setForm(null); setBump((n) => n + 1); }
     catch (e) { setMsg(e.message || "Couldn't delete that."); }
   };
@@ -68,7 +75,7 @@ export default function CalendarZ() {
     try { saveText(await api(`/api/economy/calendarz/export/?${buildQuery({ start, end, sources, q, member, group })}&file=ics`)); setMsg(""); }
     catch (e) { setMsg(e.message || "Couldn't make the file."); }
   };
-  const newOn = (day) => { setMsg(""); setForm({ id: null, title: "", day, start: "", end: "", note: "" }); };
+  const newOn = (day) => { setMsg(""); setForm({ id: null, title: "", day, start: "", end: "", note: "", repeat: "", until: "", occurrence: "" }); };
   const move = (n) => {
     setPick(null);
     if (view === "week") { const k = shiftDay(anchor, 7 * n); setAnchor(k); setYm({ y: +k.slice(0, 4), m: +k.slice(5, 7) - 1 }); return; }
@@ -133,12 +140,28 @@ export default function CalendarZ() {
             <input className="neon-input !w-auto" type="time" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} aria-label="Start time (optional)" />
             <input className="neon-input !w-auto" type="time" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} aria-label="End time (optional)" />
           </div>
+          {asList(meta?.repeats).length > 0 && (
+            <div className="space-y-1" data-tour="calendarz-repeat">
+              <div className="flex flex-wrap items-center gap-2">
+                <select className="neon-input !w-auto" data-nomemo="true" value={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.value, until: e.target.value ? form.until : "" })} aria-label="Repeat">
+                  <option value="">Doesn't repeat</option>
+                  {asList(meta.repeats).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                </select>
+                {form.repeat && <label className="flex items-center gap-1 text-[11px] text-white/60">until
+                  <input className="neon-input !w-auto" type="date" value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} aria-label="Repeat until (optional)" />
+                </label>}
+              </div>
+              {form.repeat && <p className="text-[11px] text-white/45">{meta.repeat_note}</p>}
+              {isOccurrenceForm(form) && <p className="text-[11px] text-mcz-cyan">This is {form.occurrence}, one day of a series that starts {form.day}. Saving changes the whole series.</p>}
+            </div>
+          )}
           <input className="neon-input" data-noemoji maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Note (optional)" aria-label="Note" />
           <p className="text-[11px] text-white/45">No times makes it an all-day event. Free; nothing is sent to anyone.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="neon-btn !w-auto px-3 py-1.5 text-xs" onClick={save}>{form.id ? "Save changes" : "Add event"} · free</button>
             <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs" onClick={() => { setForm(null); setMsg(""); }}>Cancel</button>
-            {form.id && <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs text-mcz-ember" data-nomemo="true" onClick={() => del(form.id)}>Delete</button>}
+            {isOccurrenceForm(form) && <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs" onClick={skipDay}>Skip {form.occurrence} only · free</button>}
+            {form.id && <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs text-mcz-ember" data-nomemo="true" onClick={() => del(form.id, !!form.repeat)}>{form.repeat ? "Delete the series" : "Delete"}</button>}
           </div>
         </div>
       )}
@@ -173,7 +196,7 @@ export default function CalendarZ() {
                       <span aria-hidden>{e.emoji}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{e.title}</span>
-                        <span className="block text-[11px] text-white/50">{[timeOf(e), ...(e.who || []).slice(0, 4).map((w) => `@${w}`)].filter(Boolean).join(" · ") || dayOf(e)}</span>
+                        <span className="block text-[11px] text-white/50">{[timeOf(e), e.repeat ? `🔁 ${repeatLine(e.repeat, "", meta?.repeats)}` : "", ...(e.who || []).slice(0, 4).map((w) => `@${w}`)].filter(Boolean).join(" · ") || dayOf(e)}</span>
                       </span>
                       <span className="shrink-0 text-[11px] text-mcz-cyan">{e.mine ? "Edit →" : "Open →"}</span>
                     </button>

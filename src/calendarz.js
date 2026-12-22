@@ -63,15 +63,31 @@ export const rangeFor = (view, ym, dayKey) => {
   return gridRange(ym.y, ym.m);
 };
 // What goes to the server for an own event. Blank times are sent as "" (the server clears them); nothing else is guessed.
-export const eventBody = ({ title, day, start, end, note }) => ({
+export const eventBody = ({ title, day, start, end, note, repeat, until }) => ({
   title: String(title || "").trim(), day, start_time: start || "", end_time: end || "", note: String(note || "").trim(),
+  repeat: repeat || "", repeat_until: repeat ? until || "" : "",
 });
 // A reason the form cannot be sent yet, in words, or "". The server decides; this only saves a round trip.
-export function eventProblem({ title, day, start, end }) {
+export function eventProblem({ title, day, start, end, repeat, until }) {
   if (!String(title || "").trim()) return "Give it a title.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ""))) return "Pick a day.";
+  if (repeat && until && until < day) return "The repeat cannot end before the event starts.";
   if (end && !start) return "An end time needs a start time.";
   if (start && end && end <= start) return "The end has to be after the start.";
   return "";
 }
-export const formFrom = (e) => ({ id: e.event_id || e.id, title: e.title, day: dayOf(e), start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "" });
+// An occurrence of a repeating event is edited through its SERIES: the form opens on the series' own first day, never on the
+// day that was pressed, so saving cannot move the whole series to one Tuesday. `occurrence` is the pressed day, for "take this day out".
+export const formFrom = (e) => ({ id: e.event_id || e.id, title: e.title, day: e.series_day || dayOf(e),
+  repeat: e.repeat || "", until: e.repeat_until || "", occurrence: e.occurrence || "", start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "" });
+
+// "Every week, to 2026-12-30" for a row or the form, from the server's labels. "" for an event that does not repeat.
+export function repeatLine(repeat, until, repeats) {
+  if (!repeat) return "";
+  const label = ((Array.isArray(repeats) ? repeats : []).find((r) => r.key === repeat) || {}).label || "Repeats";
+  return until ? `${label}, to ${until}` : label;
+}
+// The body that takes one day out of (or puts it back into) a series. `skip` is explicit both ways.
+export const skipBody = (day, skip) => ({ day, skip: !!skip });
+// Whether the form is looking at one day of a saved series (so it can offer to take that day out).
+export const isOccurrenceForm = (f) => !!(f && f.id && f.repeat && f.occurrence);

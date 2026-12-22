@@ -4495,3 +4495,12 @@ Backend first (`budgetz_split.py`; its CLAUDE.md has the rules). A scissors butt
 - **The cost is stated before the press**: free, the month's In/Out/Left do not change, and afterwards the parts are your own lines you can edit. A split line wears ✂️ and `isArrived` no longer treats `split` as an arrived line, so its amount can be edited like a typed one.
 - Two parts to start, up to eight (Add a part, ✕ to remove). Nothing is sent that names a total: the server checks the sum itself.
 - Driven at 412px against the real stack: a $120 receipt split to Gear $80 and Food (the rest), the short state disabled the button, both lines landed with ✂️; no sideways scroll, no console errors. Not driven: a bank-sourced line (the backend tests cover the id handling), Safari, a phone. **Merge the backend first** (done): an older server answers 404 to the split.
+
+## CalendarZ wave 2: events that repeat, and one day can be taken out
+
+Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). The event form gained a **Repeat** select (the server's own list and `repeat_note`, fetched once from `calendarz/events/`; an older server sends none and the control is simply absent) and an **until** day. Pure half in `calendarz.js` (`repeatLine`, `skipBody`, `isOccurrenceForm`, tested).
+
+- **A series is edited as a series.** Pressing one day of it opens the form on the series' own first day (`series_day`), never the day pressed, and says "This is 2026-12-15, one day of a series that starts 2026-12-01. Saving changes the whole series." Without that, saving would move every day to one Tuesday.
+- **Two controls for two different things, both free and both stated**: **Skip {day} only** (`POST …/skip/`, the rest stay) and **Delete the series** (the confirm says every day, past and future, goes). A plain event keeps its plain **Delete**.
+- A repeating row reads `7:00 PM · 🔁 Every week` using the server's labels. The server's note (a month on the 31st lands on the last day of a shorter month, a yearly 29 February on the 28th) is under the select as soon as a repeat is chosen.
+- Driven at 412px against the real stack: a weekly event made, two rows in December with 🔁, the second opened (form on the series' day, the series line), **Skip** took one day out (2 rows → 1), **Delete the series** cleared it; no sideways scroll, no console errors. Not driven: a monthly series on the 31st in a browser (the server tests pin it), Safari, a phone. **Merge the backend first** (done): an older server sends no `repeats`.
