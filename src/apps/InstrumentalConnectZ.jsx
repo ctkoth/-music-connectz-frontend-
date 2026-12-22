@@ -270,7 +270,8 @@ export default function InstrumentalConnectZ() {
     catch (e) { setErr(e.message); }
   }
 
-  const keyMood = s?.keys?.find((k) => k.key === key)?.mood;
+  const keyNow = s?.keys?.find((k) => k.key === key);
+  const keyMood = keyNow?.mood;
   const regions = regionsOf(s?.instruments, s?.regions);
   const [lo, hi] = s?.bpm || [60, 200];
   const bpmOk = Number.isFinite(bpm) && bpm >= lo && bpm <= hi;
@@ -350,7 +351,7 @@ export default function InstrumentalConnectZ() {
           </label>
           <label className="text-sm text-white/70">Key
             <select data-memo="own" className="neon-input mt-1 w-full" value={key} onChange={(e) => setKey(e.target.value)}>
-              {(s?.keys || []).map((k) => <option key={k.key} value={k.key}>{k.key}</option>)}
+              {(s?.keys || []).map((k) => <option key={k.key} value={k.key}>{k.emoji ? `${k.emoji} ` : ""}{k.key}</option>)}
             </select>
 <UsualHint field="instrumentalz.key" value={key} onUse={setKey} />
           </label>
@@ -389,7 +390,7 @@ export default function InstrumentalConnectZ() {
             </div>
           );
         })()}
-        {keyMood && <p className="text-sm italic text-white/70">“{keyMood}”</p>}
+        {keyMood && <p className="text-sm italic text-white/70">{keyNow?.emoji ? `${keyNow.emoji} ` : ""}“{keyMood}”{keyNow?.moods?.length ? <span className="not-italic text-white/50"> · {keyNow.moods.join(", ")}</span> : null}</p>}
 
         {/* Every key's mood, for everybody. Picking a key from a bare list of 24
             names is a guess; this makes the free way a scan. Searching them by
@@ -403,7 +404,8 @@ export default function InstrumentalConnectZ() {
                   <button onClick={() => setKey(k.key)} aria-pressed={key === k.key}
                     className={`block w-full rounded-lg px-2 py-1 text-left text-sm ${key === k.key
                       ? "bg-mcz-cyan/15 text-white" : "text-white/70 hover:bg-white/10"}`}>
-                    <span className="font-semibold">{k.key}</span> <span className="text-white/55">— {k.mood}</span>
+                    <span className="font-semibold">{k.emoji ? `${k.emoji} ` : ""}{k.key}</span> <span className="text-white/55">— {k.mood}</span>
+                    {k.moods?.length ? <span className="mt-0.5 block text-[11px] text-white/50">{k.moods.join(" · ")}</span> : null}
                   </button>
                 </li>
               ))}
