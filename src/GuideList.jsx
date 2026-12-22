@@ -23,6 +23,31 @@ function AppIcon({ tab, emoji }) {
   );
 }
 
+// A sub-link (a DawZ workflow) draws its own art in place of its leading emoji. Without art it keeps the whole label.
+function SubLink({ label, tab }) {
+  const key = GUIDE_ICON[tab];
+  const m = label.match(/^(\S+)\s+(.*)$/u);
+  const body = !key || iconSources(key).length === 0 || !m ? label : (
+    <>
+      <IconImg
+        icon={key}
+        alt=""
+        fallback={<span aria-hidden="true">{m[1]} </span>}
+        className="mr-1 inline-block h-5 w-5 rounded object-contain align-[-0.2em]"
+      />
+      {m[2]}
+    </>
+  );
+  return (
+    <Link
+      to={pathFor(tab)}
+      className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/85 hover:border-white/40 hover:text-white"
+    >
+      {body} →
+    </Link>
+  );
+}
+
 function Row({ row }) {
   return (
     <li className="py-3 text-sm text-white/80">
@@ -44,15 +69,7 @@ function Row({ row }) {
       </div>
       {row.tabs && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {row.tabs.map(([label, key]) => (
-            <Link
-              key={key}
-              to={pathFor(key)}
-              className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/85 hover:border-white/40 hover:text-white"
-            >
-              {label} →
-            </Link>
-          ))}
+          {row.tabs.map(([label, key]) => <SubLink key={key} label={label} tab={key} />)}
         </div>
       )}
     </li>

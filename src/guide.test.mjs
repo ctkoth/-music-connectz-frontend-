@@ -35,6 +35,13 @@ test("every guide row with a link has an icon key, and it matches the tab's own 
     assert.ok(GUIDE_ICON[r.tab], `${r.name} has no GUIDE_ICON entry for ${r.tab}`);
     assert.equal(GUIDE_ICON[r.tab], iconOf(r.tab), `${r.name} icon differs from its tab's icon in App.jsx`);
   }
+  // Every sub-link (DawZ workflows, coaches, PreferenceZ and so on) carries its own icon, and it must match its tab too.
+  for (const r of rows) {
+    for (const [label, key] of r.tabs || []) {
+      assert.ok(GUIDE_ICON[key], `${label} has no GUIDE_ICON entry for ${key}`);
+      assert.equal(GUIDE_ICON[key], iconOf(key), `${label} icon differs from its tab's icon in App.jsx`);
+    }
+  }
 });
 
 test("guide links resolve to the tab's own address, and ToolZ is the home screen", () => {
