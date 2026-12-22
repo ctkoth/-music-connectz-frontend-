@@ -89,7 +89,7 @@ for (const W of widths) {
   await page.getByPlaceholder("Password").fill(PASSWORD);
   await page.getByRole("button", { name: /log ?in/i }).first().click();
   await page.waitForTimeout(3000);
-  await page.goto(`${APP}/bodie`, { waitUntil: "networkidle" });
+  await page.goto(`${APP}/bodiez`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
   const tag = `${W} text ${FONT}%`;
   await check(page, `${tag} bodiez live session`);
