@@ -104,7 +104,7 @@ export const COMPARE = {
       { f: "Track Stacks", s: "part", how: "A summing stack: tracks routed into it play through one fader and one set of effects before the master, and the groups still move faders together. No folder view that collapses the tracks, and no stack inside a stack.", proof: { mod: "session", name: "cleanBuses" } },
       { f: "Mastering Assistant", s: "part", how: "Bounce sends the song to Mix ConnectZ's AI mastering, one press away rather than in the DAW.", proof: { mod: "session", name: "lengthOf" } },
       { f: "Session Players (bass, keys)", s: "part", how: "A bass and a keys player follow the Songwriter's chords, with a style, Busy and Hard each; strings, guitar and the like are not built, and they follow chords you picked, not a song you recorded.", proof: { window: "players" } },
-      { f: "Stem Splitter", s: "no", how: "No separating a mixed song into parts." },
+      { f: "Stem Splitter", s: "part", how: "Splits a clip into bass, drums, centre and other by signal processing, on the device, free; the four add back to the original. It separates by where and how a sound sits, not by what it is, so it is not Logic's AI splitter: vocals, guitar and keys are not isolated from each other.", proof: { window: "split" } },
       { f: "Score editor", s: "part", how: "Any MIDI part can be shown as written music from the piano roll: one staff, sixteenth-note rounding, ties, rests, chords, sharps. It is read-only, with no key signatures, triplets, beams or printing; you edit in the roll.", proof: { mod: "notation", name: "layout" } },
       ...shared("multitrack", "punch", "takes", "pianoroll", "synth", "fx", "automation", "sends", "vst", "bounce"),
     ],
