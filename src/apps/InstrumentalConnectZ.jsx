@@ -16,7 +16,7 @@ import RunPrice from "../components/RunPrice.jsx";
 import RunClock from "../components/RunClock.jsx";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import { budgetOf, runTimeoutMs, shellRoyaltyLine, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { chargeLine, drumVoice, midiName, missingLine, soundFor, soundsByName } from "../instrumentalz.js";
+import { chargeLine, drumVoice, keyChoices, keyFor, midiName, missingLine, modesFor, soundFor, soundsByName, splitKey } from "../instrumentalz.js";
 import { useRemembered } from "../useRemembered.js";
 import { remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
@@ -346,6 +346,34 @@ export default function InstrumentalConnectZ() {
           </label>
         </div>
         {!bpmOk && <p role="alert" className="text-xs text-mcz-ember">BPM has to be between {lo} and {hi}.</p>}
+        {/* Pick the key by its note and its mode. Both are the server's own names
+            (keyChoices), and a pair it does not list is never offered (modesFor).
+            The mood line beneath is the same keyMood the flat list below sets. */}
+        {s?.keys?.length > 0 && (() => {
+          const { roots, modes } = keyChoices(s.keys);
+          const cur = splitKey(key);
+          const modeNow = modesFor(s.keys, cur.root).includes(cur.mode) ? cur.mode : (modesFor(s.keys, cur.root)[0] || cur.mode);
+          const pickNote = (root) => {
+            const ok = modesFor(s.keys, root);
+            const mode = ok.includes(modeNow) ? modeNow : ok[0];
+            if (mode) setKey(keyFor(s.keys, root, mode));
+          };
+          return (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm text-white/70">Note
+                <select data-memo="own" aria-label="Key note" className="neon-input mt-1 w-full" value={cur.root} onChange={(e) => pickNote(e.target.value)}>
+                  {roots.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </label>
+              <label className="text-sm text-white/70">Mode
+                <select data-memo="own" aria-label="Key mode" className="neon-input mt-1 w-full" value={modeNow}
+                  onChange={(e) => { const k = keyFor(s.keys, cur.root, e.target.value); if (k) setKey(k); }}>
+                  {modesFor(s.keys, cur.root).map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </label>
+            </div>
+          );
+        })()}
         {keyMood && <p className="text-sm italic text-white/70">“{keyMood}”</p>}
 
         {/* Every key's mood, for everybody. Picking a key from a bare list of 24

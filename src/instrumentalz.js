@@ -94,3 +94,31 @@ export const soundFor = (instrument) => PART_SOUND[instrument] || "piano";
 export function soundsByName(instruments) {
   return Object.fromEntries((instruments || []).map((i) => [i.label, soundFor(i.id)]));
 }
+
+// ---- a key picked by its note and its mode ----------------------------------------------------------
+// The server's key names are "<note> <mode>" ("A minor", "F# major"). The picker splits one into its note
+// and mode, and joins a note and a mode back into the exact name the server listed, so it never invents a key.
+/** "F# minor" -> { root: "F#", mode: "minor" }. The mode is the last word; the note is everything before it. */
+export function splitKey(name) {
+  const s = String(name || "").trim();
+  const i = s.lastIndexOf(" ");
+  return i <= 0 ? { root: s, mode: "" } : { root: s.slice(0, i), mode: s.slice(i + 1) };
+}
+/** The distinct notes and modes the server offers, in the order it lists them. */
+export function keyChoices(keys) {
+  const roots = [], modes = [];
+  for (const k of keys || []) {
+    const { root, mode } = splitKey(k.key);
+    if (!roots.includes(root)) roots.push(root);
+    if (!modes.includes(mode)) modes.push(mode);
+  }
+  return { roots, modes };
+}
+/** The server's key name for a note and a mode, or "" when the server does not list that pair. */
+export function keyFor(keys, root, mode) {
+  return (keys || []).find((k) => { const p = splitKey(k.key); return p.root === root && p.mode === mode; })?.key || "";
+}
+/** The modes the server offers with this note, so a note is never paired with a mode it does not have. */
+export function modesFor(keys, root) {
+  return (keys || []).filter((k) => splitKey(k.key).root === root).map((k) => splitKey(k.key).mode);
+}

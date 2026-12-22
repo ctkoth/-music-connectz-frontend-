@@ -1,6 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chargeLine, drumVoice, joinParts, midiName, missingLine, missingParts } from "./instrumentalz.js";
+import { chargeLine, drumVoice, joinParts, keyChoices, keyFor, midiName, missingLine, missingParts, modesFor, splitKey } from "./instrumentalz.js";
+
+test("a key name splits into its note and mode, sharps and flats included", () => {
+  assert.deepEqual(splitKey("A minor"), { root: "A", mode: "minor" });
+  assert.deepEqual(splitKey("F# major"), { root: "F#", mode: "major" });
+  assert.deepEqual(splitKey("Bb dorian"), { root: "Bb", mode: "dorian" });
+});
+
+test("the note and mode choices come from the server's list, in its order", () => {
+  const keys = [{ key: "A minor" }, { key: "C major" }, { key: "A major" }, { key: "C minor" }];
+  assert.deepEqual(keyChoices(keys), { roots: ["A", "C"], modes: ["minor", "major"] });
+  assert.deepEqual(keyChoices(null), { roots: [], modes: [] });
+});
+
+test("a note and a mode join back into the server's own name, or nothing", () => {
+  const keys = [{ key: "A minor" }, { key: "C major" }];
+  assert.equal(keyFor(keys, "A", "minor"), "A minor");
+  assert.equal(keyFor(keys, "C", "minor"), "", "a pair the server does not list is never invented");
+  assert.deepEqual(modesFor(keys, "A"), ["minor"]);
+  assert.deepEqual(modesFor(keys, "Z"), []);
+});
 import { PROMPTZ } from "./resources.js";
 
 test("an open hat and a crash ring; a closed hat ticks; a snare is a burst", () => {
