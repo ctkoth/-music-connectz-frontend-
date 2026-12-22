@@ -1066,7 +1066,7 @@ function Home() {
           <SoundzButton onClick={() => setSoundzOpen(true)} />
           <SoundToggle />
           <LangPicker />
-          <Link to="/guide" aria-label="Guide" title="Guide: what every app does" className="rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 rounded-lg" /></Link>
+          <Link to="/guide" aria-label="Guide" title="Guide: what every app does" className="shrink-0 rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /></Link>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
           <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
