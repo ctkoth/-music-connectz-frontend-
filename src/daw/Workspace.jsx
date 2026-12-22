@@ -26,6 +26,7 @@ import EdisonPanel from "./EdisonPanel.jsx";
 import PitchEditorPanel from "./PitchEditorPanel.jsx";
 import ShowPage from "./ShowPage.jsx";
 import VideoPanel from "./VideoPanel.jsx";
+import StemSplitPanel from "./StemSplitPanel.jsx";
 import { listOwnClips } from "./ownClips.js";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
@@ -115,7 +116,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth", pitched: "Pitch Editor", video: "Video" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth", pitched: "Pitch Editor", video: "Video", split: "Stem Split" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -2455,7 +2456,7 @@ export default function Workspace({ workflow }) {
       {/* Edit tools */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="flex flex-wrap overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Window">
-          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst", "pitched", "video"].map((w) => (
+          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst", "pitched", "video", "split"].map((w) => (
             <button key={w} type="button" role="tab" aria-selected={view === w} onClick={() => setView(w)}
                     className={`px-3 py-1.5 ${view === w ? "bg-mcz-cyan/25 text-white" : "text-white/60"}`}>{workflow.windowNames?.[w] || WINDOW_NAME[w] || w}</button>
           ))}
@@ -2518,6 +2519,8 @@ export default function Workspace({ workflow }) {
       {view === "show" ? (
         <ShowPage session={session} playhead={playhead} playing={playing} busy={busy}
                   onGo={(t, forcePlay) => { if (forcePlay) startPlay(t); else seek(t); }} onStop={stopPlay} />
+      ) : view === "split" ? (
+        <StemSplitPanel daw={daw} busy={busy} selectedClip={clipForEditor} onSend={sendEditedSound} />
       ) : view === "video" ? (
         <VideoPanel playhead={playhead} playing={playing} />
       ) : view === "edison" ? (

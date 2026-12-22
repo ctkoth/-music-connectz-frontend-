@@ -10,7 +10,7 @@ import { fft } from "../mastering/dsp.js";
 
 export const BASS_HZ = 140;
 export const BASS_SOFT = 40;                // the bass mask fades out over this many Hz above BASS_HZ
-export const MAX_SECONDS = 600;
+export const MAX_SECONDS = 360;                  // memory, not a plan: a 3-minute stereo song holds about half a gigabyte while it works
 const N = 2048, HOP = 1024, BINS = N / 2 + 1, KT = 9, KF = 9;   // frame, hop, bins, median lengths (time, frequency)
 const SEG_SEC = 30, OVERLAP_SEC = 1;
 export const STEMS = [
