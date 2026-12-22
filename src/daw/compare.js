@@ -101,7 +101,7 @@ export const COMPARE = {
       { f: "Smart Tempo", s: "part", how: "Tap the tempo, detect it from the audio, or write a tempo map by hand; the map isn't made for you from a live player.", proof: { mod: "chords", name: "tapTempo" } },
       { f: "Flex Time", s: "yes", how: "Flex markers you drag, flex every hit to the grid with a strength, or stretch a whole clip. One stretch algorithm, not Logic's per-track flex modes.", proof: { mod: "warp", name: "moveMarker" } },
       { f: "Flex Pitch", s: "part", how: "The Pitch Editor moves each note of one line, calms or exaggerates its vibrato and snaps to a key; no per-note formant or timing editing.", proof: { window: "pitched" } },
-      { f: "Track Stacks", s: "part", how: "Groups move faders together; no folder or summing stacks.", proof: { mod: "session", name: "setTrackGrouped" } },
+      { f: "Track Stacks", s: "part", how: "A summing stack: tracks routed into it play through one fader and one set of effects before the master, and the groups still move faders together. No folder view that collapses the tracks, and no stack inside a stack.", proof: { mod: "session", name: "cleanBuses" } },
       { f: "Mastering Assistant", s: "part", how: "Bounce sends the song to Mix ConnectZ's AI mastering, one press away rather than in the DAW.", proof: { mod: "session", name: "lengthOf" } },
       { f: "Session Players (bass, keys)", s: "part", how: "A bass and a keys player follow the Songwriter's chords, with a style, Busy and Hard each; strings, guitar and the like are not built, and they follow chords you picked, not a song you recorded.", proof: { window: "players" } },
       { f: "Stem Splitter", s: "no", how: "No separating a mixed song into parts." },

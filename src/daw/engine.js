@@ -155,7 +155,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       meter.fftSize = 1024;
       pan.connect(meter);
     }
-    pan.connect(master);
+    pan.connect(t.out && buses[t.out] ? buses[t.out] : master);      // a track in a summing stack plays through the stack, then the master
     // AFL / PFL taps (live only): after the pan, and after the effects before the fader. Open only for a soloed track in that mode.
     let afl = null, pfl = null;
     if (listenBus) {

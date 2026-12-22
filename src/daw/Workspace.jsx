@@ -217,7 +217,13 @@ export default function Workspace({ workflow }) {
     const id = `bus${Date.now().toString(36)}`;
     return setSession(s, { buses: [...(s.buses || []), { id, name: kind === "reverb" ? "Reverb" : "Delay", inserts: [ins], level: 0 }] });
   });
-  const removeBus = (id) => commit((s) => ({ ...setSession(s, { buses: (s.buses || []).filter((b) => b.id !== id) }), tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; return { ...t, sends: rest }; }) }));
+  // A summing stack (Logic's Track Stack): several tracks play THROUGH one bus, with its own fader and effects, before the master.
+  const addStack = () => commit((s) => {
+    if ((s.buses || []).length >= 4) return s;
+    const n = (s.buses || []).filter((b) => b.stack).length + 1;
+    return setSession(s, { buses: [...(s.buses || []), { id: `stack${Date.now().toString(36)}`, name: `Stack ${n}`, inserts: [], level: 0, stack: true }] });
+  });
+  const removeBus = (id) => commit((s) => setSession({ ...s, tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; const { out: o, ...t2 } = t; return { ...t2, ...(o && o !== id ? { out: o } : {}), sends: rest }; }) }, { buses: (s.buses || []).filter((b) => b.id !== id) }));
   const busLevel = (id, db) => commit((s) => setSession(s, { buses: (s.buses || []).map((b) => (b.id === id ? { ...b, level: Math.max(-60, Math.min(12, db)) } : b)) }));
   // The buses in the order the member puts them. The bus rows and every track's send sliders follow this array.
   const busOrder = (ids) => commit((s) => {
@@ -2667,7 +2673,7 @@ export default function Workspace({ workflow }) {
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
           session={session} daw={daw} zoom={zoom} onZoom={(f) => setZoom((z) => clampZoom(z * f))} trackSizeKey={trackSizeKey} punchArmed={punchOn && !!session.loop} selected={selected} onSelect={setSelected} onSeek={seekClick} onJump={seek} playhead={playhead}
-          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
+          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onAddStack={addStack} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
