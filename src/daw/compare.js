@@ -142,7 +142,7 @@ export const COMPARE = {
     rows: [
       { f: "Arrangement and mixer", s: "yes", how: "Record, edit and mix on a timeline.", proof: { window: "edit" } },
       { f: "Clip launcher", s: "part", how: "A grid of pads with scenes, one clip a column, launched on the bar and recordable to the timeline. A pad can hold an engine loop in your key and tempo or one of your own recorded clips, cut or padded to whole bars (never stretched); there are no follow actions or per-clip loop regions.", proof: { flag: "launcher" } },
-      { f: "Modulators", s: "part", how: "An LFO (sine, triangle, square, saw), seeded random steps or a hit-and-fade envelope, written into a volume or pan lane as editable points; not live, and no note-triggered sources.", proof: { flag: "modulators" } },
+      { f: "Modulators", s: "part", how: "A live LFO (sine, triangle, square, saw or random steps, up to two per effect) moves any setting of any effect while the song plays and in the bounce. Plus an LFO written into a volume or pan lane as editable points. No envelope followers, note sources or modulating one modulator.", proof: { mod: "lfo", name: "modulated" } },
       { f: "The Grid (modular sound design)", s: "no", how: "The synth has fixed patches, not a patchable grid." },
       { f: "Nested device chains", s: "part", how: "A Parallel split effect holds two chains of up to four effects each, blended A to B; one level deep (no split inside a split), and no per-chain volume or sends.", proof: { mod: "plugins", name: "cleanChains" } },
       { f: "Hybrid tracks (audio and notes on one track)", s: "part", how: "A track holds audio; a MIDI take is rendered to audio on it and opens back in the piano roll.", proof: { window: "midi" } },

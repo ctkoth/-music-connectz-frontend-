@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import EqBands from "../components/EqBands.jsx";
 import InsertMeter from "./InsertMeter.jsx";
 import { useState } from "react";
+import { MAX_MODS, MOD_RATES, MOD_SHAPES } from "./lfo.js";
 import { EQ_GAIN, MAX_CHAIN, PLUGINS, newInsert, presetParams } from "./plugins.js";
 
 // Effects a branch of a split can hold: anything but another split (one level of nesting) and the sidechain ducker (it needs another track).
@@ -40,6 +41,39 @@ function Branch({ name, list, onChange, bands }) {
 /** A control's value as it reads: its own name where it has one (sync: "1/8"), otherwise the number and its unit. */
 const shown = (p, v) => (p.fmt ? p.fmt(v) : `${v}${p.unit ? ` ${p.unit}` : ""}`);
 
+/** A live LFO on one of the effect's own settings: it moves while the song plays and is the same in the bounce. */
+function Modulate({ insert, spec, onChange }) {
+  const mods = insert.mods || [];
+  const free = Object.keys(spec.params).filter((k) => !mods.some((m) => m.p === k) && !spec.params[k].fmt);
+  if (!Object.keys(spec.params).length || (!mods.length && !free.length)) return null;
+  const set = (list) => onChange({ ...insert, mods: list });
+  return (
+    <div className="space-y-1 rounded-lg border border-white/10 p-1.5" data-tour="insert-lfo">
+      <p className="font-semibold text-white/80">Move a setting with an LFO <span className="font-normal text-white/50">· free · live · same in the bounce</span></p>
+      {mods.map((m) => (
+        <div key={m.p} className="flex flex-wrap items-center gap-1 text-white/80">
+          <span className="min-w-[4.5rem]">{spec.params[m.p]?.label}</span>
+          <select className="neon-input !w-auto !py-0.5" data-nomemo="true" aria-label="Shape" value={m.shape} onChange={(e) => set(mods.map((x) => (x.p === m.p ? { ...x, shape: e.target.value } : x)))}>
+            {MOD_SHAPES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+          <select className="neon-input !w-auto !py-0.5" data-nomemo="true" aria-label="Cycle length" value={m.beats} onChange={(e) => set(mods.map((x) => (x.p === m.p ? { ...x, beats: Number(e.target.value) } : x)))}>
+            {MOD_RATES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+          <label className="flex items-center gap-1">Depth {m.depth}%
+            <input type="range" min="0" max="50" value={m.depth} aria-label={`${spec.params[m.p]?.label} depth`} onChange={(e) => set(mods.map((x) => (x.p === m.p ? { ...x, depth: Number(e.target.value) } : x)))} /></label>
+          <button type="button" className="rounded border border-white/20 px-1.5 text-white/70 hover:border-mcz-ember hover:text-mcz-ember" onClick={() => set(mods.filter((x) => x.p !== m.p))}>Remove</button>
+        </div>
+      ))}
+      {mods.length < MAX_MODS && free.length > 0 && (
+        <select className="neon-input !w-auto !py-1" data-nomemo="true" aria-label="Add an LFO to a setting" value=""
+                onChange={(e) => { if (e.target.value) set([...mods, { p: e.target.value, shape: "sine", beats: 4, depth: 10 }]); }}>
+          <option value="">+ Add an LFO to…</option>
+          {free.map((k) => <option key={k} value={k}>{spec.params[k].label}</option>)}
+        </select>
+      )}
+      {mods.length > 0 && <p className="text-white/50">It swings either side of the slider by its depth, a share of the setting's range, and never leaves that range. Up to {MAX_MODS} per effect.</p>}
+    </div>
+  );
+}
+
 export default function InsertEditor({ insert, onChange, onClose, bands, read }) {
   const spec = PLUGINS[insert.type];
   if (!spec) return null;
@@ -61,6 +95,7 @@ export default function InsertEditor({ insert, onChange, onClose, bands, read })
           ))}
         </div>
       )}
+      <Modulate insert={insert} spec={spec} onChange={onChange} />
       {insert.type === "split" && (
         <div className="space-y-1">
           {["A", "B"].map((nm, k) => (

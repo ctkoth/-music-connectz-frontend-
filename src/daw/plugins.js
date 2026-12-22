@@ -10,6 +10,7 @@
 // running inside this page with the member's sign-in — so outside plugins wait for the Windows app,
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
+import { cleanMods } from "./lfo.js";
 import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
@@ -213,6 +214,7 @@ export function cleanInsert(raw) {
   if (raw.type === "duck" && raw.source) out.source = String(raw.source).slice(0, 40);      // the track whose level triggers it
   if (raw.type === "eq") out.bands = cleanBands(Array.isArray(raw.bands) ? raw.bands : legacyEqBands(raw.params), { gain: EQ_GAIN });
   if (raw.type === "split") out.chains = cleanChains(raw.chains);
+  { const mods = cleanMods(raw.mods, spec.params); if (mods.length) out.mods = mods; }
   // StatZ's blend for every effect that has no mix of its own: how much of it is heard against the untouched sound.
   const amt = clamp(num(raw.amount, 100), 0, 100);
   if (amt < 100) out.amount = amt;
@@ -572,6 +574,6 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
 export function onlySettingsChanged(prev, next) {
   const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
   if (a.length !== b.length) return false;
-  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null]);
+  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length]);
   return a.every((x, k) => shape(x) === shape(b[k]));
 }
