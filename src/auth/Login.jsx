@@ -142,18 +142,29 @@ export default function Login() {
       )}
 
       <form onSubmit={submit} className="space-y-3">
-        <div className="relative">
-          <UserCircle2 size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
-          <input
-            className="neon-input pl-10"
-            placeholder="Username, email, or phone" aria-label="Username, email, or phone"
-            value={form.identifier}
-            onChange={set("identifier")}
-            autoComplete="username"
-            required
-          />
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="login-identifier">
+            Username, email, or phone
+          </label>
+          <div className="relative">
+            <UserCircle2 size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+            <input
+              id="login-identifier"
+              className="neon-input pl-10"
+              placeholder="e.g. yourname or you@example.com" aria-label="Username, email, or phone"
+              value={form.identifier}
+              onChange={set("identifier")}
+              autoComplete="username"
+              required
+            />
+          </div>
         </div>
-        <PasswordField placeholder="Password" aria-label="Password" value={form.password} onChange={set("password")} autoComplete="current-password" />
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="login-password">
+            Password
+          </label>
+          <PasswordField id="login-password" placeholder="Your password" value={form.password} onChange={set("password")} autoComplete="current-password" />
+        </div>
 
         {needCode && (
           <div>
