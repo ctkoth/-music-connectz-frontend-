@@ -86,7 +86,8 @@ export function chargeLine(run) {
 // pretending a pad is a piano would be a worse sound, not a better one). Drums are the DAW's own kit.
 export const PART_SOUND = {
   piano: "piano", epiano: "synth:glass", organ: "organ", acoustic_guitar: "synth:pluck", electric_guitar: "synth:pluck",
-  bass: "synth:sub", synth_bass: "synth:reese", strings: "synth:strings", choir: "synth:vocal", brass: "synth:brass",
+  bass: "synth:sub", synth_bass: "synth:reese", strings: "synth:strings", choir: "synth:vocal", children_choir: "synth:childchoir",
+  ghost_choir: "synth:ghostchoir", angel_choir: "synth:angelchoir", demon_choir: "synth:demonchoir", brass: "synth:brass",
   lead: "synth:supersaw", pad: "synth:ether", drums: "drums",
 };
 /**
@@ -149,3 +150,46 @@ export function keyFor(keys, root, mode) {
 export function modesFor(keys, root) {
   return (keys || []).filter((k) => splitKey(k.key).root === root).map((k) => splitKey(k.key).mode);
 }
+
+// ---- how long a piece is ------------------------------------------------------------------------------
+/** The lengths to offer: the server's rows, each with its own price; an older server's bare bar counts as loops. */
+export function lengthsOf(s) {
+  if (Array.isArray(s?.lengths) && s.lengths.length) return s.lengths;
+  return (s?.bars || [4]).map((b) => ({ key: String(b), label: `${b} bars`, bars: b, allowed: true, written: null, sections: [] }));
+}
+/** The longest allowed length that is no longer than `bars` (a preset asks for 8 and the plan may write 4). */
+export function lengthFor(lengths, bars) {
+  const ok = (lengths || []).filter((l) => l.allowed !== false && !l.written);
+  return (ok.filter((l) => l.bars <= bars).pop() || ok[0])?.key || "4";
+}
+/** What the request says: a loop by its bars, as always, and a longer piece by its name. */
+export const lengthBody = (l) => (l?.written ? { length: l.key } : { bars: l?.bars || 4 });
+/** "3:54" for a number of bars of 4/4 at a tempo, or "" when either is missing. */
+export function pieceTime(bars, bpm) {
+  const sec = Math.round((Number(bars) * 4 * 60) / Number(bpm));
+  return Number.isFinite(sec) && sec > 0 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : "";
+}
+/** "Intro 8 · Verse 16 · Hook 8": the order it plays in, in bars. */
+export const sectionLine = (sections) => (sections || []).map((x) => `${x.name} ${x.bars}`).join(" · ");
+/**
+ * What the preview plays, a stretch at a time: [{ from, to }] in beats. A loop is the whole of it twice. A longer piece
+ * is its sections once each, from section `at` on, because rendering four minutes of six parts at once would not fit
+ * in a phone's memory.
+ */
+export function previewChunks(work, at = 0) {
+  const all = { from: 0, to: work.bars * 4 };
+  if (!work.sections?.length) return [all, all];
+  return work.sections.slice(at).map((x) => ({ from: x.start * 4, to: (x.start + x.bars) * 4 }));
+}
+/** The piece's tracks between two beats, moved to start at 0. */
+export const tracksBetween = (tracks, from, to) => tracks.map((t) => ({
+  ...t, notes: t.notes.filter((n) => n[1] >= from && n[1] < to).map(([p, s, ...rest]) => [p, s - from, ...rest]),
+}));
+
+// ---- which DAW it opens in ----------------------------------------------------------------------------
+/** The DAWs share one engine and one MIDI window, so any of them opens a piece. The two beat builders lead (Corey). */
+export const DAW_CHOICES = [
+  ["fruitymobius", "Fruity Möbius 🍑"], ["intuition", "Intuition 💭"], ["studiodragon", "Studio Dragon 🐉"],
+  ["arsenal", "Arsenal ⚔️"], ["formulawon", "FormulaWon 🚦"], ["azrael", "Azrael ☠️"],
+  ["trumptoupee", "Trump Toupee 🤵🏼‍♂️"], ["witchcraft", "Witchcraft"],
+];

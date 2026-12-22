@@ -93,3 +93,37 @@ test("whether the run was charged is the server's fact, or only what is certain"
   assert.equal(chargeLine({}), "It counted as a normal run.");
   assert.equal(chargeLine(null), "It counted as a normal run.");
 });
+
+import { readFileSync } from "node:fs";
+import { DAW_CHOICES, lengthBody, lengthFor, lengthsOf, pieceTime, previewChunks, sectionLine, tracksBetween } from "./instrumentalz.js";
+
+const LENGTHS = [{ key: "4", bars: 4, allowed: true, written: null }, { key: "8", bars: 8, allowed: false, written: null },
+  { key: "song", bars: 88, allowed: false, written: 7 }];
+
+test("a preset longer than the plan writes falls back to the plan's length, never to a paid song", () => {
+  assert.equal(lengthFor(LENGTHS, 8), "4");
+  assert.equal(lengthFor(LENGTHS.map((l) => ({ ...l, allowed: true })), 8), "8");
+  assert.equal(lengthFor(LENGTHS.map((l) => ({ ...l, allowed: true })), 99), "8");
+});
+test("a loop is asked for by bars, a song by name, and an older server still offers its loops", () => {
+  assert.deepEqual(lengthBody(LENGTHS[0]), { bars: 4 });
+  assert.deepEqual(lengthBody(LENGTHS[2]), { length: "song" });
+  assert.deepEqual(lengthsOf({ bars: [4, 8] }).map((l) => l.key), ["4", "8"]);
+});
+test("time and sections are worded from the server's numbers", () => {
+  assert.equal(pieceTime(88, 90), "3:55");
+  assert.equal(pieceTime(88, 0), "");
+  assert.equal(sectionLine([{ name: "Intro", bars: 8 }, { name: "Verse", bars: 16 }]), "Intro 8 · Verse 16");
+});
+test("a loop previews twice; a song plays its sections once, from the one picked", () => {
+  assert.deepEqual(previewChunks({ bars: 4 }), [{ from: 0, to: 16 }, { from: 0, to: 16 }]);
+  const song = { bars: 24, sections: [{ start: 0, bars: 8 }, { start: 8, bars: 16 }] };
+  assert.deepEqual(previewChunks(song), [{ from: 0, to: 32 }, { from: 32, to: 96 }]);
+  assert.deepEqual(previewChunks(song, 1), [{ from: 32, to: 96 }]);
+  assert.deepEqual(tracksBetween([{ instrument: "bass", notes: [[36, 1, 1, 90], [40, 33, 2, 80]] }], 32, 96)[0].notes, [[40, 1, 2, 80]]);
+});
+test("every DAW offered is a real tab, and Fruity Möbius then Intuition lead", () => {
+  const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
+  for (const [k] of DAW_CHOICES) assert.ok(app.includes(`{ key: "${k}"`), k);
+  assert.deepEqual(DAW_CHOICES.slice(0, 2).map(([k]) => k), ["fruitymobius", "intuition"]);
+});

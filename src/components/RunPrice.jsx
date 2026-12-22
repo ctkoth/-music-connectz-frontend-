@@ -39,7 +39,7 @@ export default function RunPrice({ s, noun = "runs", inShell = false, failed = f
   if (v.state === "free") {
     return (
       <span className="text-[11px] text-emerald-300">
-        Free today <AiEnergy />{" "}
+        Free today <AiEnergy amount={s.energy_cost ?? null} />{" "}
         <span className="text-white/60">
           — uses 1 of your {v.left} free PromptZ{v.left === 1 ? "" : "s"} left{v.allowance ? ` (${v.allowance} a day)` : ""}
         </span>
@@ -55,7 +55,7 @@ export default function RunPrice({ s, noun = "runs", inShell = false, failed = f
             {v.split.promptz > 0 && <>−{v.split.promptz} {PROMPTZ} </>}
             {v.split.cents > 0 && <>−{money(v.split.cents)} {MONEY}</>}
           </>
-        ) : <>−{v.cost} {PROMPTZ}</>} <AiEnergy />{" "}
+        ) : <>−{v.cost} {PROMPTZ}</>} <AiEnergy amount={s.energy_cost ?? null} />{" "}
         <span className="text-white/50">
           — {v.freeLeft ? "a free PromptZ doesn't cover a run this size" : "no free PromptZ left today"}
           {v.split && v.split.cents > 0 ? `, so ${PROMPTZ} first, then your balance` : ""}

@@ -4512,3 +4512,12 @@ Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). The event form
 - **It is portaled to `<body>`, and that is load-bearing.** The header has `backdrop-blur`, and a `backdrop-filter` makes its element the containing block of every `position: fixed` descendant. The first version rendered inside the header and the overlay was laid out in the header's own box: clipped, off-centre, the page showing through, and the names reported "outside of the viewport" by the browser. Any overlay opened from the header must portal out. The homepage pill never hit this because it sits in the main content.
 - Driven at 412px and 1280px as `corey`: counter is a button, list opens centred with 102 members and "Online now (1)", Escape closes it, tapping a name closes it and opens the profile, no sideways scroll, no console errors; the homepage pill still opens the same dialog. Not driven: Safari, a real phone.
 - The rest of the header already opened something (logo → apps, tab name → what this tab is, photo → ProfileZ, bell, sound panel, mute, language, guide, settings, log out, ‹ ›).
+
+## Instrumental ConnectZ: longer pieces, the DAW it opens in, and icons for every part (Corey, Dec 2026)
+
+Backend first (`instrumental_song.py`; its CLAUDE.md has the rules). The Length select draws the server's `lengths`: every row carries its own price, ⚡ and time budget, laid over the screen's (`priced`), so the price line and the button always belong to the length picked. `RunPrice` passes `energy_cost` to `AiEnergy` (`amount`) because a song is several runs.
+
+- **A length above the plan is listed, locked and named** ("16 bars — StatZ") with a link to the plans; a shell lists only what can be made there. A preset that asks for more than the plan writes falls back to the plan's length (`lengthFor`), never to a paid song. The length is remembered.
+- **The preview plays a stretch at a time** (`previewChunks`, `playPiece`): a loop twice, a song's sections once each, rendering the next while one plays. Rendering four minutes of six parts at once would not fit in a phone's memory. A section chip starts the preview there.
+- **Open in** is any DAW (`DAW_CHOICES`), Fruity Möbius by default with Intuition next, because those two are the beat builders; the choice is remembered. All share one MIDI window, so nothing else changed.
+- **Every part has an icon.** The first set covered the DAW catalogue and missed the composer's own core parts (piano, bass, drums…); the test now checks both lists.

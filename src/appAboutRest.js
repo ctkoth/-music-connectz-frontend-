@@ -237,9 +237,9 @@ export const ABOUT_REST = {
     note: "One AI render is one short shot, so long episodes are made by joining pieces in AnimeZ.",
   },
   instrumentalconnectz: {
-    does: "AI-composed MIDI loops. Pick a key, a mood and instruments and it writes a loop you can hear as a rough sketch and download as a .mid file.",
+    does: "AI-composed MIDI loops and complete songs. Pick a key, a mood, instruments and a length, and it writes a piece you can hear as a rough sketch and download as a .mid file. Your plan sets the longest piece.",
     gets: "A MIDI file you can drop into any DAW and play with your own sounds.",
-    cost: "The price is beside the button before you run it, and a free daily allowance may cover it.",
+    cost: "The price is beside the button before you run it, and a free daily allowance may cover a loop. Longer pieces are always paid.",
     next: ["dawz", "mixconnectz", "beatz"],
   },
   imageconnectz: {

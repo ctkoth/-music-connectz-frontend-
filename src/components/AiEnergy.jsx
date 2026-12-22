@@ -18,9 +18,10 @@ export function useAiEnergy() {
   return d;
 }
 
-export default function AiEnergy({ engine = null, className = "" }) {
+// `amount` is a price the screen's own GET already stated for a run that is several runs in one (a whole song).
+export default function AiEnergy({ engine = null, amount = null, className = "" }) {
   const d = useAiEnergy();
-  if (!d) return null;
-  const n = engine ? d.by_engine?.[engine] ?? d.energy_cost : d.energy_cost;
-  return <span className={`text-mcz-ember ${className}`} title={d.note}>−{n} {ENERGY}</span>;
+  if (!d && amount == null) return null;
+  const n = amount ?? (engine ? d.by_engine?.[engine] ?? d.energy_cost : d.energy_cost);
+  return <span className={`text-mcz-ember ${className}`} title={d?.note}>−{n} {ENERGY}</span>;
 }

@@ -122,6 +122,29 @@ export const PRESETS = {
     filter: { cutoff: 600, reso: 0.55, drive: 0.5, keytrack: 0.2 }, lfo1: { shape: "sine", rate: 3.5 },
     mods: [{ src: "lfo1", dst: "cutoff", amount: 0.55 }], amp: { a: 0.005, d: 0.3, s: 0.9, r: 0.15 }, fx: { drive: 0.3 }, gain: 0.7,
   }),
+  childchoir: P("Children's choir", {
+    oscs: [{ shape: "wavetable", wave: 0.7, unison: 4, detune: 7, spread: 0.8 }, { shape: "sine", coarse: 12, level: 0.25 }],
+    filter: { cutoff: 7000, reso: 0.1, keytrack: 0.7 }, amp: { a: 0.09, d: 0.4, s: 0.85, r: 0.45 },
+    fx: { chorus: { mix: 0.3 }, reverb: { mix: 0.35, size: 0.6 } }, gain: 0.65,
+  }),
+  angelchoir: P("Angel choir", {
+    oscs: [{ shape: "wavetable", wave: 0.8, unison: 5, detune: 10, spread: 1 }, { shape: "sine", coarse: 12, level: 0.4 }],
+    filter: { cutoff: 9000, reso: 0.05, keytrack: 0.7 }, amp: { a: 0.45, d: 0.8, s: 0.9, r: 1.6 },
+    lfo1: { shape: "triangle", rate: 0.2 }, mods: [{ src: "lfo1", dst: "wave", amount: 0.25 }],
+    fx: { chorus: { mix: 0.45 }, reverb: { mix: 0.6, size: 0.9 } }, gain: 0.6,
+  }),
+  demonchoir: P("Demon choir", {
+    oscs: [{ shape: "wavetable", wave: 0.85, unison: 5, detune: 20, spread: 0.7 }, { shape: "saw", coarse: -12, level: 0.55 }],
+    filter: { cutoff: 1300, reso: 0.4, drive: 0.5, keytrack: 0.3 }, amp: { a: 0.15, d: 0.6, s: 0.85, r: 0.9 },
+    lfo1: { shape: "sine", rate: 0.3 }, mods: [{ src: "lfo1", dst: "cutoff", amount: 0.3 }],
+    fx: { drive: 0.35, reverb: { mix: 0.5, size: 0.85 } }, gain: 0.6,
+  }),
+  ghostchoir: P("Ghost choir", {
+    oscs: [{ shape: "wavetable", wave: 0.9, unison: 5, detune: 24, spread: 1 }], filter: { cutoff: 1700, reso: 0.35, keytrack: 0.4 },
+    amp: { a: 0.9, d: 1, s: 0.7, r: 2.2 }, lfo1: { shape: "sine", rate: 0.12 },
+    mods: [{ src: "lfo1", dst: "wave", amount: 0.6 }, { src: "lfo1", dst: "cutoff", amount: 0.25 }],
+    fx: { chorus: { mix: 0.5 }, reverb: { mix: 0.75, size: 0.95 } }, gain: 0.7,
+  }),
 };
 export const PRESET_IDS = Object.keys(PRESETS);
 export const presetPatch = (id) => cleanPatch(PRESETS[id] || PRESETS.ether);

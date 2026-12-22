@@ -31,7 +31,7 @@ export const GUIDE = [
     { icon: "🎚️", name: "Mix ConnectZ", tab: "mixconnectz",
       does: "Masters a song's loudness and tone, and exports WAV or MP3." },
     { icon: "🎹", name: "Instrumental ConnectZ", tab: "instrumentalconnectz",
-      does: "AI-written MIDI loops. Pick a key, mood and instruments, then download a .mid file." },
+      does: "AI-written MIDI loops and complete songs. Pick a key, mood and instruments, then download a .mid file or open it in a DAW." },
     { icon: "👂", name: "MixEZ", tab: "mixez",
       does: "Ear training for mixing. Find boosted frequencies and match EQ curves by ear, scored by measurement." },
     { icon: "🎛️", name: "DawZ", tab: "dawz",
