@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spanOf, sortCards, filterCards, timeline, calendarMonth, monthTicks, dayNum } from "./sondayViews.js";
+import { spanOf, sortCards, filterCards, timeline, calendarMonth, monthTicks, dayNum, baselineSpanOf, slipWords } from "./sondayViews.js";
 
 const C = (id, o = {}) => ({ id, position: id, title: `card ${id}`, column: 1, ...o });
 
@@ -74,4 +74,40 @@ test("month ticks start at the range's month and mark each 1st", () => {
   const t = monthTicks("2026-11-25", "2027-01-10");
   assert.deepEqual(t.map((x) => x.label), ["Nov 2026", "Dec", "Jan 2027"]);
   assert.equal(t[0].left, 0);
+});
+
+test("a card never agreed has no plan span and no slip words", () => {
+  assert.equal(baselineSpanOf(C(1, { start_date: "2026-12-01", due_date: "2026-12-05" })), null);
+  assert.equal(slipWords(C(1, { due_slip_days: null })), null);
+  assert.equal(slipWords(C(1)), null);
+});
+
+test("the plan is a span of its own, judged by the due date", () => {
+  const card = C(1, { baseline_start: "2026-12-01", baseline_due: "2026-12-05", due_slip_days: 3, start_slip_days: 0 });
+  const plan = baselineSpanOf(card);
+  assert.equal(plan.end - plan.start, 4);
+  assert.equal(slipWords(card), "3 days late");
+});
+
+test("slip words say early as early, and one day as one day", () => {
+  assert.equal(slipWords(C(1, { due_slip_days: 0 })), "on the plan");
+  assert.equal(slipWords(C(1, { due_slip_days: 1 })), "1 day late");
+  assert.equal(slipWords(C(1, { due_slip_days: -7 })), "7 days early");
+});
+
+test("a plan that reaches past the live dates widens the chart so it is drawn", () => {
+  // The live bar ends on the 10th; the agreed plan ran to the 20th and slipped.
+  const t = timeline([C(1, { start_date: "2026-12-01", due_date: "2026-12-10",
+    baseline_start: "2026-12-01", baseline_due: "2026-12-20", due_slip_days: -10 })]);
+  assert.ok(t.to >= "2026-12-20", `chart ends ${t.to}`);
+  const row = t.rows[0];
+  assert.ok(row.plan, "row carries its plan");
+  assert.ok(row.plan.width > row.width, "the plan is the longer bar");
+  assert.equal(row.slip, "10 days early");
+});
+
+test("a card with no plan leaves the timeline exactly as it was", () => {
+  const t = timeline([C(1, { start_date: "2026-12-01", due_date: "2026-12-05" })]);
+  assert.equal(t.rows[0].plan, null);
+  assert.equal(t.rows[0].slip, null);
 });

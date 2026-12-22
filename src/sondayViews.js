@@ -84,6 +84,23 @@ export function filterCards(cards, f = {}, today = todayIso()) {
   });
 }
 
+// The agreed plan for a card, as a span, or null when it was never agreed.
+// Same rules as spanOf: a plan with only a due date is one day, never stretched.
+export function baselineSpanOf(card) {
+  return spanOf({ start_date: card.baseline_start, due_date: card.baseline_due });
+}
+
+// The slip, in words: "3 days late", "on the plan", "2 days early". Only the
+// due date is judged (it is the promise); null means there is nothing to compare.
+// A negative number of days is early, and that is said as early, not as a fault.
+export function slipWords(card) {
+  const n = card.due_slip_days;
+  if (n == null || typeof n !== "number") return null;
+  if (n === 0) return "on the plan";
+  const d = Math.abs(n);
+  return `${d} ${d === 1 ? "day" : "days"} ${n > 0 ? "late" : "early"}`;
+}
+
 // Timeline: one row per dated card, laid on a day range that covers them all
 // (padded a day each side, at least two weeks so one card is not a full-width bar).
 export function timeline(cards, today = todayIso()) {
@@ -93,16 +110,23 @@ export function timeline(cards, today = todayIso()) {
     if (sp) dated.push({ card: c, ...sp }); else undated.push(c);
   }
   if (!dated.length) return { rows: [], undated, from: null, to: null, days: 0, today: null };
-  let from = Math.min(...dated.map((r) => r.start)) - 1;
-  let to = Math.max(...dated.map((r) => r.end)) + 1;
+  // The agreed plan is drawn on the same chart, so it counts toward the range too.
+  const plans = dated.map((r) => baselineSpanOf(r.card)).filter(Boolean);
+  let from = Math.min(...dated.map((r) => r.start), ...plans.map((p) => p.start)) - 1;
+  let to = Math.max(...dated.map((r) => r.end), ...plans.map((p) => p.end)) + 1;
   if (to - from + 1 < 14) to = from + 13;
   const days = to - from + 1;
   dated.sort((a, b) => (a.start - b.start) || (a.end - b.end) || (a.card.id - b.card.id));
-  const rows = dated.map((r) => ({
-    ...r,
-    left: (r.start - from) / days,
-    width: (r.end - r.start + 1) / days,
-  }));
+  const rows = dated.map((r) => {
+    const plan = baselineSpanOf(r.card);
+    return {
+      ...r,
+      left: (r.start - from) / days,
+      width: (r.end - r.start + 1) / days,
+      plan: plan ? { left: (plan.start - from) / days, width: (plan.end - plan.start + 1) / days } : null,
+      slip: slipWords(r.card),
+    };
+  });
   const t = dayNum(today);
   return { rows, undated, from: isoOf(from), to: isoOf(to), days,
     today: t >= from && t <= to ? (t - from + 0.5) / days : null };

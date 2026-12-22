@@ -9,7 +9,7 @@ import MemberName from "../MemberName.jsx";
 import { goToSpot } from "../goto.js";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { CalendarView, Filters, SWATCH, TableView, TimelineView, filterCards } from "../components/SondayViews.jsx";
-import { VIEW_KEYS } from "../sondayViews.js";
+import { VIEW_KEYS, slipWords } from "../sondayViews.js";
 import SondayAutomations from "../components/SondayAutomations.jsx";
 import { CardNotes, FieldInputs, FieldManager } from "../components/SondayFields.jsx";
 import { valuesBody } from "../sondayFields.js";
@@ -69,6 +69,50 @@ function QuotaLine({ q }) {
       {label[q.tier] || q.tier}.{q.used > q.per_tier ? " Every board you have stays; a new one waits until you're under." : ""}{" "}
       {next && <button className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>{next}</button>}
     </span>
+  );
+}
+
+// The agreed plan for one card: what was agreed, how far the live dates have moved
+// from it, and the two presses that change it. Shown only when there is something
+// true to say; the server states the slip, this only words it. Pressing "Agree"
+// copies the SAVED dates, so it is disabled while the dates are edited but unsaved.
+function PlanBlock({ card, canEdit, dirty, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const agreed = card.baseline_set_at != null;
+  const planText = agreed
+    ? [card.baseline_start && `${card.baseline_start} →`, card.baseline_due || "no due date"].filter(Boolean).join(" ")
+    : null;
+  const slip = slipWords(card);
+  async function press(clear) {
+    setBusy(true); setErr("");
+    try {
+      await api(`${BASE}cards/${card.id}/baseline/`, { method: "POST", body: clear ? { clear: true } : {} });
+      onChanged();
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+  if (!canEdit && !agreed) return null;
+  const noDates = !card.start_date && !card.due_date;
+  return (
+    <div className="rounded-lg border border-white/10 bg-black/30 p-2 text-[12px]">
+      <p className="text-white/70">
+        {agreed
+          ? <>Agreed plan: <span className="text-white">{planText}</span>{slip && <> · <span className={card.due_slip_days > 0 ? "text-mcz-ember" : "text-emerald-300"}>{slip}</span></>}</>
+          : "No plan agreed yet. Agreeing one keeps these dates as the plan, so a later change shows as a slip."}
+      </p>
+      {canEdit && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <button className="neon-btn !py-1 text-[11px]" disabled={busy || dirty || noDates}
+            onClick={() => press(false)}>
+            {agreed ? "Re-agree the plan to these dates · free" : "Agree this plan · free"}
+          </button>
+          {agreed && <button className="text-[11px] text-white/60 underline" disabled={busy} onClick={() => press(true)}>Clear the plan</button>}
+          {dirty && <span className="text-[11px] text-white/50">Save the dates first; the plan copies what is saved.</span>}
+          {!dirty && noDates && <span className="text-[11px] text-white/50">Give it a start or a due date first.</span>}
+        </div>
+      )}
+      {err && <p className="mt-1 text-[11px] text-mcz-ember">{err}</p>}
+    </div>
   );
 }
 
@@ -134,6 +178,8 @@ function CardEditor({ card, columns, canEdit, fields = [], people = [], onClose,
         {f.start_date && f.due_date && f.start_date > f.due_date && (
           <p className="text-[11px] text-mcz-ember">The start is after the due date — the server won't save that.</p>
         )}
+        <PlanBlock card={card} canEdit={canEdit} dirty={f.start_date !== (card.start_date || "") || f.due_date !== (card.due_date || "")}
+          onChanged={onSaved} />
         <FieldInputs fields={fields} people={people} draft={vals} setDraft={setVals} canEdit={canEdit} />
         <div className="grid gap-2">
           <div className="text-[11px] text-white/50">Colour

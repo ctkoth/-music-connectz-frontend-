@@ -137,7 +137,7 @@ export function TimelineView({ cards, onOpen, openCard }) {
               <div className="pointer-events-none absolute inset-y-0 w-px bg-mcz-ember/70" style={{ left: `${t.today * 100}%` }} title="Today" />
             )}
             {t.rows.map((r) => {
-              const label = `${r.card.title} · ${r.card.start_date ? `${r.card.start_date} → ` : ""}${r.card.due_date || "no due date"}`;
+              const label = `${r.card.title} · ${r.card.start_date ? `${r.card.start_date} → ` : ""}${r.card.due_date || "no due date"}${r.slip ? ` · ${r.slip} of the plan` : ""}`;
               // A short bar cannot hold its title, so the title sits beside it:
               // after the bar, or before it when the bar is near the right edge.
               const outside = r.width < 0.25;
@@ -156,11 +156,18 @@ export function TimelineView({ cards, onOpen, openCard }) {
                     style={{ left: `${r.left * 100}%`, width: `${r.width * 100}%` }}>
                     <span className="truncate">{r.single ? "◆ " : ""}{outside ? "" : r.card.title}</span>
                   </button>
+                  {r.plan && (
+                    // The agreed plan, as a thin strip under the live bar. Same chart, same
+                    // day scale, so a bar that runs past its strip has slipped, visibly.
+                    <span aria-hidden="true" title={`Agreed plan ${r.card.baseline_start || ""} → ${r.card.baseline_due || ""}`}
+                      className="pointer-events-none absolute bottom-0 h-1 rounded-sm bg-white/45"
+                      style={{ left: `${r.plan.left * 100}%`, width: `${r.plan.width * 100}%` }} />
+                  )}
                 </div>
               );
             })}
           </div>
-          <p className="mt-2 text-[10px] text-white/50">◆ is one day (a due date with no start). A dashed end has a start and no due date yet. The red line is today. Tap a bar to open the card.</p>
+          <p className="mt-2 text-[10px] text-white/50">◆ is one day (a due date with no start). A dashed end has a start and no due date yet. The red line is today. The thin strip under a bar is the agreed plan, when one was set. Tap a bar to open the card.</p>
         </div>
       )}
       <Undated cards={t.undated} onOpen={onOpen} openCard={openCard} />
