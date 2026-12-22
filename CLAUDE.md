@@ -4465,3 +4465,12 @@ Audit first: speed, transitions, aspect ratios, keyframes, ripple, markers, copy
 - **Refused with the reason** (`detachProblem`, shown as the button's tooltip and the button disabled): not a video clip, sound already off (volume 0), no clip, or the project's clip limit. An image or title has no sound to split.
 - Free, on the device, nothing uploaded. The audio clip is an `<audio>` element over the video file; the browser plays a video file's sound there. Driven at 412px with a real 3 s WebM that has a tone: the sound clip appeared on Audio 1 beside the picture, the button disabled itself, no sideways scroll, no errors. Not checked: by ear, a long clip, Safari (its handling of a video file in an audio element).
 - Not built: ducking music under a voice, reverse playback, and a freeze frame as a held still (the frame hand-off to ImageZ already exists for a snapshot).
+
+## CalendarZ wave 1: your own events, a week view, and the calendar as a .ics file
+
+Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). `CalendarZ.jsx` gained a **Month / Week** toggle, **+ Add an event · free**, **Download as .ics · free**, and an own event reads **Edit →** (not Open) and opens the same form. Pure half in `calendarz.js` (`weekOf`, `shiftDay`, `rangeFor`, `eventBody`, `eventProblem`, `formFrom`, tested).
+
+- **Cost and gain are on the controls**: both buttons say "free", and the line beside them says own events are private (nobody is told or invited) and that the file holds what is shown now. The server decides every refusal (title, times, the 500-event ceiling) and it is shown unreworded; `eventProblem` only saves a round trip.
+- **The week view changes the window, not the rules**: it asks the server for those seven days with the same filters, and the file follows the same window and filters as the screen.
+- **No times means all day.** An end time needs a start. Times are the server's local time, as the rest of the calendar is.
+- Driven at 412px against the real stack: add (timed), week view, edit, download (valid `BEGIN:VCALENDAR` with the edited title), delete, no sideways scroll, no console errors. Not checked: importing the file into Google or Apple Calendar, Safari, a phone. **Merge the backend first** (done): an older server answers 404 to the form.

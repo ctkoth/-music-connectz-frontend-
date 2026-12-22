@@ -39,3 +39,39 @@ export function dayFromHandoff(p) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(p?.day || ""));
   return m ? { y: +m[1], m: +m[2] - 1, key: p.day } : null;
 }
+
+// ---- wave 1: week view, a member's own events, and the file ----
+// The seven days (Monday first) of the week that holds `key` (YYYY-MM-DD). Junk is [].
+export function weekOf(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ""));
+  if (!m) return [];
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+    return { date: x, key: iso(x), inMonth: true };
+  });
+}
+export const shiftDay = (key, n) => {
+  const d = weekOf(key)[0]?.date; if (!d) return key;
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n + ((new Date(`${key}T12:00:00`).getDay() + 6) % 7));
+  return iso(x);
+};
+// The window the screen asks for: the month's six-week grid, or just the week.
+export const rangeFor = (view, ym, dayKey) => {
+  if (view === "week") { const w = weekOf(dayKey); return { start: w[0].date, end: w[6].date }; }
+  return gridRange(ym.y, ym.m);
+};
+// What goes to the server for an own event. Blank times are sent as "" (the server clears them); nothing else is guessed.
+export const eventBody = ({ title, day, start, end, note }) => ({
+  title: String(title || "").trim(), day, start_time: start || "", end_time: end || "", note: String(note || "").trim(),
+});
+// A reason the form cannot be sent yet, in words, or "". The server decides; this only saves a round trip.
+export function eventProblem({ title, day, start, end }) {
+  if (!String(title || "").trim()) return "Give it a title.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ""))) return "Pick a day.";
+  if (end && !start) return "An end time needs a start time.";
+  if (start && end && end <= start) return "The end has to be after the start.";
+  return "";
+}
+export const formFrom = (e) => ({ id: e.event_id || e.id, title: e.title, day: dayOf(e), start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "" });

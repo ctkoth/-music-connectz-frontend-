@@ -29,3 +29,33 @@ test("toggling a source adds then removes it", () => {
   assert.deepEqual(toggleSource([], "lilith"), ["lilith"]);
   assert.deepEqual(toggleSource(["lilith", "collab"], "lilith"), ["collab"]);
 });
+import { weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom } from "./calendarz.js";
+test("a week is Monday to Sunday around any day in it, and junk is empty", () => {
+  const w = weekOf("2026-12-23");                          // a Wednesday
+  assert.deepEqual(w.map((d) => d.key), ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+  assert.equal(weekOf("2026-12-27")[0].key, "2026-12-21"); // a Sunday belongs to the week before it
+  assert.deepEqual(weekOf("nope"), []);
+});
+test("stepping a week crosses a month and a year", () => {
+  assert.equal(shiftDay("2026-12-30", 7), "2027-01-06");
+  assert.equal(shiftDay("2026-12-30", -7), "2026-12-23");
+});
+test("the window follows the view", () => {
+  const w = rangeFor("week", { y: 2026, m: 11 }, "2026-12-23");
+  assert.equal(iso(w.start), "2026-12-21");
+  assert.equal(iso(w.end), "2026-12-27");
+  assert.equal(iso(rangeFor("month", { y: 2026, m: 11 }, "").start), "2026-11-30");
+});
+test("an own event's form is checked in words and sent trimmed, blank times as empty", () => {
+  assert.equal(eventProblem({ title: " ", day: "2026-12-23" }), "Give it a title.");
+  assert.equal(eventProblem({ title: "x", day: "" }), "Pick a day.");
+  assert.equal(eventProblem({ title: "x", day: "2026-12-23", end: "10:00" }), "An end time needs a start time.");
+  assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "10:00", end: "09:00" }), "The end has to be after the start.");
+  assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "09:00", end: "10:00" }), "");
+  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n" });
+});
+test("an event from the calendar fills the form back in", () => {
+  const f = formFrom({ event_id: 4, id: "mine:4", title: "Load-in", start: "2026-12-23T09:00:00-05:00", end: "2026-12-23T10:30:00-05:00", all_day: false, note: "n" });
+  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", start: "09:00", end: "10:30", note: "n" });
+  assert.equal(formFrom({ event_id: 5, title: "All day", start: "2026-12-24", all_day: true }).start, "");
+});
