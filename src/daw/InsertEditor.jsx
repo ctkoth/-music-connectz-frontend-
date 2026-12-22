@@ -5,7 +5,7 @@ import EqBands from "../components/EqBands.jsx";
 import InsertMeter from "./InsertMeter.jsx";
 import { useState } from "react";
 import { MAX_MODS, MOD_RATES, MOD_SHAPES } from "./lfo.js";
-import { EQ_GAIN, MAX_CHAIN, PLUGINS, newInsert, presetParams } from "./plugins.js";
+import { EQ_GAIN, MAX_CHAIN, MAX_GRID, PLUGINS, cleanPatch, newInsert, presetParams } from "./plugins.js";
 
 // Effects a branch of a split can hold: anything but another split (one level of nesting) and the sidechain ducker (it needs another track).
 const BRANCH_TYPES = Object.keys(PLUGINS).filter((k) => k !== "split" && k !== "duck");
@@ -74,6 +74,45 @@ function Modulate({ insert, spec, onChange }) {
   );
 }
 
+/** The Grid: each module says what feeds it and whether it reaches the output. A module can only take sound from "in" or one above it, so no loops. */
+function GridPatch({ insert, bands, onChange }) {
+  const patch = insert.patch || [];
+  const [open, setOpen] = useState(null);
+  const save = (list) => onChange({ ...insert, patch: cleanPatch(list) });
+  const label = (m, n) => `${n + 1}. ${PLUGINS[m.type]?.label}`;
+  return (
+    <div className="space-y-1 rounded-lg border border-white/10 p-1.5" data-tour="grid-patch">
+      <p className="font-semibold text-white/80">Patch <span className="font-normal text-white/50">· {patch.length} of {MAX_GRID} effects</span></p>
+      {patch.length === 0 && <p className="text-white/50">Empty: the sound passes straight through. Add an effect, then choose what feeds it.</p>}
+      <ul className="space-y-1">
+        {patch.map((m, n) => (
+          <li key={m.id} className="rounded border border-white/10 p-1">
+            <div className="flex flex-wrap items-center gap-1 text-white/80">
+              <input type="checkbox" checked={!!m.on} aria-label={`${label(m, n)} on`} onChange={() => save(patch.map((x) => (x.id === m.id ? { ...x, on: !x.on } : x)))} />
+              <button type="button" className="font-semibold hover:text-mcz-cyan" onClick={() => setOpen(open === m.id ? null : m.id)}>{PLUGINS[m.type]?.emoji} {label(m, n)}</button>
+              <label className="flex items-center gap-1">fed by
+                <select className="neon-input !w-auto !py-0.5" data-nomemo="true" aria-label={`What feeds ${label(m, n)}`} value={m.from}
+                        onChange={(e) => save(patch.map((x) => (x.id === m.id ? { ...x, from: e.target.value } : x)))}>
+                  <option value="in">Input</option>
+                  {patch.slice(0, n).map((o, k) => <option key={o.id} value={o.id}>{label(o, k)}</option>)}
+                </select></label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={!!m.out} onChange={() => save(patch.map((x) => (x.id === m.id ? { ...x, out: !x.out } : x)))} /> to output</label>
+              <button type="button" className="ml-auto rounded border border-white/20 px-1.5 text-white/70 hover:border-mcz-ember hover:text-mcz-ember" onClick={() => save(patch.filter((x) => x.id !== m.id))}>Remove</button>
+            </div>
+            {open === m.id && <InsertEditor insert={m} bands={bands} onClose={() => setOpen(null)} onChange={(next) => save(patch.map((x) => (x.id === m.id ? { ...next, from: x.from, out: x.out } : x)))} />}
+          </li>
+        ))}
+      </ul>
+      <select className="neon-input !w-auto !py-1" data-nomemo="true" aria-label="Add an effect to the patch" value="" disabled={patch.length >= MAX_GRID}
+              onChange={(e) => { if (e.target.value) save([...patch, { ...newInsert(e.target.value), from: patch.length ? patch[patch.length - 1].id : "in", out: false }]); }}>
+        <option value="">{patch.length >= MAX_GRID ? "Patch is full" : "+ Add an effect…"}</option>
+        {BRANCH_TYPES.map((k) => <option key={k} value={k}>{PLUGINS[k].label}</option>)}
+      </select>
+      <p className="text-white/50">A new effect is fed by the one above it; change "fed by" to branch. Several effects can go to the output together. No loops back.</p>
+    </div>
+  );
+}
+
 export default function InsertEditor({ insert, onChange, onClose, bands, read }) {
   const spec = PLUGINS[insert.type];
   if (!spec) return null;
@@ -96,6 +135,7 @@ export default function InsertEditor({ insert, onChange, onClose, bands, read })
         </div>
       )}
       <Modulate insert={insert} spec={spec} onChange={onChange} />
+      {insert.type === "grid" && <GridPatch insert={insert} bands={bands} onChange={onChange} />}
       {insert.type === "split" && (
         <div className="space-y-1">
           {["A", "B"].map((nm, k) => (
