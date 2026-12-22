@@ -7,6 +7,7 @@ import { autoCorrelate, PITCH_MIN_HZ } from "../pitch.js";
 import { Mic, MicOff, Volume2 } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
+import SingScale from "../components/SingScale.jsx";
 
 
 // Frequency -> note name, octave and cents, computed the same way
@@ -493,6 +494,8 @@ function TunerZ() {
             </>
           )}
         </div>
+
+        <div className="mt-8"><SingScale /></div>
 
         {/* Drill History */}
         {drillHistory.length > 0 && (
