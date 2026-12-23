@@ -24,6 +24,7 @@ import { PROMPTZ, XP } from "../resources.js";
 // count or a description. An invented number on the screen whose whole job is to state
 // one would be the failure it exists to prevent.
 const FALLBACK = [
+  { key: "songz", label: "SongZ", icon: "songz.png" },
   { key: "singz", label: "SingZ", icon: "singz.png" },
   { key: "rapz", label: "RapZ", icon: "rapz.png" },
   { key: "guitarz", label: "GuitarZ", icon: "guitarz.png" },
@@ -36,7 +37,6 @@ const FALLBACK = [
   { key: "trumpetz", label: "TrumpetZ", icon: "trumpetz.png" },
   { key: "drumz", label: "DrumZ", icon: "drumz.png" },
   { key: "producez", label: "ProduceZ", icon: "producez.png" },
-  { key: "songz", label: "SongZ", icon: "songz.png" },
 ].map((a) => ({ ...a, built: true, in_app: true }));
 
 const day = (iso) => {
@@ -186,7 +186,9 @@ export default function SkillZ() {
   const served = Array.isArray(data?.apps) ? data.apps : null;
   // The standalone lists only what it contains. `in_app` is the server's answer; an
   // older API that does not send it falls back to the seven it was built around.
-  const apps = (served || FALLBACK).filter((a) => !IN_SHELL || (a.in_app ?? true));
+  // SongZ leads whatever order the server lists them in (Corey, Dec 23); the sort is stable, so the rest keep theirs.
+  const apps = (served || FALLBACK).filter((a) => !IN_SHELL || (a.in_app ?? true))
+    .sort((a, b) => (b.key === "songz") - (a.key === "songz"));
   const visible = new Set(apps.map((a) => a.key));
   const iconOf = (key) => apps.find((a) => a.key === key)?.icon || FALLBACK.find((a) => a.key === key)?.icon;
   const recent = (data?.recent || []).filter((r) => visible.has(r.app)).slice(0, 8);

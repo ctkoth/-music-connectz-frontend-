@@ -6,6 +6,7 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import { listenForAppReturn } from "./externalAuth.js";
 import { startAutoMemo } from "./autoMemo.js";
+import { startDownloadWatch } from "./downloadWatch.js";
 import { startEmojiPad } from "./emojiPad.js";
 import { applyCasinoLook } from "./casinoLook.js";
 import { startAutoTranslate } from "./autoTranslate.js";
@@ -19,6 +20,7 @@ guardDomForTranslators();
 // A Facebook/Spotify login run in a Chrome tab comes back as a deep link.
 listenForAppReturn();
 startAutoMemo();
+startDownloadWatch();
 startEmojiPad();
 applyCasinoLook();
 startAutoTranslate();

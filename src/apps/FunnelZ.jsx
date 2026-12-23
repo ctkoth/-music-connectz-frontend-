@@ -6,6 +6,8 @@
 // counts of real events only, never a fabricated number.
 import TabOpens from "../components/TabOpens.jsx";
 import MemberPaths from "../components/MemberPaths.jsx";
+import ChartSharing from "../components/ChartSharing.jsx";
+import OwnerPurchases from "../components/OwnerPurchases.jsx";
 import ShareStats from "../components/ShareStats.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, Lock } from "lucide-react";
@@ -500,8 +502,10 @@ export default function FunnelZ() {
 
       {steps && !loading && <StageMetric rows={data.headline} />}
       {steps && !loading && <Headline rows={data.headline} />}
-      <TabOpens />
       <MemberPaths />
+      <OwnerPurchases />
+      <ChartSharing />
+      <TabOpens />
       {/* After the funnel: of the accounts made in the window, how many got a scored take within a day.
           The number the first screen (OnboardZ) is built to move; the server counts it. */}
       {steps && !loading && data.activation && (

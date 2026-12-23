@@ -154,6 +154,7 @@ const NoteShared = lazy(lazyRoute(() => import("./apps/NoteShared.jsx")));
 const ScoreCard = lazy(lazyRoute(() => import("./apps/ScoreCard.jsx")));
 const PublicProfile = lazy(lazyRoute(() => import("./apps/PublicProfile.jsx")));
 const LookSample = lazy(lazyRoute(() => import("./apps/LookSample.jsx")));
+const SharedCharts = lazy(lazyRoute(() => import("./apps/SharedCharts.jsx")));
 const RateInvite = lazy(lazyRoute(() => import("./apps/RateInvite.jsx")));
 const TrialTake = lazy(lazyRoute(() => import("./apps/TrialTake.jsx")));
 const BodieZTrial = lazy(lazyRoute(() => import("./apps/BodieZTrial.jsx")));
@@ -1429,6 +1430,7 @@ export default function App() {
       <Route path="/l/:id" element={<PublicLesson />} />
       <Route path="/s/:token" element={<ScoreCard />} />
       <Route path="/n/:token" element={<NoteShared />} />
+      <Route path="/charts" element={<SharedCharts />} />
       <Route path="/rate/:handle" element={<RateInvite />} />
       <Route path="/lookmaxz/sample" element={<LookSample />} />
       {/* Invite and share links already sent say /lookmaxz, which was never a route (the tab lives at /lookmax). */}

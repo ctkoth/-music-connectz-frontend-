@@ -35,10 +35,11 @@ import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import {
   ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
-  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, GRID_STEPS, snapToGrid,
+  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, GRID_STEPS, snapToGrid, addGuide, moveGuide, removeGuide, clearGuides, guidesOf, guideCount, MAX_GUIDES,
   shapeFromDrag, SHAPES, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
 import ImageScore from "../components/ImageScore.jsx";
+import ImageRulers from "../components/ImageRulers.jsx";
 import { colourAt, dataUrlOf, exportDoc, loadImage, rasterize, renderDoc, selCanvas, selOverlay } from "../imageedit/render.js";
 import {
   allSel, applyLUT, blurDab, bounds, clearSelected, cloneDab, combine, curveLUT, ellipseSel, feather, fillSelected,
@@ -63,6 +64,7 @@ function describe(a, b) {
   if (b.layers.length > a.layers.length) return `Add ${b.layers.find((l) => !a.layers.some((x) => x.id === l.id))?.name || "layer"}`;
   if (b.layers.length < a.layers.length) return `Delete ${a.layers.find((l) => !b.layers.some((x) => x.id === l.id))?.name || "layer"}`;
   if (JSON.stringify(a.groups || {}) !== JSON.stringify(b.groups || {})) return "Groups";
+  if (JSON.stringify(a.guides || {}) !== JSON.stringify(b.guides || {}) && a.layers.every((l, i) => l === b.layers[i])) return "Guides";
   if (a.layers.some((l, i) => l.id !== b.layers[i].id)) return "Reorder layers";
   for (let i = 0; i < b.layers.length; i++) {
     const x = a.layers[i], y = b.layers[i];
@@ -75,6 +77,36 @@ function describe(a, b) {
 }
 const SIZES = [["1080×1080 · square post", 1080, 1080], ["1080×1920 · story", 1080, 1920], ["1920×1080 · cover", 1920, 1080], ["3000×3000 · album art", 3000, 3000]];
 const ADJ_LABEL = { brightness: "Brightness", contrast: "Contrast", saturate: "Saturation", hue: "Hue", blur: "Blur", grayscale: "Grayscale", sepia: "Sepia", invert: "Invert" };
+
+// The scrolling canvas, with rulers round it while they are on. Off, it is exactly what it was.
+function RulerFrame({ on, children, ...rest }) {
+  return on ? <ImageRulers {...rest}>{children}</ImageRulers> : children;
+}
+
+// Every guide as a number the member can type, so a line can be put on an exact pixel (and moved with a keyboard or a thumb).
+function GuideChips({ doc, commit }) {
+  const g = guidesOf(doc), n = guideCount(doc);
+  const row = (axis, list) => list.map((pos) => (
+    <span key={axis + pos} className="flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-400/10 py-0.5 pl-2 pr-1">
+      <span className="text-sky-300">{axis === "v" ? "│ x" : "─ y"}</span>
+      <input type="number" key={pos} defaultValue={pos} min={0} max={axis === "v" ? doc.w : doc.h} aria-label={`${axis === "v" ? "Vertical" : "Horizontal"} guide at ${pos}`}
+        className="w-14 bg-transparent text-white/85 outline-none"
+        onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (Number.isFinite(v) && v !== pos) commit((d) => moveGuide(d, axis, pos, v)); }}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+      <button type="button" className="text-white/55 hover:text-mcz-ember" aria-label={`Remove the ${axis === "v" ? "vertical" : "horizontal"} guide at ${pos}`} onClick={() => commit((d) => removeGuide(d, axis, pos))}>✕</button>
+    </span>
+  ));
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-xs" data-tour="imagez-guides">
+      <span className="text-white/60">
+        {n ? `${n} of ${MAX_GUIDES} guides` : `Drag out of a ruler to make a guide (up to ${MAX_GUIDES}).`}
+        {" "}Free. A moving layer snaps to them; Ctrl turns that off; they are never in the saved picture.
+      </span>
+      {row("v", g.v)}{row("h", g.h)}
+      {n > 0 && <button type="button" className="re-link" onClick={() => commit((d) => clearGuides(d))}>Clear guides</button>}
+    </div>
+  );
+}
 
 function Library({ onAdd, onClose }) {
   const [files, setFiles] = useState(null);
@@ -135,6 +167,11 @@ export default function ImageZ() {
   const [cv, setCv] = useState({ w: null, h: null, anchor: "c" });   // Canvas size: null = the picture's own
   const [grid, setGrid] = useState(() => { try { return JSON.parse(localStorage.getItem("mcz_imagez_grid")) || { on: false, step: 32, snap: false }; } catch { return { on: false, step: 32, snap: false }; } });
   const gridRef = useRef(grid); gridRef.current = grid;
+  // Rulers and guides: on the screen only, like the grid. The lines themselves are part of the document (so Undo covers them).
+  const [rulers, setRulers] = useState(() => { try { return localStorage.getItem("mcz_imagez_rulers") === "1"; } catch { return false; } });
+  const rulersRef = useRef(rulers); rulersRef.current = rulers;
+  const guidePreview = useRef(null);
+  useEffect(() => { try { localStorage.setItem("mcz_imagez_rulers", rulers ? "1" : "0"); } catch { /* private window */ } draw(); }, [rulers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { localStorage.setItem("mcz_imagez_grid", JSON.stringify(grid)); } catch { /* private window */ } draw(); }, [grid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tip, setTip] = useState("round");
   const [scaleOut, setScaleOut] = useState(1);
@@ -232,6 +269,15 @@ export default function ImageZ() {
       ctx.beginPath();
       for (let x = st; x < d.w; x += st) { ctx.moveTo(x, 0); ctx.lineTo(x, d.h); }
       for (let y = st; y < d.h; y += st) { ctx.moveTo(0, y); ctx.lineTo(d.w, y); }
+      ctx.stroke(); ctx.restore();
+    }
+    if (rulersRef.current) {
+      // The member's own guides, and the one being dragged. Never in the export (it builds its own canvas).
+      const gd = guidesOf(d), pv = guidePreview.current;
+      ctx.save(); ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = Math.max(1, d.w / 1600); ctx.beginPath();
+      for (const x of gd.v) if (!(pv && pv.axis === "v" && pv.from === x)) { ctx.moveTo(x, 0); ctx.lineTo(x, d.h); }
+      for (const y of gd.h) if (!(pv && pv.axis === "h" && pv.from === y)) { ctx.moveTo(0, y); ctx.lineTo(d.w, y); }
+      if (pv && !pv.gone && pv.pos != null) { if (pv.axis === "v") { ctx.moveTo(pv.pos, 0); ctx.lineTo(pv.pos, d.h); } else { ctx.moveTo(0, pv.pos); ctx.lineTo(d.w, pv.pos); } }
       ctx.stroke(); ctx.restore();
     }
     if (live?.guides) {
@@ -619,7 +665,7 @@ export default function ImageZ() {
           const c = canvas.current.getBoundingClientRect();
           const thr = (cur.w / Math.max(1, c.width)) * 8;
           // The grid wins on an axis where it is on and in reach; otherwise the smart guides (edges, centre, other layers).
-          const sn = snap(cur, g.id, b, thr);
+          const sn = snap(rulersRef.current ? cur : { ...cur, guides: undefined }, g.id, b, thr);
           const gs = gridRef.current.on && gridRef.current.snap ? snapToGrid(b, gridRef.current.step, thr) : null;
           const useX = gs && gs.guides.v.length, useY = gs && gs.guides.h.length;
           dx += Math.round(useX ? gs.dx : sn.dx); dy += Math.round(useY ? gs.dy : sn.dy);
@@ -1009,14 +1055,24 @@ export default function ImageZ() {
                 <input type="checkbox" checked={grid.snap} onChange={(e) => setGrid({ ...grid, snap: e.target.checked })} /> Snap to it
               </label>
             </>}
+            <label className="flex items-center gap-1" title="Rulers along the top and left, in picture pixels. Drag out of a ruler to make a guide. Free; guides are never in the saved picture.">
+              <input type="checkbox" checked={rulers} onChange={(e) => setRulers(e.target.checked)} /> Rulers
+            </label>
             <span className="text-white/55">Hold Space and drag to pan · Ctrl while moving turns snapping off</span>
           </div>
+          {rulers && <GuideChips doc={doc} commit={commit} />}
+          <RulerFrame on={rulers} doc={doc} canvasRef={canvas} scrollerRef={scroller} zoom={zoom}
+            onPreview={(p) => { guidePreview.current = p; draw(); }}
+            onAdd={(axis, pos) => commit((d) => addGuide(d, axis, pos))}
+            onMove={(axis, from, to) => commit((d) => moveGuide(d, axis, from, to))}
+            onRemove={(axis, pos) => commit((d) => removeGuide(d, axis, pos))}>
           <div ref={scroller} className={`rounded-xl border border-white/10 bg-black/40 p-2 ${zoom ? "max-h-[75vh] overflow-auto" : "flex justify-center"}`}
             onWheel={(e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom((z) => Math.min(8, Math.max(0.05, (z || 1) * (e.deltaY < 0 ? 1.1 : 1 / 1.1)))); } }}>
             <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
               className={zoom ? "" : "max-h-[70vh] max-w-full"}
               style={{ touchAction: "none", cursor: space.current ? "grab" : tool === "move" ? "move" : "crosshair", aspectRatio: `${doc.w} / ${doc.h}`, ...(zoom ? { width: doc.w * zoom, maxWidth: "none" } : {}) }} />
           </div>
+          </RulerFrame>
           {(tool === "marquee" || tool === "lasso" || tool === "wand") && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {tool === "marquee" && (

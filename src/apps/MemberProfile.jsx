@@ -19,7 +19,7 @@ import CopyLink, { profileUrl } from "../CopyLink.jsx";
 import { handOff } from "../handoff.js";
 import { ENERGY, MONEY } from "../resources.js";
 import { personaLabel, personaName, FLAG_FOR } from "./socialData.js";
-import { memberColor } from "../tierColor.js";
+import { memberColor } from "../memberColor.js";
 import { BadgeWear, BadgeWearList } from "../BadgeWear.jsx";
 import MentionText from "../MentionParser.jsx";
 import { SignLink } from "../components/Horoscope.jsx";
@@ -119,10 +119,27 @@ function FollowButton({ username, onCounts }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [cost, setCost] = useState(0);
+  const [hear, setHear] = useState({ kinds: [], options: [] });
   useEffect(() => {
     api(`/api/economy/follow/?username=${encodeURIComponent(username)}`)
-      .then((d) => { setRel(d.relationship); setCost(d.follow_cost_energy || 0); }).catch(() => {});
+      .then((d) => {
+        setRel(d.relationship); setCost(d.follow_cost_energy || 0);
+        setHear({ kinds: d.notify_kinds || [], options: d.notify_options || [] });
+      }).catch(() => {});
   }, [username]);
+  // Choose what this follow tells you about. The server owns the list of kinds and what each means;
+  // "all" is the server's own key and is never expanded here.
+  async function setKinds(kinds) {
+    setErr("");
+    try {
+      const d = await api("/api/economy/follow/", { method: "POST", body: { username, action: "notify", kinds } });
+      setHear((h) => ({ ...h, kinds: d.notify_kinds || [] }));
+    } catch (e) { setErr(e.message); }
+  }
+  function toggleHear(key) {
+    const on = hear.kinds.includes(key);
+    setKinds(on ? hear.kinds.filter((k) => k !== key) : [...hear.kinds, key]);
+  }
   if (!rel || rel.label === "self") return null;
   async function toggle() {
     setBusy(true); setErr("");
@@ -145,6 +162,24 @@ function FollowButton({ username, onCounts }) {
         {cost > 0 && !rel.is_following && <span className="ml-1.5 text-mcz-ember">−{cost} {ENERGY}</span>}
       </button>
       {err && <span className="text-xs text-mcz-ember">{err}</span>}
+      {rel.is_following && hear.options.length > 0 && (
+        <div className="basis-full space-y-1 text-xs text-white/70" data-tour="follow-hearing">
+          <p className="text-white/55">What you hear about them:</p>
+          {hear.options.map((o) => {
+            const isAll = o.key === "all";
+            const checked = isAll ? hear.options.filter((x) => x.key !== "all" && x.live).every((x) => hear.kinds.includes(x.key))
+              : hear.kinds.includes(o.key);
+            const disabled = !o.live;
+            return (
+              <label key={o.key} className={`flex items-center gap-2 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+                <input type="checkbox" className="accent-violet-400" checked={checked} disabled={disabled}
+                  onChange={() => (isAll ? setKinds(checked ? [] : hear.options.filter((x) => x.key !== "all" && x.live).map((x) => x.key)) : toggleHear(o.key))} />
+                <span>{o.label}{disabled ? " (not yet)" : ""}</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -197,7 +232,7 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
               <IconImg icon="personaz.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl shadow-neon" />
             )}
             <div className="min-w-0">
-              <h3 className={`truncate font-display text-xl font-extrabold ${memberColor(data?.tier, username === currentUsername) || ""}`}>
+              <h3 className="truncate font-display text-xl font-extrabold" style={{ color: memberColor(data?.tier, username === currentUsername) || undefined }}>
                 {data?.display_name || username}
               </h3>
               {/* The handle and the way to hand it to somebody, together.

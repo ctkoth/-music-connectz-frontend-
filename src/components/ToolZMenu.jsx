@@ -237,7 +237,7 @@ function ParentTile({ categoryKey, onOpen, big }) {
 function FeaturedSkillZ({ onOpen }) {
   const c = CATEGORIES.find((x) => x.key === HOME_FEATURED);
   if (!c) return null;
-  const coaches = FOCUS_COACHES.filter((k) => ['singz', 'rapz', 'guitarz', 'drumz', 'keyz', 'bassz'].includes(k));
+  const coaches = ['songz', ...FOCUS_COACHES].filter((k, i, all) => all.indexOf(k) === i && ['songz', 'singz', 'rapz', 'guitarz', 'drumz', 'keyz', 'bassz'].includes(k));
   return (
     <button type="button" data-tour="home-skillz" onClick={() => onOpen(HOME_FEATURED)}
             aria-label="SkillZ — every coach and its skill tree"
@@ -256,7 +256,7 @@ function FeaturedSkillZ({ onOpen }) {
     </button>
   );
 }
-const TABS_LABEL = { singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', drumz: 'DrumZ', keyz: 'KeyZ', bassz: 'BassZ' };
+const TABS_LABEL = { songz: 'SongZ', singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', drumz: 'DrumZ', keyz: 'KeyZ', bassz: 'BassZ' };
 
 export default function ToolZMenu() {
   const { user } = useAuth();
