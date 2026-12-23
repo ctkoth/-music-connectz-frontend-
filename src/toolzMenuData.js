@@ -26,7 +26,14 @@ export const flattenApps = (categoryData) => {
 // App categories and configuration
 // The instrument coaches live under BOTH ToolZ and SkillZ — one list, so
 // the two menus can never disagree about what a coach is.
+// SongZ leads: Corey's order (Dec 23).
 export const COACH_GROUPS = [
+    {
+      group: 'Your finished song',
+      apps: [
+        { key: 'songz', label: 'SongZ', color: 'magenta', desc: 'Marketability coaching for a finished song' },
+      ]
+    },
     {
       group: 'Vocal Instruments',
       apps: [
@@ -52,7 +59,6 @@ export const COACH_GROUPS = [
       apps: [
         { key: 'drumz', label: 'DrumZ', color: 'magenta', desc: 'Drums coaching' },
         { key: 'producez', label: 'ProduceZ', color: 'magenta', desc: 'Producer coaching' },
-        { key: 'songz', label: 'SongZ', color: 'magenta', desc: 'Marketability coaching for a finished song' },
       ]
     },
 ];

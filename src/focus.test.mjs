@@ -84,3 +84,10 @@ test("Corey's home screen set is always shown: real categories and real tabs", a
   assert.match(menu, new RegExp(`key: '${HOME_FEATURED}', label:`));
   for (const k of ["singz", "rapz", "guitarz", "drumz"]) assert.ok(!HOME_APPS.includes(k), `${k} belongs in SkillZ`);
 });
+
+test("SongZ is the first app in SkillZ", async () => {
+  const { TOOLZ_MENU } = await import("./toolzMenuData.js");
+  const keys = TOOLZ_MENU.SkillZ.flatMap((g) => g.apps.map((a) => a.key));
+  assert.equal(keys[0], "songz");
+  assert.equal(keys.filter((k) => k === "songz").length, 1);
+});
