@@ -355,6 +355,8 @@ export function updateGroup(doc, gid, patch) {
 /** Returns the snapped x/y and the guide lines to draw ({ v: [x…], h: [y…] }). */
 export function snap(doc, movingId, box, threshold) {
   const vx = [0, doc.w / 2, doc.w], hy = [0, doc.h / 2, doc.h];
+  const gd = guidesOf(doc);
+  vx.push(...gd.v); hy.push(...gd.h);
   for (const l of doc.layers) {
     if (l.id === movingId || !l.visible || l.kind === "fill" || l.kind === "gradient") continue;
     const b = boxOf(l, doc);
@@ -446,13 +448,57 @@ export function cropRect(doc, a, b) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+// ---- guides: lines the member drags out of the rulers; they snap a moving layer and are never in the export ----
+export const MAX_GUIDES = 20;   // the screen's bound on lines a picture holds, not a plan's number
+
+/** A guides object with whole-pixel lines inside the canvas, no repeats, sorted, at most MAX_GUIDES. */
+export function cleanGuides(g, w, h) {
+  const one = (list, len) => [...new Set((Array.isArray(list) ? list : []).map((n) => Math.round(Number(n))).filter((n) => Number.isFinite(n) && n >= 0 && n <= len))].sort((a, b) => a - b);
+  const v = one(g?.v, w), hz = one(g?.h, h);
+  return { v: v.slice(0, MAX_GUIDES), h: hz.slice(0, Math.max(0, MAX_GUIDES - v.length)) };
+}
+export const guidesOf = (doc) => cleanGuides(doc.guides, doc.w, doc.h);
+export const guideCount = (doc) => { const g = guidesOf(doc); return g.v.length + g.h.length; };
+const withGuides = (doc, g) => {
+  const out = cleanGuides(g, doc.w, doc.h);
+  if (!out.v.length && !out.h.length) { const { guides: _drop, ...rest } = doc; return rest; }
+  return { ...doc, guides: out };
+};
+
+/** Put a guide on `axis` ("v" = a vertical line at x, "h" = a horizontal line at y). Outside the canvas, a repeat, or the limit: nothing changes. */
+export function addGuide(doc, axis, pos) {
+  if (axis !== "v" && axis !== "h") return doc;
+  const g = guidesOf(doc), at = Math.round(Number(pos));
+  if (!Number.isFinite(at) || at < 0 || at > (axis === "v" ? doc.w : doc.h) || g[axis].includes(at) || g.v.length + g.h.length >= MAX_GUIDES) return doc;
+  return withGuides(doc, { ...g, [axis]: [...g[axis], at] });
+}
+/** Move a guide from one place to another on its axis. Moving it onto another guide merges the two. */
+export function moveGuide(doc, axis, from, to) {
+  if (axis !== "v" && axis !== "h") return doc;
+  const g = guidesOf(doc), f = Math.round(Number(from)), t = Math.round(Number(to));
+  if (!g[axis].includes(f) || !Number.isFinite(t) || t < 0 || t > (axis === "v" ? doc.w : doc.h)) return doc;
+  return withGuides(doc, { ...g, [axis]: g[axis].map((n) => (n === f ? t : n)) });
+}
+export function removeGuide(doc, axis, pos) {
+  if (axis !== "v" && axis !== "h") return doc;
+  const g = guidesOf(doc);
+  return withGuides(doc, { ...g, [axis]: g[axis].filter((n) => n !== Math.round(Number(pos))) });
+}
+export const clearGuides = (doc) => withGuides(doc, { v: [], h: [] });
+/** Carry guides through a canvas change: `fx` and `fy` map a position to its new one (an axis may swap with the other). */
+function carryGuides(doc, next, map) {
+  const g = guidesOf(doc);
+  if (!g.v.length && !g.h.length) { const { guides: _drop, ...rest } = next; return rest; }
+  return withGuides(next, map(g));
+}
+
 /** Crop the canvas. Layers keep their pixels; they are shifted, never resampled. */
 export function crop(doc, r) {
   if (!r) return doc;
-  return {
+  return carryGuides(doc, {
     ...doc, w: side(r.w), h: side(r.h),
     layers: doc.layers.map((l) => shiftMask(l.kind === "fill" || l.kind === "gradient" ? l : { ...l, x: l.x - r.x, y: l.y - r.y }, -r.x, -r.y)),
-  };
+  }, (g) => ({ v: g.v.map((x) => x - r.x), h: g.h.map((y) => y - r.y) }));
 }
 
 function shiftMask(l, dx, dy) {
@@ -476,7 +522,8 @@ export function resizeCanvas(doc, w, h, anchor = "c") {
   const col = a.includes("l") ? 0 : a.includes("r") ? 1 : 0.5;
   const row = a[0] === "t" ? 0 : a[0] === "b" ? 1 : 0.5;
   const dx = Math.round((W - doc.w) * col), dy = Math.round((H - doc.h) * row);
-  return { ...doc, w: W, h: H, layers: doc.layers.map((l) => shiftMask(l.kind === "fill" || l.kind === "gradient" ? l : { ...l, x: l.x + dx, y: l.y + dy }, dx, dy)) };
+  return carryGuides(doc, { ...doc, w: W, h: H, layers: doc.layers.map((l) => shiftMask(l.kind === "fill" || l.kind === "gradient" ? l : { ...l, x: l.x + dx, y: l.y + dy }, dx, dy)) },
+    (g) => ({ v: g.v.map((x) => x + dx), h: g.h.map((y) => y + dy) }));
 }
 
 /** The grid spacings on offer, in canvas pixels. */
@@ -508,12 +555,12 @@ export function scaleDoc(doc, k) {
   const W = side(doc.w * k), H = side(doc.h * k);
   const kx = W / doc.w, ky = H / doc.h;
   const mask = (l) => (!l.mask ? l.mask : { ...l.mask, strokes: l.mask.strokes.map((st) => ({ ...st, size: st.size * kx, points: st.points.map(([x, y, ...r]) => [x * kx, y * ky, ...r]) })) });
-  return {
+  return carryGuides(doc, {
     ...doc, w: W, h: H,
     layers: doc.layers.map((l) => (l.kind === "fill" || l.kind === "gradient"
       ? { ...l, mask: mask(l) }
       : { ...l, x: Math.round(l.x * kx), y: Math.round(l.y * ky), scale: l.scale * kx, mask: mask(l) })),
-  };
+  }, (g) => ({ v: g.v.map((x) => x * kx), h: g.h.map((y) => y * ky) }));
 }
 
 /** Rotate the whole canvas a quarter turn (dir 1 = clockwise, -1 = anticlockwise); every layer turns with it. */
@@ -531,7 +578,9 @@ export function rotateDoc(doc, dir = 1) {
     const r = ((l.rotate + 90 * dir + 540) % 360) - 180;
     return { ...l, rotate: r, x: Math.round(l.x + (cx - (b.x + b.w / 2))), y: Math.round(l.y + (cy - (b.y + b.h / 2))), mask: mask(l) };
   });
-  return { ...doc, w: W, h: H, layers };
+  // A vertical line turns into a horizontal one and back: clockwise x -> y, y -> new x = old height - y; anticlockwise x -> new y = old width - x, y -> x.
+  return carryGuides(doc, { ...doc, w: W, h: H, layers },
+    (g) => (dir > 0 ? { v: g.h.map((y) => doc.h - y), h: g.v } : { v: g.h, h: g.v.map((x) => doc.w - x) }));
 }
 
 /** Fit an image of iw×ih inside the canvas, centred, never enlarged. */
@@ -584,7 +633,7 @@ export async function toProject(doc, dataOf) {
     if (x.mask?.src) x = { ...x, mask: { ...x.mask, src: await dataOf(x.mask.src) } };
     layers.push(x);
   }
-  return JSON.stringify({ imagez: PROJECT_VERSION, w: doc.w, h: doc.h, layers, groups: doc.groups || {} });
+  return JSON.stringify({ imagez: PROJECT_VERSION, w: doc.w, h: doc.h, layers, groups: doc.groups || {}, guides: guidesOf(doc) });
 }
 
 /** Read a project file back. Every layer goes through makeLayer, so a hand-edited file cannot carry junk. */
@@ -601,5 +650,5 @@ export function fromProject(text) {
     .filter((l) => l.kind !== "image" || /^data:image\//.test(l.src))
     .map((l) => (l.group && !groups[l.group] ? { ...l, group: null } : l))
     .map((l) => (l.mask?.src && !/^data:image\//.test(l.mask.src) ? { ...l, mask: { ...l.mask, src: null } } : l));
-  return doc;
+  return withGuides(doc, p.guides);
 }
