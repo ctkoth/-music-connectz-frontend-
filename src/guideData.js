@@ -106,6 +106,8 @@ export const GUIDE = [
   { heading: "🤝 Community and people", rows: [
     { icon: "🪪", name: "ProfileZ", tab: "profilez",
       does: "Your page, with your personas and skills (each with a start date), links, and what you show or hide." },
+    { icon: "🧠", name: "PersonalitieZ", tab: "profilez", words: "MBTI personality test personality type 16 types INTJ ENFP introvert extravert",
+      does: "The MBTI-style personality test: four letters (introvert or extravert, intuitive or sensing, thinking or feeling, judging or perceiving). Take the two-minute test at /test, or declare your letters in ProfileZ. No type is better than another, and it never moves a rating." },
     { icon: "🧑", name: "PersonaZ", tab: "personaz",
       does: "Pick what you are, add the skills you have, and say when you started." },
     { icon: "📨", name: "MessageZ", tab: "messagez",

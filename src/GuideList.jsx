@@ -43,7 +43,8 @@ function Row({ row }) {
   );
 }
 
-const hay = (row) => [row.name, row.does, ...(row.tabs || []).map((t) => t[0])].join(" ").toLowerCase();
+// `words` holds the names people search for that are not in the name or the description (e.g. "MBTI" for PersonalitieZ).
+const hay = (row) => [row.name, row.does, row.words, ...(row.tabs || []).map((t) => t[0])].join(" ").toLowerCase();
 
 // `search` puts a search box above the list (the /guide page). Words are ANDed, so "mix song" finds Mix ConnectZ.
 export function GuideList({ search = false }) {
