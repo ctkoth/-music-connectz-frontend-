@@ -29,6 +29,7 @@ import RangeGates from "../RangeGates.jsx";
 import { ClassMarks } from "../components/ClassZ.jsx";
 import { gatesQuery } from "../gatesQuery.js";
 import { personaLabel } from "./socialData.js";
+import { memberColor } from "../tierColor.js";
 
 // Age is the one range worth having on the front of this screen; the rest of
 // the gates live behind "More filters" because a wall of sliders is how a
@@ -58,7 +59,7 @@ function MemberCard({ m, religionLabel, politicsLabel, languageLabel }) {
               <UserRound size={18} className="text-white/55" />
             </div>}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-white">{m.display_name}</p>
+          <p className={`truncate text-sm font-bold ${memberColor(m.tier, m.self) || "text-white"}`}>{m.display_name}</p>
           <p className="truncate text-[11px] text-white/60">
             {m.age ? `${m.age}` : ""}
             {m.distance_km != null ? `${m.age ? " · " : ""}${Math.round(m.distance_km)}km` : ""}
