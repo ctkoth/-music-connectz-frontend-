@@ -28,6 +28,7 @@ import { useSubstanceScale } from "../substancez.js";
 import RangeGates from "../RangeGates.jsx";
 import { ClassMarks } from "../components/ClassZ.jsx";
 import { gatesQuery } from "../gatesQuery.js";
+import { personaLabel } from "./socialData.js";
 
 // Age is the one range worth having on the front of this screen; the rest of
 // the gates live behind "More filters" because a wall of sliders is how a
@@ -64,6 +65,33 @@ function MemberCard({ m, religionLabel, politicsLabel, languageLabel }) {
           </p>
         </div>
       </div>
+
+      {/* Who they are and what they do, off the card itself: personas (with their roles), the skills under them, and the
+          overall rating median. The server sends `personas` and `overall`; a member with none of them shows nothing here. */}
+      {(m.personas?.length > 0 || m.overall != null) && (
+        <div className="space-y-1.5 text-[11px]">
+          {m.personas?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {m.personas.slice(0, 3).map((p, i) => (
+                <span key={(p && (p.key || p.name)) || i} className="pill !border-mcz-cyan/40 !text-mcz-cyan">
+                  {personaLabel(p)}
+                </span>
+              ))}
+            </div>
+          )}
+          {m.personas?.length > 0 && (() => {
+            const skills = m.personas.flatMap((p) => (p?.skills || []).map((k) => k?.name).filter(Boolean));
+            return skills.length > 0 ? (
+              <p className="text-white/70">
+                Skills: {skills.slice(0, 5).join(", ")}{skills.length > 5 ? ` +${skills.length - 5}` : ""}
+              </p>
+            ) : null;
+          })()}
+          {m.overall != null && (
+            <p className="text-white/70">Overall rating: <span className="font-bold text-white">{Number(m.overall).toFixed(1)}/10</span></p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-1.5 text-[11px]">
         {/* The declaration, worn. Four letters and nothing else — no type
