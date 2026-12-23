@@ -8,10 +8,14 @@ import { REPORT_EVERY_MS, cleanSlug, shouldReport } from "./tabOpenCore.js";
 
 export { REPORT_EVERY_MS, cleanSlug, shouldReport };
 const KEY = "mcz_tabopen_sent";
+let now_on = "";
+/** The tab last opened in this window, for saying which app a download came from. */
+export const currentTab = () => now_on;
 
 export function reportTabOpen(key, now = Date.now()) {
   const slug = cleanSlug(key);
   if (!slug) return false;
+  now_on = slug;
   try {
     const sent = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     if (!shouldReport(sent[slug], now)) return false;

@@ -36,11 +36,12 @@ const NAMES = {
   status: "My status line",
   last_active: "When I was last active (today, this week, this month — never a time)",
   inventory_value: "What my InVenTorieZ is worth",
+  platform_charts: "The platform's usage charts (totals, no member names)",
 };
 const nameOf = (f) => NAMES[f] || f.replace(/_/g, " ");
 const same = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-export default function VisibilitieZ({ visibility, audiences, onChange }) {
+export default function VisibilitieZ({ visibility, audiences, onChange, only = "" }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -92,17 +93,17 @@ export default function VisibilitieZ({ visibility, audiences, onChange }) {
 
   return (
     <div>
-      <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-white/60">
+      {!only && <><p className="mb-1 text-xs font-semibold uppercase tracking-widest text-white/60">
         Who can see what
       </p>
       <p className="mb-3 text-[11px] leading-relaxed text-white/55">
         Every field on its own, and each can name more than one audience — your
         FriendZ and your PartnerZ, say. Nothing changed when this arrived: each
         field starts where it already was.
-      </p>
+      </p></>}
 
       <ul className="space-y-1.5">
-        {visibility.map(({ field, level, default: dflt }) => {
+        {visibility.filter((v) => !only || v.field === only).map(({ field, level, default: dflt }) => {
           const on = Array.isArray(level) ? level : [level];
           const base = Array.isArray(dflt) ? dflt : [dflt];
           return (
@@ -133,7 +134,7 @@ export default function VisibilitieZ({ visibility, audiences, onChange }) {
                         }`}
                       >
                         <Icon size={12} />
-                        {label}
+                        {only && token === "member" ? "Restricted (members)" : label}
                       </button>
                     );
                   })}

@@ -4566,3 +4566,11 @@ Backend first (`calendarz_remind.py`; its CLAUDE.md has the rules). The event fo
 - **A muted or soloed-out source track, and a video whose volume is 0, do not duck.** A source track that is removed stops ducking (the setting is cleaned on read: unknown tracks and the track itself are dropped, numbers clamped).
 - Free at every tier, on the device, nothing uploaded; it changes no clip. Driven at 412px with a music WAV and a webm with sound: tick Video 2, the sentence and the tag appear, no sideways scroll, no console errors. **Not heard by ear and not exported in the browser**: the dip is pinned as numbers (`duckGain` against `activeAt`), not as audio.
 - Not built: auto-detecting speech, ducking by another track's actual loudness (would need to decode and analyse every source), a duck lane drawn on the timeline, and per-clip duck.
+
+## The owner's charts: purple is Corey, gray Free, blue Premium, green StatZ
+
+FunnelZ shows apps used, downloads and purchases by username (`MemberChart.jsx`, colours only in `tierColor.js`). The purple is light on
+purpose: a darker one and the blue look alike to some colour-blind people, and the plan's name is always printed too. `downloadWatch.js` is
+the one place downloads are noticed (every `<a download>`, on the page or not), and it sends the app and file type, never a name. It runs on
+the main site only. **`ChartSharing` picks who may open `/charts`; it can never show them names.** That page gets totals from the server,
+because members were told in `privacy.html` that only the owner reads what they open. Change one and change both.
