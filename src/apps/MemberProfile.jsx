@@ -19,6 +19,7 @@ import CopyLink, { profileUrl } from "../CopyLink.jsx";
 import { handOff } from "../handoff.js";
 import { ENERGY, MONEY } from "../resources.js";
 import { personaLabel, personaName, FLAG_FOR } from "./socialData.js";
+import { memberColor } from "../memberColor.js";
 import { BadgeWear, BadgeWearList } from "../BadgeWear.jsx";
 import MentionText from "../MentionParser.jsx";
 import { SignLink } from "../components/Horoscope.jsx";
@@ -231,7 +232,7 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
               <IconImg icon="personaz.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl shadow-neon" />
             )}
             <div className="min-w-0">
-              <h3 className="truncate font-display text-xl font-extrabold">
+              <h3 className="truncate font-display text-xl font-extrabold" style={{ color: memberColor(data?.tier, username === currentUsername) || undefined }}>
                 {data?.display_name || username}
               </h3>
               {/* The handle and the way to hand it to somebody, together.
