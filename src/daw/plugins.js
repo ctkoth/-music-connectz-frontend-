@@ -10,6 +10,7 @@
 // running inside this page with the member's sign-in — so outside plugins wait for the Windows app,
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
+import { curveOf, FORMULA_EXAMPLES, MAX_EXPR } from "./formula.js";
 import { cleanMods } from "./lfo.js";
 import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
@@ -120,6 +121,10 @@ export const PLUGINS = {
     label: "Saturation", emoji: "🔥", statz: true, what: "Tape-style warmth: drives the signal into soft clipping, so it sounds thicker and louder without harsh peaks.",
     params: { drive: P("Drive", 0, 24, 6, "dB"), tone: P("Tone", 1000, 20000, 9000, "Hz"), mix: P("Mix", 0, 100, 100, "%") },
   },
+  formula: {
+    label: "Formula", emoji: "🧮", what: "Write the shape of a distortion as a formula (see formula.js): folds, clips, crushes. Memoryless, so it cannot make a delay or a filter.",
+    params: { a: P("A", 0, 1, 0.5, ""), b: P("B", 0, 1, 0.5, ""), mix: P("Mix", 0, 100, 100, "%") },
+  },
   chorus: {
     label: "Chorus", emoji: "🌊", statz: true, what: "A doubler: slightly delayed, gently wobbling copies make one voice or guitar sound like several.",
     params: { rate: P("Rate", 0.05, 5, 0.8, "Hz"), depth: P("Depth", 0, 10, 3, "ms"), mix: P("Mix", 0, 100, 40, "%") },
@@ -208,6 +213,7 @@ export function newInsert(type) {
   if (type === "eq") ins.bands = defaultBands();
   if (type === "split") ins.chains = [[], []];
   if (type === "grid") ins.patch = [];
+  if (type === "formula") ins.expr = FORMULA_EXAMPLES[0].expr;
   return ins;
 }
 
@@ -221,6 +227,7 @@ export function cleanInsert(raw) {
   if (raw.type === "eq") out.bands = cleanBands(Array.isArray(raw.bands) ? raw.bands : legacyEqBands(raw.params), { gain: EQ_GAIN });
   if (raw.type === "split") out.chains = cleanChains(raw.chains);
   if (raw.type === "grid") out.patch = cleanPatch(raw.patch);
+  if (raw.type === "formula") out.expr = String(raw.expr ?? FORMULA_EXAMPLES[0].expr).slice(0, MAX_EXPR);
   { const mods = cleanMods(raw.mods, spec.params); if (mods.length) out.mods = mods; }
   // StatZ's blend for every effect that has no mix of its own: how much of it is heard against the untouched sound.
   const amt = clamp(num(raw.amount, 100), 0, 100);
@@ -375,6 +382,15 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const g = ctx.createGain();
       input.connect(g).connect(output);
       const update = (q) => { g.gain.value = dbToGain(q.db); };
+      update(p);
+      return { input, output, update };
+    }
+    case "formula": {
+      // A formula that does not parse passes the sound through (the editor shows the reason); a good one is sampled into a waveshaper curve.
+      const pre = ctx.createGain(), shaper = ctx.createWaveShaper(), post = ctx.createGain();
+      shaper.oversample = "4x"; pre.connect(shaper).connect(post);
+      const setMix = wetDry(ctx, input, output, { in: pre, out: post }, p.mix);
+      const update = (q) => { try { shaper.curve = curveOf(insert.expr ?? FORMULA_EXAMPLES[0].expr, q.a, q.b); } catch { shaper.curve = null; } setMix(q.mix); };
       update(p);
       return { input, output, update };
     }
@@ -611,6 +627,6 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
 export function onlySettingsChanged(prev, next) {
   const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
   if (a.length !== b.length) return false;
-  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length, i?.patch || null]);
+  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length, i?.patch || null, i?.expr || ""]);
   return a.every((x, k) => shape(x) === shape(b[k]));
 }

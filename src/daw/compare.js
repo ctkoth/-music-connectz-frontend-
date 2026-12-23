@@ -132,7 +132,7 @@ export const COMPARE = {
       { f: "Lightweight", s: "yes", how: "Runs in a browser tab on the device, nothing to install.", proof: { window: "edit" } },
       { f: "Routing matrix", s: "part", how: "Sends to shared buses; no arbitrary track-to-track routing.", proof: { mod: "session", name: "cleanSends" } },
       { f: "Razor edits", s: "yes", how: "Drag one area across tracks and time; cut it at its edges, take it out, ripple it out or make it the loop.", proof: { flag: "razor" } },
-      { f: "JSFX", s: "no", how: "No user-written effects." },
+      { f: "JSFX", s: "part", how: "A Formula effect: you write the shape of a distortion as a formula (folds, clips, crushes) with two sliders. It is maths only, never run as code, and has no memory, so it cannot make a delay, filter or anything that needs the last sample, and it is not a scripting language.", proof: { mod: "plugins", name: "cleanInsert" } },
       { f: "Region / batch render", s: "yes", how: "Every clip on an audible track becomes its own 24-bit WAV, numbered in timeline order, effects on.", proof: { flag: "batch" } },
       ...shared("scripting", "multitrack", "takes", "automation", "sends", "groups", "vst", "fx", "bounce", "tempomap", "video"),
     ],

@@ -46,3 +46,13 @@ test("a Grid patch can branch and merge but never loop or nest", () => {
   assert.equal(_cp(Array.from({ length: 12 }, () => _ni("gain"))).length, _MG);
   assert.deepEqual(_cp("junk"), []);
 });
+
+import { newInsert as fxNew, cleanInsert as fxClean, onlySettingsChanged as fxLive } from "./plugins.js";
+test("a formula effect keeps its text, bounds it, and a new text restarts the chain", () => {
+  const f = fxNew("formula");
+  assert.equal(typeof f.expr, "string");
+  assert.equal(fxClean({ ...f, expr: "x*2" }).expr, "x*2");
+  assert.ok(fxClean({ ...f, expr: "x".repeat(900) }).expr.length <= 200);
+  assert.equal(fxLive([f], [{ ...f, params: { ...f.params, a: 0.9 } }]), true);
+  assert.equal(fxLive([f], [{ ...f, expr: "x*2" }]), false);
+});

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import EqBands from "../components/EqBands.jsx";
 import InsertMeter from "./InsertMeter.jsx";
 import { useState } from "react";
+import { FORMULA_EXAMPLES, FORMULA_FUNCTIONS, MAX_EXPR, checkFormula } from "./formula.js";
 import { MAX_MODS, MOD_RATES, MOD_SHAPES } from "./lfo.js";
 import { EQ_GAIN, MAX_CHAIN, MAX_GRID, PLUGINS, cleanPatch, newInsert, presetParams } from "./plugins.js";
 
@@ -74,6 +75,23 @@ function Modulate({ insert, spec, onChange }) {
   );
 }
 
+/** The Formula effect's text box: the member types the curve; the reason a formula is refused shows under it, and the sound passes through until it parses. */
+function FormulaBox({ insert, onChange }) {
+  const expr = insert.expr ?? FORMULA_EXAMPLES[0].expr, res = checkFormula(expr);
+  return (
+    <div className="space-y-1 text-[11px]">
+      <label className="block text-white/70">Formula: x is the sound, a and b are the sliders above, pi is pi
+        <input className="neon-input mt-1 !py-1 font-mono" maxLength={MAX_EXPR} spellCheck={false} value={expr} aria-label="Formula" onChange={(e) => onChange({ ...insert, expr: e.target.value })} /></label>
+      {res.ok ? <p className="text-emerald-300" role="status">Formula is valid.</p> : <p className="text-mcz-ember" role="alert">{res.error} The sound passes through untouched until this is fixed.</p>}
+      <select className="neon-input !w-auto !py-1" data-nomemo="true" aria-label="Start from an example" value="" onChange={(e) => { const x = FORMULA_EXAMPLES[Number(e.target.value)]; if (x) onChange({ ...insert, expr: x.expr }); }}>
+        <option value="">Start from an example…</option>
+        {FORMULA_EXAMPLES.map((x, i) => <option key={x.name} value={i}>{x.name}: {x.why}</option>)}
+      </select>
+      <p className="text-white/50">Maths only: + - * / % ^, brackets, {FORMULA_FUNCTIONS.join(", ")}. It shapes each instant of the sound by itself, so it makes distortion, folding and crushing; it cannot make a delay or a filter. Nothing you type is ever run as code.</p>
+    </div>
+  );
+}
+
 /** The Grid: each module says what feeds it and whether it reaches the output. A module can only take sound from "in" or one above it, so no loops. */
 function GridPatch({ insert, bands, onChange }) {
   const patch = insert.patch || [];
@@ -135,6 +153,7 @@ export default function InsertEditor({ insert, onChange, onClose, bands, read })
         </div>
       )}
       <Modulate insert={insert} spec={spec} onChange={onChange} />
+      {insert.type === "formula" && <FormulaBox insert={insert} onChange={onChange} />}
       {insert.type === "grid" && <GridPatch insert={insert} bands={bands} onChange={onChange} />}
       {insert.type === "split" && (
         <div className="space-y-1">
