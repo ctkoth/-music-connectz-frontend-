@@ -4400,3 +4400,11 @@ Wired so far: JournalZ (entry days, On this day), Sonday cards (start and due), 
 is invalid and fires both): give the row its own "open" control beside the date.
 **Also done in the same pass:** the profile checklist, MembershipZ's app names, CallZ's recent calls, journal tags and RatingsRoyalty posts, CoachZ students (backend now sends `username`)
 and the owner's TabOpens list all open what they list. **Still plain text** (not yet audited for dates): BodieZ session dates, LogZ, Measurements, ParcelPrimate schedules, BudgetZ lines.
+
+## CharacterZ sharing: the owner gates by tier, a member shares with their groups
+
+`CharacterZ.jsx` has a **Share** block in the editor: the owner (`can_gate`) picks Private / Free and up / Premium and up / StatZ and up;
+any member with GroupZ groups ticks which of THEIR groups may cast the character. Below the list, "You can cast these" shows owner-shared
+characters ("from us"), group-shared ones ("shared by @maker", never the group) and, greyed with the tier that opens them, the ones above
+the member's tier. Shared characters never count against the plan's number (the count is `min_tier` empty only) and MangaZ lists them to
+cast. Everything — tiers, groups, who may cast what — is the server's. **Merge the backend first** (migrations 0321, 0322).

@@ -127,7 +127,7 @@ export default function MangaZ() {
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState(null);
   const load = () => Promise.all([api("/api/economy/mangaz/"), api("/api/economy/characterz/")])
-    .then(([m, c]) => { setS(m); setChars(c.characters); setLoadErr(""); })
+    .then(([m, c]) => { setS(m); setChars([...c.characters, ...(c.shared || []), ...(c.from_groups || [])]); setLoadErr(""); })
     .catch((e) => setLoadErr(e.message || "MangaZ didn't load."));
   useEffect(() => { load(); }, []);
   if (!s || !chars) return <LoadGate error={loadErr} what="MangaZ" onRetry={load} />;

@@ -16,7 +16,44 @@ import Empty from "../components/Empty.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import InterestPicker from "../components/InterestPicker.jsx";
 
-const blank = { name: "", looks: "", bio: "", personality: "", hobbies: [], spec: {}, sample: "", upload_id: null, look_attested: false };
+const blank = { name: "", looks: "", bio: "", personality: "", hobbies: [], spec: {}, sample: "", upload_id: null, look_attested: false, min_tier: "", share_groups: [] };
+
+const TIER_WORD = { free: "Free", premium: "Premium", statz: "StatZ" };
+
+// Who else may cast this character. Decides nothing: the tiers and the member's own groups are the server's.
+function Sharing({ d, f, set }) {
+  const groups = d.my_groups || [];
+  const picked = f.share_groups || [];
+  const toggle = (id) => set("share_groups", picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  if (!d.can_gate && groups.length === 0) return null;
+  return (
+    <div className="space-y-2" data-tour="characterz-share">
+      <p className="re-label">Share</p>
+      {d.can_gate && (
+        <div className="space-y-1">
+          <p className="text-[11px] text-white/60">Owner: let members cast this character, by membership. Private is the default.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[["", "Private"], ...(d.gate_tiers || []).map((t) => [t, `${TIER_WORD[t] || t} and up`])].map(([k, label]) => (
+              <button key={k || "none"} type="button" onClick={() => set("min_tier", k)}
+                      className={`pill text-[11px] ${(f.min_tier || "") === k ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{label}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {groups.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-[11px] text-white/60">Let the people in these groups cast them. They see "shared by you", never which group they are in. Free.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {groups.map((g) => (
+              <button key={g.id} type="button" onClick={() => toggle(g.id)}
+                      className={`pill text-[11px] ${picked.includes(g.id) ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{g.title || "Untitled group"}</button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Editor({ d, start, onSaved, onCancel }) {
   const [f, setF] = useState(start || blank);
@@ -32,7 +69,8 @@ function Editor({ d, start, onSaved, onCancel }) {
     setBusy(true); setErr("");
     try {
       const body = { name: f.name, looks: f.looks, bio: f.bio, personality: f.personality, hobbies: f.hobbies || [], spec: f.spec, sample: f.sample,
-                     upload_id: f.upload_id || null, look_attested: f.look_attested };
+                     upload_id: f.upload_id || null, look_attested: f.look_attested,
+                     share_groups: f.share_groups || [], ...(d.can_gate ? { min_tier: f.min_tier || "" } : {}) };
       const r = start?.id ? await api(`/api/economy/characterz/${start.id}/`, { method: "PATCH", body })
                           : await api("/api/economy/characterz/", { method: "POST", body });
       onSaved(r);
@@ -103,6 +141,7 @@ function Editor({ d, start, onSaved, onCancel }) {
         <textarea className="neon-input text-sm" rows={2} placeholder="A few lines in their voice (optional)" maxLength={2000}
                   value={f.sample} onChange={(e) => set("sample", e.target.value)} aria-label="Sample" />
       </div>
+      <Sharing d={d} f={f} set={set} />
       <div className="flex gap-2">
         <button className="neon-btn-primary !w-auto px-5" disabled={busy || !f.name.trim() || (f.upload_id && !f.look_attested)} onClick={save}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : null} Save character <span className="text-emerald-300">Free</span>
@@ -110,6 +149,42 @@ function Editor({ d, start, onSaved, onCancel }) {
         <button className="text-sm text-white/50" onClick={onCancel}>Cancel</button>
       </div>
       {err && <p role="alert" className="text-xs text-mcz-ember">{err}</p>}
+    </div>
+  );
+}
+
+// Characters other people made that this member may cast, and the ones a higher tier would open.
+function SharedCast({ d }) {
+  const open = [...(d.shared || []).map((c) => ({ ...c, from: "from us" })), ...(d.from_groups || []).map((c) => ({ ...c, from: `shared by @${c.by}` }))];
+  const locked = d.shared_locked || [];
+  if (open.length === 0 && locked.length === 0) return null;
+  return (
+    <div className="re-card space-y-2" data-tour="characterz-shared">
+      <p className="text-xs font-semibold uppercase tracking-widest text-white/60">You can cast these · free, and not counted against your plan</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {open.map((c) => (
+          <div key={c.id} className="flex gap-3">
+            {c.image ? <img src={c.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+                     : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-white/5 text-2xl">🎭</div>}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{c.name}</p>
+              <p className="text-[11px] text-white/55">{c.from}</p>
+              <button className="re-link text-xs" onClick={() => goToSpot("mangaz", "mangaz-new")}>Use in MangaZ →</button>
+            </div>
+          </div>
+        ))}
+        {locked.map((c) => (
+          <div key={c.id} className="flex gap-3 opacity-80">
+            {c.image ? <img src={c.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover grayscale" />
+                     : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-white/5 text-2xl">🔒</div>}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{c.name}</p>
+              <p className="text-[11px] text-mcz-gold">Opens with {TIER_WORD[c.needs] || c.needs}</p>
+              <PlansLink />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -124,7 +199,8 @@ export default function CharacterZ() {
   // From ImageZ: "Make a character from it" opens a new character with that picture as the look.
   useEffect(() => onHandoff("characterz", (p) => { if (p?.upload_id) setEdit({ ...blank, upload_id: p.upload_id }); }), []);
   if (!d) return <LoadGate error={loadErr} what="your characters" onRetry={load} />;
-  const full = d.characters.length >= d.limit;
+  const mine = d.characters.filter((c) => !c.min_tier);
+  const full = mine.length >= d.limit;
 
   async function remove(c) {
     if (!window.confirm(`Delete ${c.name}? Pages already made keep their drawings.`)) return;
@@ -137,7 +213,7 @@ export default function CharacterZ() {
           <IconImg icon="characterz.png" alt="" className="h-11 w-11 rounded-xl" /> CharacterZ
         </h2>
         <p className="text-sm text-white/60">A face, a personality and a voice. MangaZ draws them and writes their lines in that voice.</p>
-        <p className="text-[11px] text-white/55">{d.characters.length} / {d.limit} on your plan
+        <p className="text-[11px] text-white/55">{mine.length} / {d.limit} on your plan
           {d.tiers?.statz > d.limit ? ` · StatZ holds ${d.tiers.statz}` : ""}{d.tiers?.statz > d.limit && <> <PlansLink /></>}</p>
       </div>
       {d.from_us?.length > 0 && (
@@ -171,12 +247,15 @@ export default function CharacterZ() {
         </div>
       )}
       {d.characters.length === 0 && !edit && <Empty text="No characters yet. Make the first one above." />}
+      <SharedCast d={d} />
       <div className="grid gap-3 sm:grid-cols-2">
         {d.characters.map((c) => (
           <div key={c.id} className="re-card flex gap-3">
             {c.image ? <img src={c.image} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
                      : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-white/5 text-2xl">🎭</div>}
             <div className="min-w-0 flex-1 space-y-1">
+              {c.min_tier && <p className="text-[11px] text-mcz-gold">Shared with {TIER_WORD[c.min_tier]} and up</p>}
+              {(c.share_groups || []).length > 0 && <p className="text-[11px] text-mcz-cyan">Shared with {c.share_groups.length} of your groups</p>}
               <p className="font-semibold">{c.name} {c.personality && <span className="text-[11px] text-white/55">{c.personality.replace(/-/g, "·")}</span>}</p>
               <p className="text-[12px] text-white/55">{c.voice_summary}</p>
               {c.bio && <p className="line-clamp-2 text-[12px] text-white/60">{c.bio}</p>}
