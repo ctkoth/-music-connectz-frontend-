@@ -106,7 +106,7 @@ export default function SocialConnectZ() {
                 {k === "infernoz"
                   ? "A hookup or a collab on one piece of work. 18+ and ID-checked; a like stays silent until it is mutual."
                   : k === "vybez"
-                    ? "Dating for a long-term relationship, or partners to make more than one piece of work together. Dating is 18+."
+                    ? "Dating for a long-term relationship, or a PartnerZ group of three or more to make more than one piece of work together. Collabs and battles are one-on-one. Dating is 18+."
                     : k === "postz"
                       ? "Share your work. Members rate and comment on it."
                       : purposeOf(k)}
