@@ -38,3 +38,10 @@ test("the healing brush takes texture from the source and colour from where it l
   const v = img.data[(5 * w + 15) * 4];
   assert.ok(v > 150, `the spot took the surrounding 200, not the source's 100 (got ${v})`);
 });
+
+test("a canvas step is kept with its size and anchor and reads in words", () => {
+  const c = cleanStep({ kind: "canvas", w: 1200, h: 630, anchor: "tl", junk: [1] });
+  assert.deepEqual(c, { kind: "canvas", w: 1200, h: 630, anchor: "tl" });
+  assert.equal(describeStep(c), "Canvas 1200×630");
+  assert.equal(cleanStep({ kind: "canvas", w: NaN, h: 5 }).w, undefined);   // a non-number never survives
+});

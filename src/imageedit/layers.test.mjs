@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   addMaskStroke, scaleDoc, rotateDoc, boxOf, effective, groupLayers, ungroup, updateGroup, snap, hasStyle, moveLayerTo, gradeOpacity, replaceLayer, fromProject, shapeFromDrag, toProject,
   ADJ0, MAX_SIDE, canAdd, cleanFont, fontsFor, addLayer, addStroke, below, crop, cropRect, duplicateLayer, filterOf, fitImage,
-  moveLayer, newDoc, pick, removeLayer, resizeCanvas, updateLayer, clipBase,
+  moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, snapToGrid, updateLayer, clipBase,
 } from "./layers.js";
 
 test("a clipped layer sits on the first unclipped layer below it, and a run of clips shares that base", () => {
@@ -317,4 +317,41 @@ test("a newline inside a line splits it, and no more than twelve lines are made"
   assert.equal(textLinesLayers(many, { w: 1080, h: 1080 }).length, 12);
   assert.equal(textLinesLayers(["one\ntwo"], { w: 1080, h: 1080 }).length, 2);
   assert.deepEqual(textLinesLayers([], { w: 1080, h: 1080 }), []);
+});
+
+test("the nine anchors pin the picture where Photoshop's grid does", () => {
+  const base = addLayer(newDoc(100, 100, null), { kind: "text", id: "t", x: 10, y: 20 });
+  const at = (a) => { const d = resizeCanvas(base, 200, 300, a); return [d.layers[0].x, d.layers[0].y]; };
+  assert.deepEqual(at("tl"), [10, 20]);          // pinned top-left: new room opens right and below
+  assert.deepEqual(at("c"), [60, 120]);
+  assert.deepEqual(at("br"), [110, 220]);        // pinned bottom-right: new room opens left and above
+  assert.deepEqual(at("t"), [60, 20]);
+  assert.deepEqual(at("l"), [10, 120]);
+  assert.equal(ANCHORS.length, 9);
+});
+test("the old anchor names still work, and an unknown one centres", () => {
+  const base = addLayer(newDoc(100, 100, null), { kind: "text", id: "t", x: 10 });
+  assert.equal(resizeCanvas(base, 200, 100, "topleft").layers[0].x, 10);
+  assert.equal(resizeCanvas(base, 200, 100, "center").layers[0].x, 60);
+  assert.equal(resizeCanvas(base, 200, 100, "nonsense").layers[0].x, 60);
+});
+test("shrinking from an anchor cuts from the far side, and a background fill follows the canvas", () => {
+  const d = resizeCanvas(addLayer(newDoc(100, 100, "#fff"), { kind: "text", id: "t", x: 40, y: 40 }), 50, 50, "br");
+  assert.deepEqual([d.w, d.h], [50, 50]);
+  assert.deepEqual([d.layers[0].x, d.layers[0].y], [-10, -10]);   // text moved with the kept bottom-right corner
+  assert.equal(d.layers[1].kind, "fill");
+});
+test("a canvas is never made bigger than the engine's bound or smaller than a pixel", () => {
+  const d = resizeCanvas(newDoc(100, 100), 99999, 0, "c");
+  assert.deepEqual([d.w, d.h], [4096, 1]);
+});
+test("snap to grid pulls the nearest edge onto a line, only within the threshold", () => {
+  const s = snapToGrid({ x: 61, y: 10, w: 40, h: 30 }, 32, 4);
+  assert.equal(s.dx, 3);                       // left edge 61 → 64
+  assert.deepEqual(s.guides.v, [64]);
+  assert.equal(s.dy, 0);                       // nothing within 4px vertically, so no nudge and no guide
+  assert.deepEqual(s.guides.h, []);
+  const r = snapToGrid({ x: 50, y: 50, w: 10, h: 10 }, 32, 4);
+  assert.deepEqual([r.dx, r.dy], [4, 4]);      // the RIGHT and BOTTOM edges (60) reach the 64 line
+  assert.equal(snapToGrid({ x: 1, y: 1, w: 2, h: 2 }, 0, 4).dx, 0);   // a junk step is 1px, not a crash
 });

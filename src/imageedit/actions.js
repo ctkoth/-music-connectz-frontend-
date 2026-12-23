@@ -1,8 +1,8 @@
 // Actions: a recorded list of whole-picture steps (filters, Levels, Curves, presets, image size,
-// rotation) that can be replayed on another picture. Pure — the editor supplies `run(step)`.
+// rotation, canvas size) that can be replayed on another picture. Pure — the editor supplies `run(step)`.
 // Saved per device in localStorage; a step this build does not know is skipped, never guessed.
 
-export const STEP_KINDS = new Set(["filter", "levels", "curves", "adjust", "size", "rotate"]);
+export const STEP_KINDS = new Set(["filter", "levels", "curves", "adjust", "size", "rotate", "canvas"]);
 const KEY = "mcz_imagez_actions";
 
 export function cleanStep(s) {
@@ -25,6 +25,7 @@ export function describeStep(s) {
   return {
     filter: () => `Filter: ${s.key}`, levels: () => "Levels", curves: () => "Curves", adjust: () => "Adjustments",
     size: () => `Image size ${Math.round((s.k || 1) * 100)}%`, rotate: () => `Rotate ${s.dir > 0 ? "right" : "left"}`,
+    canvas: () => `Canvas ${Math.round(s.w || 0)}×${Math.round(s.h || 0)}`,
   }[s.kind]?.() || s.kind;
 }
 

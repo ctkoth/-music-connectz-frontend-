@@ -460,12 +460,46 @@ function shiftMask(l, dx, dy) {
   return { ...l, mask: { ...l.mask, strokes: l.mask.strokes.map((s) => ({ ...s, points: s.points.map(([x, y, ...r]) => [x + dx, y + dy, ...r]) })) } };
 }
 
-/** Change the canvas size; `anchor` "center" keeps content centred, "topleft" leaves it. */
-export function resizeCanvas(doc, w, h, anchor = "center") {
+/** The nine places the picture can be pinned when the canvas changes size (Photoshop's anchor grid). */
+export const ANCHORS = ["tl", "t", "tr", "l", "c", "r", "bl", "b", "br"];
+const ANCHOR_OLD = { center: "c", topleft: "tl" };   // the two names older callers use
+
+/**
+ * Change the canvas size. `anchor` is where the existing picture stays pinned: one of ANCHORS
+ * ("c" keeps it centred, "tl" leaves it, "br" grows or trims from the top left, and so on).
+ * Growing adds room on the opposite side(s); shrinking cuts from them. Layers are shifted, never
+ * resampled, and a Background fill layer simply covers the new room. An unknown anchor is centre.
+ */
+export function resizeCanvas(doc, w, h, anchor = "c") {
   const W = side(w), H = side(h);
-  const dx = anchor === "center" ? Math.round((W - doc.w) / 2) : 0;
-  const dy = anchor === "center" ? Math.round((H - doc.h) / 2) : 0;
+  const a = ANCHORS.includes(anchor) ? anchor : (ANCHOR_OLD[anchor] || "c");
+  const col = a.includes("l") ? 0 : a.includes("r") ? 1 : 0.5;
+  const row = a[0] === "t" ? 0 : a[0] === "b" ? 1 : 0.5;
+  const dx = Math.round((W - doc.w) * col), dy = Math.round((H - doc.h) * row);
   return { ...doc, w: W, h: H, layers: doc.layers.map((l) => shiftMask(l.kind === "fill" || l.kind === "gradient" ? l : { ...l, x: l.x + dx, y: l.y + dy }, dx, dy)) };
+}
+
+/** The grid spacings on offer, in canvas pixels. */
+export const GRID_STEPS = [8, 16, 32, 64, 128, 256];
+
+/**
+ * Snap a layer's box to the grid: its left, centre and right edges to the vertical lines and its
+ * top, middle and bottom to the horizontal ones, whichever is nearest and within `threshold`
+ * canvas pixels. Returns the nudge to apply, like `snap` does, and the lines it landed on.
+ */
+export function snapToGrid(box, step, threshold) {
+  const st = Math.max(1, Math.round(step) || 1);
+  const best = (edges) => {
+    let pick = null;
+    for (const e of edges) {
+      const t = Math.round(e / st) * st, d = t - e;
+      if (Math.abs(d) <= threshold && (!pick || Math.abs(d) < Math.abs(pick.d))) pick = { d, t };
+    }
+    return pick;
+  };
+  const sx = best([box.x, box.x + box.w / 2, box.x + box.w]);
+  const sy = best([box.y, box.y + box.h / 2, box.y + box.h]);
+  return { dx: sx ? sx.d : 0, dy: sy ? sy.d : 0, guides: { v: sx ? [sx.t] : [], h: sy ? [sy.t] : [] } };
 }
 
 /** Image size: scale the whole picture by `k` (layers, masks and all), keeping the proportions. */

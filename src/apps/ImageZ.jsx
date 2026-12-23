@@ -35,7 +35,7 @@ import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import {
   ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
-  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas,
+  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, GRID_STEPS, snapToGrid,
   shapeFromDrag, SHAPES, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
 import ImageScore from "../components/ImageScore.jsx";
@@ -132,6 +132,10 @@ export default function ImageZ() {
   const [tone, setTone] = useState("dodge");
   const [filt, setFilt] = useState({ key: "sharpen", amount: 100, radius: 1 });
   const [sizePct, setSizePct] = useState(50);
+  const [cv, setCv] = useState({ w: null, h: null, anchor: "c" });   // Canvas size: null = the picture's own
+  const [grid, setGrid] = useState(() => { try { return JSON.parse(localStorage.getItem("mcz_imagez_grid")) || { on: false, step: 32, snap: false }; } catch { return { on: false, step: 32, snap: false }; } });
+  const gridRef = useRef(grid); gridRef.current = grid;
+  useEffect(() => { try { localStorage.setItem("mcz_imagez_grid", JSON.stringify(grid)); } catch { /* private window */ } draw(); }, [grid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tip, setTip] = useState("round");
   const [scaleOut, setScaleOut] = useState(1);
   // Actions (StatZ): a recording in progress, and the saved ones on this device.
@@ -219,6 +223,17 @@ export default function ImageZ() {
       renderDoc(ctx, replaceLayer(d, live.id, { ...live.layer, kind: "image", src: live.key, x: 0, y: 0, scale: 1, rotate: 0, flipX: false, flipY: false, adj: null, w: d.w, h: d.h }), images.current, { checker: true });
     }
     if (overlay.current && overlay.current.width === d.w && overlay.current.height === d.h) ctx.drawImage(overlay.current, 0, 0);
+    const gr = gridRef.current;
+    if (gr?.on) {
+      // On the screen's canvas only: the export builds its own, so the grid is never in the file.
+      ctx.save(); ctx.lineWidth = Math.max(1, d.w / 1600);
+      const st = gr.step;
+      ctx.strokeStyle = "rgba(34,211,238,0.35)";
+      ctx.beginPath();
+      for (let x = st; x < d.w; x += st) { ctx.moveTo(x, 0); ctx.lineTo(x, d.h); }
+      for (let y = st; y < d.h; y += st) { ctx.moveTo(0, y); ctx.lineTo(d.w, y); }
+      ctx.stroke(); ctx.restore();
+    }
     if (live?.guides) {
       ctx.save(); ctx.strokeStyle = "#ff2fb4"; ctx.lineWidth = Math.max(1, d.w / 800);
       for (const x of live.guides.v) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, d.h); ctx.stroke(); }
@@ -602,8 +617,13 @@ export default function ImageZ() {
         const b = boxOf({ ...l, x: g.x + dx, y: g.y + dy }, cur);
         if (b) {
           const c = canvas.current.getBoundingClientRect();
-          const sn = snap(cur, g.id, b, (cur.w / Math.max(1, c.width)) * 8);
-          dx += Math.round(sn.dx); dy += Math.round(sn.dy); g.guides = sn.guides;
+          const thr = (cur.w / Math.max(1, c.width)) * 8;
+          // The grid wins on an axis where it is on and in reach; otherwise the smart guides (edges, centre, other layers).
+          const sn = snap(cur, g.id, b, thr);
+          const gs = gridRef.current.on && gridRef.current.snap ? snapToGrid(b, gridRef.current.step, thr) : null;
+          const useX = gs && gs.guides.v.length, useY = gs && gs.guides.h.length;
+          dx += Math.round(useX ? gs.dx : sn.dx); dy += Math.round(useY ? gs.dy : sn.dy);
+          g.guides = { v: useX ? gs.guides.v : sn.guides.v, h: useY ? gs.guides.h : sn.guides.h };
         }
       } else g.guides = null;
       setDoc((d) => updateLayer(d, g.id, { x: g.x + dx, y: g.y + dy }));
@@ -735,6 +755,7 @@ export default function ImageZ() {
   const tick = () => new Promise((res) => setTimeout(res, 60));
   const runStep = async (st) => {
     if (st.kind === "rotate") { setSelection(null); commit((d) => rotateDoc(d, st.dir)); await tick(); return; }
+    if (st.kind === "canvas") { setSelection(null); commit((d) => resizeCanvas(d, st.w, st.h, st.anchor)); await tick(); return; }
     if (st.kind === "size") { setSelection(null); commit((d) => scaleDoc(d, st.k)); await tick(); return; }
     const t = pixelTarget();
     if (!t) throw new Error("pick a layer first");
@@ -977,6 +998,17 @@ export default function ImageZ() {
             <button className="re-btn !w-auto px-2" title="Zoom in (Ctrl +)" onClick={() => setZoom((z) => Math.min(8, (z || 1) * 1.25))}><ZoomIn size={14} /></button>
             <button className="re-btn !w-auto px-2" title="Fit (Ctrl 0)" onClick={() => setZoom(null)}><Maximize size={14} /></button>
             <button className="re-btn !w-auto px-2" title="Actual pixels (Ctrl 1)" onClick={() => setZoom(1)}>100%</button>
+            <label className="ml-2 flex items-center gap-1" title="Show a grid over the picture. It is never in the saved file.">
+              <input type="checkbox" checked={grid.on} onChange={(e) => setGrid({ ...grid, on: e.target.checked })} /> Grid
+            </label>
+            {grid.on && <>
+              <select className="neon-input !w-auto !py-0.5" data-nomemo="true" aria-label="Grid spacing" value={grid.step} onChange={(e) => setGrid({ ...grid, step: +e.target.value })}>
+                {GRID_STEPS.map((n) => <option key={n} value={n}>{n}px</option>)}
+              </select>
+              <label className="flex items-center gap-1" title="Moving a layer pulls its edges and centre onto the grid lines. Hold Ctrl to place freely.">
+                <input type="checkbox" checked={grid.snap} onChange={(e) => setGrid({ ...grid, snap: e.target.checked })} /> Snap to it
+              </label>
+            </>}
             <span className="text-white/55">Hold Space and drag to pan · Ctrl while moving turns snapping off</span>
           </div>
           <div ref={scroller} className={`rounded-xl border border-white/10 bg-black/40 p-2 ${zoom ? "max-h-[75vh] overflow-auto" : "flex justify-center"}`}
@@ -1473,6 +1505,29 @@ export default function ImageZ() {
               <button className="re-btn !w-auto px-2" onClick={() => doStep({ kind: "size", k: sizePct / 100 })}>
                 → {Math.round(doc.w * sizePct / 100)}×{Math.round(doc.h * sizePct / 100)}
               </button>
+            </div>
+            <div className="space-y-1 border-t border-white/10 pt-2" data-tour="imagez-canvas-size">
+              <div className="flex flex-wrap items-center gap-1">
+                <span>Canvas size</span>
+                <input type="number" min="1" max="4096" aria-label="Canvas width" value={cv.w ?? doc.w} onChange={(e) => setCv({ ...cv, w: +e.target.value })} className="neon-input !w-20 !py-0.5" />
+                ×
+                <input type="number" min="1" max="4096" aria-label="Canvas height" value={cv.h ?? doc.h} onChange={(e) => setCv({ ...cv, h: +e.target.value })} className="neon-input !w-20 !py-0.5" />
+                px
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="grid grid-cols-3 gap-0.5" role="group" aria-label="Keep the picture pinned to">
+                  {ANCHORS.map((a) => (
+                    <button key={a} type="button" aria-label={`Pin to ${a}`} aria-pressed={cv.anchor === a}
+                            className={`h-5 w-5 rounded border ${cv.anchor === a ? "border-mcz-cyan bg-mcz-cyan/40" : "border-white/20 bg-white/5"}`}
+                            onClick={() => setCv({ ...cv, anchor: a })} />
+                  ))}
+                </div>
+                <button className="re-btn !w-auto px-2" disabled={(cv.w ?? doc.w) === doc.w && (cv.h ?? doc.h) === doc.h}
+                        onClick={() => { doStep({ kind: "canvas", w: cv.w ?? doc.w, h: cv.h ?? doc.h, anchor: cv.anchor }); setCv({ ...cv, w: null, h: null }); }}>
+                  Resize canvas
+                </button>
+              </div>
+              <p className="text-white/50">Free · Undo takes it back. The picture stays where the lit square is: growing opens room on the other sides (a Background layer fills it, a transparent picture stays clear) and shrinking cuts from them. Nothing is resampled. Up to 4096 px a side.</p>
             </div>
           </div>
 
