@@ -994,7 +994,7 @@ function Home() {
         <ReturnBar />
         <UpdateNotice />
         <div
-          className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-3 sm:gap-3"
+          className="mx-auto flex max-w-4xl flex-wrap items-center gap-y-1 gap-x-1 px-3 py-3 min-[430px]:gap-2 min-[430px]:px-4 sm:gap-3"
           style={{ boxShadow: "0 1px 0 rgba(168,85,247,0.15)" }}
         >
           {/* Previous/next tab is a desktop nicety. On a phone the dock is the

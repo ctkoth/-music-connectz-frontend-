@@ -34,3 +34,8 @@ test("a new member's notice opens a message to them", () => {
 test("the journal reminder opens JournalZ", () => {
   assert.equal(notifTarget({ item_id: "journalz:write", text: "x" }).tab, "journalz");
 });
+
+test("a calendar event reminder opens CalendarZ on its day", () => {
+  assert.deepEqual(notifTarget({ item_id: "calendarz:12:2026-12-20", text: "Gig starts today at 7:00 PM." }), { label: "Open that day", tab: "calendarz", day: "2026-12-20" });
+  assert.equal(notifTarget({ item_id: "calendarz:12:soon", text: "x" }), null);
+});

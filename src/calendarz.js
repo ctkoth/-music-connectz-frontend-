@@ -63,23 +63,48 @@ export const rangeFor = (view, ym, dayKey) => {
   return gridRange(ym.y, ym.m);
 };
 // What goes to the server for an own event. Blank times are sent as "" (the server clears them); nothing else is guessed.
-export const eventBody = ({ title, day, start, end, note, repeat, until }) => ({
+export const eventBody = ({ title, day, start, end, note, repeat, until, remind }) => ({
   title: String(title || "").trim(), day, start_time: start || "", end_time: end || "", note: String(note || "").trim(),
-  repeat: repeat || "", repeat_until: repeat ? until || "" : "",
+  repeat: repeat || "", repeat_until: repeat ? until || "" : "", remind: remind || "",
 });
 // A reason the form cannot be sent yet, in words, or "". The server decides; this only saves a round trip.
-export function eventProblem({ title, day, start, end, repeat, until }) {
+export function eventProblem({ title, day, start, end, repeat, until, remind }) {
   if (!String(title || "").trim()) return "Give it a title.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ""))) return "Pick a day.";
   if (repeat && until && until < day) return "The repeat cannot end before the event starts.";
   if (end && !start) return "An end time needs a start time.";
   if (start && end && end <= start) return "The end has to be after the start.";
+  return remindProblem(remind, start);
+}
+// Wave 3: a reminder counts back from a start time. The server's sentences, kept in step so a refusal needs no round trip.
+export function remindProblem(remind, start) {
+  if ((remind === "hour" || remind === "hours3") && !start) return "An all-day event has no start time to count back from. Choose the morning of the day or the day before, or give the event a start time.";
+  if (remind === "morning" && start && start <= "09:00") return "This event starts at or before 9:00, so the morning of it would come after it began. Choose an hour or more before.";
   return "";
+}
+// Which of the server's reminder choices fit THIS event's start time (the others would be refused), each with its label.
+// `short` is the few words beside a choice that is not offered, so a select never grows wider than a phone.
+export function remindChoices(reminds, start) {
+  return (Array.isArray(reminds) ? reminds : []).map((r) => {
+    const ok = !remindProblem(r.key, start);
+    return { ...r, ok, short: ok ? "" : r.key === "morning" ? "needs a start after 9:00" : "needs a start time" };
+  });
+}
+// "2 of 3 events with a reminder" against the plan's number; "" until the server has said. Never worded as a loss.
+export function remindHint(meta) {
+  const held = Number(meta?.reminding) || 0, cap = meta?.remind_limit;
+  if (cap == null) return held ? `${held} with a reminder` : "";
+  return `${held} of ${cap} events with a reminder${held >= cap ? " — every one keeps firing; turn one off to add another" : ""}`;
+}
+// The label for a row ("🔔 1 hour before") from the server's list; "" for none.
+export function remindLine(remind, reminds) {
+  if (!remind) return "";
+  return ((Array.isArray(reminds) ? reminds : []).find((r) => r.key === remind) || {}).label || "Reminder";
 }
 // An occurrence of a repeating event is edited through its SERIES: the form opens on the series' own first day, never on the
 // day that was pressed, so saving cannot move the whole series to one Tuesday. `occurrence` is the pressed day, for "take this day out".
 export const formFrom = (e) => ({ id: e.event_id || e.id, title: e.title, day: e.series_day || dayOf(e),
-  repeat: e.repeat || "", until: e.repeat_until || "", occurrence: e.occurrence || "", start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "" });
+  repeat: e.repeat || "", until: e.repeat_until || "", occurrence: e.occurrence || "", start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "", remind: e.remind || "" });
 
 // "Every week, to 2026-12-30" for a row or the form, from the server's labels. "" for an event that does not repeat.
 export function repeatLine(repeat, until, repeats) {

@@ -2,6 +2,7 @@
 //   post:<id>              -> open that post
 //   welcome:<step>:<tab>   -> the app the reminder is about
 //   lilith:<id>            -> Lilith
+//   calendarz:<id>:<day>   -> CalendarZ on that day
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
 export function notifTarget(n) {
@@ -16,6 +17,9 @@ export function notifTarget(n) {
   if (m) return { label: m[1] === "member" ? `Say hi to @${m[2]}` : `Message @${m[2]}`, say: m[2] };
   if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
   if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };
+  // A calendar event reminder: opens CalendarZ on the day the event falls on.
+  m = id.match(/^calendarz:\d+:(\d{4}-\d{2}-\d{2})$/);
+  if (m) return { label: "Open that day", tab: "calendarz", day: m[1] };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
   m = id.match(/^(battle|venue|collab|playlist):\d+$/);
   if (m) {
@@ -26,4 +30,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post" };

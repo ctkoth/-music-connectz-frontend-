@@ -52,11 +52,11 @@ test("an own event's form is checked in words and sent trimmed, blank times as e
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", end: "10:00" }), "An end time needs a start time.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "10:00", end: "09:00" }), "The end has to be after the start.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "09:00", end: "10:00" }), "");
-  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n", repeat: "", repeat_until: "" });
+  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n", repeat: "", repeat_until: "", remind: "" });
 });
 test("an event from the calendar fills the form back in", () => {
   const f = formFrom({ event_id: 4, id: "mine:4", title: "Load-in", start: "2026-12-23T09:00:00-05:00", end: "2026-12-23T10:30:00-05:00", all_day: false, note: "n" });
-  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", repeat: "", until: "", occurrence: "", start: "09:00", end: "10:30", note: "n" });
+  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", repeat: "", until: "", occurrence: "", start: "09:00", end: "10:30", note: "n", remind: "" });
   assert.equal(formFrom({ event_id: 5, title: "All day", start: "2026-12-24", all_day: true }).start, "");
 });
 
@@ -95,4 +95,50 @@ test("the repeat line uses the server's own words and never invents one", () => 
 test("skipping says which way it goes, both ways", () => {
   assert.deepEqual(skipBody("2026-12-08", true), { day: "2026-12-08", skip: true });
   assert.deepEqual(skipBody("2026-12-08", false), { day: "2026-12-08", skip: false });
+});
+
+// ---- wave 3: reminders on your own events ----
+import { remindProblem, remindChoices, remindHint, remindLine } from "./calendarz.js";
+
+test("a reminder is sent as the key, blank when none", () => {
+  const base = { title: "Gig", day: "2026-12-30", start: "19:00", end: "", note: "" };
+  assert.equal(eventBody({ ...base, remind: "hour" }).remind, "hour");
+  assert.equal(eventBody(base).remind, "");
+});
+
+test("the form's own checks match the server's: an hour before needs a start, the morning of cannot be after it began", () => {
+  assert.match(remindProblem("hour", ""), /all-day event has no start time/);
+  assert.match(remindProblem("hours3", ""), /all-day/);
+  assert.equal(remindProblem("day", ""), "");
+  assert.equal(remindProblem("morning", ""), "");
+  assert.match(remindProblem("morning", "08:00"), /at or before 9:00/);
+  assert.match(remindProblem("morning", "09:00"), /at or before 9:00/);
+  assert.equal(remindProblem("morning", "09:01"), "");
+  assert.equal(remindProblem("", ""), "");
+  assert.match(eventProblem({ title: "x", day: "2026-12-30", start: "", remind: "hour" }), /all-day/);
+});
+
+test("the choices say which fit this start time, and none are invented", () => {
+  const reminds = [{ key: "morning", label: "Morning" }, { key: "hour", label: "1 hour before" }];
+  assert.deepEqual(remindChoices(reminds, "").map((r) => [r.key, r.ok]), [["morning", true], ["hour", false]]);
+  assert.deepEqual(remindChoices(reminds, "08:00").map((r) => [r.key, r.ok]), [["morning", false], ["hour", true]]);
+  assert.deepEqual(remindChoices(undefined, "08:00"), []);
+  assert.equal(remindChoices(reminds, "")[1].short, "needs a start time");
+  assert.equal(remindChoices(reminds, "08:00")[0].short, "needs a start after 9:00");
+  assert.equal(remindChoices(reminds, "19:00")[0].short, "");
+});
+
+test("the count is the server's and never worded as a loss", () => {
+  assert.equal(remindHint({ reminding: 2, remind_limit: 3 }), "2 of 3 events with a reminder");
+  assert.match(remindHint({ reminding: 3, remind_limit: 3 }), /every one keeps firing/);
+  assert.equal(remindHint({ reminding: 4, remind_limit: null }), "4 with a reminder");
+  assert.equal(remindHint({}), "");
+});
+
+test("a row names its reminder from the server's labels, and a form reopens with it", () => {
+  assert.equal(remindLine("hour", [{ key: "hour", label: "1 hour before" }]), "1 hour before");
+  assert.equal(remindLine("", []), "");
+  assert.equal(remindLine("zzz", []), "Reminder");
+  assert.equal(formFrom({ event_id: 3, id: "mine:3", title: "Gig", start: "2026-12-30T19:00:00", remind: "day" }).remind, "day");
+  assert.equal(formFrom({ event_id: 3, id: "mine:3", title: "Gig", start: "2026-12-30T19:00:00" }).remind, "");
 });
