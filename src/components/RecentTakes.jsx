@@ -21,6 +21,7 @@ import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import RangeAsk from "./RangeAsk.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
 import SongReport from "./SongReport.jsx";
+import SongMarketing from "./SongMarketing.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
 import { scoreSummary, summaryLine } from "../scoreSummary.js";
 
@@ -183,6 +184,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             </div>
           )}
           {t.report_parts > 0 && <OpenReport appKey={appKey} id={t.id} count={t.report_parts} />}
+          {!t.other && <SongMarketing plan={read.marketing} />}
           <MixTips tips={t.mix_tips} />
           {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} postId={!shellHas("postz") || t.other ? null : t.id} />}
           {!hasCardFirst(t) && read.strengths?.length > 0 && (
