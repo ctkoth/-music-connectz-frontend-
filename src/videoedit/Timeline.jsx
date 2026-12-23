@@ -6,6 +6,7 @@
 import { useRef } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Film, Headphones, Image as ImageIcon, Music, Trash2, Type, Volume2, VolumeX } from "lucide-react";
 import { clipsOn, endOf, lenOf, snap, trackKindFor, trackName } from "./project.js";
+import { duckLine } from "./Duck.jsx";
 
 const LANE = 54;
 const HEAD = 148;
@@ -115,6 +116,7 @@ export default function Timeline({ project, t, zoom, selected, snapOn, onSelect,
                 <div className="flex items-center gap-1 text-[11px] font-semibold">
                   {isVideo ? <Film size={11} className="text-mcz-cyan" /> : <Headphones size={11} className="text-emerald-300" />}
                   {trackName(project, tk.id)}
+                  {tk.duck?.by?.length > 0 && <span title={duckLine(project, tk)} className="rounded bg-mcz-cyan/20 px-1 text-[9px] text-mcz-cyan">↓{tk.duck.db}</span>}
                 </div>
                 <div className="flex items-center gap-1">
                   <button title={tk.mute ? "Unmute" : "Mute"} aria-pressed={tk.mute} onClick={() => onTrack("set", tk.id, { mute: !tk.mute })}

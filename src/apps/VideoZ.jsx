@@ -23,6 +23,7 @@ import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
 import Timeline from "../videoedit/Timeline.jsx";
 import Inspector from "../videoedit/Inspector.jsx";
+import DuckPanel from "../videoedit/Duck.jsx";
 import {
   ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, detachAudio, duplicateClip,
   kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, pasteClip, removeClip, removeMarker, removeTrack, renameMarker, rippleDelete,
@@ -462,6 +463,7 @@ export default function VideoZ() {
 
       <Timeline project={project} t={t} zoom={zoom} selected={selected} snapOn={snapOn} length={length}
         onSelect={setSelected} onSeek={seek} onClipDrag={onClipDrag} onClipDone={settle} onTrack={onTrack} />
+      <DuckPanel project={project} onChange={(fn) => commit(fn)} />
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="text-white/60">Upper video tracks play over lower ones. Overlap two clips on one track to crossfade. S splits at the playhead (every clip it crosses when none is selected), Space plays, M drops a marker, Shift+Del deletes and closes the gap, Ctrl+C / Ctrl+V copies and pastes.</span>
         {bottomVideo && clipsOn(project, bottomVideo).length > 1 && (

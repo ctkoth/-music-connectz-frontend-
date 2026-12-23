@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   activeAt, addClips, addTrack, blockedReason, cleanClip, closeGaps, clipsOn, duplicateClip, endOf,
   lengthOf, moveClip, moveTrack, newProject, orderByTaken, pickRecordType, removeTrack, setTrack, snap,
-  splitClip, trackName, trimClip, kindOfFile, MAX_SECONDS,
+  splitClip, trackName, trimClip, kindOfFile, MAX_SECONDS, cleanDuck, duckGain, setDuck, DUCK_DB, DUCK_EASE,
 } from "./project.js";
 import { adjustPixels, cssFilter, fitRect, lookOf, placeRect, warmthTint, zoomAt } from "./look.js";
 
@@ -459,4 +459,68 @@ test("detaching uses a free audio track, makes a new one when it would overlap, 
   const muted = addClips(newProject(), [vid("m", 3, { volume: 0 })]);
   assert.match(detachProblem(muted, muted.clips[0].id), /already off/);
   assert.equal(detachAudio(muted, muted.clips[0].id), muted);
+});
+
+// ---- ducking ----
+const duckProject = () => {
+  // a voice (audio clip 4-8 s on a1), and a music clip 0-20 s on a second audio track
+  let p = addClips(newProject(), [{ kind: "audio", name: "voice", src: "v", duration: 4 }], { track: "a1", at: 4 });
+  p = addTrack(p, "audio");
+  const music = p.tracks.filter((t) => t.kind === "audio").at(-1).id;
+  p = addClips(p, [{ kind: "audio", name: "music", src: "m", duration: 20 }], { track: music, at: 0 });
+  return { p, music };
+};
+const musicGain = (p, music, t) => activeAt(p, t).audio.find((a) => a.clip.name === "music").gain;
+
+test("ducking lowers the music while the voice is on, eases in before it and out after, and is untouched without it", () => {
+  const { p, music } = duckProject();
+  assert.ok(close(musicGain(p, music, 5), 1), "no duck set: the music plays as it did");
+  const d = setDuck(p, music, { by: ["a1"], db: 12, ease: 0.4 });
+  const full = Math.pow(10, -12 / 20);
+  assert.ok(close(musicGain(d, music, 1), 1), "far from the voice");
+  assert.ok(close(musicGain(d, music, 5), full), "under the voice, down the whole 12 dB");
+  const before = musicGain(d, music, 3.8);
+  assert.ok(before < 1 && before > full, "already easing down just before the voice starts");
+  assert.ok(close(musicGain(d, music, 8.5), 1), "back up after the ease");
+  const mid = musicGain(d, music, 8.2);
+  assert.ok(mid < 1 && mid > full, "coming back up after the voice");
+  assert.ok(close(musicGain(d, music, 6), 10 ** (-12 / 20)), "level never overshoots below the stated dB");
+});
+
+test("a gap shorter than two eases does not let the music come back up", () => {
+  let { p, music } = duckProject();
+  p = addClips(p, [{ kind: "audio", name: "voice2", src: "v2", duration: 3 }], { track: "a1", at: 8.5 });
+  const d = setDuck(p, music, { by: ["a1"], db: 12, ease: 0.4 });
+  // gap 8 .. 8.5 is half a second: the deepest of the two dips holds the music partly down, never fully up
+  assert.ok(musicGain(d, music, 8.25) < 0.9);
+});
+
+test("a muted source does not duck, a silent video does not duck, and a video with sound does", () => {
+  const { p, music } = duckProject();
+  const d = setDuck(p, music, { by: ["a1"], db: 12 });
+  assert.ok(close(musicGain(setTrack(d, "a1", { mute: true }), music, 5), 1), "muted voice track: no duck");
+  let v = addClips(setDuck(p, music, { by: ["v2"], db: 12 }), [vid("talk", 6)], { track: "v2", at: 0 });
+  assert.ok(musicGain(v, music, 3) < 1, "a video clip with sound ducks the music");
+  v = { ...v, clips: v.clips.map((c) => (c.name === "talk" ? { ...c, volume: 0 } : c)) };
+  assert.ok(close(musicGain(v, music, 3), 1), "a video whose sound is off is not a voice");
+});
+
+test("a duck setting is cleaned: known tracks only, not itself, in range, and none means none", () => {
+  const { p, music } = duckProject();
+  assert.equal(cleanDuck(null, p, music), null);
+  assert.equal(cleanDuck({ by: [] }, p, music), null);
+  assert.equal(cleanDuck({ by: ["ghost", music] }, p, music), null, "unknown tracks and itself are dropped");
+  const c = cleanDuck({ by: ["a1", "a1", "v1"], db: 99, ease: 0 }, p, music);
+  assert.deepEqual(c.by, ["a1", "v1"]);
+  assert.equal(c.db, DUCK_DB.max);
+  assert.equal(c.ease, DUCK_EASE.min);
+  assert.equal(cleanDuck({ by: ["a1"], db: "nonsense" }, p, music).db, DUCK_DB.default);
+  assert.equal(setDuck(p, "v1", { by: ["a1"] }), p, "only an audio track ducks");
+  assert.equal(setDuck(setDuck(p, music, { by: ["a1"] }), music, null).tracks.find((t) => t.id === music).duck, undefined);
+});
+
+test("a source track that is removed stops ducking and nothing breaks", () => {
+  const { p, music } = duckProject();
+  const gone = removeTrack(setDuck(p, music, { by: ["a1"] }), "a1");
+  assert.ok(close(musicGain(gone, music, 5), 1));
 });
