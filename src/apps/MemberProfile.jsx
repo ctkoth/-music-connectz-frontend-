@@ -301,7 +301,16 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
                     <Pill key={(p && p.key) || personaName(p) || i}>{personaLabel(p)}</Pill>
                   ))}
                 </div>
+                {(() => {
+                  const skills = data.personas.flatMap((p) => (p?.skills || []).map((k) => k?.name).filter(Boolean));
+                  return skills.length > 0 ? (
+                    <p className="mt-1.5 text-[12px] text-white/70">Skills: {skills.join(", ")}</p>
+                  ) : null;
+                })()}
               </div>
+            )}
+            {data.overall != null && (
+              <p className="text-[12px] text-white/70">Overall rating: <span className="font-bold text-white">{Number(data.overall).toFixed(1)}/10</span></p>
             )}
 
             {data.nationalities?.length > 0 && (
