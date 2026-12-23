@@ -4408,3 +4408,11 @@ any member with GroupZ groups ticks which of THEIR groups may cast the character
 characters ("from us"), group-shared ones ("shared by @maker", never the group) and, greyed with the tier that opens them, the ones above
 the member's tier. Shared characters never count against the plan's number (the count is `min_tier` empty only) and MangaZ lists them to
 cast. Everything — tiers, groups, who may cast what — is the server's. **Merge the backend first** (migrations 0321, 0322).
+
+## One cast list, and a profile on every character
+
+`/api/economy/characterz/` returns `cast`: the member's own characters, then the owner's tier-gated ones, then ones a group-mate shared. MangaZ,
+VoiceZ StyleZ, Anime ConnectZ and Image ConnectZ (`character_ids`, up to `characters_max`; a character's look goes into the prompt as data) all
+cast from it — never from `characters` (own only) or their own query. A character also carries `details` (biography, appearance, characteristics,
+interests, dislikes, secrets, relationship, age, religion, politics, languages, substances), declared and never scored; the options are the
+server's (`details_options`). `secrets` shape what the writer knows and hides and are never sent to the people a character is shared with.

@@ -98,6 +98,7 @@ export default function ImageConnectZ() {
   const [err, setErr] = useState("");
   const [made, setMade] = useState(null);
   const [filter, setFilter] = useState("");
+  const [cast, setCast] = useState([]);
 
   const load = () => api("/api/economy/gemini/image/").then(setInfo).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
@@ -134,6 +135,7 @@ export default function ImageConnectZ() {
     try {
       const body = { prompt, kind, style, mood, colours, text };
       if (Object.keys(prio).length) body.priorities = prio;
+      if (cast.length) body.character_ids = cast;
       if (refMode === "me" && faceId && !ref) {
         body.reference_mode = "me"; body.confirm_self = true; body.face_id = faceId;
       } else if (refMode && ref) {
@@ -179,6 +181,20 @@ export default function ImageConnectZ() {
                     placeholder={k ? `Describe your ${k.label.toLowerCase()} (optional — subject, scene, feeling…)` : "Describe the picture (subject, scene, feeling…)"}
                     onChange={(e) => setPrompt(e.target.value)} />
         </div>
+
+        {(info?.characters || []).length > 0 && (
+          <div className="space-y-2" data-tour="imagez-characters">
+            <p className="re-label">Characters in it (optional)</p>
+            <p className="text-[11px] text-white/60">Their look, from CharacterZ, is described to the artist so each stays consistent. Up to {info.characters_max}. Free.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {info.characters.map((c) => (
+                <button key={c.id} type="button" title={c.looks || ""}
+                        onClick={() => setCast((x) => (x.includes(c.id) ? x.filter((i) => i !== c.id) : [...x, c.id].slice(0, info.characters_max)))}
+                        className={`pill text-[11px] ${cast.includes(c.id) ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{c.name}</button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <details className="space-y-2" open={!!(style || mood || colours || text)}>
           <summary className="cursor-pointer text-[12px] font-semibold text-white/75">3 · Style, mood, colours{k?.words ? ", words" : ""} (optional)</summary>

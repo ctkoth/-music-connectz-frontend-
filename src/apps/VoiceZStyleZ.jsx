@@ -20,7 +20,7 @@ export default function VoiceZStyleZ() {
   const [err, setErr] = useState("");
   useEffect(() => {
     Promise.all([api("/api/economy/characterz/"), api("/api/economy/voicez/")])
-      .then(([c, v]) => { setChars(asList(c?.characters)); setDials(asList(v?.dials).filter((d) => d.group === "tone" && d.label)); })
+      .then(([c, v]) => { setChars(asList(c?.cast || c?.characters)); setDials(asList(v?.dials).filter((d) => d.group === "tone" && d.label)); })
       .catch((e) => setErr(e?.message || "Your voices didn't load."));
   }, []);
 

@@ -16,7 +16,97 @@ import Empty from "../components/Empty.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import InterestPicker from "../components/InterestPicker.jsx";
 
-const blank = { name: "", looks: "", bio: "", personality: "", hobbies: [], spec: {}, sample: "", upload_id: null, look_attested: false, min_tier: "", share_groups: [] };
+const blank = { name: "", looks: "", bio: "", personality: "", hobbies: [], spec: {}, sample: "", upload_id: null, look_attested: false, min_tier: "", share_groups: [], details: {} };
+
+const NICE = (k) => String(k).replace(/_/g, " ");
+
+const tagsOf = (v) => (v || []).join(", ");
+const splitTags = (s) => s.split(",").map((x) => x.trimStart()).filter((x, i, a) => x !== "" || i === a.length - 1);
+
+// Everything a profile holds, for a character: declared by the maker, fiction, never scored. Options are the server's.
+function Details({ o, value, onChange }) {
+  if (!o) return null;
+  const set = (k, v) => { const n = { ...value }; if (v === "" || v == null || (Array.isArray(v) && v.length === 0) ||
+                                  (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0)) delete n[k]; else n[k] = v; onChange(n); };
+  const text = (k, label, rows) => (
+    <label className="block space-y-1">
+      <span className="text-[11px] text-white/60">{label}</span>
+      {rows ? <textarea className="neon-input text-sm" rows={rows} maxLength={o.text[k]} value={value[k] || ""} onChange={(e) => set(k, e.target.value)} />
+            : <input className="neon-input !py-2 text-sm" maxLength={o.text[k]} value={value[k] || ""} onChange={(e) => set(k, e.target.value)} />}
+    </label>
+  );
+  const tags = (k, label, ph) => (
+    <label className="block space-y-1">
+      <span className="text-[11px] text-white/60">{label}</span>
+      <input className="neon-input !py-2 text-sm" placeholder={ph} maxLength={400} value={tagsOf(value[k])} onChange={(e) => set(k, splitTags(e.target.value))} />
+    </label>
+  );
+  const groupedSelect = (k, label, groups) => (
+    <label className="block space-y-1">
+      <span className="text-[11px] text-white/60">{label}</span>
+      <select className="neon-input !py-2 text-sm" data-nomemo="true" value={value[k] || ""} onChange={(e) => set(k, e.target.value)}>
+        <option value="">Hasn't said</option>
+        {(groups || []).map((g) => <optgroup key={g.key} label={g.label}>{g.leaves.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</optgroup>)}
+      </select>
+    </label>
+  );
+  const langs = value.languages || {};
+  const subs = value.substances || {};
+  return (
+    <details className="space-y-3" data-tour="characterz-details" open={Object.keys(value).length > 0}>
+      <summary className="re-label cursor-pointer">Profile — who they are</summary>
+      <p className="text-[11px] text-white/60">All of it is declared by you, for a character. None of it is scored or about a real person.</p>
+      {text("biography", "Biography", 4)}
+      {text("appearance", "Appearance", 3)}
+      {tags("characteristics", "Characteristics", "stubborn, generous, a terrible liar")}
+      {tags("interests", "Interests", "tide pools, vinyl, old maps")}
+      {tags("dislikes", "Dislikes", "mornings, small talk")}
+      {text("secrets", "Secrets — they know these; the writer keeps them hidden unless the story reveals them. Others you share them with never read this.", 2)}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {text("occupation", "Occupation")}{text("location", "Where they live")}
+        {text("species", "Species")}{text("gender", "Gender")}{text("pronouns", "Pronouns")}
+        <label className="block space-y-1"><span className="text-[11px] text-white/60">Age</span>
+          <input className="neon-input !py-2 text-sm" type="number" min={0} max={9999} value={value.age ?? ""} onChange={(e) => set("age", e.target.value)} /></label>
+        <label className="block space-y-1"><span className="text-[11px] text-white/60">Relationship status</span>
+          <select className="neon-input !py-2 text-sm" data-nomemo="true" value={value.relationship_status || ""} onChange={(e) => set("relationship_status", e.target.value)}>
+            <option value="">Hasn't said</option>
+            {o.relationships.filter((r) => r !== "unsaid").map((r) => <option key={r} value={r}>{NICE(r)}</option>)}
+          </select></label>
+        {groupedSelect("religion", "Religion", o.religion_groups)}
+        {groupedSelect("politics", "Politics", o.politics_groups)}
+      </div>
+      <div className="space-y-1">
+        <span className="text-[11px] text-white/60">Languages</span>
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(langs).map(([k, lv]) => (
+            <button key={k} type="button" className="pill text-[11px]" title="Remove" onClick={() => { const n = { ...langs }; delete n[k]; set("languages", n); }}>
+              {o.languages.find((l) => l.key === k)?.label || k} · {lv} ✕</button>
+          ))}
+        </div>
+        <select className="neon-input !py-2 text-sm" data-nomemo="true" value="" onChange={(e) => e.target.value && set("languages", { ...langs, [e.target.value]: "fluent" })}>
+          <option value="">+ Add a language</option>
+          {o.languages.filter((l) => !langs[l.key]).map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+        </select>
+        {Object.keys(langs).map((k) => (
+          <div key={k} className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60"><span className="w-28">{o.languages.find((l) => l.key === k)?.label || k}</span>
+            {o.levels.map((lv) => <button key={lv} type="button" onClick={() => set("languages", { ...langs, [k]: lv })}
+              className={`pill text-[11px] ${langs[k] === lv ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{lv}</button>)}</div>
+        ))}
+      </div>
+      {o.substances?.length > 0 && !o.no_substances && (
+        <div className="space-y-1">
+          <span className="text-[11px] text-white/60">Substances (the character's; left out if your own profile is a teen's)</span>
+          {o.substances.map((s) => (
+            <div key={s.key} className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60"><span className="w-28">{s.label}</span>
+              {o.frequencies.map((fq) => <button key={fq.key} type="button"
+                onClick={() => set("substances", subs[s.key] === fq.key ? Object.fromEntries(Object.entries(subs).filter(([k]) => k !== s.key)) : { ...subs, [s.key]: fq.key })}
+                className={`pill text-[11px] ${subs[s.key] === fq.key ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{fq.label}</button>)}</div>
+          ))}
+        </div>
+      )}
+    </details>
+  );
+}
 
 const TIER_WORD = { free: "Free", premium: "Premium", statz: "StatZ" };
 
@@ -70,7 +160,7 @@ function Editor({ d, start, onSaved, onCancel }) {
     try {
       const body = { name: f.name, looks: f.looks, bio: f.bio, personality: f.personality, hobbies: f.hobbies || [], spec: f.spec, sample: f.sample,
                      upload_id: f.upload_id || null, look_attested: f.look_attested,
-                     share_groups: f.share_groups || [], ...(d.can_gate ? { min_tier: f.min_tier || "" } : {}) };
+                     details: f.details || {}, share_groups: f.share_groups || [], ...(d.can_gate ? { min_tier: f.min_tier || "" } : {}) };
       const r = start?.id ? await api(`/api/economy/characterz/${start.id}/`, { method: "PATCH", body })
                           : await api("/api/economy/characterz/", { method: "POST", body });
       onSaved(r);
@@ -141,6 +231,7 @@ function Editor({ d, start, onSaved, onCancel }) {
         <textarea className="neon-input text-sm" rows={2} placeholder="A few lines in their voice (optional)" maxLength={2000}
                   value={f.sample} onChange={(e) => set("sample", e.target.value)} aria-label="Sample" />
       </div>
+      <Details o={d.details_options} value={f.details || {}} onChange={(v) => set("details", v)} />
       <Sharing d={d} f={f} set={set} />
       <div className="flex gap-2">
         <button className="neon-btn-primary !w-auto px-5" disabled={busy || !f.name.trim() || (f.upload_id && !f.look_attested)} onClick={save}>
@@ -259,6 +350,8 @@ export default function CharacterZ() {
               <p className="font-semibold">{c.name} {c.personality && <span className="text-[11px] text-white/55">{c.personality.replace(/-/g, "·")}</span>}</p>
               <p className="text-[12px] text-white/55">{c.voice_summary}</p>
               {c.bio && <p className="line-clamp-2 text-[12px] text-white/60">{c.bio}</p>}
+              {c.details?.biography && <p className="line-clamp-2 text-[12px] text-white/60">{c.details.biography}</p>}
+              {c.details?.characteristics?.length > 0 && <p className="line-clamp-1 text-[11px] text-white/60">✨ {c.details.characteristics.join(", ")}</p>}
               {c.hobbies?.length > 0 && <p className="line-clamp-1 text-[11px] text-white/60">🎯 {c.hobbies.join(", ")}</p>}
               <div className="flex gap-3 text-xs">
                 <button className="re-link" onClick={() => setEdit(c)}>Edit</button>
