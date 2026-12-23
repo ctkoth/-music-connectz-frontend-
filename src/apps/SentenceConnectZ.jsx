@@ -1,3 +1,4 @@
+import CastPicker from "../components/CastPicker.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import PriorityDials, { usePriorityInfo } from "../components/PriorityDials.jsx";
@@ -240,6 +241,7 @@ function TakeFacts({ take, angle, cut, angleMax, onAngle, onOpen, onClear, disab
 export default function SentenceConnectZ() {
   const cl = useCharLimit();
   const [s, setS] = useState(null);
+  const [cast, setCast] = useState([]);
   const [err, setErr] = useState("");
   const [cutBy, setCutBy] = useState(0);
   // What the form held when it was last changed on this device (src/workSave.js): put back at once, so a reload keeps it.
@@ -360,6 +362,7 @@ export default function SentenceConnectZ() {
       if (kind === "lyrics") Object.assign(body, { majority, minority });
       if (kind === "revise") Object.assign(body, { factors: fixFactors, notes: fixNotes, ...(goal ? { goal } : {}), locked: lockedBody(heldLines, topic) });
       if (feedback.trim()) body.feedback = feedback.trim();
+      if (cast.length) body.character_ids = cast;
     }
     if (current?.hashtags) Object.assign(body, hashtagBody(tags, platform));
     let w;
@@ -490,6 +493,7 @@ export default function SentenceConnectZ() {
                          onAngle={takeAngle} onOpen={openTake} onClear={clearTake} />
             ) : (
               <>
+                <CastPicker characters={s?.characters} max={s?.characters_max} value={cast} onChange={setCast} disabled={busy} what="the piece" />
                 <textarea
                   className="neon-input min-h-28 w-full"
                   aria-label={kind === "revise" ? "Your lyrics" : "What to write about"}

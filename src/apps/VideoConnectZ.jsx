@@ -1,3 +1,4 @@
+import CastPicker from "../components/CastPicker.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import PriorityDials from "../components/PriorityDials.jsx";
 import Doors from "../components/Doors.jsx";
@@ -70,6 +71,7 @@ export default function VideoConnectZ() {
   const [failReason, setFailReason] = useState("");
   const [kind, setKind] = useState("music");
   const [prompt, setPrompt] = useState("");
+  const [cast, setCast] = useState([]);
   const [prio, setPrio] = useState({});
   const [insp, setInsp] = useState(null);
   const [aspect, setAspect] = useState("16:9");
@@ -154,7 +156,7 @@ export default function VideoConnectZ() {
     let w;
     try {
       w = await api("/api/economy/videoz/", { method: "POST",
-        body: { kind, prompt, aspect, face_id: face || undefined, reference: insp?.url || undefined,
+        body: { kind, prompt, ...(cast.length ? { character_ids: cast } : {}), aspect, face_id: face || undefined, reference: insp?.url || undefined,
           ...(Object.keys(prio).length ? { priorities: prio } : {}) },
         timeoutMs: runTimeoutMs(s?.budget_seconds) });
     } catch (e) {
@@ -208,6 +210,7 @@ export default function VideoConnectZ() {
             </button>
           ))}
         </div>
+        <CastPicker characters={s.characters} max={s.characters_max} value={cast} onChange={setCast} disabled={busy} what="the video" />
         <textarea className="neon-input min-h-24 w-full" maxLength={cl.limit}
           placeholder="Describe the video — the scene, the mood, what happens."
           aria-label="Describe the video"

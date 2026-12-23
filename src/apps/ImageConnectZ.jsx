@@ -1,3 +1,4 @@
+import CastPicker from "../components/CastPicker.jsx";
 import PriorityDials from "../components/PriorityDials.jsx";
 import { useEffect, useState } from "react";
 import { Download, Loader2, UserRound, Upload, Wand2 } from "lucide-react";
@@ -182,19 +183,7 @@ export default function ImageConnectZ() {
                     onChange={(e) => setPrompt(e.target.value)} />
         </div>
 
-        {(info?.characters || []).length > 0 && (
-          <div className="space-y-2" data-tour="imagez-characters">
-            <p className="re-label">Characters in it (optional)</p>
-            <p className="text-[11px] text-white/60">Their look, from CharacterZ, is described to the artist so each stays consistent. Up to {info.characters_max}. Free.</p>
-            <div className="flex flex-wrap gap-1.5">
-              {info.characters.map((c) => (
-                <button key={c.id} type="button" title={c.looks || ""}
-                        onClick={() => setCast((x) => (x.includes(c.id) ? x.filter((i) => i !== c.id) : [...x, c.id].slice(0, info.characters_max)))}
-                        className={`pill text-[11px] ${cast.includes(c.id) ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>{c.name}</button>
-              ))}
-            </div>
-          </div>
-        )}
+        <CastPicker characters={info?.characters} max={info?.characters_max} value={cast} onChange={setCast} disabled={busy} what="the picture" />
 
         <details className="space-y-2" open={!!(style || mood || colours || text)}>
           <summary className="cursor-pointer text-[12px] font-semibold text-white/75">3 · Style, mood, colours{k?.words ? ", words" : ""} (optional)</summary>

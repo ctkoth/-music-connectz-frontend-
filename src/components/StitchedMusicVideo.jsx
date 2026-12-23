@@ -7,6 +7,7 @@ import { api } from "../api.js";
 import { MONEY, PROMPTZ } from "../resources.js";
 import { playSound } from "../sound.js";
 import { money, splitCost } from "../aiRun.js";
+import CastPicker from "./CastPicker.jsx";
 import ShotDirector from "./ShotDirector.jsx";
 
 // A music video made of several shots with the member's OWN track under them.
@@ -42,6 +43,7 @@ export default function StitchedMusicVideo() {
   const [trackId, setTrackId] = useState(null);
   const [startAt, setStartAt] = useState(0);
   const [look, setLook] = useState("");
+  const [cast, setCast] = useState([]);
   const [insp, setInsp] = useState(null);     // one inspiration for the plan and every shot
   const [shots, setShots] = useState(["", "", ""]);
   const [aspect, setAspect] = useState("9:16");
@@ -88,7 +90,7 @@ export default function StitchedMusicVideo() {
     setErr(""); setBusy(true);
     try {
       const v = await api("/api/economy/videoz/stitch/", { method: "POST",
-        body: { track_id: trackId, track_start: Number(startAt) || 0, look, shots: filled, aspect, face_id: face || undefined,
+        body: { track_id: trackId, track_start: Number(startAt) || 0, look, shots: filled, ...(cast.length ? { character_ids: cast } : {}), aspect, face_id: face || undefined,
                 reference: insp?.url || undefined },
         timeoutMs: 120_000 });
       setVideo(v); load(); playSound("build_start");
@@ -130,6 +132,7 @@ export default function StitchedMusicVideo() {
         )}
       </div>
 
+      <CastPicker characters={s.characters} max={s.characters_max} value={cast} onChange={setCast} disabled={busy} what="the video" />
       <input className="neon-input w-full text-sm" maxLength={300} aria-label="The look of the whole video"
         placeholder="The look, applied to every shot — e.g. neon rain, 35mm film grain, moody"
         value={look} onChange={(e) => setLook(e.target.value)} />
