@@ -104,10 +104,12 @@ export default function SocialConnectZ() {
             <span className="min-w-0"><span className="block text-[16px] font-bold text-white">{label}</span>
               <span className="block text-[12px] text-white/60">
                 {k === "infernoz"
-                  ? "Dating for a long-term relationship, or partners to make more than one piece of work together. 18+ and ID-checked; a like stays silent until it is mutual."
-                  : k === "postz"
-                    ? "Share your work. Members rate and comment on it."
-                    : purposeOf(k)}
+                  ? "A hookup or a collab on one piece of work. 18+ and ID-checked; a like stays silent until it is mutual."
+                  : k === "vybez"
+                    ? "Dating for a long-term relationship, or partners to make more than one piece of work together. Dating is 18+."
+                    : k === "postz"
+                      ? "Share your work. Members rate and comment on it."
+                      : purposeOf(k)}
               </span></span>
           </button>
         ))}
