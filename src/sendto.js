@@ -27,7 +27,7 @@ export const RECEIVES = {
 };
 // Every coach takes a stored take by id (post, upload or journal entry).
 export const COACHES = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "producez", "violinz",
-  "flutez", "saxz", "clarinetz", "trumpetz"];
+  "flutez", "saxz", "clarinetz", "trumpetz", "songz"];
 for (const c of COACHES) RECEIVES[c] = ["post_id", "upload_id", "journal_id"];
 
 // Best fit per kind of thing, most relevant first. Anything not named follows A–Z.

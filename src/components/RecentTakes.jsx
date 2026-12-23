@@ -20,6 +20,7 @@ import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
 import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import RangeAsk from "./RangeAsk.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
+import SongReport from "./SongReport.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
 import { scoreSummary, summaryLine } from "../scoreSummary.js";
 
@@ -42,6 +43,27 @@ import { scoreSummary, summaryLine } from "../scoreSummary.js";
 
 // The shared price label (components/Price.jsx), fed this screen's quote shape.
 const Cost = ({ cost }) => (cost ? <Price amount={cost.amount} emoji={PROMPTZ} freeToday={!!cost.free_today} /> : null);
+
+// SongZ: the part-by-part report of a song already scored. Asked for when it is opened, so it is always what the member's
+// plan shows today: a song scored on Free opens in full after going Premium, and nothing is charged again.
+function OpenReport({ appKey, id, count }) {
+  const [report, setReport] = useState(null);
+  const [msg, setMsg] = useState("");
+  if (report) return <SongReport report={report} />;
+  const load = async () => {
+    setMsg("Opening…");
+    try { setReport(await api(`/api/${appKey}/take/${id}/report/`)); setMsg(""); }
+    catch (err) { setMsg(err.message || "Couldn't open the report."); }
+  };
+  return (
+    <div>
+      <button type="button" className="neon-btn !w-auto px-3 py-1.5 text-xs" onClick={load} disabled={msg === "Opening…"}>
+        🎭 Open the part-by-part report · {count} {count === 1 ? "part" : "parts"} · free
+      </button>
+      {msg && <p role="status" className="mt-1 text-white/60">{msg}</p>}
+    </div>
+  );
+}
 
 function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
   const [open, setOpen] = useState(false);
@@ -160,6 +182,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
               <FeelzTips tips={t.extras.find((x) => x.key === "feelz")?.tips} cause={t.extras.find((x) => x.key === "feelz")?.cause?.label} />
             </div>
           )}
+          {t.report_parts > 0 && <OpenReport appKey={appKey} id={t.id} count={t.report_parts} />}
           <MixTips tips={t.mix_tips} />
           {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} postId={!shellHas("postz") || t.other ? null : t.id} />}
           {!hasCardFirst(t) && read.strengths?.length > 0 && (

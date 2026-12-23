@@ -12,6 +12,8 @@ import { usePageTitle } from "../pageTitle.js";
 import { RatingRow } from "../components/Rating.jsx";
 import { RadarLegend } from "../components/Radar.jsx";
 import { TierBadge, TierLadder } from "../components/ScoreCard.jsx";
+import { IconImg } from "../IconImg.jsx";
+import { ratingText, ratingTone } from "../rating.js";
 import { FeelzTips, MixTips } from "../components/FeelTips.jsx";
 import { LOGO } from "../logo.js";
 import { SPINAZ } from "../resources.js";
@@ -81,6 +83,20 @@ export default function ScoreCard() {
                   {d.card.drill.minutes > 0 && <> · {d.card.drill.minutes} min</>}{d.card.drill.builds && <> · builds {d.card.drill.builds}</>}
                 </p>
               )}
+            </div>
+          )}
+          {d.song_parts?.length > 0 && (
+            <div className="mx-auto max-w-md rounded-2xl border border-fuchsia-400/30 bg-fuchsia-400/[0.05] p-4" data-public-lineup>
+              <p className="mb-3 text-center text-[13px] font-bold text-white/90">Everybody on this song, scored by their own coach</p>
+              <ul className="flex flex-wrap justify-center gap-3">
+                {d.song_parts.map((p, i) => (
+                  <li key={i} className="flex w-[4.75rem] flex-col items-center gap-0.5 text-center">
+                    <IconImg icon={p.icon} alt={p.label} className="h-14 w-14 rounded-full object-cover" />
+                    <b className={`font-display text-lg tabular-nums ${ratingTone(p.exact)}`}>{ratingText(p.exact)}</b>
+                    <span className="text-[11px] leading-tight text-white/75">{p.job}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <div className="neon-frame space-y-2 p-5 text-center">

@@ -89,6 +89,7 @@ export const APP_PURPOSE = {
   clarinetz:   { does: "Record clarinet and get scored", words: "clarinet woodwind reed breath record score take practice coach band" },
   trumpetz:    { does: "Record trumpet and get scored",  words: "trumpet brass horn breath record score take practice coach band" },
   producez:    { does: "Score your instrumental, learn to build one like a reference", words: "producer production beat instrumental song make mix arrangement sounds inspiration coach" },
+  songz:       { does: "Hear how ready your song is to win listeners", words: "song songs marketability market marketable viral hit release single hook opening clip replay score coach" },
   drumz:       { does: "Record drums and get scored",    words: "drums drumming beat record score take practice coach" },
   metz:        { does: "Metronome",                      words: "metronome tempo bpm beat click time signature practice" },
   tunerz:      { does: "Tune an instrument",              words: "tuner tune pitch pegs string guitar bass in tune" },

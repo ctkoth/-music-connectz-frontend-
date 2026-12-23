@@ -19,7 +19,7 @@ import { coreDone, firstCoach, nextStep, ordered } from "../onboardOrder.js";
 import { FOCUS_COACHES } from "../focus.js";
 
 const COACH_NAME = { singz: "SingZ", rapz: "RapZ", guitarz: "GuitarZ", bassz: "BassZ", keyz: "KeyZ", drumz: "DrumZ", violinz: "ViolinZ",
-  flutez: "FluteZ", saxz: "SaxZ", clarinetz: "ClarinetZ", trumpetz: "TrumpetZ", producez: "ProduceZ" };
+  flutez: "FluteZ", saxz: "SaxZ", clarinetz: "ClarinetZ", trumpetz: "TrumpetZ", producez: "ProduceZ", songz: "SongZ" };
 
 // Guided first session. Steps derive "done" from real account state where
 // possible (personas / nationalities / referral count); action-only steps track

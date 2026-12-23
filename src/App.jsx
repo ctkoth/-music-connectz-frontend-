@@ -364,6 +364,11 @@ const TABS = [
   { key: "producez", label: "ProduceZ", icon: "producez.png",
     el: <InstrumentZ appKey="producez" icon="producez.png" title="ProduceZ" accent="#a855f7"
         tagline="Send your instrumental, get it scored on groove, sounds, arrangement, melody and mix — then compare it to a song you want to sound like and get the steps to build it." /> },
+  // The marketability coach: one finished song, heard the way a new listener hears it, and what the number would be
+  // with one part raised. A read, never a prediction of streams. Backend: /api/songz/coach/.
+  { key: "songz", label: "SongZ", icon: "songz.png",
+    el: <InstrumentZ appKey="songz" icon="songz.png" title="SongZ" accent="#ec4899"
+        tagline="Send your best song and hear how ready it is to win people over: opening, replay, identity, clip moment and release ready, scored — what's working, what to fix, and what if." /> },
   { key: "journalz", label: "JournalZ", icon: "journalz.jpg", el: <JournalZ /> },
   { key: "habitz", label: "HabitZ", icon: "habitz.png", el: <HabitZ /> },
   { key: "lilith", label: "Lilith", icon: "lilithz.png", el: <Lilith /> },

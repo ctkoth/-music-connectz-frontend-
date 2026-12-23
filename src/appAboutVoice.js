@@ -55,6 +55,10 @@ export const VOICES = {
     does: { slang: "Your AI beat coach. Send an instrumental and it scores groove, sounds, arrangement, melody and mix, and can stack it against a song you want to sound like." },
     gets: { slang: "A score on every part of your instrumental, the why behind each number, what to fix, and the steps to build it." },
   },
+  songz: {
+    does: { slang: "Your AI marketability coach. Drop your best finished song and it listens like a stranger with a thumb on skip, then scores the opening, replay, identity, clip moment and how release ready it sounds." },
+    gets: { slang: "A score on every part, the why behind it, what's working, what to fix, and a What if that shows which fix moves the number most. It won't promise you streams." },
+  },
   postz: {
     does: {
       slang: "Where your work goes live: a track, a video, a cover, a script. Other members rate it, like it and talk about it.",

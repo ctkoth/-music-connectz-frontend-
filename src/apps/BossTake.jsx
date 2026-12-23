@@ -52,6 +52,8 @@ import { WHOSE, askWhose, whoseLine } from "../whoseTake.js";
 import { appShell } from "../externalAuth.js";
 import { browserExit } from "../openInBrowser.js";
 import { readOptsOpen, scoringSummary, writeOptsOpen } from "../coachOptions.js";
+import SongReport, { LineupPicker } from "../components/SongReport.jsx";
+import { artistsField } from "../songReport.js";
 import { addCustomPart, partsField, partsLine, splitParts, togglePart } from "../coachParts.js";
 
 // The browser inside Instagram, TikTok, Facebook and similar apps. Read once: it cannot change.
@@ -329,6 +331,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   const [rateMix, setRateMix] = useState(false);
   // Which verses or choruses of the song are the member's (none = the whole take is theirs).
   const [myParts, setMyParts] = useState([]);
+  // SongZ hears one finished song, not a take: the upload leads, there is no camera or practice beat, and the member can
+  // say who is on it (the report scores each of them).
+  const wholeSong = appKey === "songz";
+  const [artists, setArtists] = useState([]);
+  const lineupField = wholeSong ? artistsField(artists) : "";
   const [partDraft, setPartDraft] = useState("");
   // The scoring options are folded by default; open is the member's choice and is kept.
   const [optsOpen, setOptsOpenState] = useState(readOptsOpen);
@@ -987,6 +994,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               ...(rateLyrics && price?.rates_lyrics ? { rate_lyrics: "1" } : {}),
               ...(rateMix && price?.rates_mix ? { rate_mix: "1" } : {}),
               ...(partsField(myParts) ? { my_part: partsField(myParts) } : {}),
+              ...(lineupField ? { artists: lineupField } : {}),
               ...extraFields(extra, price?.wit_scores, price?.wit_never_counted) }) }
         : fromPost && !refMode
         ? { ...(fromPost.kind === "journal"
@@ -1002,6 +1010,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             ...(rateLyrics && price?.rates_lyrics ? { rate_lyrics: "1" } : {}),
             ...(rateMix && price?.rates_mix ? { rate_mix: "1" } : {}),
             ...(partsField(myParts) ? { my_part: partsField(myParts) } : {}),
+            ...(lineupField ? { artists: lineupField } : {}),
             ...extraFields(extra, price?.wit_scores, price?.wit_never_counted) }
         : (() => {
             const f = new FormData();
@@ -1017,6 +1026,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             if (rateLyrics && price?.rates_lyrics) f.append("rate_lyrics", "1");
             if (rateMix && price?.rates_mix) f.append("rate_mix", "1");
             if (partsField(myParts) && !trial) f.append("my_part", partsField(myParts));
+            if (lineupField) f.append("artists", lineupField);
             for (const [k, v] of Object.entries(extraFields(extra, price?.wit_scores, price?.wit_never_counted))) f.append(k, v);
             if (keep && !trial && !IN_SHELL_COACH) f.append("keep", "1");
             // Same id as the GET above, and as the funnel's. Blank in a
@@ -1306,7 +1316,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     <div className="neon-frame space-y-4 p-4">
       <div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-          {refMode ? "🎧 Reference listen" : "👑 Boss Take"} — {price?.label || "AI"} Coach
+          {refMode ? "🎧 Reference listen" : wholeSong ? "🧠 Your best song" : "👑 Boss Take"} — {price?.label || "AI"} Coach
         </p>
         {claimed && !result && (
           <p className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[12px] text-emerald-200">
@@ -1349,13 +1359,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {/* Not on the trial: the page above the recorder already says this, and on a
             phone every line here pushed Upload further below the first screen. */}
         <p className={`mt-1 text-[11px] text-white/60 ${refMode || blocked || trial ? "hidden" : ""}`}>
-          Record one take — mic or camera — or upload audio or video, and have it scored. You'll get what
-          actually worked, what to fix, and a drill to run before the next one. On camera the coach can
-          mark delivery and breath too.
+          {wholeSong
+            ? "Upload a finished song, start to end. You'll get how ready it is to win listeners, what's working, what if you changed one thing, and a score for every voice and instrument on it."
+            : "Record one take — mic or camera — or upload audio or video, and have it scored. You'll get what actually worked, what to fix, and a drill to run before the next one. On camera the coach can mark delivery and breath too."}
         </p>
         {/* The ceiling, before the button that hits it. A limit you discover by
             reaching it costs you the take you already performed. */}
-        <p className={`mt-1 text-[11px] text-white/50 ${trial || refMode ? "hidden" : ""}`}>
+        <p className={`mt-1 text-[11px] text-white/50 ${trial || refMode || wholeSong ? "hidden" : ""}`}>
           Video takes run up to {VIDEO_MAX_SECONDS} seconds — one verse or one section, which is what the
           coach scores. Audio can run longer{price?.max_mb ? `, up to ${price.max_mb}MB` : ""}; either way
           the recorder stops itself before the take gets too big to send.
@@ -1381,7 +1391,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {trial && blocked ? null : trial ? (
         <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
           <summary className="cursor-pointer text-[12px] text-white/55">
-            Options — genre, range, difficulty, lyrics, mix <span className="text-white/50">(the defaults are fine)</span>
+            Options — {wholeSong ? "genre, difficulty, lyrics" : "genre, range, difficulty, lyrics, mix"} <span className="text-white/50">(the defaults are fine)</span>
           </summary>
           <div className="mt-3 space-y-4">{challengeCard}{settings}</div>
         </details>
@@ -1533,7 +1543,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             <span className="text-[11px] font-semibold uppercase tracking-widest text-mcz-ember">Stop recording</span>
           </div>
         ) : !refMode ? (
-          <div className={`grid grid-cols-2 gap-2 ${trial ? "[&>*:first-child]:order-2" : ""}`}>
+          <div className={`grid grid-cols-2 gap-2 ${trial || wholeSong ? "[&>*:first-child]:order-2" : ""}`}>
             {/* On the trial, a device with no usable mic (or an insecure page) is told once, in the
                 message below, and is not offered the same button again - upload is the way through. A
                 blocked permission or a busy mic can be fixed, so it stays. */}
@@ -1548,12 +1558,12 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </button>
             ) : <span />}
             <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || recording}
-                    className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] px-2 py-3 text-white transition active:scale-[0.97] disabled:opacity-50">
+                    className={`flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-white transition active:scale-[0.97] disabled:opacity-50 ${wholeSong ? "border-fuchsia-400/70 bg-fuchsia-500/20 shadow-[0_0_22px_rgba(236,72,153,0.35)]" : "border-white/15 bg-white/[0.04]"}`}>
               <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] text-mcz-cyan">
                 <Upload size={28} />
               </span>
-              <span className="text-sm font-bold">{trial ? "Upload a clip" : "Upload a clip"}</span>
-              <span className="text-[10px] text-white/55">Import audio or video</span>
+              <span className="text-sm font-bold">{wholeSong ? "Upload your song" : "Upload a clip"}</span>
+              <span className="text-[10px] text-white/55">{wholeSong ? "MP3, WAV, M4A or video" : "Import audio or video"}</span>
             </button>
           </div>
         ) : (
@@ -1583,7 +1593,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {/* The coach watches as well as listens. On camera it can mark delivery, breath and posture,
             which sound alone can't show. */}
         <div className="flex flex-wrap items-center gap-2">
-          {!recording && !refMode && !(trial && micWhy) && (
+          {!recording && !refMode && !wholeSong && !(trial && micWhy) && (
             <button className="re-btn re-btn-pink !w-auto px-4" onClick={() => startRec(true)} disabled={busy || asking}
                     data-tour="bosstake-camera" title="Record with camera — the coach scores delivery too">
               <Video size={15} /> Record on camera
@@ -1654,10 +1664,12 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           </div>
         );
       })()}
+      {wholeSong && !refMode && !blocked && !result && !recording && <LineupPicker offer={price?.lineup} value={artists} onChange={setArtists} disabled={busy} />}
       {trial && !blocked && !blob && !recording && (
         <p className="text-[11px] text-white/55">
-          Eight seconds is enough to score. A voice note you already have works —
-          nothing to install, nothing to allow.
+          {wholeSong
+            ? `Send the whole song, so the coach hears the start, the build and the end.${price?.max_mb ? ` Up to ${price.max_mb}MB.` : ""}`
+            : "Eight seconds is enough to score. A voice note you already have works — nothing to install, nothing to allow."}
         </p>
       )}
       {/* The browser inside Instagram, TikTok, Facebook and the rest. Recording and the
@@ -1692,7 +1704,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {trial && !result && !busy && !blocked && !recording && (
         <div className="space-y-2">
           <ExampleCard example={price?.example} open={!blob} />
-          {!blob && <PracticeBeat vocal={appKey === "singz" || appKey === "rapz"} />}
+          {!blob && !wholeSong && <PracticeBeat vocal={appKey === "singz" || appKey === "rapz"} />}
         </div>
       )}
 
@@ -2125,7 +2137,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               the coach filed under that dimension (`heard`, by `dim`), or its own
               sentence for HookZ and FeelZ. A bare number is the score with no
               description this app does not ship. */}
-          <p className="text-[13px] font-bold uppercase tracking-widest text-white/80">AI score breakdown</p>
+          {result.lineup && <SongReport report={result.lineup} trial={trial} />}
+          <p className="text-[13px] font-bold uppercase tracking-widest text-white/80">{result.lineup ? "The song as a whole" : "AI score breakdown"}</p>
           <RatingBreakdown rows={Object.entries({
             ...(price?.scores || {}),
             ...(result.rated_lyrics ? (price?.lyric_scores || { writing: "Writing 📝" }) : {}),
@@ -2253,7 +2266,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </span>
               <div className="flex-1">
                 <p className="text-[10px] uppercase tracking-widest text-amber-300/80">
-                  {result.reference ? "Song — separate from the reading above" : "Song — separate from the performance score above"}
+                  {result.reference ? "Song — separate from the reading above" : wholeSong ? "Song — separate from the score above" : "Song — separate from the performance score above"}
                 </p>
                 {result.song_why && (
                   <p className="text-[12px] leading-relaxed text-white/80">{result.song_why}</p>

@@ -238,7 +238,7 @@ Still what something draws today; custom art takes over where a default exists.
 | `Builder.jpg` | — | same icon as builder.png; on disk as "Builder.jpg"; commit it as builder.jpg |
 | `toolz.jpg` | — | same icon as toolz.png |
 
-## Tabs and apps that ask for an icon no supplied file covers (37)
+## Tabs and apps that ask for an icon no supplied file covers (38)
 - `adz.png` → /icons/adz-neon.svg
 - `bassz.png` → /icons/bassz.png
 - `beatz.png` → /icons/beatz.jpg
@@ -270,6 +270,7 @@ Still what something draws today; custom art takes over where a default exists.
 - `royaltiez.png` → /icons/royaltiez-neon.svg
 - `sentencez_editor.png` → /icons/toolz.sentencez.jpg
 - `sonday.png` → /icons/sonday.png
+- `songz.png` → /icons/songz.jpg
 - `soundcloudengagementz.png` → /icons/soundcloudengagementz.jpg
 - `soundz.png` → /icons/soundz.jpg
 - `specz.png` → /icons/specz-neon.svg
@@ -277,5 +278,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `videoz.png` → /icons/toolz.videoz.png
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 126 of 236 (most are the
+Registry keys with no supplied file: 127 of 237 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).

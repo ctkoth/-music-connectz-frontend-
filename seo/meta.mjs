@@ -91,6 +91,7 @@ export const STATIC_PAGES = {
   "/try/clarinetz": COACH("Clarinet", "tone, breath, intonation and rhythm"),
   "/try/trumpetz": COACH("Trumpet", "tone, breath, intonation and rhythm"),
   "/try/producez": COACH("Music Production", "your beat or mix"),
+  "/try/songz": COACH("Song Marketability", "your song's opening, replay, identity and clip moment"),
   "/try/bodiez": {
     title: "Free Workout Log & Exercise Tracker — BodieZ | Music ConnectZ",
     description: "Log a free exercise with BodieZ: weight, reps and sets, with progress tracking built for performers. No sign-up needed.",

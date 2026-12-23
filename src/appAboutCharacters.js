@@ -76,6 +76,22 @@ const coachLines = () => {
     does: "🎛️ Here's what I see: a beat coach. Send an instrumental. Five scores: groove, sounds, arrangement, melody, mix. Can compare against a reference song.",
     gets: "Score and reason per part, fixes, build steps. Read each reason, then work down the list. 🐒",
   };
+  out.corey.songz = {
+    does: "🧠 Send your best finished song to a coach that listens like somebody who has never heard of you and could skip at any second, and it scores the opening, replay, identity, clip moment and how release ready it sounds, against its own lane and not against pop.",
+    gets: "A score for every part, the reason for each number, what's working, what to fix, and a What if that shows which change moves it most. It's a listener's read, not a promise of streams. 🔥",
+  };
+  out.lilith.songz = {
+    does: "A coach for a finished song. Choosing your best one takes some honesty, so take your time. It listens as a new listener would, for the opening, replay, identity, clip moment and how release ready it sounds.",
+    gets: "A score for each part with the reason, what already holds people, what to fix, and a What if that shows where one change would matter most. It describes the song you have; it can't foresee who will find it.",
+  };
+  out.polly.songz = {
+    does: "🧠 A coach for a song you finished. Sharing your best one can feel scary, because it matters to you. It listens like a brand new listener, for the opening, replay, identity, clip moment and how release ready it sounds.",
+    gets: "A score for each part, and why, what's already shining, and a little What if: what could happen to the number if one part grew? It can't see the future, but it can hear today. ❄️",
+  };
+  out.leemy.songz = {
+    does: "🧠 Here's what I see: a song coach. Send one finished song. Five scores: opening, replay, identity, clip moment, release ready. Judged in its own genre.",
+    gets: "Score and reason per part, fixes, and a What if: one part up, new number. Start with the top row. It does not predict streams. 🐒",
+  };
   return out;
 };
 

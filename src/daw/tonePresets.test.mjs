@@ -79,7 +79,7 @@ test("there is a hook-vocal chain for every vocal range, ordered so the cut and 
 // never sends is a preset nothing will ever offer.
 const SERVER_RANGES = ["bass", "baritone", "tenor", "countertenor", "contralto", "alto", "mezzo-soprano", "soprano"];
 const SERVER_STYLES = ["boom-bap", "trap", "drill", "cloud-rap", "lyrical", "storytelling", "freestyle", "melodic", "double-time", "old-school", "conscious", "mumble"];
-const SERVER_APPS = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "flutez", "saxz", "clarinetz", "trumpetz", "producez"];
+const SERVER_APPS = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "flutez", "saxz", "clarinetz", "trumpetz", "producez", "songz"];
 
 test("chains are keyed to the coaches' own lists: every range and every rap style has one, and nothing else is invented", () => {
   const ranges = STARTERS.filter((s) => s.range).map((s) => s.range).sort();

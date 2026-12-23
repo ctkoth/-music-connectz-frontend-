@@ -57,6 +57,8 @@ export const ABOUT = {
   trumpetz: coach("An AI coach for brass. Send a take and it scores intonation, tone, breath, articulation and timing."),
   producez: coach("An AI coach for your beats. Send an instrumental and it scores groove, sounds, arrangement, melody and mix, and can compare it to a song you want to sound like.",
     "A score for every part of your instrumental with the reason behind each number, what worked, what to fix and the steps to build it."),
+  songz: coach("An AI coach for a finished song. Send your best one and it listens like somebody who has never heard of you, then scores the opening, replay, identity, clip moment and how release ready it sounds.",
+    "A score for every part with the reason behind it, what worked, what to fix, and a What if: what the number would be with one part raised. It's a listener's read, not a prediction of streams."),
 
   // ---- Where the work goes, and who you are
   postz: {

@@ -58,7 +58,7 @@ export default function TrialTake() {
   // not "DrumZ". Search engines read it after rendering.
   const SEARCH_NOUN = { singz: "singing", rapz: "rap", guitarz: "guitar", bassz: "bass",
                         keyz: "piano", drumz: "drum", producez: "instrumental production", violinz: "violin",
-                        flutez: "flute", saxz: "saxophone", clarinetz: "clarinet", trumpetz: "trumpet" };
+                        flutez: "flute", saxz: "saxophone", clarinetz: "clarinet", trumpetz: "trumpet", songz: "song" };
   usePageTitle(`Free AI ${SEARCH_NOUN[appKey] || "music"} feedback — get your take scored`,
                `Upload or record a ${SEARCH_NOUN[appKey] || "music"} take and an AI coach scores it out of 10, says what cost you points, and gives you a drill. Free, no account.`);
   // The card for THIS take, minted by the server from the coach's own answer.
@@ -243,13 +243,13 @@ export default function TrialTake() {
 
       <div className="mb-4">
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
-          One take scored — free, instantly
+          {app === "songz" ? "Your best song, scored — free" : "One take scored — free, instantly"}
         </h1>
         {/* Two lines, not six: on a phone the long version and three rows of door
             pills filled the first screen, and the recorder started below it. */}
         <p className="mt-1 text-sm text-white/55">
-          Upload or record 8–15 seconds. The <Term k="ai_coach">AI coach</Term> our {label} members use
-          scores it out of 10 and says what to fix. No account.
+          {app === "songz" ? "Upload the whole song." : "Upload or record 8–15 seconds."} The <Term k="ai_coach">AI coach</Term> our {label} members use
+          {app === "songz" ? " scores the song and everybody on it, and shows what one change would do." : " scores it out of 10 and says what to fix."} No account.
         </p>
         {/* Every door, not the two that were linked. A drummer who lands on
             a page offering "SingZ or RapZ" correctly concludes this place is
@@ -305,8 +305,9 @@ export default function TrialTake() {
         <p className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-[13px] text-white/75">
           {/* The SHAPE of an answer, not somebody's real take. */}
           <span className="font-semibold text-cyan-300">What comes back: </span>
-          a score out of 10, what cost you the rest, and one drill to run next — e.g.
-          “7/10 — pitch is solid, breath control cost you 2.”
+          {app === "songz"
+            ? "a score out of 10 for the song and for every voice and instrument on it, what's working, and what if you changed one thing — e.g. “Opening from 5 to 8 takes the song from 7.6 to 7.8.”"
+            : "a score out of 10, what cost you the rest, and one drill to run next — e.g. “7/10 — pitch is solid, breath control cost you 2.”"}
         </p>
       )}
 

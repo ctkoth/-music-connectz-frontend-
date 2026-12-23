@@ -52,6 +52,7 @@ export const COACH_GROUPS = [
       apps: [
         { key: 'drumz', label: 'DrumZ', color: 'magenta', desc: 'Drums coaching' },
         { key: 'producez', label: 'ProduceZ', color: 'magenta', desc: 'Producer coaching' },
+        { key: 'songz', label: 'SongZ', color: 'magenta', desc: 'Marketability coaching for a finished song' },
       ]
     },
 ];

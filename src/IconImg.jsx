@@ -197,6 +197,7 @@ export const CUSTOM_ICONS = {
   "budgetz.jpg": "/icons/budgetz.jpg",
   "lookmaxz.png": "/icons/lookzmaxz.jpg",
   "producez.png": "/icons/producez.jpg",   // Corey's art (Nov 9)
+  "songz.png": "/icons/songz.jpg",         // Corey's art (Dec 23)
   "inventoriez.png": "/icons/inventoriez.jpg",   // Corey's art (Oct 28)
   "beatz.png": "/icons/beatz.jpg",          // Corey's art (Oct 22)
   "socialz.png": "/icons/socialz.png",

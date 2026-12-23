@@ -2092,6 +2092,7 @@ export const TAB_ICONS_WITHOUT_ART = [
   "royaltiez.png",
   "sentencez_editor.png",
   "sonday.png",
+  "songz.png",
   "soundcloudengagementz.png",
   "soundz.png",
   "specz.png",

@@ -163,6 +163,31 @@ function WorkItem({ item }) {
   );
 }
 
+/** What if: the same number worked out again with one part higher, biggest move first. SongZ only — the server sends it
+ *  when the parts really do make the number, so nothing here is a guess and nothing is worked out on the device. */
+function WhatIf({ whatIf }) {
+  if (!whatIf?.rows?.length) return null;
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-300/30 bg-amber-300/[0.05] p-3" data-what-if>
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-200/90">What if</p>
+      <ul className="space-y-2">
+        {whatIf.rows.map((r) => (
+          <li key={r.key} className="flex items-center justify-between gap-3 text-[12px] leading-snug text-white/80">
+            <span className="min-w-0">
+              <b className="text-white">{r.label}</b> went from {r.from} to {r.to}
+              {r.title && <span className="block text-[11px] text-white/55">Try: {r.title}</span>}
+            </span>
+            <span className="shrink-0 text-right tabular-nums">
+              <span className="text-white/50">{whatIf.now} → </span><b className="text-[15px] text-amber-200">{r.overall}</b>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {whatIf.note && <p className="text-[11px] leading-relaxed text-white/55">{whatIf.note}</p>}
+    </div>
+  );
+}
+
 /** What is working, then what to work on, each with its exercise. The coach's own lines ride beside them, and the
  *  coach's own drills sit behind a disclosure so the card stays short. */
 export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
@@ -218,6 +243,8 @@ export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
           {work.map((w) => <WorkItem key={w.key} item={w} appKey={appKey} />)}
         </div>
       )}
+
+      <WhatIf whatIf={card.what_if} />
 
       {(card.fixes || []).length > 0 && (
         <ul className="space-y-1 text-[12px] leading-relaxed text-white/65">
