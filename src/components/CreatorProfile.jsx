@@ -7,6 +7,8 @@ import { BadgeWear } from "../BadgeWear.jsx";
 import { IconImg } from "../IconImg.jsx";
 import { RatingNumber } from "./Rating.jsx";
 import CoachBest from "./CoachBest.jsx";
+import CreditsWaiting from "./CreditsWaiting.jsx";
+import SongCredits from "./SongCredits.jsx";
 import { ratingText } from "../rating.js";
 import { PostPlayer, COLORS, ago } from "./PostPlayer.jsx";
 
@@ -81,6 +83,8 @@ export default function CreatorProfile({ username, worn, visibility, audiences }
         </div>
       )}
       <CoachBest rows={card.coach_best} audience={audience} username={username} className="mx-4 my-3" />
+      <SongCredits rows={card.song_credits} className="mx-4 my-3" />
+      <CreditsWaiting className="mx-4 my-3" />
 
       <div role="tablist" className="flex justify-around border-b border-white/10 text-[13px] font-bold uppercase tracking-widest">
         {TABS.map(([k, t]) => (

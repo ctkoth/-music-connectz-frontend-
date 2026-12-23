@@ -33,3 +33,12 @@ export function addArtist(list, { name, app_key: appKey, where }, offer) {
 
 /** The form field, or "" when nobody was named. */
 export const artistsField = (list) => (list?.length ? JSON.stringify(list) : "");
+
+/** "7h 59m 04s" until a moment, or "" once it has come. */
+export function timeLeft(endsAt, now) {
+  const s = Math.floor((new Date(endsAt).getTime() - now) / 1000);
+  if (!(s > 0)) return "";
+  const two = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return h ? `${h}h ${two(m)}m ${two(s % 60)}s` : `${m}m ${two(s % 60)}s`;
+}

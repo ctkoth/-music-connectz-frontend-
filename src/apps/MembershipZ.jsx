@@ -1,4 +1,5 @@
 import { BUILDS, detectPlatform } from "../downloadBuilds.js";
+import ReportOffer from "../components/ReportOffer.jsx";
 import { memberStep } from "../memberStep.js";
 import Term from "../components/Term.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
@@ -59,6 +60,7 @@ function MembershipZInner() {
   const [ladder, setLadder] = useState(null);
   const [mem, setMem] = useState(null);       // /membership/ — the owner's switch rides here
   const [billing, setBilling] = useState("month");
+  const [reportOffer, setReportOffer] = useState(null);   // 30% off StatZ for 8 hours, after a locked song report
   const loadMem = () => api("/api/economy/membership/").then(setMem).catch(() => {});
   useEffect(() => {
     api("/api/economy/tiers/", { auth: false })
@@ -70,6 +72,7 @@ function MembershipZInner() {
     api("/api/auth/me/").then(setMe).catch(() => setMe({ tier: "free" }));
     api("/api/economy/founding/").then(setFounding).catch(() => setFounding(null));
     api("/api/economy/checkout/config/").then(setCfg).catch(() => setCfg({ stripe_enabled: false }));
+    api("/api/songz/offer/").then((d) => setReportOffer(d.offer)).catch(() => {});
     loadMem();
     // Surface a checkout return (backend now redirects to /?checkout=…).
     const q = new URLSearchParams(window.location.search);
@@ -308,6 +311,7 @@ function MembershipZInner() {
           </button>
         ))}
       </div>
+      {reportOffer && <ReportOffer offer={reportOffer} onEnd={() => setReportOffer(null)} />}
       <div className="grid gap-3 sm:grid-cols-2">
         {[
           { t: "premium", label: "Premium", Icon: Zap, tone: "text-mcz-cyan", anchor: "membershipz-premium",

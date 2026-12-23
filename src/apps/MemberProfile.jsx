@@ -7,6 +7,7 @@ import InventoryZ from "../components/InventoryZ.jsx";
 import OwnerPanel from "../components/OwnerPanel.jsx";
 import SuperfanZ from "../components/SuperfanZ.jsx";
 import CoachBest from "../components/CoachBest.jsx";
+import SongCredits from "../components/SongCredits.jsx";
 import { useViewTracker } from "../viewz.js";
 import ViewCount from "../components/ViewCount.jsx";
 import { playSound } from "../sound.js";
@@ -273,6 +274,7 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
             {/* Spelled out, not just worn. "Ten deals, no dispute" is the
                 reason to work with somebody, and it should not need a hover. */}
             <CoachBest rows={data.coach_best} username={username} />
+            <SongCredits rows={data.song_credits} />
             <BadgeWearList badges={data.badges} />
             <ViewCount target={`profile:${username}`} />
 

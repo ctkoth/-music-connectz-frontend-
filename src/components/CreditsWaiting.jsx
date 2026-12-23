@@ -3,6 +3,7 @@
 // fails: the member did not ask for it, so an error about an interruption would be the worse interruption. Free; a credit changes no rating, royalty or price.
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { ratingText, ratingTone } from "../rating.js";
 
 export default function CreditsWaiting({ className = "" }) {
   const [data, setData] = useState(null);
@@ -27,7 +28,8 @@ export default function CreditsWaiting({ className = "" }) {
           <ul className="space-y-1.5">
             {waiting.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1">@{c.owner} says you {word(c)} <span className="text-white/50">· {c.app_label}</span></span>
+                <span className="min-w-0 flex-1">@{c.owner} says you {word(c)} <span className="text-white/50">· {c.app_label}</span>
+                  {c.score && <span className="block text-white/75">{c.score.emoji} {c.score.label} scored it <b className={ratingTone(c.score.exact)}>{ratingText(c.score.exact)}</b>/10. Say yes and that shows on your ProfileZ.</span>}</span>
                 <button type="button" className="re-btn !w-auto px-2" disabled={busy === c.id} onClick={() => answer(c.id, true)}>Yes, that's me</button>
                 <button type="button" className="re-btn !w-auto px-2" disabled={busy === c.id} onClick={() => answer(c.id, false)}>No</button>
               </li>

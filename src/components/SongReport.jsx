@@ -2,17 +2,22 @@
 // icon with its own number; tapping one puts the spotlight on it and opens what that coach said. The numbers, the words and
 // what is locked are the server's (apps/economy/songparts.py). The one thing worked out here is a What if slider, with the
 // server's formula (songReport.js).
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { IconImg } from "../IconImg.jsx";
+import { api } from "../api.js";
+import { saveBlob } from "../download.js";
+import { IconImg, iconSources } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { shellHas } from "../standalone.js";
 import { ratingText, ratingTone, starPercent } from "../rating.js";
 import { radarShape, radarSummary } from "../radar.js";
 import { addArtist, firstPart, whatIfPart } from "../songReport.js";
+import { fileName, reportPng } from "../songReportImage.js";
 import { Radar } from "./Radar.jsx";
 import { RatingRing } from "./Rating.jsx";
 import { ScoreDetails, TierBadge } from "./ScoreCard.jsx";
+import ReportOffer from "./ReportOffer.jsx";
 
 // A coach's icon inside a ring that fills to its number.
 function Performer({ part, on, onPick }) {
@@ -115,7 +120,73 @@ function Locked({ part, note, trial }) {
   );
 }
 
-export default function SongReport({ report, trial = false }) {
+// The picture to keep: the preview on Free, everything once the report is open.
+function SaveReport({ report, song }) {
+  const [msg, setMsg] = useState("");
+  const save = async () => {
+    setMsg("Drawing it…");
+    try { saveBlob(await reportPng(report, iconSources, song), fileName(report)); setMsg("Saved to your downloads."); }
+    catch (err) { setMsg(err.message || "That didn't save. Try again."); }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="neon-btn !w-auto gap-2 px-4 py-2 text-[13px]" onClick={save} disabled={msg === "Drawing it…"} data-report-save>
+        <Download size={15} /> {report.open ? "Download the full report" : "Download the preview"} · free
+      </button>
+      <span className="text-[12px] text-white/60" role="status">{msg}</span>
+    </div>
+  );
+}
+
+const ANSWER = { pending: "asked, waiting", accepted: "confirmed, on their ProfileZ", declined: "said no" };
+
+// Who performed this part. A member is asked first; their yes puts the part's score on their own ProfileZ.
+function Credits({ part, takeId, me }) {
+  const [list, setList] = useState(part.credits || []);
+  const [mine, setMine] = useState(part.who.toLowerCase() === `@${me}`.toLowerCase());
+  const [who, setWho] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (fn) => {
+    setBusy(true); setMsg("");
+    try { await fn(); } catch (err) { setMsg(err.message || "That didn't save. Try again."); }
+    setBusy(false);
+  };
+  const send = (username) => api("/api/economy/partcredit/", { method: "POST", body: { app: "songz", work: String(takeId), part: part.id, username } });
+  const tag = () => run(async () => {
+    const { credit, me: isMe } = await send(who.trim());
+    if (credit) setList((l) => [...l.filter((c) => c.id !== credit.id), { id: credit.id, username: credit.credited, status: credit.status }]);
+    else setMine(isMe);
+    setWho("");
+  });
+  return (
+    <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-[12px] text-white/70" data-part-credits>
+      <p className="font-semibold text-white/90">Who performed this part?</p>
+      <ul className="flex flex-wrap gap-1.5">
+        {mine && <li className="rounded-full border border-emerald-300/40 px-2.5 py-0.5 text-white/90">You · on your ProfileZ</li>}
+        {list.map((c) => (
+          <li key={c.id} className="flex items-center gap-1 rounded-full border border-white/15 py-0.5 pl-2.5 pr-1 text-white/90">
+            @{c.username} <span className="text-white/55">· {ANSWER[c.status]}</span>
+            <button type="button" className="px-1.5 text-white/60 hover:text-white" aria-label={`Remove the credit for ${c.username}`} disabled={busy}
+                    onClick={() => run(async () => { await api(`/api/economy/partcredit/${c.id}/`, { method: "DELETE" }); setList((l) => l.filter((x) => x.id !== c.id)); })}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <input className="neon-input min-w-0 flex-1 basis-36 text-sm" placeholder="@username" aria-label="Tag a member on this part" value={who} disabled={busy}
+               onChange={(e) => setWho(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && who.trim()) { e.preventDefault(); tag(); } }} />
+        <button type="button" className="neon-btn !w-auto px-4 text-sm" disabled={busy || !who.trim()} onClick={tag}>Tag them</button>
+        <button type="button" className="neon-btn !w-auto px-4 text-sm" disabled={busy} onClick={() => run(async () => setMine((await send(me)).me))}>{mine ? "Not me" : "That's me"}</button>
+      </div>
+      <p className="text-[11px] text-white/55">Free. They're asked first. If they say yes, this part's score shows on their ProfileZ with your name as whose song it was.</p>
+      {msg && <p role="alert" className="text-mcz-ember">{msg}</p>}
+    </div>
+  );
+}
+
+export default function SongReport({ report: first, trial = false, song }) {
+  const [report, setReport] = useState(first);
+  useEffect(() => setReport(first), [first]);
   const parts = report?.parts || [];
   const [picked, setPicked] = useState(null);
   const part = parts.find((p) => p.id === (picked ?? firstPart(parts))) || parts[0];
@@ -127,6 +198,7 @@ export default function SongReport({ report, trial = false }) {
         <h4 className="font-display text-lg font-extrabold text-white">Who's on your song</h4>
         <p className="text-[12px] text-white/60">Tap anybody to put the light on them.</p>
       </div>
+      {report.tag_notes?.map((n) => <p key={n} className="text-[12px] text-mcz-ember">{n}</p>)}
       <div className="relative overflow-hidden rounded-2xl border border-fuchsia-400/30 bg-gradient-to-b from-[#150a26] via-[#1d0d33] to-[#0b0614] px-2 pb-5 pt-9">
         {/* the rig of lights, and the edge of the stage */}
         <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-6 w-full" aria-hidden="true">
@@ -162,7 +234,11 @@ export default function SongReport({ report, trial = false }) {
               Work on this part in {part.label} →
             </button>
           )}
+        {!trial && report.take_id && <Credits part={part} takeId={report.take_id} me={report.me} />}
       </div>
+      {!trial && report.offer && <ReportOffer offer={report.offer} onEnd={() => setReport((r) => ({ ...r, offer: null }))} />}
+      <SaveReport report={report} song={song} />
+      {report.kept && <p className="text-[12px] text-white/60">This report is yours to keep. It stays open even if your plan ends.</p>}
       <p className="text-[11px] leading-relaxed text-white/50">{report.note}</p>
     </section>
   );
@@ -205,7 +281,7 @@ export function LineupPicker({ offer, value, onChange, disabled }) {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <input className="neon-input min-w-0 flex-1 basis-36 text-sm" placeholder="Artist name" aria-label="Artist name" maxLength={offer.name_max}
+            <input className="neon-input min-w-0 flex-1 basis-36 text-sm" placeholder="Artist name or @username" aria-label="Artist name" maxLength={offer.name_max}
                    value={draft.name} disabled={disabled} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
             <select className="neon-input !w-auto text-sm" aria-label="Where they are" value={draft.where} disabled={disabled}

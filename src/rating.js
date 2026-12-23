@@ -11,6 +11,9 @@
 export const ratingTone = (n) =>
   n == null ? "text-white/30" : n >= 8 ? "text-emerald-300" : n >= 5 ? "text-mcz-gold" : "text-mcz-ember";
 
+/** The same three colours for a canvas, which can't use a class. */
+export const ratingHex = (n) => ({ "text-emerald-300": "#6ee7b7", "text-mcz-gold": "#ffcf3f" }[ratingTone(n)] || "#ff5500");
+
 /** The number as the member was shown it: one decimal when there is one. */
 export const ratingText = (exact, score) => {
   const v = exact != null ? exact : score;

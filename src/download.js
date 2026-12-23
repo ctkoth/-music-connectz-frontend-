@@ -14,8 +14,10 @@ export const blobParts = (text, type) => [/csv/.test(type || "") ? BOM + text : 
 export const safeName = (name, fallback = "download.txt") =>
   String(name || fallback).replace(/[^\w.\-]+/g, "_").slice(0, 120) || fallback;
 
-export function saveText({ filename, text, content_type: type = "text/plain" }) {
-  const blob = new Blob(blobParts(text, type), { type: `${type};charset=utf-8` });
+export const saveText = ({ filename, text, content_type: type = "text/plain" }) =>
+  saveBlob(new Blob(blobParts(text, type), { type: `${type};charset=utf-8` }), filename);
+
+export function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

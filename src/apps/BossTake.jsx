@@ -53,6 +53,7 @@ import { appShell } from "../externalAuth.js";
 import { browserExit } from "../openInBrowser.js";
 import { readOptsOpen, scoringSummary, writeOptsOpen } from "../coachOptions.js";
 import SongReport, { LineupPicker } from "../components/SongReport.jsx";
+import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { artistsField } from "../songReport.js";
 import { addCustomPart, partsField, partsLine, splitParts, togglePart } from "../coachParts.js";
 
@@ -1664,6 +1665,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           </div>
         );
       })()}
+      {wholeSong && !trial && <CreditsWaiting />}
       {wholeSong && !refMode && !blocked && !result && !recording && <LineupPicker offer={price?.lineup} value={artists} onChange={setArtists} disabled={busy} />}
       {trial && !blocked && !blob && !recording && (
         <p className="text-[11px] text-white/55">
@@ -2137,7 +2139,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               the coach filed under that dimension (`heard`, by `dim`), or its own
               sentence for HookZ and FeelZ. A bare number is the score with no
               description this app does not ship. */}
-          {result.lineup && <SongReport report={result.lineup} trial={trial} />}
+          {result.lineup && <SongReport report={result.lineup} trial={trial} song={{ exact: result.score_exact, genre }} />}
           <p className="text-[13px] font-bold uppercase tracking-widest text-white/80">{result.lineup ? "The song as a whole" : "AI score breakdown"}</p>
           <RatingBreakdown rows={Object.entries({
             ...(price?.scores || {}),

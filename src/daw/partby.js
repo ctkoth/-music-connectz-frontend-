@@ -4,7 +4,7 @@
 // collab deal proves nothing: the member named confirms or declines it on the server (apps/economy/partcredit.py), and anything that decides who did what
 // (CollabZ, BattleZ, the coach) reads only the confirmed ones. Pure; the session imports the cleaners, the screen the ops. The roles mirror the server's closed list.
 
-export const ROLES = { made: "made it", played: "played it", wrote: "wrote it", produced: "produced it", mixed: "mixed it", sang: "sang it" };
+export const ROLES = { made: "made it", played: "played it", wrote: "wrote it", produced: "produced it", mixed: "mixed it", sang: "sang it", rapped: "rapped it" };
 export const MAX_BY = 8;                        // per part, the server's MAX_PER_PART
 const NAME = /^[A-Za-z0-9_]{3,20}$/;
 
