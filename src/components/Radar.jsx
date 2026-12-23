@@ -32,6 +32,20 @@ export function Radar({ shape, summary = "", animate = false, className = "" }) 
                   className={ratingTone(s.value)} />
         ))}
       </g>
+      {/* The score itself, at each vertex, pushed a little outward so it sits clear of the dot. A zero at the
+          centre has no outward direction, so it is placed straight up. */}
+      {spokes.map((s) => {
+        const dx = s.at.x - cx, dy = s.at.y - cy;
+        const len = Math.hypot(dx, dy);
+        const ux = len < 1 ? 0 : dx / len, uy = len < 1 ? -1 : dy / len;
+        const x = s.at.x + ux * 13, y = s.at.y + uy * 13 + 3.5;
+        return (
+          <text key={`v-${s.key}`} x={x} y={y} textAnchor="middle" fontSize="11" fontWeight="800"
+                className={ratingTone(s.value)} fill="currentColor" data-radar-value>
+            {ratingText(null, s.value)}
+          </text>
+        );
+      })}
       {spokes.map((s) => {
         const first = s.top
           ? s.lab.y - 2 - (s.lines.length - 1) * LINE
