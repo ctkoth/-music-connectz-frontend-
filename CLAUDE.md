@@ -4554,3 +4554,15 @@ Backend first (`calendarz_remind.py`; its CLAUDE.md has the rules). The event fo
   tighter gaps and side padding under 430px so it stays ONE row at 412px and wraps cleanly (a second row of icons) below that. Measured at 320, 360, 390, 412, 430 and 768px: no sideways scroll at any.
 - Driven at 412px against the real stack as StatZ: an all-day event greys out the hour choices with the reason, a 08:00 start with "morning of" shows the gold line, a saved event shows `🔔 1 hour before`, the real `sweep()` fired at 18:30 in the member's zone made the notification ("starts today at 7:00 PM"), and "Open that day" landed on December 2026; no sideways
   scroll, no console errors. The 24 December event was fired with the real sweep at a chosen time, not by waiting. Not driven: a push on a real device, Safari, a Premium or Free count in the browser (the backend tests pin 3 / 6 / 12).
+
+## VideoZ wave: ducking — the music lowers under a voice, from where the clips are
+
+`project.js` (`duckGain`, `cleanDuck`, `setDuck`, `DUCK_DB`, `DUCK_EASE`; pure, tested in `project.test.mjs`), `videoedit/Duck.jsx` (a closed "🎚 Lower the music under a voice (ducking) · free" panel under the timeline, `data-tour="videoz-duck"`) and a `↓12` tag on a ducked track's header. No backend change.
+
+- **It is part of the one schedule.** `activeAt` multiplies an audio track's clips by `duckGain`, so preview, live playback and export are the same dip (drawn = heard = exported, as everywhere in VideoZ).
+- **A setting on an AUDIO track**: `track.duck = {by: [track ids], db 3-24 (default 12), ease 0.1-2 s (default 0.4)}`. Ticking a track in the panel turns it on; ticking nothing, or "Turn off", removes it. Sources can be audio tracks or video tracks (a video clip with sound is a voice).
+- **It follows where the clips ARE, never what is said inside them**, and the panel says so before anything is ticked: there is no speech detection, and a quiet stretch of a clip still ducks. Cost of that honesty: a voice clip with long pauses keeps the music down through them; trim the clip or split it at the pauses.
+- **Eased on both sides.** The music is already down when the voice starts (the dip begins `ease` before the clip) and comes back `ease` after it ends. With several voice clips the dip is the deepest of them, so a gap under two eases never pumps the music back up.
+- **A muted or soloed-out source track, and a video whose volume is 0, do not duck.** A source track that is removed stops ducking (the setting is cleaned on read: unknown tracks and the track itself are dropped, numbers clamped).
+- Free at every tier, on the device, nothing uploaded; it changes no clip. Driven at 412px with a music WAV and a webm with sound: tick Video 2, the sentence and the tag appear, no sideways scroll, no console errors. **Not heard by ear and not exported in the browser**: the dip is pinned as numbers (`duckGain` against `activeAt`), not as audio.
+- Not built: auto-detecting speech, ducking by another track's actual loudness (would need to decode and analyse every source), a duck lane drawn on the timeline, and per-clip duck.

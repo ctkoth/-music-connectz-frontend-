@@ -150,6 +150,53 @@ function overlapOut(p, c) {
 
 const ramp = (x, len) => (len > 0 ? clamp(x / len, 0, 1) : 1);
 
+// ---- ducking: an audio track (the music) lowers itself while chosen tracks (the voice) have a clip ----
+export const DUCK_DB = { min: 3, max: 24, default: 12 };
+export const DUCK_EASE = { min: 0.1, max: 2, default: 0.4 };
+
+/** A track's duck setting with every field in range and only tracks that exist; null when it ducks for nothing. */
+export function cleanDuck(d, p, selfId) {
+  if (!d || typeof d !== "object") return null;
+  const ids = new Set((p?.tracks || []).map((t) => t.id));
+  const by = [...new Set((Array.isArray(d.by) ? d.by : []).filter((x) => typeof x === "string" && x !== selfId && ids.has(x)))];
+  if (!by.length) return null;
+  return {
+    by,
+    db: clamp(Math.round(num(d.db, DUCK_DB.default)), DUCK_DB.min, DUCK_DB.max),
+    ease: clamp(Math.round(num(d.ease, DUCK_EASE.default) * 10) / 10, DUCK_EASE.min, DUCK_EASE.max),
+  };
+}
+
+/** Does this clip put sound in the speakers (a video with its volume at 0 is not a voice)? */
+const sounds = (c) => c.kind === "audio" || (c.kind === "video" && c.volume > 0);
+
+/**
+ * How much track `tk` is lowered at time t, as a multiplier in (0, 1]. It dips over `ease` seconds BEFORE a source
+ * clip starts, so the music is already down when the voice arrives, and comes back over `ease` after it ends. With
+ * several clips the dip is the deepest of them, so a gap shorter than two eases never pumps the music back up.
+ * It follows where the clips ARE, never what is said inside them: a quiet stretch of a clip still ducks.
+ */
+export function duckGain(p, tk, t) {
+  const d = cleanDuck(tk.duck, p, tk.id);
+  if (!d) return 1;
+  const live = new Set([...liveTracks(p, "video"), ...liveTracks(p, "audio")]);
+  let depth = 0;
+  for (const c of p.clips) {
+    if (!d.by.includes(c.track) || !live.has(c.track) || !sounds(c)) continue;
+    const e = Math.min(clamp((t - (c.at - d.ease)) / d.ease, 0, 1), clamp((endOf(c) + d.ease - t) / d.ease, 0, 1));
+    if (e > depth) depth = e;
+  }
+  return depth <= 0 ? 1 : Math.pow(10, (-d.db * depth) / 20);
+}
+
+/** Set (or clear, with `null` or no tracks) the duck on an audio track. Only audio tracks duck. */
+export function setDuck(p, id, duck) {
+  const tk = trackOf(p, id);
+  if (!tk || tk.kind !== "audio") return p;
+  const next = duck ? cleanDuck(duck, p, id) : null;
+  return setTrack(p, id, { duck: next || undefined });
+}
+
 /** Which tracks of a kind are heard/seen: solo wins within its kind, mute always. */
 function liveTracks(p, kind) {
   const ts = p.tracks.filter((t) => t.kind === kind);
@@ -195,12 +242,13 @@ export function activeAt(p, t) {
   }
   for (const track of p.tracks.filter((x) => x.kind === "audio")) {
     if (!heard.has(track.id)) continue;
+    const duck = duckGain(p, track, t);
     for (const c of clipsOn(p, track.id)) {
       if (t < c.at || t >= endOf(c)) continue;
       const into = t - c.at, left = endOf(c) - t;
       // Sound crossfades both ways: the outgoing falls as the incoming rises.
       const g = Math.min(ramp(into, Math.max(c.fadeIn, overlapIn(p, c))), ramp(left, Math.max(c.fadeOut, overlapOut(p, c))))
-        * (c.volume / 100) * (track.level / 100);
+        * (c.volume / 100) * (track.level / 100) * duck;
       audio.push({ clip: c, media: c.in + into * c.speed, gain: clamp(g, 0, 4) });
     }
   }
