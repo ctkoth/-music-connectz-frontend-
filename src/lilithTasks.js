@@ -252,3 +252,16 @@ export function projectLabel(p, areas) {
 export function moveBody(way) {
   return { move: way === "down" ? "down" : "up" };
 }
+
+// Wave 13: This Evening. In Today, tasks marked for the evening sit after the rest of the day (stable, so each
+// group keeps its order). Only the server's `evening` flag counts: it is false outside Today.
+export function eveningLast(rows) {
+  return rows.map((t, i) => [t, i]).sort((a, b) => (!!a[0].evening - !!b[0].evening) || (a[1] - b[1])).map((x) => x[0]);
+}
+export const firstEvening = (rows) => rows.findIndex((t) => t.evening && !t.done_at);
+export const eveningBody = (on) => ({ evening: !!on });
+export function eveningText(task) {
+  if (task.evening) return "Shown under This evening in Today. Free; it only groups, nothing is paid or ticked.";
+  if (task.bucket !== "today") return "Only a task in Today can be for this evening. Move it to Today first.";
+  return "Put it after the rest of today. Free; it only groups, nothing is paid or ticked.";
+}

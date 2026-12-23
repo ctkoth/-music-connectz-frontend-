@@ -304,6 +304,7 @@ export function setSession(s, patch) {
   out.master = clamp(num(out.master, 0), GAIN_DB.min, GAIN_DB.max);
   out.masterInserts = Array.isArray(out.masterInserts) ? out.masterInserts.slice(0, 8) : [];
   out.buses = cleanBuses(out.buses);     // the master track's own effects
+  if ((out.tracks || []).some((t) => t.out)) out.tracks = out.tracks.map((t) => { if (!t.out || out.buses.some((b) => b.stack && b.id === t.out)) return t; const { out: _gone, ...rest } = t; return rest; });   // an output only names a stack that exists
   out.name = String(out.name || "Untitled session").slice(0, 60);
   out.key = SESSION_KEYS.includes(out.key) ? out.key : "";
   out.snap = out.snap !== false;
@@ -464,6 +465,7 @@ export function cleanBuses(raw) {
   return (Array.isArray(raw) ? raw : []).slice(0, MAX_BUSES).map((b, i) => ({
     id: String(b?.id || `bus${i + 1}`).slice(0, 24), name: String(b?.name || `Bus ${i + 1}`).slice(0, 24),
     inserts: Array.isArray(b?.inserts) ? b.inserts.slice(0, 8) : [], level: clamp(num(b?.level, 0), GAIN_DB.min, GAIN_DB.max),
+    ...(b?.stack ? { stack: true } : {}),      // a summing stack: tracks are routed INTO it instead of the master (their output), not sent to by an amount
   }));
 }
 
@@ -479,6 +481,7 @@ export function setTrack(s, id, patch) {
     out.input = cleanInput(out.input);
     out.sends = cleanSends(out.sends);
     out.group = GROUPS.includes(out.group) ? out.group : "";
+    if ("out" in out) { out.out = String(out.out || "").slice(0, 24); if (!out.out) delete out.out; }   // the summing stack this track plays through (checked against the buses in setSession)
     if ("recSafe" in out) { out.recSafe = !!out.recSafe; if (out.recSafe) out.armed = false; }
     if (out.frozen) out.armed = false;
     if ("soloSafe" in out) out.soloSafe = !!out.soloSafe;

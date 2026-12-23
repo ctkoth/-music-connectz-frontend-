@@ -36,6 +36,7 @@
 // Deliberately not built yet: Nutrition, Community, and any XP/streak
 // reward. The backend module explains why XP is left out rather than
 // guessed at — this screen follows that and shows plain counts instead.
+import DateLink from "../components/DateLink.jsx";
 import Term from "../components/Term.jsx";
 import HealthNote from "../components/HealthNote.jsx";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -55,6 +56,8 @@ import { estimateRoutineSeconds, fmtEstimate, routineTimeNote } from "../routine
 import { getUnit, saveUnit, fromKg, toKg, fmtWeight } from "../weightUnit.js";
 import LiftProgress from "../components/LiftProgress.jsx";
 import PlateCalc from "../components/PlateCalc.jsx";
+import BodiezCalendar from "../components/BodiezCalendar.jsx";
+import LiftNote from "../components/LiftNote.jsx";
 import Measurements from "../components/Measurements.jsx";
 import SharedRoutines from "../components/SharedRoutines.jsx";
 import EquipmentFit from "./EquipmentFit.jsx";
@@ -1703,6 +1706,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, onRelabel = 
           </span>
         )}
       </div>
+      <LiftNote exerciseId={planned.exercise_id} />
       {progressOpen && (
         <div className="rounded-lg border border-white/10 bg-black/20 p-2.5">
           <LiftProgress exerciseId={planned.exercise_id} side={side} unit={unit} compact barbell={planned.equipment === "barbell"} boxWeight={weight === "" ? null : weight} />
@@ -3297,6 +3301,8 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
           <p className="re-label">SessionZ — every workout you've logged</p>
           {meta.totals && <p className="text-[11px] text-white/60">{totalsLine(meta.totals, fmt)}, all time</p>}
         </div>
+        <BodiezCalendar activeDay={since && since === until ? since : ""}
+                        onPickDay={(d) => { setSince(d); setUntil(d); setShowFilters(true); }} />
         <Field label="Search" className="w-full" placeholder="a lift or a routine" value={q}
                onChange={(e) => setQ(e.target.value)} />
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -3350,8 +3356,10 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
           <div key={h.id} className={`re-card !p-3 space-y-2 ${h.check?.length ? "border-amber-400/30" : ""}`}>
             <div className="flex items-start gap-3">
               <div className="w-12 shrink-0 rounded-lg bg-white/5 py-1.5 text-center leading-tight">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/60">{when.toLocaleDateString(undefined, { month: "short" })}</p>
-                <p className="font-display text-lg font-bold text-white">{when.getDate()}</p>
+                <DateLink day={h.started_at} className="block w-full !no-underline">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-white/60">{when.toLocaleDateString(undefined, { month: "short" })}</span>
+                  <span className="block font-display text-lg font-bold text-white">{when.getDate()}</span>
+                </DateLink>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-white">{title}</p>
@@ -3740,7 +3748,7 @@ function BodyMapView({ bodymap, exercises, onBuildForMuscle }) {
                     </p>
                     <p className="text-xs text-white/60">
                       {m.last_trained
-                        ? `Last trained ${new Date(m.last_trained).toLocaleDateString()}`
+                        ? <>Last trained <DateLink day={m.last_trained}>{new Date(m.last_trained).toLocaleDateString()}</DateLink></>
                         : "Never trained"}
                       {m.sets_last_7d > 0 && ` · ${m.sets_last_7d} set${m.sets_last_7d === 1 ? "" : "s"} this week`}
                     </p>
@@ -4412,7 +4420,7 @@ function GoalsView({ goals, exercises, weightLogs, onCreate, onDelete, onLogWeig
             </button>
             {weightLogs[0] && (
               <span className="text-[11px] text-white/55">
-                Last: {fmtWeight(weightLogs[0].weight_kg, unit)} on {new Date(weightLogs[0].logged_at).toLocaleDateString()}
+                Last: {fmtWeight(weightLogs[0].weight_kg, unit)} on <DateLink day={weightLogs[0].logged_at}>{new Date(weightLogs[0].logged_at).toLocaleDateString()}</DateLink>
               </span>
             )}
           </div>
@@ -4543,7 +4551,7 @@ function RecoveryView({ recovery, onLog }) {
         {logs.length === 0 && <p className="text-xs text-white/55">No check-ins yet.</p>}
         {logs.map((l) => (
           <div key={l.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs">
-            <span className="text-white/70">{new Date(l.logged_at).toLocaleDateString()}</span>
+            <DateLink day={l.logged_at}>{new Date(l.logged_at).toLocaleDateString()}</DateLink>
             <span className="text-white/50">
               Soreness {l.soreness} · Sleep {l.sleep_quality} · Fatigue {l.fatigue}
               {l.notes && ` — ${l.notes}`}

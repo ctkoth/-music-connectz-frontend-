@@ -26,7 +26,7 @@ import LangPicker from "./components/LangPicker.jsx";
 import JoinBar from "./components/JoinBar.jsx";
 import { protectNames } from "./autoTranslate.js";
 import { useAuth } from "./auth/AuthContext.jsx";
-import MemberName from "./MemberName.jsx";
+import MembersModal from "./components/MembersModal.jsx";
 import AccountChoice from "./auth/AccountChoice.jsx";
 import OAuthCallback from "./auth/OAuthCallback.jsx";
 import Dock, { isStatZTier, usePickConnectZ } from "./PickConnectZ.jsx";
@@ -500,7 +500,7 @@ function NotificationsButton({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
+      className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
       title="View notifications"
     >
       <Bell size={16} />
@@ -513,7 +513,7 @@ function SoundzButton({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
+      className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-mcz-cyan transition"
       title="Sound preferences"
     >
       <Volume2 size={16} />
@@ -541,7 +541,7 @@ function SoundToggle() {
         setOn(next);
         if (next) playSoundPreview();
       }}
-      className={`rounded-lg p-1.5 transition hover:bg-white/10 ${
+      className={`shrink-0 rounded-lg p-1.5 transition hover:bg-white/10 ${
         on ? "text-mcz-cyan" : "text-white/55"}`}
       title={on ? "SoundZ on — resource changes make a sound" : "SoundZ off — turn sounds on"}
       aria-pressed={on}
@@ -557,6 +557,7 @@ function SoundToggle() {
 // CommunityBar's own once-a-minute poll; this never asks the server itself.
 function HeaderCounts() {
   const [s, setS] = useState(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const h = (e) => setS(e.detail);
     window.addEventListener("mcz-community-stats", h);
@@ -564,11 +565,19 @@ function HeaderCounts() {
   }, []);
   // Numbers or nothing: a counter that reads "NaN" is worse than no counter.
   if (!s || !Number.isFinite(Number(s.total_members))) return null;
+  // A counter that states a fact and opens nothing is the dead end this app's
+  // cross-pollination rule names — and the homepage pill beside it opened this
+  // very list. Both press the same MembersModal.
   return (
-    <div className="flex shrink-0 flex-col items-start text-[10px] leading-tight tabular-nums" title={`${s.total_members} members · ${s.online_now} online now`}>
-      <span className="text-white/70">👥 {Number(s.total_members).toLocaleString()}</span>
-      <span className="text-emerald-300"><span className="mr-0.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />{Number(s.online_now || 0).toLocaleString()}</span>
-    </div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} data-tour="header-members"
+              className="flex shrink-0 flex-col items-start rounded-lg px-1 text-left text-[10px] leading-tight tabular-nums transition hover:bg-white/10 active:scale-95"
+              title={`${s.total_members} members · ${s.online_now} online now — tap to see who`} aria-label="Show the members list">
+        <span className="text-white/70">👥 {Number(s.total_members).toLocaleString()}</span>
+        <span className="text-emerald-300"><span className="mr-0.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />{Number(s.online_now || 0).toLocaleString()}</span>
+      </button>
+      <MembersModal open={open} onClose={() => setOpen(false)} online={s.online_members || []} />
+    </>
   );
 }
 
@@ -576,8 +585,6 @@ function CommunityBar({ onOpenMembership, onOpenBirthday }) {
   const { openTransactions } = useTransactionModal();
   const [stats, setStats] = useState(null);
   const [showMembers, setShowMembers] = useState(false);
-  const [members, setMembers] = useState([]);
-  const [loadingMembers, setLoadingMembers] = useState(false);
 
   useEffect(() => {
     let on = true;
@@ -603,25 +610,12 @@ function CommunityBar({ onOpenMembership, onOpenBirthday }) {
     };
   }, []);
 
-  async function loadAllMembers() {
-    setLoadingMembers(true);
-    try {
-      const response = await api("/api/auth/stats/all/");
-      setMembers(response.members || []);
-      setShowMembers(true);
-    } catch (e) {
-      console.error("Failed to load members:", e);
-    } finally {
-      setLoadingMembers(false);
-    }
-  }
-
   if (!stats) return null;
   return (
     <>
       <div className="neon-frame mb-6 space-y-2 p-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <button onClick={loadAllMembers} className="pill cursor-pointer hover:!border-mcz-cyan/70 hover:!bg-mcz-cyan/10 transition active:scale-95">
+          <button onClick={() => setShowMembers(true)} className="pill cursor-pointer hover:!border-mcz-cyan/70 hover:!bg-mcz-cyan/10 transition active:scale-95">
             👥 {stats.total_members} members
           </button>
         <span className="pill !border-emerald-400/40 !text-emerald-300">
@@ -683,42 +677,7 @@ function CommunityBar({ onOpenMembership, onOpenBirthday }) {
       )}
       </div>
 
-      {/* Members modal */}
-      {showMembers && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          onClick={() => setShowMembers(false)}
-        >
-          <div
-            className="neon-frame max-h-[70vh] w-full max-w-md overflow-y-auto p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-4 font-display text-lg font-extrabold">Members ({members.length})</h3>
-            {loadingMembers ? (
-              <p className="flex items-center gap-2 text-white/50"><span className="animate-spin">⟳</span> Loading...</p>
-            ) : members.length > 0 ? (
-              <div className="space-y-2">
-                {members.map((username, i) => (
-                  // The row was one big button that only ever did one thing.
-                  // The name still opens them; the second thing anyone wants
-                  // from a list of people — say something — is beside it now.
-                  <div
-                    key={i}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm transition hover:border-mcz-cyan/40 hover:bg-mcz-cyan/10"
-                  >
-                    <MemberName
-                      username={username}
-                      onOpen={(u) => { openMember(u); setShowMembers(false); }}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-white/50">No members found.</p>
-            )}
-          </div>
-        </div>
-      )}
+      <MembersModal open={showMembers} onClose={() => setShowMembers(false)} online={stats.online_members || []} />
     </>
   );
 }
@@ -1052,9 +1011,9 @@ function Home() {
             </a>
           </div>
 
-          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex items-center gap-2"
+          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex shrink-0 items-center gap-2"
              title="Music ConnectZ — every app">
-            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 rounded-lg shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
+            <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 shrink-0 rounded-lg object-cover shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">
               Music ConnectZ
             </span>
@@ -1095,21 +1054,22 @@ function Home() {
 
           <a
             {...openable("/profile", () => openTab("profilez"))}
-            className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 hover:bg-white/10"
             title="ProfileZ — ctrl/cmd-click for a new tab"
           >
             {/* Their own photo; until they have one, the linked sign-in picture, then the placeholder. */}
             {myPhoto
-              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 rounded-full object-cover" />
-              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 rounded-full object-cover" />}
+              ? <img src={myPhoto} alt="" onError={() => setPhotoBroken(myPhoto)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+              : <IconImg icon="personaz.png" alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />}
           </a>
           <NotificationsButton onClick={() => setNotificationsOpen(true)} />
           <SoundzButton onClick={() => setSoundzOpen(true)} />
           <SoundToggle />
           <LangPicker />
+          <Link to="/guide" aria-label="Guide" title="Guide: what every app does" className="shrink-0 rounded-lg p-0.5 hover:bg-white/10"><img src="/icons/guidez.jpg" alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /></Link>
           <a {...openable("/setting", () => openTab("settingz"))} aria-label="Settings" title="Settings — ctrl/cmd-click for a new tab"
-             className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
-          <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
+             className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><GearIcon size={16} /></a>
+          <button onClick={logout} className="shrink-0 rounded-lg p-1.5 text-white/60 hover:bg-white/10" title="Log out">
             <LogOut size={16} />
           </button>
         </div>
@@ -1432,6 +1392,18 @@ function PublicTool({ title, heading, blurb, el, pitch, cta }) {
 // Reaper and Pro Tools all use every pixel. Everything else keeps the readable column.
 const DAW_TABS = new Set(["arsenal", "fruitymobius", "witchcraft", "azrael", "trumptoupee", "formulawon", "intuition", "studiodragon"]);
 
+// The guide, one tap from every page: fixed top right, above the sticky header's content.
+function GuideIcon() {
+  // On /guide itself it would link to the page you are on, and cover that page's own Sign in.
+  if (useLocation().pathname.startsWith("/guide")) return null;
+  return (
+    <Link to="/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
+       className="fixed right-2 top-2 z-[70] block h-14 w-14 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
+      <img src="/icons/guidez.jpg" alt="" className="h-full w-full object-cover" />
+    </Link>
+  );
+}
+
 export default function App() {
   const { user } = useAuth();
   useEffect(() => { protectNames([user?.username, user?.display_name]); }, [user?.username, user?.display_name]);
@@ -1507,6 +1479,7 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {!user && <JoinBar />}
+    {!user && <GuideIcon />}
     </Suspense>
   );
 }

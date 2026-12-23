@@ -6,6 +6,8 @@ import { loadDict } from "./RhymePad.jsx";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
+// Checklists ship inside the list package StarterKit already pulls in (not a direct dependency: the lockfile resolves it through StarterKit).
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Highlight from "@tiptap/extension-highlight";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { NoteImage } from "../noteImageExt.js";
@@ -16,6 +18,7 @@ import { readDevice, writeDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
 import NoteRhymes from "./NoteRhymes.jsx";
 import NoteFormatBar from "./NoteFormatBar.jsx";
+import NoteOutline from "./NoteOutline.jsx";
 import NoteVersions from "./NoteVersions.jsx";
 import NoteLinks from "./NoteLinks.jsx";
 import { deleteConfirm } from "../noteTrash.js";
@@ -40,6 +43,7 @@ const TOOLS = [
   ["H3", "Heading 3", (c) => c.toggleHeading({ level: 3 }), ["heading", { level: 3 }]],
   ["• List", "Bulleted list", (c) => c.toggleBulletList(), ["bulletList"]],
   ["1. List", "Numbered list", (c) => c.toggleOrderedList(), ["orderedList"]],
+  ["☑ Tasks", "Checklist", (c) => c.toggleTaskList(), ["taskList"]],
   ["❝", "Quote", (c) => c.toggleBlockquote(), ["blockquote"]],
   ["⇤", "Align left", (c) => c.setTextAlign("left"), [{ textAlign: "left" }]],
   ["↔", "Center", (c) => c.setTextAlign("center"), [{ textAlign: "center" }]],
@@ -49,7 +53,8 @@ const TOOLS = [
 
 const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 leading-relaxed focus:outline-none "
   + "[&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold "
-  + "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3 [&_a]:text-cyan-300 [&_a]:underline [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_img.ProseMirror-selectednode]:outline [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-cyan-300 "
+  + "[&_ul:not([data-type=taskList])]:list-disc [&_ul]:pl-5 [&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-1 [&_ul[data-type=taskList]>li]:flex [&_ul[data-type=taskList]>li]:items-start [&_ul[data-type=taskList]>li]:gap-2 [&_ul[data-type=taskList]>li>label]:mt-1 [&_ul[data-type=taskList]>li[data-checked=true]>div]:line-through [&_ul[data-type=taskList]>li[data-checked=true]>div]:opacity-60 [&_ul[data-type=taskList]>li>div]:flex-1 "
+  + "[&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3 [&_a]:text-cyan-300 [&_a]:underline [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_img.ProseMirror-selectednode]:outline [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-cyan-300 "
   + "[&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-white/25 [&_td]:p-1.5 [&_td]:align-top [&_th]:border [&_th]:border-white/25 [&_th]:bg-white/10 [&_th]:p-1.5 [&_th]:text-left [&_td_p]:m-0 [&_th_p]:m-0";
 
 function download(name, type, body) {
@@ -72,7 +77,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
   const lookRef = useRef({});
   lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
-    extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true, isAllowedUri: (url) => allowedUri(url), HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Highlight, Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, NoteImage.configure({ inline: false, allowBase64: false }), NoteStyle, TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
+    extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true, isAllowedUri: (url) => allowedUri(url), HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Highlight, Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, NoteImage.configure({ inline: false, allowBase64: false }), NoteStyle, TaskList, TaskItem.configure({ nested: true }), TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
     onFocus: () => { placed.current = true; },
@@ -142,6 +147,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
         ))}
       </div>
       <NoteFormatBar editor={editor} />
+      <NoteOutline editor={editor} />
       <NoteInsertBar editor={editor} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Add a section">
         {SECTIONS.map((s) => (

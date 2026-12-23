@@ -1,6 +1,6 @@
 // SentenceZ: font family, text colour, and find & replace. Free at every tier (they are ordinary writing tools); on the device.
 import { useMemo, useState } from "react";
-import { FONTS, TEXT_COLORS, findMatches } from "../noteFormat.js";
+import { BASE_SIZE, FONTS, SIZES, TEXT_COLORS, cleanSize, findMatches, stepSize } from "../noteFormat.js";
 import { blocksOf } from "../lyricDecor.js";
 
 function allMatches(editor, query, opts) {
@@ -56,6 +56,17 @@ export default function NoteFormatBar({ editor }) {
           <option value="">Font…</option>
           {FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: f.css }}>{f.label}</option>)}
         </select>
+        <div className="flex items-center gap-1" role="group" aria-label="Text size">
+          <button type="button" title="Smaller text" aria-label="Smaller text" onMouseDown={keep} className="h-8 rounded border border-white/20 px-2 text-xs text-white/85"
+                  onClick={() => editor.chain().focus().setNoteSize(stepSize(editor.getAttributes("noteStyle").size, -1)).run()}>A−</button>
+          <select aria-label="Text size" data-nomemo="true" className="neon-input !w-auto !py-1 text-sm" value={cleanSize(editor.getAttributes("noteStyle").size) || ""}
+                  onChange={(e) => { const v = e.target.value; if (v === "") editor.chain().focus().clearNoteSize().run(); else editor.chain().focus().setNoteSize(Number(v)).run(); tick((n) => n + 1); }}>
+            <option value="">Size ({BASE_SIZE})</option>
+            {SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+          <button type="button" title="Bigger text" aria-label="Bigger text" onMouseDown={keep} className="h-8 rounded border border-white/20 px-2 text-sm font-bold text-white/85"
+                  onClick={() => editor.chain().focus().setNoteSize(stepSize(editor.getAttributes("noteStyle").size, 1)).run()}>A+</button>
+        </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Text colour">
           {TEXT_COLORS.map((c) => (
             <button key={c.color} type="button" title={c.label} aria-label={`${c.label} text`} onMouseDown={keep}
@@ -69,7 +80,7 @@ export default function NoteFormatBar({ editor }) {
         <button type="button" aria-pressed={open} onClick={() => setOpen(!open)}
                 className={`rounded-full px-2.5 py-1 text-[12px] ring-1 ${open ? "bg-mcz-cyan/20 text-mcz-cyan ring-mcz-cyan/40" : "bg-white/5 text-white/75 ring-white/15"}`}>🔎 Find &amp; replace</button>
       </div>
-      <p className="text-[11px] text-white/50">Font and colour apply to the text you have selected (or what you type next). Free, on this device; they travel into the Word file.</p>
+      <p className="text-[11px] text-white/50">Font, size and colour apply to the text you have selected (or what you type next). Free, on this device; they travel into the Word file.</p>
       {open && (
         <div className="space-y-2 rounded-lg border border-white/10 bg-white/5 p-3">
           <div className="flex flex-wrap items-center gap-2">

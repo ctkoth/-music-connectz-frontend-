@@ -3,7 +3,7 @@
 // A failure is said out loud: the owner went looking for it.
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { downloadsLine, fileLabel, fromLabel, lost, tabsLine } from "../memberPath.js";
+import { downloadsLine, fileLabel, fromLabel, lost, stepLine, tabsLine } from "../memberPath.js";
 
 export default function MemberPaths() {
   const [days, setDays] = useState(30);
@@ -45,6 +45,20 @@ export default function MemberPaths() {
           {lostOnes.length > 0 && (
             <p className="text-[12px] text-amber-300">{lostOnes.length} joined and then opened nothing in this window: {lostOnes.slice(0, 6).map((m) => `@${m.username}`).join(", ")}. These are the ones who did not know what to do.</p>
           )}
+          {d.log && (
+            <div className="rounded-lg bg-white/[0.03] p-2 text-[12px] text-white/75" data-tour="funnelz-member-log">
+              <p className="font-semibold text-white/85">Latest opens by members</p>
+              {d.log.length === 0
+                ? <p className="text-white/55">No member has opened anything in this window.</p>
+                : (
+                  <ol className="max-h-72 space-y-0.5 overflow-y-auto">
+                    {d.log.map((s, i) => (
+                      <li key={i}>{new Date(s.at).toLocaleString()} · <span className="text-mcz-cyan">@{s.username}</span> {stepLine(s)}</li>
+                    ))}
+                  </ol>
+                )}
+            </div>
+          )}
           <ul className="space-y-1.5">
             {d.members.map((m) => (
               <li key={m.username} className="rounded-lg border border-white/10 p-2 text-[12px]">
@@ -57,7 +71,7 @@ export default function MemberPaths() {
                 {open === m.username && (
                   <div className="mt-1 border-t border-white/10 pt-1 text-white/70">
                     {trail === null ? "Loading…" : trail.length === 0 ? "No steps in this window."
-                      : <ol className="space-y-0.5">{trail.map((s, i) => <li key={i}>{new Date(s.at).toLocaleString()} · {s.kind === "tab" ? `opened ${s.key}` : s.kind === "join" ? `joined (${s.key})` : `downloaded ${fileLabel(s.key)}`}</li>)}</ol>}
+                      : <ol className="space-y-0.5">{trail.map((s, i) => <li key={i}>{new Date(s.at).toLocaleString()} · {stepLine(s)}</li>)}</ol>}
                   </div>
                 )}
               </li>

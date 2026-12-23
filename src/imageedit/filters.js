@@ -104,6 +104,10 @@ export const FILTERS = {
   threshold: { label: "Threshold", amount: [0, 255, 128] },
   vignette: { label: "Vignette", amount: [0, 100, 50] },
   emboss: { label: "Emboss", amount: [0, 100, 100] },
+  // Added after the first eight, so the plan's "first N filters" never changes what a tier already had.
+  motion: { label: "Motion blur", amount: [0, 180, 0], amountLabel: "Direction", amountUnit: "°", radius: [1, 60, 12] },
+  denoise: { label: "Reduce noise", radius: [1, 4, 1] },
+  edges: { label: "Find edges", amount: [0, 100, 100] },
 };
 
 /**
@@ -145,6 +149,38 @@ export function applyFilter(img, key, { amount = 50, radius = 4 } = {}, sel = nu
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4, j = (Math.min(h - 1, y + 1) * w + Math.min(w - 1, x + 1)) * 4, q = (Math.max(0, y - 1) * w + Math.max(0, x - 1)) * 4;
       for (let c = 0; c < 3; c++) out[i + c] = lerp(d[i + c], 128 + (d[j + c] - d[q + c]), k);
+    }
+  } else if (key === "motion") {
+    // Average along a line: `amount` is its direction in degrees, `radius` how far each side reaches.
+    const a = (amount * Math.PI) / 180, dx = Math.cos(a), dy = -Math.sin(a), n = Math.max(1, Math.round(radius));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const acc = [0, 0, 0, 0]; let cnt = 0;
+      for (let s = -n; s <= n; s++) {
+        const sx = Math.round(x + dx * s), sy = Math.round(y + dy * s);
+        if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+        const j = (sy * w + sx) * 4; for (let c = 0; c < 4; c++) acc[c] += d[j + c]; cnt++;
+      }
+      const i = (y * w + x) * 4; for (let c = 0; c < 4; c++) out[i + c] = acc[c] / cnt;
+    }
+  } else if (key === "denoise") {
+    // A median of the neighbours takes out specks and keeps edges, which a blur would soften.
+    const n = Math.max(1, Math.round(radius)), box = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        box.length = 0;
+        for (let yy = Math.max(0, y - n); yy <= Math.min(h - 1, y + n); yy++) for (let xx = Math.max(0, x - n); xx <= Math.min(w - 1, x + n); xx++) box.push(d[(yy * w + xx) * 4 + c]);
+        box.sort((p, q) => p - q); out[i + c] = box[box.length >> 1];
+      }
+    }
+  } else if (key === "edges") {
+    // Sobel on brightness: flat areas go white, edges go dark, as much as `amount` says.
+    const k = amount / 100, lum = (x, y) => { const j = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const gx = -lum(x - 1, y - 1) - 2 * lum(x - 1, y) - lum(x - 1, y + 1) + lum(x + 1, y - 1) + 2 * lum(x + 1, y) + lum(x + 1, y + 1);
+      const gy = -lum(x - 1, y - 1) - 2 * lum(x, y - 1) - lum(x + 1, y - 1) + lum(x - 1, y + 1) + 2 * lum(x, y + 1) + lum(x + 1, y + 1);
+      const v = 255 - Math.min(255, Math.hypot(gx, gy)), i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) out[i + c] = lerp(d[i + c], v, k);
     }
   } else return img;
   return blend(img, out, sel);

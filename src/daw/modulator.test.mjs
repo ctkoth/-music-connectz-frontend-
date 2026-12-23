@@ -33,3 +33,18 @@ test("writing keeps points outside the stretch and replaces inside it", () => {
   assert.deepEqual(out.points.map((p) => p.t), [0, 4, 6, 9]);
   assert.equal(out.on, true);
 });
+
+test("random steps are repeatable, held, and inside the depth", () => {
+  const a = lfoPoints("volume", { shape: "random", beats: 1, depth: 6, from: 0, to: 4, bpm: 120 });
+  const b = lfoPoints("volume", { shape: "random", beats: 1, depth: 6, from: 0, to: 4, bpm: 120 });
+  assert.deepEqual(a, b);
+  assert.ok(a.length >= 8);
+  for (const p of a) assert.ok(p.v >= -6 - 1e-9 && p.v <= 6 + 1e-9);
+  for (let i = 0; i < a.length; i += 2) assert.equal(a[i].v, a[i + 1].v);
+});
+
+test("an envelope starts at the top of each cycle and fades down", () => {
+  const p = lfoPoints("volume", { shape: "envelope", beats: 4, depth: 6, from: 0, to: 4, bpm: 120 });
+  assert.ok(Math.abs(p[0].v - 6 * (-1 + 2)) < 1e-6);
+  assert.ok(p[8].v < p[0].v);
+});

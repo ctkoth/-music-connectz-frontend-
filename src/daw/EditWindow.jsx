@@ -154,7 +154,7 @@ export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null,
-  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
+  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -557,6 +557,7 @@ export default function EditWindow({
               <div className="flex flex-wrap items-center gap-1 text-[10px] text-white/70">
                 {(session.buses || []).length < 4 && <button type="button" className="rounded bg-white/10 px-1.5 hover:bg-white/20" title="A shared reverb every track can feed by an amount: use the send knob on each track. Free." onClick={() => onAddBus("reverb")}>＋ Reverb send</button>}
                 {(session.buses || []).length < 4 && <button type="button" className="rounded bg-white/10 px-1.5 hover:bg-white/20" title="A shared delay every track can feed by an amount. Free." onClick={() => onAddBus("delay")}>＋ Delay send</button>}
+                {(session.buses || []).length < 4 && onAddStack && <button type="button" className="rounded bg-white/10 px-1.5 hover:bg-white/20" title="A summing stack: pick it as a track's Output and those tracks play through one fader and one set of effects (drums, vocals) before the master. Free." onClick={() => onAddStack()}>＋ Summing stack</button>}
               </div>
             )}
           </div>
@@ -721,7 +722,17 @@ export default function EditWindow({
                   {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
               </label>
-              {(session.buses || []).map((b) => (
+              {(session.buses || []).some((b) => b.stack) && (
+                <label className="flex items-center gap-1" title={`Where ${t.name} plays to: the master, or a summing stack that adds it to the other tracks in the stack. Free.`}>
+                  Out
+                  <select className="rounded bg-white/10 px-0.5 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} output`} value={t.out || ""}
+                          onChange={(e) => onTrack(t.id, { out: e.target.value })}>
+                    <option value="">Master</option>
+                    {(session.buses || []).filter((b) => b.stack).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </label>
+              )}
+              {(session.buses || []).filter((b) => !b.stack).map((b) => (
                 <label key={b.id} className="flex items-center gap-1" title={`How much of ${t.name} goes to the ${b.name} bus (after its fader). Free.`}>
                   {b.name.slice(0, 3)} {t.sends?.[b.id] || 0}%
                   <input type="range" min={0} max={100} step={5} className="w-12" aria-label={`${t.name} send to ${b.name}`} value={t.sends?.[b.id] || 0}

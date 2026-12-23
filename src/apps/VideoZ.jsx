@@ -24,7 +24,7 @@ import { goToSpot } from "../goto.js";
 import Timeline from "../videoedit/Timeline.jsx";
 import Inspector from "../videoedit/Inspector.jsx";
 import {
-  ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, duplicateClip,
+  ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, detachAudio, duplicateClip,
   kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, pasteClip, removeClip, removeMarker, removeTrack, renameMarker, rippleDelete,
   setTrack, splitAll, splitClip, stepMarker, trackName, trimClip, uid, updateClip,
 } from "../videoedit/project.js";
@@ -285,6 +285,11 @@ export default function VideoZ() {
   // S cuts the selected clip; with nothing selected it cuts every clip the playhead crosses, as Vegas does.
   const split = () => commit((p) => (sel ? splitClip(p, sel.id, tRef.current) : splitAll(p, tRef.current)));
   const del = () => { if (sel) { commit((p) => removeClip(p, sel.id)); setSelected(null); } };
+  const detach = () => {
+    if (!sel) return;
+    commit((p) => detachAudio(p, sel.id));
+    setNote(`Split the sound of “${sel.name || "the clip"}” onto its own audio track. The picture is silent now; Undo puts them back together.`);
+  };
   const ripple = () => { if (sel) { commit((p) => rippleDelete(p, sel.id)); setSelected(null); } };
   // The clipboard lives in the tab: a copy is the clip as it was when copied (look, keyframes and all).
   const clip = useRef(null);
@@ -451,7 +456,7 @@ export default function VideoZ() {
             onChange={(patch) => commit((p) => updateClip(p, sel.id, patch))}
             onLive={(patch, done) => (done ? settle(true) : live((p) => updateClip(p, sel.id, patch)))}
             onSplit={split} onDuplicate={() => commit((p) => duplicateClip(p, sel.id))} onDelete={del}
-            onRipple={ripple} onCopy={copy} onSeek={seek} />
+            onRipple={ripple} onDetach={detach} onCopy={copy} onSeek={seek} />
         </div>
       </div>
 

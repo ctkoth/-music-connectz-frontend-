@@ -3,10 +3,12 @@
 // server reads right here without a client release.
 
 /** The query a list read sends. `shelf` is "" (all), "main", or a journal id; `starred` narrows to the member's stars. */
-export function listParams({ view = "mine", q = "", tag = "", mood = "", shelf = "", starred = false, day = "" } = {}) {
+export function listParams({ view = "mine", q = "", tag = "", mood = "", shelf = "", starred = false, day = "", place = "", person = "" } = {}) {
   const p = new URLSearchParams({ view });
   if (String(q).trim()) p.set("q", String(q).trim());
   if (tag) p.set("tag", tag);
+  if (String(place).trim()) p.set("place", String(place).trim());
+  if (String(person).trim()) p.set("person", String(person).trim().replace(/^@/, ""));
   if (mood) p.set("mood", mood);
   // One calendar day, picked on the calendar. The server reads `day` as that exact date.
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(day))) p.set("day", day);

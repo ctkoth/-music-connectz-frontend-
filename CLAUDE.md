@@ -4416,3 +4416,117 @@ VoiceZ StyleZ, Anime ConnectZ and Image ConnectZ (`character_ids`, up to `charac
 cast from it — never from `characters` (own only) or their own query. A character also carries `details` (biography, appearance, characteristics,
 interests, dislikes, secrets, relationship, age, religion, politics, languages, substances), declared and never scored; the options are the
 server's (`details_options`). `secrets` shape what the writer knows and hides and are never sent to the people a character is shared with.
+
+and the owner's TabOpens list all open what they list. Later in the pass: BodieZ session rows and muscle "last trained", weight logs, Measurements, Parcel Primate sent and scheduled dates. **Still plain text:** LogZ rows, BudgetZ lines, and any date typed into a sentence string (a `DateLink` is a button, so it cannot sit inside a template literal or inside another button).
+
+## DAW wave 8: the Pitch Editor — Melodyne's idea for one voice, on Autotune's own pitch reader (Dec 2026)
+
+`src/daw/pitchedit.js` (pure, `pitchedit.test.mjs`) and `PitchEditorPanel.jsx` (window `pitched` "Pitch Editor", in EVERY DAW beside MIDI / Synth / VST; `compare.test.mjs` lists it in `SHARED_WINDOWS`).
+Open the clip selected in the Playlist (or a file); the pitch `autotune.detect` reads is cut into NOTES (`segment`: a note holds until the pitch stays more than 0.8 of a semitone
+away for 3 readings, one stray reading is never a note, a blip under 80 ms is left as sung and not editable, up to 800 notes), each with its own pitch to a fraction. A note can be
+dragged up or down (steps of 5 cents), nudged by buttons (−1 semitone, −10 ¢, +10 ¢, +1 semitone, for keyboards and phones where dragging is hard), have its **vibrato and drift** calmed
+(0% dead straight) or exaggerated (200%), or be snapped to a key and scale at an amount. The edit is rendered with the SAME TD-PSOLA the Autotune uses, so **timing never moves**, and the
+correction is averaged over 30 ms at a note's edges so a move eases in instead of clicking.
+
+- **Looking is free at every tier; changing and rendering are StatZ's (or the sample's)**, the same `daw_autotune` feature as Autotune (the backend label now names both). A locked member still sees
+  the notes and plays the original, and the panel says so with `StatzSample`. Nothing is uploaded and nothing is charged.
+- **The recording is never changed in place.** "Put back in the clip" swaps the clip's source through the same path Edison uses (one Playlist Undo step), "Send to its own track" makes a new clip.
+  Undo inside the editor is exact (30 deep), and Snap replaces a note's earlier move (it snaps from what was SUNG, so the result never depends on the order of presses).
+- **Verified, not reasoned:** a 220 Hz sine edited +2 semitones is detected at 59.0 afterwards with the length unchanged (`pitchedit.test.mjs`); in a 412px browser two notes were found, +1 semitone read A3 → A#3, Snap and Hear ran and
+  Send put the result on its own track, with no page error and no sideways scroll.
+- **Honest limits, said on the screen:** one voice or one melody line (no chords, duets or drums); pitch only (no per-note timing or formant control, so big moves, more than about three semitones, sound less natural); no ARA hand-off from a host.
+  Compare rows: "Pitch correction" is now yes, "Flex Pitch" and "Melodyne (ARA)" are part.
+- Not checked: by ear on a real sung line, a very long clip (the detector is the slow part, so only the first 3 minutes are opened), Safari, a real phone.
+
+## SentenceZ wave 1: text size per selection, checklists, an outline, and reporting a shared note (Corey, Dec 2026)
+
+- **Text size** (`noteFormat.js` `SIZES`, the `size` attribute of the one `noteStyle` mark, `NoteFormatBar`): a **Size** menu and **A− / A+** beside Font. A closed list (10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48 px; 16 is the page's
+  own), read on the way in and out through `cleanSize` (a pasted "19px" or "huge" is dropped, "12pt" becomes 16 px) and written as `font-size:Npx`, which Word keeps. It applies to the selection or to what is typed next, and
+  **merges with font and colour on the same text** (driven: Georgia + 32 px in one span). It is separate from the page-wide size in the look panel (that one scales the whole note; this one overrides it for the words picked).
+- **Checklists** (`☑ Tasks` in the toolbar; TipTap's `TaskList` / `TaskItem`, nested allowed). Ticking is the member's and pays nothing. The note's saved html carries `data-type="taskItem"` with `data-checked`; **Word and PDF get ☐ / ☑ in
+  front of the words** (`notes.exportHtml`), not broken checkbox markup. `@tiptap/extension-list` is imported through StarterKit's own dependency and is NOT in `package.json` (adding it hit an npm peer conflict); if StarterKit ever stops
+  pulling it in, add it then.
+- **Outline** (`NoteOutline.jsx`, `noteOutline.js`): a closed section, drawn only with two or more headings, one tap jumps to each heading and indents relative to the shallowest one in use. Free; it changes nothing in the note.
+- **Report a shared note** (`ReportNote.jsx` on `/n/<token>`): signed-in members report, a visitor is asked to sign in; the owner's queue reads the words and can take the link down (backend `note:<token>`). The queue offers Remove and
+  Dismiss for a note and never Edit (`queueActions`).
+- Driven at 412px: font then size on one selection, a two-item checklist with one ticked (saved as `data-checked="true" data-type="taskItem"`), two headings in the outline and the jump landing inside "Hook", no sideways scroll, no errors.
+  **Not driven:** the Report button on the public page (the unit and backend tests cover it), Word opening a checklist export, Safari, a phone. Merge the backend first: an older server answers the report's owner view without a `note` kind.
+- Still not built for SentenceZ: spell check beyond the browser's, comments and tracked changes, image resize and captions, merged table cells, drag-and-drop or paste of image files.
+
+## ImageZ wave 1: three more filters and four more shapes, on the device and free
+
+Audit first: layers, masks, selections, curves, clone/heal, text styles, actions and AI cutout were already there. The real gaps were the filter list and the shape kinds.
+
+- **Filters** (`filters.js`): **Motion blur** (Direction in degrees, distance in px), **Reduce noise** (a median, so edges stay where a blur would soften them) and **Find edges** (Sobel on brightness, strength by Amount). They are APPENDED after the original eight, so a plan's "first N filters" ladder never changes what a tier already had (`filters.test.mjs` pins the first eight). The slider takes an optional `amountLabel` / `amountUnit`, so Direction reads as degrees and not as an "Amount".
+- **Shapes** (`layers.js` `SHAPES`, `shapePoints`, `render.js`): Rounded rectangle (Corners 0-50% of the short side), Triangle, Star, Hexagon beside the original Rectangle, Ellipse and Line. Junk kinds become a rectangle; polygons are tested to stay inside their box. A project saved before this has no `corner` and draws at 20%.
+- Driven at 412px: the three filters in the list, a star dragged onto the canvas, no sideways scroll, no console errors. Not driven: applying each filter to a real photo, Safari (`roundRect` needs a current browser; older ones skip the rounded shape).
+- Still not built: Liquify, skew / perspective transform, content-aware fill, rulers and a grid overlay.
+
+## Lilith wave 13: This Evening
+
+Backend first (`lilith_evening.py`; its CLAUDE.md has the rules). `EveningField` (task panel, `data-tour="lilith-evening"`) is a checkbox that says before it is touched that it is free and only groups; for a task outside Today it is disabled and says to move it to Today first. In Today, `eveningLast` puts the server's `evening` tasks after the rest (stable, each group keeps its order) under a "🌙 This evening" heading, and only when not searching. The client decides nothing: the flag is the server's, which is false outside Today. Driven at 412px: Morning email, the heading, then Evening call; no sideways scroll, no errors. Merge the backend first: an older server sends no `evening`, so nothing is grouped. Not driven: Premium/StatZ (no count to differ).
+
+## BodieZ wave: lift notes in the logger, and a training calendar in SessionZ
+
+Backend first (`bodiez_notes.py`; its CLAUDE.md has the rules). `components/LiftNote.jsx` sits on every logger card (`data-tour="bodiez-lift-note"`): a saved note shows in amber on the card, "+ Note for this lift" / "Edit note" opens a box with the server's sentence (private, never changes a score, free) and a count against the server's max; Remove clears it. One read feeds every card (a module cache kept fresh by the saves made here). `components/BodiezCalendar.jsx` is a closed section above SessionZ's search: a Monday-first month, days with a finished workout marked with how many sessions, the nearest other months behind the arrows, and pressing a marked day sets the list's From and To to it. Words and grid in `bodiezNotes.js` (tested). A failed fetch of the notes renders nothing; of the calendar says so. Driven at 412px: calendar marked the 19th and 21st under the right weekday, a press listed only that workout; a note saved, survived a reload and was removed; no sideways scroll, no errors. Merge the backend first. Not driven: Premium/StatZ (no tier difference here).
+
+## JournalZ wave 6: Where & who
+
+Backend first (`JournalWhereView`; its CLAUDE.md has the rules). A fifth tab in the Calendar, counts & tags section lists the places you typed and the people you tagged with how many entries each is on and the last day; pressing a row filters the entry list to it (`place` / `person` in `listParams`, an `@` dropped), with a removable chip ("📍 Bristol ✕", "@sam ✕"). Rows are buttons with plain date text inside, never a `DateLink` (a button in a button). The server's note (counts, never a ranking, no coordinates) is shown as sent. Driven at 412px: three seeded entries, pressing @sam listed exactly the two that name sam, no sideways scroll, no errors. Merge the backend first: an older server answers 404 and the tab shows its error. Not built: a map.
+
+## VideoZ wave: detach a video's sound onto its own audio track
+
+Audit first: speed, transitions, aspect ratios, keyframes, ripple, markers, copy/paste and a frame hand-off to ImageZ were already there. The gap against Vegas and CapCut was splitting a clip's sound from its picture. `detachAudio` / `detachProblem` (`project.js`, pure, tested) and a **🔊 Detach sound** button on a selected video clip.
+
+- **Same file, same stretch, same moment**: the new audio clip copies the source, in / out, speed, volume, fades and start, so it stays in step with the picture; the video clip's volume goes to 0, so nothing is heard twice and nothing is lost. Undo is the editor's own (one step).
+- **It goes on the first audio track with room** for that stretch, else a new audio track (`addTrack`, which stops at the project's track limit and then does nothing).
+- **Refused with the reason** (`detachProblem`, shown as the button's tooltip and the button disabled): not a video clip, sound already off (volume 0), no clip, or the project's clip limit. An image or title has no sound to split.
+- Free, on the device, nothing uploaded. The audio clip is an `<audio>` element over the video file; the browser plays a video file's sound there. Driven at 412px with a real 3 s WebM that has a tone: the sound clip appeared on Audio 1 beside the picture, the button disabled itself, no sideways scroll, no errors. Not checked: by ear, a long clip, Safari (its handling of a video file in an audio element).
+- Not built: ducking music under a voice, reverse playback, and a freeze frame as a held still (the frame hand-off to ImageZ already exists for a snapshot).
+
+## CalendarZ wave 1: your own events, a week view, and the calendar as a .ics file
+
+Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). `CalendarZ.jsx` gained a **Month / Week** toggle, **+ Add an event · free**, **Download as .ics · free**, and an own event reads **Edit →** (not Open) and opens the same form. Pure half in `calendarz.js` (`weekOf`, `shiftDay`, `rangeFor`, `eventBody`, `eventProblem`, `formFrom`, tested).
+
+- **Cost and gain are on the controls**: both buttons say "free", and the line beside them says own events are private (nobody is told or invited) and that the file holds what is shown now. The server decides every refusal (title, times, the 500-event ceiling) and it is shown unreworded; `eventProblem` only saves a round trip.
+- **The week view changes the window, not the rules**: it asks the server for those seven days with the same filters, and the file follows the same window and filters as the screen.
+- **No times means all day.** An end time needs a start. Times are the server's local time, as the rest of the calendar is.
+- Driven at 412px against the real stack: add (timed), week view, edit, download (valid `BEGIN:VCALENDAR` with the edited title), delete, no sideways scroll, no console errors. Not checked: importing the file into Google or Apple Calendar, Safari, a phone. **Merge the backend first** (done): an older server answers 404 to the form.
+
+## SingZ coach wave 1: sing the scale, and a range expander — on the device, measured, never a rating (against Yousician and Smule)
+
+Audit first: the coach, the tuner (`TunerZ`), the pitch detector (`pitch.js`), the scale tables (`scales.js`), BreathZ and drills all existed; what was missing was a guided exercise where the app plays a target and the device measures whether the member hit it. `components/SingScale.jsx` (a card at the foot of TunerZ, `data-tour="tunerz-singscale"`) and `src/scaleTrainer.js` (pure, `scaleTrainer.test.mjs`) are that. No backend change.
+
+- **A measurement of one run, never a rating.** It says "5 of 8 notes held, on average 18¢ from the note" and, per miss, "42¢ sharp" or "not heard". No XP, no level, no score, nothing stored on the server and nothing uploaded (the substance rule: a tuner is not a listener; a skill number comes from the coach hearing a take, and the card says to go there for one).
+- **Sing the scale**: the scale up one octave and back to the root, from any key (major, minor, both pentatonics). A note counts when held within `TOLERANCE_CENTS` (50) for `HOLD_MS` (0.5 s) with no gap over `GAP_MS`, and **any octave counts as the note** (`foldedCents`), because a bass singing the tune an octave down is right.
+- **Range expander**: from a start note the member picks, one semitone at a time up or down, at most an octave (`EXPAND_MAX`), **stopping at the first note that will not hold** so nobody is pushed past it. Here the octave has to be right (`fold = false`). It reports how far the unbroken run got ("You held 2 semitones above G3, as far as A3"), keeps the best per direction in localStorage only (`mcz_range_best_up` / `_down`, a note number) and compares the next run with it ("New best", "Matches", or "N short, which is normal: range moves with the day"). It is not a voice type: the server's `confirmed_range` and class are untouched. The card says to stop if anything strains.
+- The notes shown in the run are marked ✓ with the median cents or ✗, and the live cents are on the note being sung. The played tone ends before listening starts (1.2 s) so the mic does not hear the app.
+- **Cost and gain on the controls**: both Start buttons say "free", and the text says nothing is uploaded or stored.
+- Driven at 412px against the real stack with Chromium's fake microphone: the scale run listed real cents ("F#: 138¢ sharp"), and the range run said "The first note was not held, so nothing was measured" (the fake device's beep is not a held note), with no sideways scroll and no console errors. **Not checked:** a real voice (the pitch detector is the tuner's, which is, but no sung scale was heard here), a phone, Safari. Hold time and tolerance are judgements; both are one constant.
+- Not built: following a backing track, lyrics and a pitch trace of a whole song, duets (Smule), and saving runs to the server. Those would each need a decision about what is stored.
+
+## BudgetZ wave 5: split a line across categories
+
+Backend first (`budgetz_split.py`; its CLAUDE.md has the rules). A scissors button beside Edit on every line opens `components/BudgetSplit.jsx` in place of the row; words and arithmetic are `src/budgetSplit.js` (pure, tested). The server decides: the sum, the part limit and every refusal.
+
+- **What is left is on the screen while you type** ("$40.00 goes to the last part", "$10.00 short of the line's $120.00", "$10.00 over"), green when it adds up and ember when it does not, and **Split · free** is disabled with that sentence as its title until it does. A blank amount on the LAST part means "the rest" (its placeholder says so).
+- **The cost is stated before the press**: free, the month's In/Out/Left do not change, and afterwards the parts are your own lines you can edit. A split line wears ✂️ and `isArrived` no longer treats `split` as an arrived line, so its amount can be edited like a typed one.
+- Two parts to start, up to eight (Add a part, ✕ to remove). Nothing is sent that names a total: the server checks the sum itself.
+- Driven at 412px against the real stack: a $120 receipt split to Gear $80 and Food (the rest), the short state disabled the button, both lines landed with ✂️; no sideways scroll, no console errors. Not driven: a bank-sourced line (the backend tests cover the id handling), Safari, a phone. **Merge the backend first** (done): an older server answers 404 to the split.
+
+## CalendarZ wave 2: events that repeat, and one day can be taken out
+
+Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). The event form gained a **Repeat** select (the server's own list and `repeat_note`, fetched once from `calendarz/events/`; an older server sends none and the control is simply absent) and an **until** day. Pure half in `calendarz.js` (`repeatLine`, `skipBody`, `isOccurrenceForm`, tested).
+
+- **A series is edited as a series.** Pressing one day of it opens the form on the series' own first day (`series_day`), never the day pressed, and says "This is 2026-12-15, one day of a series that starts 2026-12-01. Saving changes the whole series." Without that, saving would move every day to one Tuesday.
+- **Two controls for two different things, both free and both stated**: **Skip {day} only** (`POST …/skip/`, the rest stay) and **Delete the series** (the confirm says every day, past and future, goes). A plain event keeps its plain **Delete**.
+- A repeating row reads `7:00 PM · 🔁 Every week` using the server's labels. The server's note (a month on the 31st lands on the last day of a shorter month, a yearly 29 February on the 28th) is under the select as soon as a repeat is chosen.
+- Driven at 412px against the real stack: a weekly event made, two rows in December with 🔁, the second opened (form on the series' day, the series line), **Skip** took one day out (2 rows → 1), **Delete the series** cleared it; no sideways scroll, no console errors. Not driven: a monthly series on the 31st in a browser (the server tests pin it), Safari, a phone. **Merge the backend first** (done): an older server sends no `repeats`.
+
+## The header's member counter opens the members list (Corey, Dec 2026)
+
+"Clicking anything in the header should open something": the `👥 N / ● online` counter was the one header control that stated a fact and opened nothing, while the homepage's "👥 N members" pill beside the same number opened the list. It is a button now (`HeaderCounts`, `data-tour="header-members"`), and both it and the homepage pill open **one** component, `components/MembersModal.jsx`, so the two cannot show different people. It fetches `/api/auth/stats/all/` when opened (not on mount: the header is on every page), shows "Online now" first from the stats poll the header already holds, marks online members in the list, closes on Escape, ✕, the backdrop or after a name is tapped (which opens that member's profile through `openMember`). A failed fetch says so in the modal; it never reads as an empty platform.
+
+- **It is portaled to `<body>`, and that is load-bearing.** The header has `backdrop-blur`, and a `backdrop-filter` makes its element the containing block of every `position: fixed` descendant. The first version rendered inside the header and the overlay was laid out in the header's own box: clipped, off-centre, the page showing through, and the names reported "outside of the viewport" by the browser. Any overlay opened from the header must portal out. The homepage pill never hit this because it sits in the main content.
+- Driven at 412px and 1280px as `corey`: counter is a button, list opens centred with 102 members and "Online now (1)", Escape closes it, tapping a name closes it and opens the profile, no sideways scroll, no console errors; the homepage pill still opens the same dialog. Not driven: Safari, a real phone.
+- The rest of the header already opened something (logo → apps, tab name → what this tab is, photo → ProfileZ, bell, sound panel, mute, language, guide, settings, log out, ‹ ›).

@@ -15,6 +15,7 @@
 // suspending the render at the same instants — and the value at each step is `valueAt`, straight-line between points.
 // Settings whose change rebuilds the effect (a reverb's decay or type, a tempo sync that jumps the delay time) are not offered.
 import { PLUGINS, dbToGain } from "./plugins.js";
+import { modulated } from "./lfo.js";
 
 export const PARAMS = {
   volume: { label: "Volume", min: -60, max: 12, unit: "dB", rest: 0 },
@@ -76,13 +77,14 @@ export function cleanAuto(raw, inserts = []) {
 }
 
 /** An effect's settings at timeline second `t`: its own, with every lane that is reading put in. */
-export function fxParamsAt(track, ins, t) {
+export function fxParamsAt(track, ins, t, bpm = 120) {
   const q = { ...(ins.params || {}) };
   for (const a of automatable(ins)) if (reads(track, a.key)) q[a.p] = valueAt(a.key, track.auto[a.key].points, t);
-  return q;
+  return modulated(q, ins.mods, PLUGINS[ins.type]?.params, t, bpm);   // a live LFO moves what the lane (or the knob) says
 }
 /** Does this track have any effect lane that is reading? */
-export const readsFx = (track) => Object.keys(track?.auto || {}).some((k) => k.startsWith("fx:") && reads(track, k));
+export const readsFx = (track) => Object.keys(track?.auto || {}).some((k) => k.startsWith("fx:") && reads(track, k))
+  || (track?.inserts || []).some((i) => i?.on !== false && i?.mods?.length);
 
 export const laneOf = (track, param) => track?.auto?.[param] || { on: true, points: [] };
 /** Is this lane what the param follows right now? */

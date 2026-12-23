@@ -7,7 +7,7 @@ import { Copy, Diamond, Scissors, Trash2 } from "lucide-react";
 import { ADJUST, FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { TRANSITIONS } from "./project.js";
 import { FIELDS, MAX_KEYS, animAt, freezeAt, keyIndexAt, removeKeyAt, setKeyAt } from "./keys.js";
-import { FADE_MAX, SPEEDS, STILL_SECONDS, endOf, lenOf, trackName } from "./project.js";
+import { FADE_MAX, SPEEDS, STILL_SECONDS, detachProblem, endOf, lenOf, trackName } from "./project.js";
 import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lipsync.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 
@@ -63,7 +63,7 @@ function useVoices() {
   return voices;
 }
 
-export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onCopy, onSeek }) {
+export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onDetach, onCopy, onSeek }) {
   const v = useVoices();
   if (!c) {
     return <p className="text-xs text-white/60">Select a clip on the timeline to trim it, give it a look, add FX, make it picture-in-picture or put words on it.</p>;
@@ -100,6 +100,10 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
           <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onDuplicate} title="Duplicate"><Copy size={12} /></button>
           <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onCopy} title="Copy (Ctrl+C) — then Ctrl+V pastes at the playhead">Copy</button>
           <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onDelete} title="Delete (Del) — leaves a gap"><Trash2 size={12} /></button>
+          {c.kind === "video" && (
+            <button className="re-btn !w-auto px-2 py-1 text-xs disabled:opacity-40" onClick={onDetach} disabled={!!detachProblem(project, c.id)}
+                    title={detachProblem(project, c.id) || "Split this clip's sound onto its own audio track. Free; Undo puts it back."}>🔊 Detach sound</button>
+          )}
           <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onRipple} title="Ripple delete (Shift+Del) — takes it out and closes the gap on this track">Ripple ✂</button>
         </div>
       </div>

@@ -26,3 +26,11 @@ test("a newer device copy keeps the account's pin, folder and tags, and pinned n
   assert.deepEqual(list.map((n) => n.wid), ["a", "b"]);
   assert.deepEqual([list[0].name, list[0].pinned, list[0].folder, list[0].tags], ["A2", true, "Album", ["hook"]]);
 });
+
+import { exportHtml } from "./notes.js";
+test("a checklist exports as plain checkboxes, ticked or not, and leaves other lists alone", () => {
+  const html = '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Mix the verse</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Master it</p></div></li></ul><ul><li><p>plain</p></li></ul>';
+  const out = exportHtml(html);
+  assert.ok(out.includes("☑") && out.includes("☐") && !out.includes("<input") && !out.includes("<label"));
+  assert.ok(out.includes("Mix the verse") && out.includes("<ul><li><p>plain</p></li></ul>"));
+});

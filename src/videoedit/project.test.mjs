@@ -419,3 +419,44 @@ test("old projects with no markers or keys still work", () => {
   assert.equal(snap(p, 1), 1);
   assert.deepEqual(staticOf(null), { scale: 100, x: 0, y: 0, opacity: 100 });
 });
+
+import { detachAudio, detachProblem } from "./project.js";
+
+test("detaching sound makes an audio clip over the same stretch and silences the picture", () => {
+  let p = addClips(newProject(), [vid("talk", 10, { in: 2, out: 8, speed: 2, volume: 80, fadeIn: 0.5 })]);
+  const v = p.clips[0];
+  const q = detachAudio(p, v.id);
+  const pic0 = q.clips.find((c) => c.id === v.id), snd = q.clips.find((c) => c.kind === "audio");
+  assert.equal(pic0.volume, 0);
+  assert.equal(q.tracks.find((t) => t.id === snd.track).kind, "audio");
+  assert.deepEqual([snd.src, snd.at, snd.in, snd.out, snd.speed, snd.volume, snd.fadeIn], [v.src, v.at, v.in, v.out, v.speed, 80, 0.5]);
+  assert.ok(close(endOf(snd), endOf(pic0)), "same length on the timeline");
+  assert.match(snd.name, /talk \(sound\)/);
+});
+
+test("detaching uses a free audio track, makes a new one when it would overlap, and refuses what has no sound to split", () => {
+  let p = addClips(newProject(), [vid("a", 4), vid("b", 4)]);
+  const [a, b] = p.clips;
+  p = detachAudio(p, a.id);
+  const first = p.clips.find((c) => c.kind === "audio");
+  p = detachAudio(p, b.id);
+  const second = p.clips.filter((c) => c.kind === "audio")[1];
+  assert.equal(second.track, first.track, "b starts after a ends, so the same audio track has room");
+  assert.equal(detachProblem(newProject(), "nope"), "Pick a clip first.");
+  const img = addClips(newProject(), [pic("pic")]);
+  assert.match(detachProblem(img, img.clips[0].id), /Only a video clip/);
+  const lone = addClips(newProject(), [vid("v", 3)]);
+  assert.equal(detachAudio(lone, "nope"), lone, "an unknown clip changes nothing");
+  // Two pictures at the same moment on two video tracks: the second one's sound cannot share the first's audio track.
+  let two = addTrack(addClips(newProject(), [vid("p", 4)]), "video");
+  const top = two.tracks.find((t) => t.kind === "video").id;
+  two = addClips(two, [vid("q", 4)], { track: top, at: 0 });
+  const [p1, p2] = [two.clips.find((c) => c.name === "p"), two.clips.find((c) => c.name === "q")];
+  two = detachAudio(detachAudio(two, p1.id), p2.id);
+  const sounds = two.clips.filter((c) => c.kind === "audio");
+  assert.equal(sounds.length, 2);
+  assert.notEqual(sounds[0].track, sounds[1].track, "overlapping sound goes on a new audio track");
+  const muted = addClips(newProject(), [vid("m", 3, { volume: 0 })]);
+  assert.match(detachProblem(muted, muted.clips[0].id), /already off/);
+  assert.equal(detachAudio(muted, muted.clips[0].id), muted);
+});

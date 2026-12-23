@@ -104,3 +104,42 @@ test("pressing a scene again does not stop pads that are already playing", () =>
   const again = launchScene(ev, [0, 1], 8.5, 4, (p) => p % 4);
   assert.deepEqual(again, ev);
 });
+
+import { parseFollow, followValue, followTarget, followUp } from "./launch.js";
+test("a follow rule is read from its value and junk is no rule", () => {
+  assert.deepEqual(parseFollow("next:4"), { action: "next", bars: 4 });
+  assert.equal(followValue({ action: "stop", bars: 2 }), "stop:2");
+  assert.equal(parseFollow("next:3"), null); assert.equal(parseFollow("jump:4"), null); assert.equal(parseFollow(""), null);
+});
+test("next goes down the column and wraps; random never picks itself; empty pads are skipped", () => {
+  const has = (p) => p !== 4;
+  assert.equal(followTarget(0, "next", 4, 12, has), 8);          // pad 4 has no sound
+  assert.equal(followTarget(8, "next", 4, 12, has), 0);
+  for (let b = 0; b < 20; b++) assert.notEqual(followTarget(1, "random", 4, 12, () => true, b * 4), 1);
+  assert.equal(followTarget(1, "random", 4, 12, () => true, 8), followTarget(1, "random", 4, 12, () => true, 8));   // repeatable
+  assert.equal(followTarget(2, "next", 4, 4, () => true), null);  // alone in its column
+});
+test("a rule books its stop and its follower a couple of bars ahead, and only once", () => {
+  const rules = { 0: { action: "next", bars: 2 } };
+  const ev = [{ pad: 0, at: 0, on: true }];
+  const a = followUp(ev, 0, rules, { count: 12 });
+  assert.deepEqual(a.slice(1), [{ pad: 0, at: 8, on: false }, { pad: 4, at: 8, on: true }]);
+  assert.equal(followUp(a, 0, rules, { count: 12 }), a);          // nothing new: the same list back
+  assert.equal(followUp(ev, 0, {}, {}), ev);
+});
+test("it waits until the end is inside the lookahead", () => {
+  const rules = { 0: { action: "stop", bars: 8 } };
+  const ev = [{ pad: 0, at: 0, on: true }];
+  assert.equal(followUp(ev, 0, rules, {}), ev);                    // ends at beat 32, far past two bars of lookahead
+  assert.equal(followUp(ev, 28, rules, {}).length, 2);
+});
+test("a chain keeps going: the follower's own rule books the next step", () => {
+  const rules = { 0: { action: "next", bars: 1 }, 4: { action: "next", bars: 1 } };
+  const out = followUp([{ pad: 0, at: 0, on: true }], 0, rules, { count: 8 });
+  assert.ok(out.some((e) => e.pad === 4 && e.on && e.at === 4) && out.some((e) => e.pad === 0 && e.on && e.at === 8));
+});
+test("a pad stopped by the member is not followed", () => {
+  const rules = { 0: { action: "next", bars: 2 } };
+  const ev = [{ pad: 0, at: 0, on: true }, { pad: 0, at: 4, on: false }];
+  assert.equal(followUp(ev, 0, rules, {}), ev);
+});

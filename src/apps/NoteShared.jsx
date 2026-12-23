@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
+import ReportNote from "../components/ReportNote.jsx";
 
 export default function NoteShared() {
   const { token } = useParams();
@@ -17,6 +18,7 @@ export default function NoteShared() {
         <p className="text-xs text-white/55">by <b className="text-white/80">@{d.by}</b> · shared {new Date(d.shared_at).toLocaleDateString()}</p>
         <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-white/90 [overflow-wrap:anywhere]">{d.text}</div>
       </article>
+      <ReportNote token={token} />
       <p className="text-center text-xs text-white/55">Written in SentenceZ on <Link className="re-link" to={`/?ref=${encodeURIComponent(d.by)}`}>Music ConnectZ</Link>.</p>
     </div>
   );

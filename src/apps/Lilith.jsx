@@ -21,7 +21,7 @@
 // server's — a client that knew a self-made task pays 1 🍥 would be the second
 // place that number lives, which is how "20 free prompts" ended up in nine.
 import DateLink from "../components/DateLink.jsx";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   ArrowRight, Check, ChevronDown, Flame, Loader2, Plus, Trash2,
 } from "lucide-react";
@@ -36,8 +36,8 @@ import { BuildCTA, MoveMenu, RoutineList, Starters, Suggested, TrashedRoutines }
 import LilithAuto from "../components/LilithAuto.jsx";
 import LilithEngage from "../components/LilithEngage.jsx";
 import { AreaField, ProjectBar, ProjectField } from "../components/LilithProjects.jsx";
-import { Checklist, DueField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
-import { areaChipText, byDue, byPosition, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
+import { Checklist, DueField, EveningField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
+import { areaChipText, byDue, byPosition, eveningLast, firstEvening, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
@@ -102,7 +102,9 @@ export default function Lilith() {
     ? searchAll(buckets, labels.map((b) => b.key), q)
     : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]), proj);
   const ordered = /^\d+$/.test(proj) && !searching;
-  const shownRows = ordered ? byPosition(rows) : rows;
+  const positioned = ordered ? byPosition(rows) : rows;
+  const shownRows = bucket === "today" && !searching ? eveningLast(positioned) : positioned;
+  const eveningAt = bucket === "today" && !searching ? firstEvening(shownRows) : -1;
   async function moveTask(t, way) {
     const out = await call(`/api/economy/lilith/tasks/${t.id}/`, { method: "PATCH", body: taskMoveBody(way) });
     if (out) load();
@@ -404,7 +406,9 @@ export default function Lilith() {
           </li>
         )}
         {shownRows.map((t, i) => (
-          <li key={t.id}
+          <Fragment key={t.id}>
+          {i === eveningAt && <li className={`px-1 text-[11px] uppercase tracking-wide text-white/50 ${i > 0 ? "pt-2" : ""}`}>🌙 This evening</li>}
+          <li
               className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 cursor-pointer hover:bg-white/10 transition-colors"
               onClick={() => { setExpandedTask(t); loadTags(t); }}>
             {!t.done_at && t.verified && (
@@ -477,6 +481,7 @@ export default function Lilith() {
             <button onClick={(e) => { e.stopPropagation(); remove(t); }} title="Delete"
                     className="shrink-0 text-white/25 hover:text-mcz-ember"><Trash2 size={14} /></button>
           </li>
+          </Fragment>
         ))}
       </ul>
 
@@ -521,6 +526,7 @@ export default function Lilith() {
               {/* Due date and checklist — progress, never pay */}
               <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-[12px]">
                 <WhenField key={`${expandedTask.id}-${expandedTask.start}`} task={expandedTask} when={board?.when} onSaved={patchOpen} />
+                <EveningField key={`${expandedTask.id}-${expandedTask.bucket}-${expandedTask.evening}`} task={expandedTask} onSaved={patchOpen} />
                 <DueField key={`${expandedTask.id}-due`} task={expandedTask} onSaved={patchOpen} />
                 <ProjectField task={expandedTask} projects={board?.projects} onSaved={patchOpen} />
                 <AreaField task={expandedTask} projects={board?.projects} onSaved={patchOpen} />

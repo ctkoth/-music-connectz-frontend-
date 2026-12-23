@@ -1,6 +1,6 @@
 // Draws an ImageZ document onto a 2D canvas. The preview and the export call
 // the same function, so what was approved on screen is what the file holds.
-import { clipBase, effective, filterOf, hasStyle, rgbaOf } from "./layers.js";
+import { clipBase, effective, filterOf, hasStyle, rgbaOf, shapePoints } from "./layers.js";
 
 /** Load an image from a URL into an <img>, resolved once it can be drawn. */
 export function loadImage(src) {
@@ -222,7 +222,13 @@ function body(ctx, doc, l, images) {
     ctx.beginPath();
     if (l.shape === "line") { ctx.moveTo(0, 0); ctx.lineTo(l.w, l.h); ctx.stroke(); return; }
     if (l.shape === "ellipse") ctx.ellipse(l.w / 2, l.h / 2, Math.abs(l.w / 2), Math.abs(l.h / 2), 0, 0, Math.PI * 2);
-    else ctx.rect(0, 0, l.w, l.h);
+    else if (l.shape === "round") {
+      const r = (Math.min(Math.abs(l.w), Math.abs(l.h)) * (l.corner ?? 20)) / 100;
+      ctx.roundRect(Math.min(0, l.w), Math.min(0, l.h), Math.abs(l.w), Math.abs(l.h), r);
+    } else if (shapePoints(l.shape, l.w, l.h)) {
+      shapePoints(l.shape, l.w, l.h).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath(); ctx.lineJoin = "round";
+    } else ctx.rect(0, 0, l.w, l.h);
     if (l.filled) ctx.fill(); else ctx.stroke();
   } else if (l.kind === "paint" && l.strokes.length) {
     // Erasing must only erase this layer, so the strokes are drawn on their own canvas first.

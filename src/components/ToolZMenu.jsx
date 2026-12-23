@@ -1,6 +1,7 @@
 import { purposeOf, matchesApp } from '../appPurpose.js';
 import VersionBadge from "./VersionBadge.jsx";
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import NeedsView from './NeedsView.jsx';
 import { goToSpot } from '../goto.js';
 import { handOff, onHandoff } from '../handoff.js';
@@ -407,6 +408,10 @@ export default function ToolZMenu() {
           {FOCUS_MODE ? '🎤 Score a take. Send it again. Watch the number move.' : '🧰 Every app, one place'}
         </p>
       </div>
+
+      <Link to="/guide" className="mx-auto mb-3 flex max-w-xl items-center justify-center gap-2 rounded-xl border border-mcz-cyan/30 bg-mcz-cyan/[0.06] px-4 py-3 text-sm font-semibold text-white hover:border-mcz-cyan/60">
+        <img src="/icons/guidez.jpg" alt="" className="h-8 w-8 rounded-lg" /> GuideZ: every app, what it does, what it costs <span className="text-mcz-cyan underline">musicconnectz.net/guide</span>
+      </Link>
 
       {FOCUS_MODE && user && <AppsForYou />}
       {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}

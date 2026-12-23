@@ -332,6 +332,40 @@ export function duplicateClip(p, id) {
   return withClips(p, [...p.clips, cleanClip({ ...c, id: uid(), at: endOf(c) })]);
 }
 
+/** Why a clip's sound can't be split off, or null when it can. */
+export function detachProblem(p, id) {
+  const c = p.clips.find((x) => x.id === id);
+  if (!c) return "Pick a clip first.";
+  if (c.kind !== "video") return "Only a video clip has sound to split off.";
+  if (!(c.volume > 0)) return "Its sound is already off (volume 0), so there is nothing to split.";
+  if (p.clips.length >= MAX_CLIPS) return `A project holds ${MAX_CLIPS} clips.`;
+  return null;
+}
+
+/**
+ * Split a video clip's sound onto its own audio clip: the same file, the same stretch of it, the same moment on the
+ * timeline, speed, volume and fades, on an audio track. The picture keeps playing with its sound off (volume 0),
+ * so nothing is heard twice and nothing is lost. It goes on the first audio track with room for it, else a new one.
+ * Undo is the editor's own. Returns the project unchanged when `detachProblem` says no.
+ */
+export function detachAudio(p, id) {
+  if (detachProblem(p, id)) return p;
+  const c = p.clips.find((x) => x.id === id);
+  const end = endOf(c);
+  const room = (t) => !clipsOn(p, t.id).some((o) => o.at < end - 1e-6 && endOf(o) > c.at + 1e-6);
+  let q = p, track = p.tracks.find((t) => t.kind === "audio" && room(t));
+  if (!track) {
+    q = addTrack(p, "audio");
+    if (q === p) return p;                                  // the project is out of tracks
+    track = q.tracks[q.tracks.length - 1];
+  }
+  const sound = cleanClip({
+    kind: "audio", name: `${c.name || "Clip"} (sound)`, src: c.src, taken: c.taken, track: track.id, at: c.at,
+    duration: c.duration, in: c.in, out: c.out, speed: c.speed, volume: c.volume, fadeIn: c.fadeIn, fadeOut: c.fadeOut,
+  });
+  return withClips(q, [...q.clips.map((x) => (x.id === id ? cleanClip({ ...x, volume: 0 }) : x)), sound]);
+}
+
 /** Lay a track's clips end to end from 0:00 in their current order — gaps and overlaps gone. */
 export function closeGaps(p, trackId) {
   return relay(p, trackId, clipsOn(p, trackId));

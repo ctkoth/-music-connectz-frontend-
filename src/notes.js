@@ -30,11 +30,17 @@ export const noteName = (title, text) => String(title || "").trim() || String(te
 export const wordCount = (text) => (String(text || "").trim().match(/\S+/g) || []).length;
 
 /** A whole document, for Word (.doc is HTML that Word opens) and for printing. `html` comes from the editor's own schema. */
+/** A checklist item is a live checkbox in the editor; Word and a print page get a plain ☐ or ☑ in front of the words instead. */
+export function exportHtml(html) {
+  return String(html || "").replace(/<li\b[^>]*data-type="taskItem"[^>]*>\s*<label>[\s\S]*?<\/label>\s*<div>/g,
+    (m) => `<li style="list-style:none"><div style="display:inline-block;vertical-align:top">${/data-checked="true"/.test(m) ? "☑" : "☐"}&nbsp;</div><div style="display:inline-block;vertical-align:top">`);
+}
+
 export function noteDocument(title, html) {
   const heading = esc(String(title || "").trim() || "Untitled");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${heading}</title><style>
 @page { margin: 2.2cm; } body { font-family: Georgia, serif; color: #111; background: #fff; line-height: 1.6; font-size: 12pt; }
 p { margin: 0 0 6pt; min-height: 1em; } blockquote { border-left: 3px solid #999; padding-left: 10pt; }
 table { border-collapse: collapse; width: 100%; margin: 6pt 0; } td, th { border: 1px solid #888; padding: 4pt 6pt; vertical-align: top; } th { background: #eee; text-align: left; } td p, th p { margin: 0; } a { color: #1a55b8; } img { max-width: 100%; height: auto; }
-</style></head><body><h1>${heading}</h1>${html}</body></html>`;
+</style></head><body><h1>${heading}</h1>${exportHtml(html)}</body></html>`;
 }

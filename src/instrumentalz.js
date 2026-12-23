@@ -89,8 +89,63 @@ export const PART_SOUND = {
   bass: "synth:sub", synth_bass: "synth:reese", strings: "synth:strings", choir: "synth:vocal", brass: "synth:brass",
   lead: "synth:supersaw", pad: "synth:ether", drums: "drums",
 };
-export const soundFor = (instrument) => PART_SOUND[instrument] || "piano";
+/**
+ * The DAW's sound for a General MIDI program, for a part with no PART_SOUND entry (the catalogue's regional and
+ * orchestral instruments). Each range is the nearest family of voices the engine has; it is an approximation, and the
+ * picker says so for the catalogue's approximations. A program nobody maps is the piano, as before.
+ */
+export function soundForProgram(program) {
+  const p = Number(program);
+  if (!Number.isInteger(p) || p < 0 || p > 127) return "piano";
+  if (p <= 15) return "piano";                 // pianos and chromatic percussion
+  if (p <= 23) return "organ";                 // organs, accordion, harmonica
+  if (p <= 31) return "synth:pluck";           // guitars and harps' plucked neighbours
+  if (p <= 39) return "synth:sub";             // basses
+  if (p <= 51) return "synth:strings";         // bowed and ensemble strings
+  if (p <= 54) return "synth:vocal";           // voices
+  if (p <= 63) return "synth:brass";           // brass
+  if (p <= 71) return "synth:brass";           // reeds
+  if (p <= 79) return "synth:ether";           // flutes and pipes
+  if (p <= 95) return p <= 87 ? "synth:supersaw" : "synth:ether";  // synth leads and pads
+  if (p <= 111) return "synth:pluck";          // ethnic plucked and bowed
+  return "piano";
+}
+/** The DAW's sound for a part: its own patch where one fits, else the nearest by its General MIDI program. */
+export const soundFor = (instrument, program) => PART_SOUND[instrument] || soundForProgram(program);
+/** The regions the picker groups by, in the order the server sends (only those a part actually belongs to). */
+export function regionsOf(instruments, order) {
+  const present = new Set((instruments || []).map((i) => i.region).filter(Boolean));
+  return (order || []).filter((r) => present.has(r));
+}
 /** By the part's name in the .mid (the server names each track by its label), for the hand-off to Arsenal. */
 export function soundsByName(instruments) {
-  return Object.fromEntries((instruments || []).map((i) => [i.label, soundFor(i.id)]));
+  return Object.fromEntries((instruments || []).map((i) => [i.label, soundFor(i.id, i.program)]));
+}
+
+// ---- a key picked by its note and its mode ----------------------------------------------------------
+// The server's key names are "<note> <mode>" ("A minor", "F# major"). The picker splits one into its note
+// and mode, and joins a note and a mode back into the exact name the server listed, so it never invents a key.
+/** "F# minor" -> { root: "F#", mode: "minor" }. The mode is the last word; the note is everything before it. */
+export function splitKey(name) {
+  const s = String(name || "").trim();
+  const i = s.lastIndexOf(" ");
+  return i <= 0 ? { root: s, mode: "" } : { root: s.slice(0, i), mode: s.slice(i + 1) };
+}
+/** The distinct notes and modes the server offers, in the order it lists them. */
+export function keyChoices(keys) {
+  const roots = [], modes = [];
+  for (const k of keys || []) {
+    const { root, mode } = splitKey(k.key);
+    if (!roots.includes(root)) roots.push(root);
+    if (!modes.includes(mode)) modes.push(mode);
+  }
+  return { roots, modes };
+}
+/** The server's key name for a note and a mode, or "" when the server does not list that pair. */
+export function keyFor(keys, root, mode) {
+  return (keys || []).find((k) => { const p = splitKey(k.key); return p.root === root && p.mode === mode; })?.key || "";
+}
+/** The modes the server offers with this note, so a note is never paired with a mode it does not have. */
+export function modesFor(keys, root) {
+  return (keys || []).filter((k) => splitKey(k.key).root === root).map((k) => splitKey(k.key).mode);
 }

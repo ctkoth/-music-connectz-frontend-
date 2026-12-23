@@ -10,10 +10,13 @@
 // running inside this page with the member's sign-in — so outside plugins wait for the Windows app,
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
+import { cleanMods } from "./lfo.js";
 import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
 export const MAX_INSERTS = 8;
+export const MAX_GRID = 6;   // modules in one Grid patch
+export const MAX_CHAIN = 4;   // effects inside one branch of a split; a split never holds another split, so nesting is one level deep
 
 const P = (label, min, max, def, unit = "", step) => ({ label, min, max, default: def, unit, step: step ?? (max - min > 50 ? 1 : 0.1) });
 
@@ -166,6 +169,14 @@ export const PLUGINS = {
       mix: P("Mix", 0, 100, 25, "%"),
     },
   },
+  split: {
+    label: "Parallel split", emoji: "🔀", what: "Sends the sound down two chains at once, A and B, and blends them back together: heavy compression in A against a clean B, or a wide reverb path beside a dry one. Put effects inside each chain; the Blend slider moves from all A to all B.",
+    params: { mix: P("Blend A ↔ B", 0, 100, 50, "%") },
+  },
+  grid: {
+    label: "The Grid (patch effects together)", emoji: "🕸️", what: "A small patchable rack. Add up to six effects and choose, for each, what feeds it: the input or any effect above it. So one effect can feed two, two can feed one, and each can go to the output on its own. It is a patch of effects, not oscillators or synth modules, and there are no loops back (feedback).",
+    params: { level: P("Output level", -24, 6, 0, "dB") },
+  },
   widen: {
     label: "Stereo widener", emoji: "↔️", statz: true, what: "Spreads a stereo track wider (or narrows it) by turning its sides up against its centre.",
     params: { width: P("Width", 0, 200, 140, "%") },
@@ -195,6 +206,8 @@ export function newInsert(type) {
   if (!spec) return null;
   const ins = { id: `i${Date.now().toString(36)}${(seq++).toString(36)}`, type, on: true, params: Object.fromEntries(Object.entries(spec.params).map(([k, p]) => [k, p.default])) };
   if (type === "eq") ins.bands = defaultBands();
+  if (type === "split") ins.chains = [[], []];
+  if (type === "grid") ins.patch = [];
   return ins;
 }
 
@@ -206,9 +219,34 @@ export function cleanInsert(raw) {
   const out = { id: String(raw.id || newInsert(raw.type).id), type: raw.type, on: raw.on !== false, params };
   if (raw.type === "duck" && raw.source) out.source = String(raw.source).slice(0, 40);      // the track whose level triggers it
   if (raw.type === "eq") out.bands = cleanBands(Array.isArray(raw.bands) ? raw.bands : legacyEqBands(raw.params), { gain: EQ_GAIN });
+  if (raw.type === "split") out.chains = cleanChains(raw.chains);
+  if (raw.type === "grid") out.patch = cleanPatch(raw.patch);
+  { const mods = cleanMods(raw.mods, spec.params); if (mods.length) out.mods = mods; }
   // StatZ's blend for every effect that has no mix of its own: how much of it is heard against the untouched sound.
   const amt = clamp(num(raw.amount, 100), 0, 100);
   if (amt < 100) out.amount = amt;
+  return out;
+}
+
+/** The two branches of a split: known effects only, no split inside a split, no sidechain ducker (it needs another track), at most MAX_CHAIN each. */
+export function cleanChains(raw) {
+  const two = Array.isArray(raw) ? raw : [];
+  return [0, 1].map((k) => (Array.isArray(two[k]) ? two[k] : [])
+    .filter((x) => x?.type !== "split" && x?.type !== "duck").map(cleanInsert).filter(Boolean).slice(0, MAX_CHAIN));
+}
+
+/** A Grid patch: up to MAX_GRID effects (never another Grid, a split or a ducker). Each takes its sound from "in" or from a module ABOVE it, so a patch
+ *  can branch and merge but can never loop back on itself. `out` marks the modules that reach the output; with none marked the last one does. */
+export function cleanPatch(raw) {
+  const mods = (Array.isArray(raw) ? raw : []).filter((m) => m && !["grid", "split", "duck"].includes(m.type)).slice(0, MAX_GRID);
+  const out = [];
+  for (const m of mods) {
+    const c = cleanInsert(m); if (!c) continue;
+    c.from = m.from && out.some((x) => x.id === m.from) ? String(m.from) : "in";
+    c.out = !!m.out;
+    out.push(c);
+  }
+  if (out.length && !out.some((m) => m.out)) out[out.length - 1].out = true;
   return out;
 }
 
@@ -419,6 +457,37 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
+    case "split": {
+      const gA = ctx.createGain(), gB = ctx.createGain();
+      const kids = [];
+      [0, 1].forEach((k) => {
+        let tail = input;
+        for (const c of insert.chains?.[k] || []) {
+          const n = buildInsert(ctx, c, { bpm, live });
+          tail.connect(n.input); tail = n.output; kids.push(n);
+        }
+        tail.connect(k === 0 ? gA : gB);
+      });
+      gA.connect(output); gB.connect(output);
+      const update = (q) => { const m = clamp(num(q.mix, 50), 0, 100) / 100; gA.gain.value = 1 - m; gB.gain.value = m; };
+      update(p);
+      return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
+    }
+    case "grid": {
+      const outGain = ctx.createGain();
+      const update = (q) => { outGain.gain.value = dbToGain(num(q.level, 0)); };
+      update(p); outGain.connect(output);
+      const made = {}, kids = [];
+      const patch = insert.patch || [];
+      if (!patch.length) input.connect(outGain);
+      for (const m of patch) {
+        const n = buildInsert(ctx, m, { bpm, live });
+        (made[m.from] || (m.from === "in" ? input : null) || input).connect?.(n.input);
+        made[m.id] = n.output; kids.push(n);
+        if (m.out) n.output.connect(outGain);
+      }
+      return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
+    }
     case "duck": {
       // Needs the worklet module on this context (`loadDsp`) and a sidechain track; without either it passes the sound
       // through untouched rather than going silent.
@@ -542,6 +611,6 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
 export function onlySettingsChanged(prev, next) {
   const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
   if (a.length !== b.length) return false;
-  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null]);
+  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length, i?.patch || null]);
   return a.every((x, k) => shape(x) === shape(b[k]));
 }

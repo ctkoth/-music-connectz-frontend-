@@ -13,11 +13,22 @@ export const INSTRUMENTS = [
 import { PRESETS, PRESET_IDS, presetPatch } from "./synth/patch.js";
 import { renderSynth } from "./synth/engine.js";
 import { isUserSound, userPatch } from "./synth/userPatches.js";
+import { CATALOG_PARTS } from "./catalogInstruments.js";
+import { soundForProgram } from "../instrumentalz.js";
 
 // The synth engine's patches, after the original twelve, so the tier ladder (the first N) never moves what a member
 // already had: Free 3 and Premium 6 are unchanged, StatZ's "all" now includes these.
 const SYNTHS = PRESET_IDS.map((id) => [`synth:${id}`, `🎛️ ${PRESETS[id].name} (synth)`]);
 INSTRUMENTS.push(...SYNTHS);
+// The catalogue (see catalogInstruments.js), after the synths so the tier ladder (the first N) never moves. Each one plays
+// through the nearest synth voice for its General MIDI program; an approximation is marked "≈" in its name.
+const CATALOG_BY_KEY = Object.fromEntries(CATALOG_PARTS.map(([id, label, program, approx]) => [`cat:${id}`, { label, program, approx }]));
+INSTRUMENTS.push(...CATALOG_PARTS.map(([id, label, , approx]) => [`cat:${id}`, approx ? `${label} ≈` : label]));
+/** The sound a catalogue key plays through (a synth voice or a built-in), or null for any other key. */
+export function catalogSound(key) {
+  const c = CATALOG_BY_KEY[key];
+  return c ? soundForProgram(c.program) : null;
+}
 const KEYS = new Set(INSTRUMENTS.map(([k]) => k));
 
 /** Pick a sensible instrument for a MIDI track from its General MIDI program (0-127). */
@@ -131,7 +142,8 @@ export async function renderNotes(notes, instrument, { bpm, rate = 44100 }) {
   const lastEnd = notes.reduce((m, n) => Math.max(m, (n[1] + n[2]) * spb), 0);
   const ctx = new Off(2, Math.ceil((lastEnd + 2.5) * rate), rate);
   const master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
-  const inst = isUserSound(instrument) && userPatch(instrument) ? instrument : cleanInstrument(instrument);
+  const resolved = catalogSound(instrument) || instrument;
+  const inst = isUserSound(resolved) && userPatch(resolved) ? resolved : cleanInstrument(resolved);
   if (inst.startsWith("synth:")) {
     const patch = isUserSound(inst) ? userPatch(inst) : presetPatch(inst.slice(6));
     return renderPatchNotes(notes, patch, { bpm, rate });

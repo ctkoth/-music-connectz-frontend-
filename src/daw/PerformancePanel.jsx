@@ -6,8 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Octagon, Send } from "lucide-react";
 import { allowedLoops, loopCatalogue } from "./loops.js";
 import { keyOf, renderLoop } from "./loopRender.js";
+import { OWN_FAMILY, fitFrames } from "./ownClips.js";
 import { KEYS, MODES } from "./chords.js";
-import { QUANTS, barBeat, clipsBetween, launchScene, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
+import { FOLLOW_ACTIONS, FOLLOW_BARS, QUANTS, barBeat, clipsBetween, followUp, followValue, launchScene, parseFollow, nextBoundary, padState, press, quantBeats, stopAll, tileChannels } from "./launch.js";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
 
@@ -37,7 +38,7 @@ function starters(ok) {
   return out;
 }
 
-export default function PerformancePanel({ launcher = false, daw, bpm, sessionKey, playhead, busy: working, onPlace }) {
+export default function PerformancePanel({ launcher = false, daw, bpm, sessionKey, playhead, busy: working, onPlace, ownClips = [] }) {
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
   const cap = lim && "imagez_layers" in lim ? lim.imagez_layers : null;
@@ -59,7 +60,13 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
 
   const live = useRef({ ctx: null, t0: 0, spb: 60 / bpm, bpm, sources: {}, bufs: {}, running: false, timer: 0 });
   const evRef = useRef(events); evRef.current = events;
-  const loopOf = (p) => LOOPS.find((l) => l.id === assign[p]) || null;
+  // Follow actions (launch.js): per pad, "after N bars stop / play the next / a random one in this column". Read by the clock's timer, so they live in refs.
+  const [follow, setFollow] = useState({});
+  const followRef = useRef(follow); followRef.current = follow;
+  const hasRef = useRef(() => false);
+  const loopOf = (p) => LOOPS.find((l) => l.id === assign[p]) || ownClips.find((c) => c.id === assign[p]) || null;
+  // A member's own clip is theirs, so the plan's loop count never locks it; only the pad count does.
+  const usableLoop = (l) => !!l && (l.own || ok.has(l.id));
   const renderBpm = running ? live.current.bpm : bpm;   // while the clock runs, pads are made at ITS tempo so what is heard and what is placed agree
   const sig = `${renderBpm}|${key}|${mode}`;
 
@@ -71,12 +78,12 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
     (async () => {
       for (let p = 0; p < SLOTS; p++) {
         const loop = loopOf(p);
-        if (!loop || !ok.has(loop.id) || p >= usable) continue;
-        const k = `${loop.id}|${sig}`;
+        if (!usableLoop(loop) || p >= usable) continue;
+        const k = loop.own ? `${loop.id}|${loop.from}|${loop.to}|${renderBpm}` : `${loop.id}|${sig}`;
         if (L.bufs[p]?.k === k) continue;
         setMade((m) => ({ ...m, [p]: false }));
         try {
-          const buf = await renderLoop(loop, { bpm: renderBpm, sessionKey, bars: LOOP_BARS, rate: L.ctx?.sampleRate || daw.sampleRate() });
+          const buf = loop.own ? ownBuffer(loop, renderBpm) : await renderLoop(loop, { bpm: renderBpm, sessionKey, bars: LOOP_BARS, rate: L.ctx?.sampleRate || daw.sampleRate() });
           if (gone) return;
           L.bufs[p] = { k, buf };
           setMade((m) => ({ ...m, [p]: true }));
@@ -86,6 +93,16 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
     return () => { gone = true; };
   }, [assign, sig, usable, ok]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A clip of the member\'s own, cut or padded to whole bars at the running tempo (ownClips.js): never stretched.
+  const ownBuffer = (clip, tempo) => {
+    const src = daw.buffer(clip.src);
+    if (!src) throw new Error(`${clip.label} is not loaded yet. Play the session once, then try again.`);
+    const { start, frames, total } = fitFrames(src.sampleRate, clip.from, clip.to, tempo);
+    const out = new AudioBuffer({ length: Math.max(1, total), sampleRate: src.sampleRate, numberOfChannels: src.numberOfChannels });
+    for (let c = 0; c < src.numberOfChannels; c++) out.copyToChannel(src.getChannelData(c).subarray(start, start + frames), c);
+    return out;
+  };
+  hasRef.current = (p) => !!loopOf(p) && !!made[p] && p < usable;
   const nowBeat = () => { const L = live.current; return L.ctx && L.running ? Math.max(0, (L.ctx.currentTime - L.t0) / L.spb) : 0; };
 
   // Play whatever is booked. Each booked event is handed to the audio clock once, at its own time.
@@ -129,7 +146,12 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
     if (!L.running) {
       L.running = true;
       L.t0 = L.ctx.currentTime + 0.08; L.spb = 60 / bpm; L.bpm = bpm; setRunning(true);
-      L.timer = window.setInterval(() => setBeat(Math.max(0, (L.ctx.currentTime - L.t0) / L.spb)), 100);
+      L.timer = window.setInterval(() => {
+        const nb = Math.max(0, (L.ctx.currentTime - L.t0) / L.spb);
+        setBeat(nb);
+        const next = followUp(evRef.current, nb, followRef.current, { cols: COLS, count: SLOTS, has: hasRef.current });
+        if (next !== evRef.current) { evRef.current = next; setEvents(next); applyEvents(); }
+      }, 100);
     }
     return L;
   };
@@ -243,7 +265,7 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
           const loop = loopOf(p);
           const locked = p >= usable;
           const st = loop ? padState(events, p, beat) : "stopped";
-          const ready = !!loop && made[p] && ok.has(loop.id) && !locked;
+          const ready = !!loop && made[p] && usableLoop(loop) && !locked;
           return (
             <div key={p} className={`space-y-1 rounded-xl border p-2 ${locked ? "border-white/10 opacity-45" : STATE_STYLE[st]}`}>
               <button type="button" disabled={!ready || !!working} onClick={() => tap(p)}
@@ -255,12 +277,28 @@ export default function PerformancePanel({ launcher = false, daw, bpm, sessionKe
               <select className="neon-input !w-full !py-1 text-[11px]" data-nomemo="true" disabled={locked} aria-label={`Loop for pad ${p + 1}`}
                       value={assign[p] || ""} onChange={(e) => pick(p, e.target.value)}>
                 <option value="">— empty —</option>
+                {ownClips.length > 0 && (
+                  <optgroup label={`${OWN_FAMILY} (cut or padded to whole bars, never stretched)`}>
+                    {ownClips.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                )}
                 {grouped.map(([f, ls]) => (
                   <optgroup key={f} label={f}>
                     {ls.map((l) => <option key={l.id} value={l.id} disabled={!ok.has(l.id)}>{l.label}{ok.has(l.id) ? "" : " — upgrade"}</option>)}
                   </optgroup>
                 ))}
               </select>
+              {launcher && loop && !locked && (
+                <select className="neon-input !w-full !py-1 text-[11px]" data-nomemo="true" aria-label={`Follow action for pad ${p + 1}`} title="What this pad does by itself after it has played for a while. Pressing it while one is booked cancels it."
+                        value={followValue(follow[p])} onChange={(e) => setFollow((f) => { const r = parseFollow(e.target.value); const n = { ...f }; if (r) n[p] = r; else delete n[p]; return n; })}>
+                  <option value="">No follow action</option>
+                  {FOLLOW_ACTIONS.map(([k, label]) => (
+                    <optgroup key={k} label={label}>
+                      {FOLLOW_BARS.map((b) => <option key={b} value={`${k}:${b}`}>{label} after {b} bar{b === 1 ? "" : "s"}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
             </div>
           );
         })()])}

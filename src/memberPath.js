@@ -9,6 +9,8 @@ export function tabsLine(m) {
   if (!t.length) return "has not opened a tab in this window";
   return t.slice(0, 4).map((x) => `${x.app} ×${x.opens}`).join(" · ") + (t.length > 4 ? ` · +${t.length - 4} more` : "");
 }
+/** One row of the log, in words. */
+export const stepLine = (s) => (s?.kind === "tab" ? `opened ${s.key}` : s?.kind === "join" ? `joined (${s.key})` : `downloaded ${fileLabel(s?.key)}`);
 export const downloadsLine = (m) => (m?.downloads || []).map((d) => `${fileLabel(d.file)}${d.times > 1 ? ` ×${d.times}` : ""}`).join(", ");
 /** Members who joined and then opened nothing: the ones who did not know what to do. */
 export const lost = (members) => (members || []).filter((m) => m.recorded && m.tabs_total === 0);

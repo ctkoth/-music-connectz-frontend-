@@ -16,3 +16,33 @@ test("a cut's Q is converted to decibels, so a linear Butterworth 0.7071 is −3
   assert.ok(Math.abs(cutQ(1) - 0) < 1e-9);
   assert.ok(Number.isFinite(cutQ(0)), "a zero Q is clamped, not infinite");
 });
+
+import { cleanInsert as _ci, newInsert as _ni, onlySettingsChanged as _osc, cleanChains as _cc, MAX_CHAIN as _MC } from "./plugins.js";
+test("a parallel split keeps two chains, one level deep, capped", () => {
+  const sp = _ni("split");
+  assert.deepEqual(sp.chains, [[], []]);
+  const many = Array.from({ length: 9 }, () => _ni("gain"));
+  const c = _ci({ ...sp, chains: [[...many, _ni("split"), _ni("duck")], [_ni("comp")]] });
+  assert.equal(c.chains[0].length, _MC);
+  assert.ok(c.chains.flat().every((x) => x.type !== "split" && x.type !== "duck"));
+  assert.equal(c.chains[1][0].type, "comp");
+  assert.deepEqual(_cc("junk"), [[], []]);
+});
+test("editing a branch restarts playback; moving the blend does not", () => {
+  const a = _ni("split"), b = { ...a, chains: [[_ni("gain")], []] };
+  assert.equal(_osc([a], [b]), false);
+  assert.equal(_osc([a], [{ ...a, params: { mix: 80 } }]), true);
+});
+
+import { cleanPatch as _cp, MAX_GRID as _MG } from "./plugins.js";
+test("a Grid patch can branch and merge but never loop or nest", () => {
+  const a = _ni("gain"), b = _ni("comp"), c = _ni("gain");
+  const p = _cp([{ ...a, from: "in" }, { ...b, from: a.id, out: true }, { ...c, from: "zzz" }, { ..._ni("grid") }, { ..._ni("split") }, { ..._ni("duck") }]);
+  assert.equal(p.length, 3);
+  assert.equal(p[2].from, "in");                    // an unknown source falls back to the input
+  const loop = _cp([{ ...a, from: b.id }, { ...b, from: a.id }]);   // a points at b, which comes later: not allowed
+  assert.equal(loop[0].from, "in");
+  assert.ok(p.some((m) => m.out));
+  assert.equal(_cp(Array.from({ length: 12 }, () => _ni("gain"))).length, _MG);
+  assert.deepEqual(_cp("junk"), []);
+});

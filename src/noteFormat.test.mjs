@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FONTS, cleanTextColor, cssOfFont, findMatches, fontKeyOf } from "./noteFormat.js";
+import { SIZES, BASE_SIZE, cleanSize, cssOfSize, stepSize, FONTS, cleanTextColor, cssOfFont, findMatches, fontKeyOf } from "./noteFormat.js";
 
 test("fonts are a closed list: ours round-trip, foreign ones are dropped", () => {
   for (const f of FONTS) assert.equal(fontKeyOf(f.css), f.key);
@@ -23,4 +23,15 @@ test("find: plain text, case, whole words, no overlaps, empty finds nothing", ()
   assert.deepEqual(findMatches("aaa", "aa"), [{ start: 0, end: 2 }]);
   assert.equal(findMatches("abc", "").length, 0);
   assert.equal(findMatches("a.b", ".").length, 1);   // not a pattern
+});
+
+test("text size is a closed list: px, pt and numbers in, only our sizes out", () => {
+  assert.equal(cleanSize("18px"), 18); assert.equal(cleanSize(24), 24); assert.equal(cleanSize("12pt"), 16);
+  for (const v of ["19px", "0", "huge", "", null, "1e3px", "999"]) assert.equal(cleanSize(v), null);
+  assert.equal(cssOfSize(20), "20px"); assert.equal(cssOfSize(21), "");
+});
+test("stepping runs up and down the list and stops at the ends", () => {
+  assert.equal(stepSize(null, 1), 18); assert.equal(stepSize(null, -1), 14);
+  assert.equal(stepSize(48, 1), 48); assert.equal(stepSize(10, -1), 10);
+  assert.ok(SIZES.includes(BASE_SIZE));
 });

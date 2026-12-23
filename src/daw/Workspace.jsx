@@ -23,7 +23,11 @@ import { renderPattern } from "./rack.js";
 import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
 import SlicerPanel from "./SlicerPanel.jsx";
 import EdisonPanel from "./EdisonPanel.jsx";
+import PitchEditorPanel from "./PitchEditorPanel.jsx";
 import ShowPage from "./ShowPage.jsx";
+import VideoPanel from "./VideoPanel.jsx";
+import StemSplitPanel from "./StemSplitPanel.jsx";
+import { listOwnClips } from "./ownClips.js";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -112,7 +116,7 @@ const MODE_LABEL = {
   grid: { label: "Grid", what: "region starts snap to the grid" },
   shuffle: { label: "Shuffle", what: "regions on a track butt up against each other; deleting one closes the gap" },
 };
-const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth" };
+const WINDOW_NAME = { edit: "Edit", mix: "Mix", rack: "Channel Rack", drummer: "Drummer", song: "Songwriter", players: "Players", strips: "Chord strips", midi: "MIDI", loops: "Loops", perform: "Perform", slicer: "Slicer", show: "Show", actions: "Actions", vst: "VST", synth: "Synth", pitched: "Pitch Editor", video: "Video", split: "Stem Split" };
 const isMedia = (u) => /^(audio|video)\//i.test(u?.content_type || "") || /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac|webm|mp4|mov)$/i.test(u?.name || "");
 
 function Library({ onPick, onClose }) {
@@ -214,7 +218,13 @@ export default function Workspace({ workflow }) {
     const id = `bus${Date.now().toString(36)}`;
     return setSession(s, { buses: [...(s.buses || []), { id, name: kind === "reverb" ? "Reverb" : "Delay", inserts: [ins], level: 0 }] });
   });
-  const removeBus = (id) => commit((s) => ({ ...setSession(s, { buses: (s.buses || []).filter((b) => b.id !== id) }), tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; return { ...t, sends: rest }; }) }));
+  // A summing stack (Logic's Track Stack): several tracks play THROUGH one bus, with its own fader and effects, before the master.
+  const addStack = () => commit((s) => {
+    if ((s.buses || []).length >= 4) return s;
+    const n = (s.buses || []).filter((b) => b.stack).length + 1;
+    return setSession(s, { buses: [...(s.buses || []), { id: `stack${Date.now().toString(36)}`, name: `Stack ${n}`, inserts: [], level: 0, stack: true }] });
+  });
+  const removeBus = (id) => commit((s) => setSession({ ...s, tracks: s.tracks.map((t) => { const { [id]: _gone, ...rest } = t.sends || {}; const { out: o, ...t2 } = t; return { ...t2, ...(o && o !== id ? { out: o } : {}), sends: rest }; }) }, { buses: (s.buses || []).filter((b) => b.id !== id) }));
   const busLevel = (id, db) => commit((s) => setSession(s, { buses: (s.buses || []).map((b) => (b.id === id ? { ...b, level: Math.max(-60, Math.min(12, db)) } : b)) }));
   // The buses in the order the member puts them. The bus rows and every track's send sliders follow this array.
   const busOrder = (ids) => commit((s) => {
@@ -2117,6 +2127,17 @@ export default function Workspace({ workflow }) {
   const armed = armedAll[0] || null;
   const armedNames = armedAll.length > 2 ? `${armedAll.length} tracks` : armedAll.map((t) => t.name).join(" + ");
 
+
+  // What the Edison and Pitch editor windows share: the clip selected in the Playlist, putting an edited sound back in it, and sending it to its own track.
+  const clipForEditor = () => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; };
+  const replaceClipSound = async (regionId, blob, name) => {
+                       const h = findRegion(sRef.current, regionId); if (!h) throw new Error("That clip isn't on the Playlist any more. Send the edit to its own track instead.");
+                       const meta = await daw.decode(await blob.arrayBuffer(), name);
+                       commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
+                       try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
+                     };
+  const sendEditedSound = async (blob, name) => { await bring([{ name, blob }], { own: true }); };
+
   return (
     <div className="space-y-3" style={skinFilter(skin) ? { filter: skinFilter(skin) } : undefined}>
       <header className="flex items-center gap-3">
@@ -2435,7 +2456,7 @@ export default function Workspace({ workflow }) {
       {/* Edit tools */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="flex flex-wrap overflow-hidden rounded-lg border border-white/15" role="tablist" aria-label="Window">
-          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst"].map((w) => (
+          {[...(workflow.windows || ["edit", "mix"]), "midi", "synth", "vst", "pitched", "video", "split"].map((w) => (
             <button key={w} type="button" role="tab" aria-selected={view === w} onClick={() => setView(w)}
                     className={`px-3 py-1.5 ${view === w ? "bg-mcz-cyan/25 text-white" : "text-white/60"}`}>{workflow.windowNames?.[w] || WINDOW_NAME[w] || w}</button>
           ))}
@@ -2498,22 +2519,20 @@ export default function Workspace({ workflow }) {
       {view === "show" ? (
         <ShowPage session={session} playhead={playhead} playing={playing} busy={busy}
                   onGo={(t, forcePlay) => { if (forcePlay) startPlay(t); else seek(t); }} onStop={stopPlay} />
+      ) : view === "split" ? (
+        <StemSplitPanel daw={daw} busy={busy} selectedClip={clipForEditor} onSend={sendEditedSound} />
+      ) : view === "video" ? (
+        <VideoPanel playhead={playhead} playing={playing} />
       ) : view === "edison" ? (
-        <EdisonPanel daw={daw} busy={busy}
-                     selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name, id: h.region.id } : null; }}
-                     onReplace={async (regionId, blob, name) => {
-                       const h = findRegion(sRef.current, regionId); if (!h) throw new Error("That clip isn't on the Playlist any more. Send the edit to its own track instead.");
-                       const meta = await daw.decode(await blob.arrayBuffer(), name);
-                       commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
-                       try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
-                     }}
-                     onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); }} />
+        <EdisonPanel daw={daw} busy={busy} selectedClip={clipForEditor} onReplace={replaceClipSound} onSend={sendEditedSound} />
+      ) : view === "pitched" ? (
+        <PitchEditorPanel daw={daw} busy={busy} selectedClip={clipForEditor} onReplace={replaceClipSound} onSend={sendEditedSound} />
       ) : view === "slicer" ? (
         <SlicerPanel daw={daw} bpm={bpmHere} busy={busy}
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "perform" ? (
-        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy}
+        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy} ownClips={listOwnClips(session, playlistOf)}
                           onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
       ) : view === "loops" ? (
         <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}
@@ -2657,7 +2676,7 @@ export default function Workspace({ workflow }) {
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
           session={session} daw={daw} zoom={zoom} onZoom={(f) => setZoom((z) => clampZoom(z * f))} trackSizeKey={trackSizeKey} punchArmed={punchOn && !!session.loop} selected={selected} onSelect={setSelected} onSeek={seekClick} onJump={seek} playhead={playhead}
-          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
+          onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onAddStack={addStack} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
           devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
