@@ -12,6 +12,7 @@ import { readDevice, writeDevice } from "../workSaveCore.js";
 import TrashList from "../components/TrashList.jsx";
 import { Organise, Shelves } from "../components/NoteShelves.jsx";
 import { filtering, listUrl, metaUrl, showLocalOnly } from "../noteOrganise.js";
+import NoteImport from "../components/NoteImport.jsx";
 import NoteEditor from "../components/NoteEditor.jsx";
 import { INDEX_KEY, mergeNotes, noteName } from "../notes.js";
 import { handOff } from "../handoff.js";
@@ -153,6 +154,7 @@ export default function SentenceZ() {
           <button className="neon-btn-primary !w-auto px-4" onClick={() => openNote(`n${Date.now().toString(36)}`)}>＋ New note</button>
         </div>
         <input className="neon-input !py-2 text-sm" placeholder="Search titles, tags and the words inside notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
+        <NoteImport onDone={(made) => { keepLocal([...made.map(({ wid, name, updated }) => ({ wid, name, updated })), ...readIndex()]); loadNotes(); }} />
         {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
         <Shelves info={info ? { ...info, works: remote } : null} view={view} setView={setView} />
         {notes.map((n) => (
