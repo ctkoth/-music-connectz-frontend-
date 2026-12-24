@@ -9,6 +9,8 @@
 // number anybody can inflate by reloading is worth less than no number.
 // Comments: they're member-authored text, and publishing that to strangers
 // needs a moderation path this page doesn't have.
+import MediaGallery from "../components/MediaGallery.jsx";
+import { albumExtras } from "../journalMedia.js";
 import TryLink from "../components/TryLink.jsx";
 import { postCoachApp } from "../trialSkill.js";
 import { useViewTracker } from "../viewz.js";
@@ -120,6 +122,8 @@ export default function PublicPost() {
               <img src={post.media_url} alt={post.title || "post"} className="mt-3 w-full rounded-xl" />
             )
           )}
+          {/* The rest of what was attached: this page drew only the first file, so a cover or an album's other pictures never showed. */}
+          <MediaGallery className="mt-3" items={albumExtras(post.items, { [post.media_type || "image"]: post.media_url })} />
 
           {post.description && (
             <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-white/90"><MentionText text={post.description} /></p>

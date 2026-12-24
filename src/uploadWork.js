@@ -28,7 +28,7 @@ function nameFor(blob, kind) {
   return blob.name || `${kind}-${stamp}.${ext}`;
 }
 
-async function uploadBlob(blob, kind) {
+export async function uploadBlob(blob, kind) {
   const form = new FormData();
   form.append("file", blob, nameFor(blob, kind));
   const res = await api("/api/economy/uploads/", { method: "POST", body: form });

@@ -4777,3 +4777,27 @@ Backend first (`bodiez_rest.py`; its CLAUDE.md has the rules). `src/liftRest.js`
 - **Every set is still a rest and a superset still never shortens one (Corey's call).** With no rest of its own a lift gets the workout's on every set, as before; only a number the member set, or a nudge they press, changes it (`restBeep.test.mjs` pins both).
 - **A routine's estimated length uses each lift's own rest** and its note says so. The end-of-session line reads "the rests you set average 2:20" when any were the member's.
 - Driven at 412px against the real stack: 3:00 on one lift and the workout's on the other, +15, −15 kept as always, skip, given back, a reload, the report; no sideways scroll, no console errors. Not checked: the beep by ear after a nudge, a real phone, Safari. **Merge the backend first.**
+
+## JournalZ wave 9: several pictures on an entry, and every picture on one page
+
+Backend first (`journalz_media.py`; its CLAUDE.md has the rules). `src/journalMedia.js` is the pure half (tested).
+
+- **The composer keeps a LIST** (`EntryAttachments`, `data-tour="journalz-attachments"`): several pictures at once, move, take off. On an edit it holds everything the entry already had, so an attachment can finally be removed; nothing comes off until Save, and the file stays in FileZ. The count is the server's (`limits.attachments`), and an entry already over it keeps everything. Pictures upload one at a time and each keeps its address as it lands, so a save that fails halfway never sends one twice.
+- `MediaFields` takes `pictures={false}` there (its one-picture slot would be a second control for the same thing); recordings, videos and scripts are still one per save.
+- **`MediaGallery` draws ALL of an entry's attachments** (one picture whole, several as a grid that opens `Lightbox`), scripts included. The card used to draw only the first of each kind. PostZ and the public post page had the same fault for albums and use it with `albumExtras`.
+- **Pictures & recordings** is a tab in the calendar section (`JournalMedia`): month headings, counts per kind, older on a press, and each one opens its entry (which clears the other filters, or the entry could be hidden by one). A lost file says so.
+- The publish panel says "All N attachments go with it, as an album" before the press.
+- PostZ's own-post header wraps now: six controls in one row left the author's name a sliver on a phone.
+- Driven at 412px: three pictures picked with a wrong file refused, reordered, saved, opened, one taken off, the page, its door back, published and drawn in PostZ. No sideways scroll. Not checked: a real phone's photo picker, HEIC files outside Safari, Safari.
+
+## SentenceZ wave 3: import files (Word, Markdown, web page, text)
+
+`src/noteImport.js` (pure, no imports, tested), `components/NoteImport.jsx` (**⤒ Import files · free** on the note list, `data-tour="sentencez-import"`), `src/noteExtensions.js`. No backend change; read on the device.
+
+- **Each file becomes its own NEW note**, through the ordinary save, so nothing written is touched and the Trash takes one back. Up to `FILES_AT_ONCE` (10). The 50-note cap, the size cap and every refusal are the server's.
+- **Whatever comes in goes through the page's own rules** (`noteExtensions()`, the one list the editor also uses): scripts, outside pictures and unsafe links are gone. A test page with a script, an `onerror` and a tracking picture ran and fetched nothing. **A new mark or node goes in that file**, or the import will strip it.
+- **Word is read without a library**: `unzip` (with a limit on what one part may unpack to), a small XML reader that never expands a document's own entities, then headings by the style's NAME (ids are translated, names are not), nested lists, tables with merged columns, links, alignment, chosen colours. Black ink is dropped because the page is dark. Tracked deletions are out, additions are in.
+- **What a note can't hold is counted and said** ("2 pictures and 1 footnote didn't come in"), never dropped quietly. Old `.doc`, PDF, RTF and locked files are refused with what to do instead. Our own Word export (`.doc` that is really a web page) comes back in.
+- Markdown keeps single line breaks, because in a lyric they are lines.
+- **No lookbehind in these patterns**: it is a syntax error on older iPhones and would take the module down.
+- Driven at 412px with real files from pandoc and LibreOffice. **Not checked:** a file saved by Microsoft Word or Google Docs themselves, Safari, a phone. Not built: bringing a file's pictures in, footnotes.

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canEditComment, editWindowLeft, journalDraftFromEntry, journalEditItems,
+  canEditComment, editWindowLeft, journalDraftFromEntry,
   playlistEditPayload, titleKeptNote,
 } from "./editing.js";
 
@@ -54,14 +54,6 @@ test("a journal entry with coordinates keeps the pin and the exact flag", () => 
   });
   assert.deepEqual(d.coords, { lat: 6.5, lng: 3.4 });
   assert.equal(d.placeExact, true);
-});
-
-test("an edit keeps the entry's existing attachments and appends new ones", () => {
-  const old = [{ url: "/a.mp3", type: "audio" }];
-  const fresh = [{ url: "/b.png", type: "image" }];
-  assert.deepEqual(journalEditItems(old, fresh), [...old, ...fresh]);
-  assert.deepEqual(journalEditItems(old, []), old);
-  assert.deepEqual(journalEditItems(undefined, undefined), []);
 });
 
 test("a blank playlist title is refused before the server can ignore it", () => {

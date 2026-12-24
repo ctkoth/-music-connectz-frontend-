@@ -1,3 +1,4 @@
+import JournalMedia from "./JournalMedia.jsx";
 import DateLink from "./DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Star } from "lucide-react";
@@ -5,7 +6,7 @@ import { api } from "../api.js";
 import { asList } from "../shape.js";
 import { barPercents, canPreview, dayAction, entriesWord, longestLine, monthGrid, monthShort, monthTitle, tagBody } from "../journalInsight.js";
 
-const TABS = [["calendar", "Calendar"], ["today", "On this day"], ["stats", "Counts"], ["tags", "Tags"], ["where", "Where & who"]];
+const TABS = [["calendar", "Calendar"], ["media", "Pictures & recordings"], ["today", "On this day"], ["stats", "Counts"], ["tags", "Tags"], ["where", "Where & who"]];
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 
 // Calendar, counts and a tag manager for the diary. Decides nothing: which days have entries, every figure and what a
@@ -18,7 +19,7 @@ export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag
     <section className="re-card space-y-2" data-tour="journalz-insight">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
               className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="re-label">Calendar, counts &amp; tags <span className="text-emerald-300">· free</span></span>
+        <span className="re-label">Calendar, pictures, counts &amp; tags <span className="text-emerald-300">· free</span></span>
         <ChevronDown size={14} className={`text-white/50 transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -30,6 +31,7 @@ export default function JournalInsight({ shelf, onOpenDay, onWriteDay, onPickTag
             ))}
           </div>
           {tab === "calendar" && <Calendar shelf={shelf} onOpenDay={onOpenDay} onWriteDay={onWriteDay} />}
+          {tab === "media" && <JournalMedia shelf={shelf} onOpenDay={onOpenDay} />}
           {tab === "today" && <OnThisDay shelf={shelf} onOpenDay={onOpenDay} />}
           {tab === "stats" && <Stats shelf={shelf} onPickTag={onPickTag} />}
           {tab === "where" && <Where shelf={shelf} onPickPlace={onPickPlace} onPickPerson={onPickPerson} />}
