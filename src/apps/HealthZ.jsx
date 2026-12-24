@@ -118,7 +118,7 @@ function Conditions({ data, onData, onError }) {
         <input className="neon-input !py-2 min-w-0 flex-1 text-sm" placeholder="Note (optional)" maxLength={500} value={f.note} onChange={set("note")} />
         <label className="flex w-full items-center gap-2 text-[11px] text-white/60">
           <input type="checkbox" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} />
-          Let adults find me in SocializeZ by this
+          Let adults find me in SocialiZeZ by this
         </label>
         <label className="flex w-full items-center gap-2 text-[11px] text-white/60">
           <input type="checkbox" checked={f.coach_aware} onChange={(e) => setF({ ...f, coach_aware: e.target.checked })} />

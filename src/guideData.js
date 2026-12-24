@@ -116,7 +116,7 @@ export const GUIDE = [
       does: "Challenge a member 1v1, or enter a freestyle or cypher battle. Ratings decide the winner." },
     { icon: "🏟️", name: "VenueZ", tab: "venuez",
       does: "Rooms and gigs. Host one, or ask for a seat." },
-    { icon: "💓", name: "SocializeZ", tab: "social",
+    { icon: "💓", name: "SocialiZeZ", tab: "social",
       does: "Find people to work with, filtered by skill, rating, price, age, distance and RankZ." },
     { icon: "♥️", name: "VybeZ", tab: "vybez",
       does: "Find a person by region, gender, star sign and PersonalitieZ letters. Adults 18 and over only." },

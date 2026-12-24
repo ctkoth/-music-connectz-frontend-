@@ -787,13 +787,13 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
 
   async function save() {
     setBusy(true); setMsg(""); setSaved(false);
-    // Mirror the public profile into the shared social store so SocializeZ
+    // Mirror the public profile into the shared social store so SocialiZeZ
     // can surface & heritage-filter this user immediately.
     saveSocial({
       ...loadSocial(),
       profile: {
         // The NAME, not the persona object. sel[0] is {key, name, skills};
-        // storing it whole put an object where SocializeZ renders a
+        // storing it whole put an object where SocialiZeZ renders a
         // string, and React refuses to render an object as a child — the
         // whole tab died with "Objects are not valid as a React child".
         user: me?.username, persona: sel[0]?.name || sel[0]?.key || "Creator",
@@ -1180,7 +1180,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           <Heart size={13} className="text-mcz-pink" /> PreferenceZ — partner genderZ ({partners.length} selected)
         </p>
         <p className="mb-2 text-[11px] text-white/55">
-          Who you're attracted to. Pick one, pick two, pick all three — it becomes a filter on SocializeZ.
+          Who you're attracted to. Pick one, pick two, pick all three — it becomes a filter on SocialiZeZ.
         </p>
         <div className="flex flex-wrap gap-2">
           {PARTNER_GENDERS.map(([key, label, glyph]) => (
@@ -1338,7 +1338,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           NationalitieZ — your heritage ({nats.length} selected)
         </p>
         <p className="mb-2 text-[11px] text-white/55">
-          Represent your ancestry. Selections become a filterable metric on SocializeZ.
+          Represent your ancestry. Selections become a filterable metric on SocialiZeZ.
         </p>
 
         {/* 62 entries is a wall to scan. Type to narrow it; anything already

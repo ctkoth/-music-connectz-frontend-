@@ -86,7 +86,7 @@ export function isStatZ(me) {
 export const RATE_WINDOW_SEC = 30;
 export const COMMENT_WINDOW_SEC = 60;
 
-// NationalitieZ — user-selected heritage/ancestry, filterable on SocializeZ.
+// NationalitieZ — user-selected heritage/ancestry, filterable on SocialiZeZ.
 export const NATIONALITIES = [
   ["🌍", "African American"], ["🇳🇬", "Nigerian"], ["🇬🇭", "Ghanaian"], ["🇪🇹", "Ethiopian"],
   ["🇿🇦", "South African"], ["🇰🇪", "Kenyan"], ["🇪🇬", "Egyptian"], ["🇲🇦", "Moroccan"],

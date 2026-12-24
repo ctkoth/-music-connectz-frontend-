@@ -33,7 +33,7 @@ export const TOUR_STEPS = [
   {
     tab: "onboardz", target: "birthday",
     title: "Set your ZodiacZ",
-    body: "Your birthday sets your sign, which is a live filter on SocializeZ. Only the sign is public — the date stays yours.",
+    body: "Your birthday sets your sign, which is a live filter on SocialiZeZ. Only the sign is public — the date stays yours.",
     requires: (me) => !!me?.birthday,
     ask: "Pick your date of birth and hit Save.",
   },

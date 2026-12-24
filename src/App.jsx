@@ -246,13 +246,13 @@ const TABS = [
   { key: "infernoz", label: "InfernoZ", icon: "infernoz.png", el: <InfernoZ /> },
   { key: "calendarz", label: "CalendarZ", icon: "calendarz.png", el: <CalendarZ /> },
   { key: "boardz", label: "BoardZ", icon: "boardz.png", el: <BoardZ /> },
-  { key: "social", label: "SocializeZ", icon: "social_connectz.png", el: <SocialConnectZ /> },
+  { key: "social", label: "SocialiZeZ", icon: "social_connectz.png", el: <SocialConnectZ /> },
   // VybeZ gives /api/economy/members/ its first caller. That search — regions,
   // genders, both zodiacs, sober, substances, five range gates and distance —
   // has been implemented and reachable only by typing a URL.
   // Its own mark. It rendered `social_connectz.png` — the identical heart the
-  // SocializeZ tab four rows up carries — so two tabs wore one icon and
-  // neither said which was which. SocializeZ is the ROOM; VybeZ is
+  // SocialiZeZ tab four rows up carries — so two tabs wore one icon and
+  // neither said which was which. SocialiZeZ is the ROOM; VybeZ is
   // LOOKING, so the glyph is a lens with a heart in it.
   // GenreZ: the member search with one filter in front — find talent by scene.
   { key: "budgetz", label: "BudgetZ", icon: "budgetz.jpg", el: <BudgetZ /> },
@@ -691,7 +691,7 @@ function CommunityBar({ onOpenMembership, onOpenBirthday }) {
 // Post-login shell — modeled on the Music ConnectZ vA2.3 reference HTML:
 // sticky gradient header (logo · title/date · balance · profile), a horizontal
 // scrollable tab bar, and a card-style content area. Rebuilt in the neon MCZ
-// theme with the new rainbow logo and the PostZ / SocializeZ / SpecZ /
+// theme with the new rainbow logo and the PostZ / SocialiZeZ / SpecZ /
 // NationalitieZ editions from the synthesized blueprints.
 // Corey-voice tab descriptions (blueprint Global Rule: "clicking the tab icon
 // opens a modal showing the Corey voice description with emoji").

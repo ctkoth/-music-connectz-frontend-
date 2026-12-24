@@ -77,7 +77,7 @@ const countLine = (apps, unit = false) => {
 
 // Category info for the main grid
 const CATEGORIES = [
-  { key: 'SocialiZeZ', label: 'SocializeZ', color: 'magenta' },
+  { key: 'SocialiZeZ', label: 'SocialiZeZ', color: 'magenta' },
   { key: 'CollabZ', label: 'CollabZ', color: 'cyan' },
   { key: 'BattleZ', label: 'BattleZ', color: 'red' },
   { key: 'GroupZ', label: 'GroupZ', color: 'cyan' },

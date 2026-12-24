@@ -242,7 +242,7 @@ const NOTE = {
 };
 
 const LABEL = {
-  socializez: "SocializeZ", intelligence: "Intelligence", occ: "OCC",
+  socializez: "SocialiZeZ", intelligence: "Intelligence", occ: "OCC",
   imageconz: "Image ConnectZ", instconz: "Instrumental ConnectZ",
   ocular: "Ocular Code ConnectZ", sentenceconz: "Sentence ConnectZ", videoconz: "Video ConnectZ", mixconz: "Mix ConnectZ",
   cleanconz: "Clean ConnectZ", fruity: "Fruity Möbius", trump: "Trump Toupee",

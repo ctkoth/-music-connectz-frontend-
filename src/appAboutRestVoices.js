@@ -30,7 +30,7 @@ export const REST_VOICES = {
   connect: {
     s: ["Every way to work with people in one spot: who's here, deals (CollabZ), head-to-heads (BattleZ) and shared rooms (VenueZ).", "A door to the right app for what you want to do with people, landing on its main control."],
     c: ["🔗 This puts every way of working with other people in one place, who's here and deals and contests and shared rooms, and I like it because the thing I learned is that nothing real happens alone.", "A door to the right app, landing on the control you wanted. 🚪"],
-    l: ["Reaching out to people can feel exposed, so this puts the ways in one place: who's here (SocializeZ), deals (CollabZ), head-to-heads (BattleZ) and shared rooms (VenueZ).", "A way to the right app for what you want to do with others, landing on its main control."],
+    l: ["Reaching out to people can feel exposed, so this puts the ways in one place: who's here (SocialiZeZ), deals (CollabZ), head-to-heads (BattleZ) and shared rooms (VenueZ).", "A way to the right app for what you want to do with others, landing on its main control."],
     m: ["🔗 Here's what I see: four doors. People. Deals. Contests. Rooms. Each one opens its app on its main control.", "The right door, already on the right control. 🐒"],
     p: ["🔗 This puts all the ways to be with other people in one place. People who are here, deals, contests, and rooms. You can pick the one that feels okay today.", "A door to the right app, and it opens on the part you wanted. ❄️"],
   },
