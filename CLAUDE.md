@@ -4805,3 +4805,16 @@ Backend first (`journalz_media.py`; its CLAUDE.md has the rules). `src/journalMe
 ## New features are announced (Corey, Dec 2026)
 
 Backend `whatsnew.py`. **When you ship a new app or a big feature, add its row to `whatsnew.FEATURES` there**, with its line in all five voices. The bell shows it as "New" with a **Take a look** button (`notifTarget`, `new:<key>:<tab>`). The words arrive already in the voice the member picked in VoiceZ; this side writes none of them.
+
+## VideoZ wave: captions and lyrics — SRT / VTT in and out, and tapped in to the song
+
+`src/videoedit/captions.js` (pure, `captions.test.mjs`), `Captions.jsx` (the panel, `data-tour="videoz-captions"`, and the timeline's caption lane). On the device, free at every tier, no backend change.
+
+- **Captions are not clips.** They are their own list on the project (`captions`, a key only a captioned project carries), because a project holds 80 clips and a song can have more lines. They follow the video's clock, so **moving a clip does not move them**; the panel
+  says so and "Move them all" shifts the set (it stops at 0:00 with the spacing kept). At most `MAX_CUES` (1000), the page's bound, not a plan's.
+- **One schedule**: `activeAt` returns `caption`, drawn last over everything and dimmed by the whole-video fade, so preview and export match. Unticking "Draw them on the video" exports clean, for uploading the .srt beside it.
+- **Files are read as plain text**: tags, voices, styles and positions are dropped. A block whose times can't be read, a caption cut to three lines or 200 characters, and anything past the bound are counted and said.
+- **Tap your lyrics in**: paste lines, play, tap as each starts; a line lasts until the next tap or **Clear the screen**, the last one 4 seconds. [Chorus]-style lines are left out. It replaces only the stretch it covers. Taps read the engine's clock, not a click time.
+- A line with no spaces (Japanese) wraps between characters. VideoZ's older titles still wrap by word only.
+- Driven at 412px and 320px: import with a broken block, both looks of the frame by pixel, a refused edit, shift, .srt out, tapping, undo, and an exported file with the caption in it. **Not checked:** YouTube accepting the files, tapping on a real phone, Safari.
+- Not built: captions written by AI from the sound (it needs a provider run with timings and a price), word-by-word highlighting, captions in the VideoZ project after the tab closes (nothing in VideoZ outlives the tab).
