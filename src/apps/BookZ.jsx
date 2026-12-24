@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Bookmark, Headphones, Loader2, Pause, Play, Search
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { chapterAt, clampLine, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken } from "../bookPlayer.js";
+import { personaShelves } from "../bookSkills.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
@@ -10,6 +11,7 @@ import BookCover from "../components/BookCover.jsx";
 import RunPrice from "../components/RunPrice.jsx";
 import SpeakingIn from "../components/SpeakingIn.jsx";
 import { clearLanding, peekLanding } from "../landing.js";
+import { PERSONA_LABELS } from "../personaSkills.js";
 import { IN_SHELL } from "../standalone.js";
 
 // BookZ — any book in 5, 10 or 15 minutes, read to you.
@@ -383,6 +385,7 @@ export default function BookZ() {
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
   const [genre, setGenre] = useState("");
+  const [persona, setPersona] = useState("");   // a PersonaZ key: the shelves become its skills
   const [found, setFound] = useState(null);     // { q, books, note }
   const [finding, setFinding] = useState(false);
   const [open, setPage] = useState(null);       // the book on screen
@@ -475,9 +478,16 @@ export default function BookZ() {
           {finding ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />} Search</button>
       </form>
 
+      <label className="block max-w-sm text-sm text-white/70" data-tour="bookz-persona">Books for your skills
+        <select className="neon-input mt-1 w-full" data-nomemo="true" value={persona} onChange={(e) => { setPersona(e.target.value); setGenre(""); setQ(""); }}>
+          <option value="">Every book</option>
+          {Object.entries(PERSONA_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+      </label>
+
       <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Genre" data-tour="bookz-shelves">
         {["", ...d.genres].map((g) => (
-          <button key={g || "all"} type="button" aria-pressed={genre === g} onClick={() => { setGenre(g); if (searched) setQ(""); }}
+          <button key={g || "all"} type="button" aria-pressed={genre === g} onClick={() => { setGenre(g); setPersona(""); if (searched) setQ(""); }}
                   className={`min-h-[40px] shrink-0 rounded-full border px-4 text-sm transition ${genre === g ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/20 text-white/75 hover:border-white/50"}`}>{g || "All"}</button>
         ))}
       </div>
@@ -491,12 +501,21 @@ export default function BookZ() {
             {list.map((b) => <li key={b.key}><Tile book={b} note={note(b)} onOpen={setOpen} /></li>)}
           </ul>
         </section>
+      ) : persona ? (
+        personaShelves(persona, d.books).map(({ category, books: rows }) => (
+          <section key={category} className="space-y-3">
+            <h3 className="font-display text-lg font-extrabold text-white">{category}</h3>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-4">
+              {rows.map(({ book, skills }) => <li key={book.key}><Tile book={book} note={note(book)} onOpen={setOpen} /><p className="mt-1 text-[12px] leading-snug text-white/70">For {skills.join(", ")}</p></li>)}
+            </ul>
+          </section>
+        ))
       ) : (
         <>
           <Shelf title="Keep listening" books={d.mine.filter((m) => m.at > 0).map((m) => m.book)} onOpen={setOpen}
                  note={(b) => { const m = d.mine.find((x) => x.book.key === b.key); return `${Math.round(m.at / Math.max(1, m.of) * 100)}% heard`; }} />
           <Shelf title="Ready to hear, free" books={books.filter((b) => d.ready[b.key])} note={note} onOpen={setOpen} />
-          {d.genres.map((g) => <Shelf key={g} title={g} books={d.books.filter((b) => b.genre === g)} note={note} onOpen={setOpen} onAll={() => setGenre(g)} />)}
+          {d.genres.map((g) => <Shelf key={g} title={g} books={d.books.filter((b) => b.genre === g)} note={note} onOpen={setOpen} onAll={() => { setGenre(g); setPersona(""); }} />)}
         </>
       )}
       </>}

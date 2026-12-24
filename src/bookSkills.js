@@ -1,0 +1,181 @@
+// Which books on BookZ's shelves are for which PersonaZ skill, so every persona and every skill in personaSkills.js has at
+// least one. The books, covers and summaries are the server's (apps/economy/bookz_catalog.py); this only holds their keys,
+// and a key the server does not send is skipped.
+//
+// `*` is a category's own books: what any skill in it falls back to. A skill is listed only when a book fits it better.
+// Some software has no book worth a summary (Luna, Waveform, Affinity...), so it gets the craft's own guide.
+import { PERSONA_SKILLS } from "./personaSkills.js";
+
+const DAWS = {
+  "*": ["home-recording-for-musicians-for-dummies"], any_daw: ["home-recording-for-musicians-for-dummies", "modern-recording-techniques"],
+  ableton: ["making-music"], bitwig: ["making-music", "dance-music-manual"], flstudio: ["fl-studio-cookbook"], reason: ["dance-music-manual"],
+  audacity: ["the-book-of-audacity"], garageband: ["garageband-for-dummies"], logic: ["logic-pro-x-for-dummies"], protools: ["pro-tools-all-in-one-for-dummies"],
+  audition: ["producing-great-sound-for-film-and-video"], reaper: ["mixing-secrets-for-the-small-studio"], cubase: ["modern-recording-techniques"],
+  studioone: ["modern-recording-techniques"], waveform: ["mixing-secrets-for-the-small-studio"],
+};
+const ACTING = {
+  "*": ["an-actor-prepares"], any_acting: ["an-actor-prepares", "respect-for-acting"], scene_work: ["sanford-meisner-on-acting"],
+  character_development: ["the-power-of-the-actor", "respect-for-acting"], monologues: ["audition"], improv: ["impro", "truth-in-comedy"],
+  stage_acting: ["respect-for-acting"], screen_acting: ["acting-in-film"], emotional_range: ["the-intent-to-live"],
+};
+const SCREEN = {
+  "*": ["story"], any_genre: ["story", "save-the-cat"], drama: ["story"], comedy: ["the-comic-toolbox", "born-standing-up"], action: ["save-the-cat"],
+  thriller: ["hitchcock"], scifi: ["dune", "neuromancer"], fantasy: ["the-hobbit"], horror: ["danse-macabre", "frankenstein"],
+  romance: ["pride-and-prejudice"], indie: ["rebel-without-a-crew"],
+};
+const POSTING = {
+  "*": ["crushing-it"], any_content: ["crushing-it", "show-your-work"], selfies: ["read-this-if-you-want-to-take-great-photographs"],
+  tiktok: ["contagious"], instagram_reels: ["crushing-it"], youtube_shorts: ["youtube-secrets"],
+};
+
+export const SKILL_BOOKS = {
+  indieartist: {
+    "String Instruments": {
+      "*": ["guitar-for-dummies"], any_string: ["guitar-for-dummies", "the-inner-game-of-music"], electric_guitar: ["fretboard-logic"], bass_guitar: ["bass-guitar-for-dummies"],
+      ukulele: ["ukulele-for-dummies"], banjo: ["banjo-for-dummies"], mandolin: ["mandolin-for-dummies"], violin: ["violin-for-dummies"],
+      viola: ["playing-the-viola"], cello: ["cello-technique"], double_bass: ["the-evolving-bassist"], harp: ["the-harp"],
+    },
+    "Keyboard Instruments": {
+      "*": ["piano-for-dummies"], acoustic_piano: ["the-art-of-piano-playing"], synthesizer: ["analog-days", "how-to-make-a-noise"], organ: ["all-the-stops"],
+      harpsichord: ["essay-on-the-true-art-of-playing-keyboard-instruments"], accordion: ["squeeze-this"],
+    },
+    "Percussion Instruments": { "*": ["drums-for-dummies"], drums_snare: ["stick-control"], drums_bass: ["bass-drum-control"], cymbals: ["the-cymbal-book"] },
+    "Rapping": {
+      "*": ["the-rap-year-book"], any_rapping: ["how-to-rap", "book-of-rhymes"], alternative_rap: ["dilla-time"], boom_bap: ["check-the-technique"], chopper: ["how-to-rap"],
+      conscious_rap: ["decoded"], crunk: ["third-coast"], snap: ["third-coast"], drill: ["ballad-of-the-bullet"], g_funk: ["original-gangstas"], gangsta_rap: ["original-gangstas"],
+      hardcore_hip_hop: ["the-tao-of-wu"], jazz_rap: ["go-ahead-in-the-rain"], mumble_rap: ["rap-capital"], old_school: ["can-t-stop-won-t-stop"], trap: ["the-autobiography-of-gucci-mane"],
+    },
+    "Singing": {
+      "*": ["singing-for-dummies"], any_singing: ["set-your-voice-free", "singing-for-dummies"], bass: ["the-structure-of-singing"], baritone: ["discover-your-voice"],
+      tenor: ["the-structure-of-singing"], countertenor: ["the-naked-voice"], contralto: ["the-diagnosis-and-correction-of-vocal-faults"], alto: ["the-contemporary-singer"],
+      mezzo_soprano: ["vocal-workouts-for-the-contemporary-singer"], soprano: ["the-naked-voice"],
+    },
+    "Performance": {
+      "*": ["the-inner-game-of-music"], any_performance: ["effortless-mastery"], songwriting: ["writing-better-lyrics", "how-to-write-one-song"], vocals: ["the-contemporary-singer"],
+      freestyle: ["how-to-rap"], touring: ["tour-smart"],
+    },
+    "Release Craft": {
+      "*": ["how-to-make-it-in-the-new-music-business"], cover_art: ["100-best-album-covers"], playlist_pitching: ["hit-makers"], fan_building: ["superfans"],
+    },
+  },
+  producer: {
+    "Music DAWs": DAWS,
+    "Production Techniques": {
+      "*": ["the-music-producer-s-handbook"], any_production: ["the-music-producer-s-handbook", "behind-the-glass"], beat_making: ["dilla-time", "making-beats"], sampling: ["creative-license", "making-beats"],
+      sound_design: ["sound-design"], arrangement: ["the-study-of-orchestration"], synthesis: ["how-to-make-a-noise"], drum_programming: ["dance-music-manual"],
+    },
+  },
+  mixengineer: {
+    "Music DAWs": DAWS,
+    "Engineering Skills": {
+      "*": ["the-mixing-engineer-s-handbook"], mixing: ["mixing-secrets-for-the-small-studio", "zen-and-the-art-of-mixing"], mastering: ["mastering-audio", "the-mastering-engineer-s-handbook"],
+      vocal_tuning: ["mixing-secrets-for-the-small-studio"], stem_prep: ["modern-recording-techniques"],
+    },
+  },
+  ghostwriter: {
+    "Writing": {
+      "*": ["writing-better-lyrics"], any_writing: ["on-writing", "bird-by-bird", "the-war-of-art"], bars: ["book-of-rhymes"], hooks: ["the-song-machine"], toplines: ["melody-in-songwriting"],
+      storytelling: ["story"], concept_development: ["tunesmith"], punch_ins: ["how-to-rap"],
+    },
+  },
+  designer: {
+    "Design Software": {
+      "*": ["the-non-designer-s-design-book"], photoshop: ["photoshop-compositing-secrets"], illustrator: ["vector-basic-training"], indesign: ["indesign-type"], figma: ["don-t-make-me-think"],
+      coreldraw: ["vector-basic-training"], affinity: ["vector-basic-training"], sketch: ["don-t-make-me-think"], blender: ["blender-for-dummies"], after_effects_design: ["creating-motion-graphics-with-after-effects"],
+    },
+    "Design Skills": {
+      "*": ["universal-principles-of-design"], cover_art_design: ["100-best-album-covers"], composition: ["grid-systems-in-graphic-design"], color_theory: ["interaction-of-color"],
+      typography: ["thinking-with-type", "the-elements-of-typographic-style"], brand_identity: ["designing-brand-identity", "logo-design-love"], ui_ux: ["the-design-of-everyday-things", "don-t-make-me-think"],
+      visual_storytelling: ["understanding-comics"], icon_design: ["the-icon-handbook"],
+    },
+  },
+  videographer: {
+    "Video Software": { "*": ["in-the-blink-of-an-eye"], resolve: ["color-correction-handbook"], aftereffects: ["creating-motion-graphics-with-after-effects"], obs: ["youtube-secrets"] },
+    "Video Skills": {
+      "*": ["the-filmmaker-s-handbook"], filming: ["how-to-shoot-video-that-doesn-t-suck"], cinematography: ["the-five-c-s-of-cinematography", "cinematography-theory-and-practice"],
+      camera_operation: ["cinematography-theory-and-practice"], lighting: ["set-lighting-technician-s-handbook", "light-science-and-magic"], audio_capture: ["producing-great-sound-for-film-and-video"],
+      editing: ["in-the-blink-of-an-eye"], color_grading: ["color-correction-handbook"], motion_graphics: ["creating-motion-graphics-with-after-effects"], storyboarding: ["directing-the-story"],
+      music_video: ["money-for-nothing"], social_optimization: ["youtube-secrets"], drone: ["the-complete-guide-to-drones"],
+    },
+  },
+  developer: {
+    "Languages": {
+      "*": ["the-pragmatic-programmer"], python: ["automate-the-boring-stuff-with-python"], javascript: ["eloquent-javascript"], typescript: ["programming-typescript"], java: ["effective-java"],
+      csharp: ["c-in-depth"], cpp: ["effective-modern-c"], go: ["the-go-programming-language"], rust: ["the-rust-programming-language"], swift: ["swift-programming"], kotlin: ["kotlin-in-action"],
+    },
+    "Build Skills": {
+      "*": ["clean-code"], frontend: ["eloquent-javascript", "don-t-make-me-think"], backend: ["designing-data-intensive-applications"], mobile: ["kotlin-in-action", "swift-programming"],
+      audio_dsp: ["designing-audio-effect-plug-ins-in-c"], apis: ["designing-data-intensive-applications"], devops: ["the-phoenix-project"],
+    },
+  },
+  actor: { "Acting": ACTING, "TV/Film Genres": SCREEN, "Content": POSTING },
+  actress: { "Acting": ACTING, "TV/Film Genres": SCREEN, "Content": POSTING },
+  dancer: {
+    "Dance Styles": {
+      "*": ["foundation-b-boys-b-girls-and-hip-hop-culture-in-new-york"], any_dance: ["the-creative-habit"], ballet: ["apollo-s-angels"], contemporary: ["blood-memory"], jazz: ["jazz-dance"],
+      street_jazz: ["jazz-dance"], latin: ["spinning-mambo-into-salsa"], tap: ["what-the-eye-hears"],
+    },
+    "Performance": {
+      "*": ["life-in-motion"], any_performance: ["the-creative-habit"], choreography: ["the-intimate-act-of-choreography", "the-creative-habit"], video_dance: ["money-for-nothing"],
+      teaching: ["dance-teaching-methods-and-curriculum-design"],
+    },
+  },
+  mime: {
+    "Performance": {
+      "*": ["mime-spoken-here"], lipsync: ["acting-in-film"], selfie: ["read-this-if-you-want-to-take-great-photographs"], dance: ["the-creative-habit"], drama: ["an-actor-prepares"],
+      comedy: ["truth-in-comedy", "born-standing-up"], character_movement: ["the-moving-body"],
+    },
+  },
+  director: {
+    "Direction": {
+      "*": ["making-movies"], any_direction: ["making-movies", "on-directing-film"], shot_calling: ["film-directing-shot-by-shot"], talent_direction: ["directing-actors"],
+      scene_blocking: ["film-directing-shot-by-shot"], treatment_writing: ["save-the-cat"], set_management: ["making-movies", "the-checklist-manifesto"],
+    },
+  },
+  manager: {
+    "Leadership": {
+      "*": ["the-making-of-a-manager"], any_leadership: ["the-making-of-a-manager", "artist-management-for-the-music-business"], strategic_planning: ["good-strategy-bad-strategy"],
+      team_leadership: ["the-five-dysfunctions-of-a-team"], communication: ["crucial-conversations"], conflict_resolution: ["getting-to-yes"], decision_making: ["decisive"],
+    },
+    "Operations": {
+      "*": ["artist-management-for-the-music-business"], project_management: ["getting-things-done"], performance_tracking: ["measure-what-matters"], resource_management: ["all-you-need-to-know-about-the-music-business"],
+      release_planning: ["how-to-make-it-in-the-new-music-business"],
+    },
+  },
+  arscout: {
+    "Scouting": {
+      "*": ["the-soundtrack-of-my-life"], any_scouting: ["the-soundtrack-of-my-life", "hit-men"], talent_spotting: ["moneyball"], market_analysis: ["hit-makers"],
+      deal_structuring: ["all-you-need-to-know-about-the-music-business", "music-money-and-success"], roster_building: ["who"], trend_reading: ["the-tipping-point", "superforecasting"],
+    },
+  },
+  weightlifter: {
+    "Coaching": {
+      "*": ["starting-strength"], any_coaching: ["the-new-encyclopedia-of-modern-bodybuilding", "strength-training-anatomy"], personal_training: ["bigger-leaner-stronger"], program_design: ["practical-programming-for-strength-training"],
+      powerlifting: ["power-to-the-people"], olympic_lifting: ["olympic-weightlifting"], mobility: ["becoming-a-supple-leopard"],
+    },
+    "Space": { "*": ["the-new-rules-of-lifting"] },
+  },
+};
+
+/** The book keys for one skill. */
+export function booksForSkill(persona, category, skill) {
+  const c = SKILL_BOOKS[persona]?.[category];
+  return c?.[skill] || c?.["*"] || [];
+}
+
+/** One persona's books by category: [{ category, books: [{ book, skills: [labels] }] }]. A book for several skills is listed
+ *  once and names them. `books` is what the server sent. */
+export function personaShelves(persona, books) {
+  const known = new Map(books.map((b) => [b.key, b]));
+  return Object.entries(PERSONA_SKILLS[persona] || {}).map(([category, skills]) => {
+    const rows = new Map();
+    for (const [skill, label] of Object.entries(skills)) {
+      for (const k of booksForSkill(persona, category, skill)) {
+        if (!known.has(k)) continue;
+        if (!rows.has(k)) rows.set(k, { book: known.get(k), skills: [] });
+        rows.get(k).skills.push(label);
+      }
+    }
+    return { category, books: [...rows.values()] };
+  }).filter((x) => x.books.length);
+}
