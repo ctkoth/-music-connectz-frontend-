@@ -30,6 +30,7 @@ import SendToPost from "../components/SendToPost.jsx";
 import RangeAsk from "../components/RangeAsk.jsx";
 import UsualHint from "../components/UsualHint.jsx";
 import { handOff, onHandoff } from "../handoff.js";
+import { takeTrackOutcome } from "../soundcloudCoach.js";
 import { goToSpot, openMember, spotlight } from "../goto.js";
 import CoachVoice from "../components/CoachVoice.jsx";
 import { playSound } from "../sound.js";
@@ -384,6 +385,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     if (result && resultRef.current) resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [result]);
   const [msg, setMsg] = useState("");
+  // Back from SoundCloud after "Coach this track": show the score, or why not.
+  useEffect(() => {
+    if (trial) return;
+    const o = takeTrackOutcome(appKey);
+    if (!o) return;
+    if (o.out) setResult(o.out); else setMsg(o.error);
+  }, [appKey, trial]);
   // Why the recorder stopped itself, when it did. Kept apart from `msg`: an
   // auto-stop is not an error — the take is good, it just ended on its own, and
   // dressing it in the red warning box would read as a failure.

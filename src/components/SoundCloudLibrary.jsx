@@ -36,9 +36,9 @@ function RowOptions({ row, coachOnly = false }) {
   }, [row.id]);
   if (err) return <p role="alert" className="text-[11px] text-mcz-ember">{err}</p>;
   if (!data) return <p className="flex items-center gap-2 text-[11px] text-white/60"><Loader2 className="animate-spin" size={12} /> Loading options…</p>;
-  // coachOnly: just the coach doors (the server marks a SoundCloud-only one `own_copy`),
+  // coachOnly: just the coach doors (the server marks a SoundCloud-only one `own_copy`, or `coach_soundcloud`),
   // so "Coach it" is one short list instead of every door a post has.
-  const destinations = coachOnly ? (data.destinations || []).filter((d) => d.own_copy) : data.destinations;
+  const destinations = coachOnly ? (data.destinations || []).filter((d) => d.own_copy || d.action === "coach_soundcloud") : data.destinations;
   if (coachOnly && !destinations.length) {
     return <p className="text-[11px] text-white/55">The coach can't take this one from here. Open its options for what it can do.</p>;
   }

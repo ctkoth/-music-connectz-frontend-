@@ -120,7 +120,7 @@ export function isInAppBrowser() {
 // flow's endpoint instead of logging anybody in. `clearFlowMarkers()` is
 // called by whichever flow starts next, so only the one actually in progress
 // is ever set.
-export const FLOW_MARKERS = ["mcz_sc_import", "mcz_oauth_connect"];
+export const FLOW_MARKERS = ["mcz_sc_import", "mcz_oauth_connect", "mcz_sc_coach"];
 export function clearFlowMarkers() {
   FLOW_MARKERS.forEach((k) => sessionStorage.removeItem(k));
 }

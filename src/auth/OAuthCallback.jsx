@@ -5,6 +5,7 @@ import { useAuth } from "./AuthContext.jsx";
 import AccountChoice, { choiceRoutes } from "./AccountChoice.jsx";
 import { AuthShell } from "./AuthShell.jsx";
 import { finishImport, importPending } from "../SoundCloudImport.jsx";
+import { finishTrackCoach, trackCoachPending } from "../soundcloudCoach.js";
 import { finishConnect, connectPending } from "../connectOAuth.js";
 import { REDIRECT } from "../oauthProviders.jsx";
 import { isAppHandoff, appReturnUrl, callbackParams } from "../externalAuth.js";
@@ -66,6 +67,12 @@ export default function OAuthCallback() {
         // is spent on. Checked before the sign-in exchange because a code is
         // single-use: spending it on a sign-in would leave the import with
         // nothing to present.
+        // "Coach this track" spends the code the same single-use way.
+        if (trackCoachPending()) {
+          navigate(`/${await finishTrackCoach(code, verifier)}`);
+          return;
+        }
+
         if (importPending()) {
           const out = await finishImport(code, verifier);
           navigate(`/post?imported=${out?.imported ?? 0}`);

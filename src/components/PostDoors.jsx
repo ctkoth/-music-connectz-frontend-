@@ -13,6 +13,7 @@ import { asList } from "../shape.js";
 import { PROMPTZ } from "../resources.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
+import { startTrackCoach } from "../soundcloudCoach.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 
@@ -147,6 +148,11 @@ export function usePostDoors(post, onFlash) {
     try {
       if (d.action === "deal") return await takeToCollabZ(d.target);
       if (d.action === "distribute") return await distribute(d.target);
+      // The member's own SoundCloud track: off to SoundCloud to allow it once.
+      // The price is on the row they just tapped.
+      if (d.action === "coach_soundcloud") {
+        return await startTrackCoach(d.app, d.carry.soundcloud_post_id);
+      }
       if (d.action === "open") {
         // Nothing to carry: a SoundCloud post is a player and has no file. The coach
         // opens on its recorder and the member attaches their own copy there.
