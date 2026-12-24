@@ -58,6 +58,8 @@ import LiftProgress from "../components/LiftProgress.jsx";
 import PlateCalc from "../components/PlateCalc.jsx";
 import BodiezCalendar from "../components/BodiezCalendar.jsx";
 import LiftNote from "../components/LiftNote.jsx";
+import LiftRest, { saveLiftRest, useLiftRests } from "../components/LiftRest.jsx";
+import { nudged, ownRest, restTarget, withRests } from "../liftRest.js";
 import Measurements from "../components/Measurements.jsx";
 import SharedRoutines from "../components/SharedRoutines.jsx";
 import EquipmentFit from "./EquipmentFit.jsx";
@@ -1481,10 +1483,16 @@ function RestTimer({ sets, goals, routineGoal, hold = "", nextName = "", alerts 
     try { return Number(localStorage.getItem(REST_KEY)) || 90; } catch { return 90; }
   });
   const goal = goalKey ? asDict(goals)[goalKey] : null;
-  const target = goal?.rest_seconds || custom;
+  const workoutRest = goal?.rest_seconds || custom;
+  // A lift's own rest beats the workout's; `nudge` is what was added or taken off since this set was logged.
+  const restInfo = useLiftRests();
+  const [nudge, setNudge] = useState(null);
+  const [restErr, setRestErr] = useState("");
   const [alerted, setAlerted] = useState(null);
   const last = sets.reduce((a, s) => (s.created_at && (!a || s.created_at > a.created_at) ? s : a), null);
   const elapsed = last ? sinceLogged(new Date(last.created_at).getTime(), Date.now(), serverSkewMs) : 0;
+  const own = ownRest(restInfo?.rests, last?.exercise_id);
+  const target = restTarget(own, workoutRest, nudge, last?.id);
   const { left, over, done } = restClock(elapsed, target);
 
   // Unlock the beep on the member's own taps. A browser starts audio suspended unless a
@@ -1550,6 +1558,16 @@ function RestTimer({ sets, goals, routineGoal, hold = "", nextName = "", alerts 
   const pickGoal = (k) => { setGoalKey(k); save(REST_GOAL_KEY, k); };
   const pick = (t) => { setCustom(t); pickGoal(""); save(REST_KEY, String(t)); };
   const pct = Math.min(100, (elapsed / target) * 100);
+  // What "always" would keep: this rest with its +15s, unless it was skipped or is out of the server's range.
+  const keepable = alerted === last.id || target < (restInfo?.min || 5) || target > (restInfo?.max || 900) ? workoutRest : target;
+  const saveRest = async (v) => {
+    setRestErr("");
+    try {
+      await saveLiftRest(last.exercise_id, v);
+      // A rest that is already over stays over: changing the setting must not start its clock again.
+      setNudge(done ? { id: last.id, add: elapsed - (v || workoutRest) } : null);
+    } catch (e) { setRestErr(e.message || "That didn't save."); }
+  };
 
   // The rest length is chosen the same way whether the clock is running or a superset is waiting on its
   // second lift, so the choices (and the sound check) are one block shown in both.
@@ -1577,7 +1595,7 @@ function RestTimer({ sets, goals, routineGoal, hold = "", nextName = "", alerts 
         <span className="text-[11px] text-white/55">Or:</span>
         {REST_PRESETS.map((t) => (
           <button key={t} onClick={() => pick(t)}
-                  className={`pill !py-1 text-[11px] ${!goal && t === target ? "ring-1 ring-mcz-cyan text-mcz-cyan" : ""}`}>
+                  className={`pill !py-1 text-[11px] ${!goal && t === workoutRest ? "ring-1 ring-mcz-cyan text-mcz-cyan" : ""}`}>
             {clock(t)}
           </button>
         ))}
@@ -1610,6 +1628,23 @@ function RestTimer({ sets, goals, routineGoal, hold = "", nextName = "", alerts 
       <div className="h-1.5 rounded-full bg-white/10">
         <div className={`h-full rounded-full ${done ? "bg-emerald-400" : "bg-mcz-cyan"}`} style={{ width: `${pct}%` }} />
       </div>
+      <div className="flex flex-wrap items-center gap-1.5" data-tour="bodiez-rest-nudge">
+        {!done && [-15, 15].map((n) => (
+          <button key={n} type="button" className="pill !py-1 text-[11px]" onClick={() => setNudge(nudged(nudge, last.id, n))}
+                  aria-label={n > 0 ? "Add 15 seconds to this rest" : "Take 15 seconds off this rest"}>{n > 0 ? "+" : "−"}15 s</button>
+        ))}
+        {/* Skipping marks the set as already alerted, so ending a rest early never beeps. */}
+        {!done && <button type="button" className="pill !py-1 text-[11px]" onClick={() => { setAlerted(last.id); setNudge(nudged(nudge, last.id, elapsed - target)); }}>Skip rest</button>}
+        {restInfo?.steps && (own ? (
+          <span className="text-[11px] text-white/60">{clock(own)} is {last.exercise_name || "this lift"}'s own rest.{" "}
+            <button type="button" className="text-mcz-cyan hover:underline" onClick={() => saveRest(null)}>Use the workout's ({clock(workoutRest)})</button></span>
+        ) : (
+          <button type="button" className="text-[11px] text-mcz-cyan hover:underline" title={restInfo.note} onClick={() => saveRest(keepable)}>
+            Always rest {clock(keepable)} after {last.exercise_name || "this lift"} · free</button>
+        ))}
+      </div>
+      {restErr && <p role="alert" className="text-[11px] text-mcz-ember">{restErr}</p>}
+      {own && <p className="text-[11px] text-white/55">The choices below are for lifts without their own rest.</p>}
       {choices(done ? "Rested — go." : "Beeps when it hits 0:00. Logging your next set saves the rest you actually took.")}
     </div>
   );
@@ -1721,6 +1756,7 @@ function LoggerRow({ planned, doneSets, onLogSet, onUndoSet = null, onRelabel = 
         )}
       </div>
       <LiftNote exerciseId={planned.exercise_id} />
+      <LiftRest exerciseId={planned.exercise_id} name={planned.name} />
       {progressOpen && (
         <div className="rounded-lg border border-white/10 bg-black/20 p-2.5">
           <LiftProgress exerciseId={planned.exercise_id} side={side} unit={unit} compact barbell={planned.equipment === "barbell"} boxWeight={weight === "" ? null : weight} />
@@ -3885,16 +3921,17 @@ const PER_MUSCLE = [1, 2, 3, 4, 5, 6];
 // being built, so the length is known before it is saved — not found out an
 // hour into the session. Renders nothing when there is nothing to estimate.
 function RoutineTime({ items, restSeconds, className = "" }) {
-  const label = fmtEstimate(estimateRoutineSeconds(items, restSeconds));
+  const rows = withRests(items, useLiftRests()?.rests);
+  const label = fmtEstimate(estimateRoutineSeconds(rows, restSeconds));
   if (!label) return null;
   return (
     <p className={`text-[11px] text-white/55 ${className}`}>
       <span className="font-semibold text-mcz-cyan">{label}</span>{" "}
-      <span className="text-white/50">{routineTimeNote(restSeconds)}</span>
+      <span className="text-white/50">{routineTimeNote(restSeconds, rows.some((r) => r.rest))}</span>
     </p>
   );
 }
-const goalItems = (picks, goal) => picks.map(() => ({ sets: goal ? goal.sets : 3, reps: goal ? goal.reps_low : 10 }));
+const goalItems = (picks, goal) => picks.map((p) => ({ exercise_id: p?.id, sets: goal ? goal.sets : 3, reps: goal ? goal.reps_low : 10 }));
 function PerMuscleSelect({ value, onChange }) {
   return (
     <select className="max-w-full rounded-lg border border-white/[0.08] bg-black/40 px-2 py-1.5 text-xs text-white outline-none"

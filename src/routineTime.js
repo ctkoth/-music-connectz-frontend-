@@ -10,7 +10,7 @@ export const REP_SECONDS = 3;       // one controlled rep
 export const SETUP_SECONDS = 60;    // change the load, find the machine, get set
 export const DEFAULT_REST_SECONDS = 90;
 
-/** items: [{ sets, reps }] (strings are fine — the designer holds text boxes). */
+/** items: [{ sets, reps, rest? }] — `rest` is that lift's own rest and beats the routine's (strings are fine — the designer holds text boxes). */
 export function estimateRoutineSeconds(items, restSeconds) {
   const rest = Number.isFinite(restSeconds) && restSeconds > 0 ? restSeconds : DEFAULT_REST_SECONDS;
   let total = 0;
@@ -18,7 +18,7 @@ export function estimateRoutineSeconds(items, restSeconds) {
     const sets = Math.max(0, Math.floor(Number(it?.sets)) || 0);
     const reps = Math.max(0, Math.floor(Number(it?.reps)) || 0);
     if (!sets || !reps) continue;
-    total += SETUP_SECONDS + sets * reps * REP_SECONDS + (sets - 1) * rest;
+    total += SETUP_SECONDS + sets * reps * REP_SECONDS + (sets - 1) * (Number(it.rest) > 0 ? Number(it.rest) : rest);
   }
   return total;
 }
@@ -30,7 +30,7 @@ export function fmtEstimate(seconds) {
   return min >= 60 ? `≈ ${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ""}`.trim() : `≈ ${min} min`;
 }
 
-export function routineTimeNote(restSeconds) {
+export function routineTimeNote(restSeconds, own = false) {
   const rest = Number.isFinite(restSeconds) && restSeconds > 0 ? restSeconds : DEFAULT_REST_SECONDS;
-  return `Estimate: ${REP_SECONDS} s a rep, ${rest} s rest between sets, ${SETUP_SECONDS / 60} min to set up each exercise.`;
+  return `Estimate: ${REP_SECONDS} s a rep, ${rest} s rest between sets${own ? " (or a lift's own rest where you set one)" : ""}, ${SETUP_SECONDS / 60} min to set up each exercise.`;
 }

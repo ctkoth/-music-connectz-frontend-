@@ -7,6 +7,6 @@ export const LILITH_TAB_INFO = {
   upcoming: "❗ Upcoming shows tasks you have scheduled for a date still to come.",
   anytime: "👐🏼 Anytime is for tasks you can do whenever, without committing them to a day.",
   someday: "❓ Someday is for tasks and ideas you may want to do later but do not want active in your workflow right now.",
-  logbook: "🧾 Finished tasks move to the Logbook, so you can look back at what you got done.",
+  logbook: "🧾 Finished tasks move to the Logbook, newest first, so you can look back at what you got done. Ticked one by mistake? Reopen it, free.",
   trash: "🚮 Deleted tasks go to the Trash first and can be restored. Emptying it removes them for good, and anything left is cleared after 30 days.",
 };
