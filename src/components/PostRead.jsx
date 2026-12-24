@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { shareLink } from "../shareText.js";
-import { readPostBody, readPostUrl, readPreviewUrl, sourceLine } from "../readPost.js";
+import { canIncludeTrack, readPostBody, readPostUrl, readPreviewUrl, sourceLine } from "../readPost.js";
+import { uploadWork } from "../uploadWork.js";
 
 // "Post this read": the coach's read of somebody else's track as a post. The server built the text from a token minted
 // when the read was made, and shows it here first — what the post will say is what it says. Free; one of the day's
-// submissions, with the real numbers. It never carries their recording, and it says in the post that it is an AI read
-// of somebody else's work and not the member's own performance.
-export default function PostRead({ appKey, token, onClose }) {
+// submissions, with the real numbers. It says in the post that it is an AI read of somebody else's work and not the
+// member's own performance. The track itself rides with it only when ticked, and an attached file only with their OK.
+export default function PostRead({ appKey, token, file = null, onClose }) {
+  const [include, setInclude] = useState(false);
+  const [permission, setPermission] = useState(false);
   const [info, setInfo] = useState(null);
   const [err, setErr] = useState("");
   const [vis, setVis] = useState("public");
@@ -19,7 +22,15 @@ export default function PostRead({ appKey, token, onClose }) {
 
   async function post() {
     setBusy(true); setErr("");
-    try { setDone(await api(readPostUrl(appKey), { method: "POST", body: readPostBody(token, vis) })); }
+    try {
+      let mediaUrl = "";
+      if (include && info.track?.kind === "file") {
+        const slot = file.type?.startsWith("video/") ? "video" : "audio";
+        const { work } = await uploadWork({ [`${slot}_blob`]: file });
+        mediaUrl = work[`${slot}_url`];
+      }
+      setDone(await api(readPostUrl(appKey), { method: "POST", body: readPostBody(token, vis, { include, mediaUrl, permission }) }));
+    }
     catch (e) { setErr(e.message || "Couldn't post it."); }
     finally { setBusy(false); }
   }
@@ -56,12 +67,29 @@ export default function PostRead({ appKey, token, onClose }) {
           <option value="restricted">Members only</option>
         </select>
       </label>
+      {info.track && (
+        <div className="space-y-1" data-read-track>
+          {canIncludeTrack(info.track, file) && (
+            <label className="flex items-start gap-2 text-[12px] text-white/80">
+              <input type="checkbox" className="mt-0.5" checked={include} onChange={(e) => setInclude(e.target.checked)} />
+              Include the track
+            </label>
+          )}
+          <p className="text-[11px] leading-relaxed text-white/55">{info.track.note}</p>
+          {include && info.track.needs_permission && (
+            <label className="flex items-start gap-2 text-[12px] text-white/80">
+              <input type="checkbox" className="mt-0.5" checked={permission} onChange={(e) => setPermission(e.target.checked)} />
+              {info.track.permission_label}
+            </label>
+          )}
+        </div>
+      )}
       <p className="text-[11px] text-white/55">
         Free · one of today's submissions ({s.used ?? 0} of {s.cap ?? "—"} used). {info.note}
       </p>
       {err && <p role="alert" className="text-[11px] text-mcz-ember">{err}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="neon-btn !w-auto px-4 text-xs" disabled={busy} onClick={post}>{busy ? "Posting…" : "Post it"}</button>
+        <button type="button" className="neon-btn !w-auto px-4 text-xs" disabled={busy || (include && info.track?.needs_permission && !permission)} onClick={post}>{busy ? "Posting…" : "Post it"}</button>
         <button type="button" className="text-[11px] text-white/60 underline" onClick={onClose}>Cancel</button>
       </div>
     </div>

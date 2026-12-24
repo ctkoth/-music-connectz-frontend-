@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readPostUrl, readPreviewUrl, readPostBody, readDoorUsable, sourceLine } from "./readPost.js";
+import { readPostUrl, readPreviewUrl, readPostBody, readDoorUsable, sourceLine, canIncludeTrack } from "./readPost.js";
 
 test("the preview carries the token in the query, encoded", () => {
   assert.equal(readPostUrl("singz"), "/api/singz/read/post/");
@@ -22,4 +22,13 @@ test("it says whose work the post is about", () => {
   assert.match(sourceLine({ kind: "link" }), /linked video/);
   assert.match(sourceLine({ kind: "file", label: "mix" }), /“mix”/);
   assert.equal(sourceLine(null), "");
+});
+
+test("the track is sent only when ticked, with the permission for an attached file", () => {
+  assert.deepEqual(readPostBody("t", "public", { include: false, mediaUrl: "/x", permission: true }), { token: "t", visibility: "public" });
+  assert.deepEqual(readPostBody("t", "restricted", { include: true, mediaUrl: "/x", permission: true }),
+    { token: "t", visibility: "restricted", include_track: true, media_url: "/x", permission: true });
+  assert.equal(canIncludeTrack({ available: true, kind: "file" }, null), false);
+  assert.equal(canIncludeTrack({ available: true, kind: "post" }, null), true);
+  assert.equal(canIncludeTrack({ available: false, kind: "post" }, {}), false);
 });

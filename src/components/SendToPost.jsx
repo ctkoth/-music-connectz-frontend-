@@ -8,7 +8,7 @@ import { readDoorUsable } from "../readPost.js";
 import PostTake from "./PostTake.jsx";
 import PostRead from "./PostRead.jsx";
 
-export default function SendToPost({ doors, appKey }) {
+export default function SendToPost({ doors, appKey, file = null }) {
   const [open, setOpen] = useState(false);
   const door = (Array.isArray(doors) ? doors : []).find((d) => d?.tab && shellHas(d.tab) && appKey
     && ((d.kind === "post_take" && d.id) || (d.kind === "post_read" && readDoorUsable(d, appKey))));
@@ -22,7 +22,7 @@ export default function SendToPost({ doors, appKey }) {
       {door.note && <p className="text-[11px] leading-relaxed text-white/55">{door.note}</p>}
       {open && (door.kind === "post_take"
         ? <PostTake appKey={appKey} take={{ id: door.id }} onClose={() => setOpen(false)} />
-        : <PostRead appKey={appKey} token={door.token} onClose={() => setOpen(false)} />)}
+        : <PostRead appKey={appKey} token={door.token} file={file} onClose={() => setOpen(false)} />)}
     </div>
   );
 }

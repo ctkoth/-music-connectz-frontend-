@@ -2032,7 +2032,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
-          {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} />}
+          {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} file={blob} />}
           {result.part?.label && (() => {
             const { mine, others } = splitParts(result.parts);
             return (

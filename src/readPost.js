@@ -9,8 +9,19 @@ export const readPostUrl = (appKey) => `/api/${appKey}/read/post/`;
 export const readPreviewUrl = (appKey, token) => `${readPostUrl(appKey)}?token=${encodeURIComponent(token)}`;
 
 /** The POST body. `visibility` is only ever public or members; anything else is public, like the take post. */
-export function readPostBody(token, visibility) {
-  return { token, visibility: visibility === "restricted" ? "restricted" : "public" };
+export function readPostBody(token, visibility, track) {
+  const body = { token, visibility: visibility === "restricted" ? "restricted" : "public" };
+  if (track?.include) {
+    body.include_track = true;
+    if (track.mediaUrl) body.media_url = track.mediaUrl;
+    if (track.permission) body.permission = true;
+  }
+  return body;
+}
+
+/** Whether the track can be ticked here: the server offers it, and for an attached file we still hold the file. */
+export function canIncludeTrack(offer, file) {
+  return !!offer?.available && (offer.kind !== "file" || !!file);
 }
 
 /** A post_read door is only usable with its token and a coach to post through. */

@@ -1017,7 +1017,10 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
               {showOpen ? "▴ options" : "▾ options"}
             </span>
           </button>
-          {post.derived && (
+          {post.derived?.kind === "shared" && (
+            <p className="text-[11px] text-white/50">Track by @{post.derived.author}, from "{post.derived.title}"</p>
+          )}
+          {post.derived && post.derived.kind !== "shared" && (
             <p className="text-[11px] text-white/50">
               {post.derived.kind === "cover" ? "🫴🏼 Cover" : "🔄 Remix"} of "{post.derived.title}" by @{post.derived.author}
             </p>

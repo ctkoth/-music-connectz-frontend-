@@ -33,6 +33,8 @@ export default function PublicPost() {
   usePageTitle(post?.title && `${post.title} — ${post.author}`,
                post?.description || (post?.author ? `A track by ${post.author}.` : ""));
   const [err, setErr] = useState("");
+  // A members-only post of somebody's track: the server names who shared it and nothing else.
+  const [sharer, setSharer] = useState("");
   const { user, loading } = useAuth();
   // `?stranger=1` is "open as a stranger sees it": the page is fetched with no
   // credentials, so the server answers exactly what it answers a visitor from
@@ -54,6 +56,7 @@ export default function PublicPost() {
       .then(setPost)
       .catch((e) => {
         if (e?.timedOut && tries > 0) return load(tries - 1);
+        if (e?.data?.members_only) setSharer(e.data.author);
         setErr(e.message || "That post isn't available.");
       });
     load(1);
@@ -75,7 +78,12 @@ export default function PublicPost() {
       {err && (
         <div className="neon-frame flex items-start gap-2 p-4 text-sm">
           <AlertCircle size={16} className="mt-0.5 shrink-0 text-mcz-ember" />
-          <div><p className="text-white/80">{err}</p><Link to="/" className="text-mcz-ember">Go home</Link></div>
+          <div>
+            <p className="text-white/80">{err}</p>
+            {sharer
+              ? <JoinLink owner={sharer} invite className="mt-2 inline-block rounded-xl bg-mcz-ember px-5 py-2 font-bold text-white hover:brightness-110">Join free to hear it</JoinLink>
+              : <Link to="/" className="text-mcz-ember">Go home</Link>}
+          </div>
         </div>
       )}
 
