@@ -67,6 +67,9 @@ export default function PostRead({ appKey, token, file = null, onClose }) {
           <option value="restricted">Members only</option>
         </select>
       </label>
+      {vis === "restricted" && info.join_reward_spinaz > 0 && (
+        <p className="text-[11px] text-white/55"><span className="font-semibold text-emerald-300">+{info.join_reward_spinaz} 🍥</span> to you for each member who joins it.</p>
+      )}
       {info.track && (
         <div className="space-y-1" data-read-track>
           {canIncludeTrack(info.track, file) && (

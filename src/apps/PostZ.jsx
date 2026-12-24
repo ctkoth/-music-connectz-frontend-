@@ -405,7 +405,7 @@ export default function PostZ() {
           <label className="flex w-full items-start gap-2 text-[12px] text-white/80">
             <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} className="mt-0.5" />
             <span>This isn't my work — I'm sharing it. <span className="text-white/55">The post says so, shows no score as yours,
-              never counts toward your scores or earns you as its author. Free. You can change this later.</span></span>
+              never counts toward your scores or earns you royalties. A member who joins through it (members only) still pays you 🍥. Free. You can change this later.</span></span>
           </label>
           {moodCat && (
             <div className="w-full space-y-1">
