@@ -414,6 +414,44 @@ export function detachAudio(p, id) {
   return withClips(q, [...q.clips.map((x) => (x.id === id ? cleanClip({ ...x, volume: 0 }) : x)), sound]);
 }
 
+export const FREEZE_SECONDS = { min: 0.5, max: 10, default: 2 };
+export const cleanFreezeSeconds = (v) => Math.round(clamp(num(v, FREEZE_SECONDS.default), FREEZE_SECONDS.min, FREEZE_SECONDS.max) * 10) / 10;
+
+/** Why a frame cannot be held here, or null. The playhead must be INSIDE the video clip, because holding means cutting there. */
+export function freezeProblem(p, id, t, seconds = FREEZE_SECONDS.default) {
+  const c = p.clips.find((x) => x.id === id);
+  if (!c) return "Pick a clip first.";
+  if (c.kind !== "video") return "Only a video clip has a frame to hold.";
+  if (!(t > c.at + MIN_LEN / 2 && t < endOf(c) - MIN_LEN / 2)) return "Move the playhead inside this clip, where the frame is.";
+  if (p.clips.length + 2 > MAX_CLIPS) return `Holding a frame cuts the clip and adds a still, which needs room for two more clips (a project holds ${MAX_CLIPS}).`;
+  if (lengthOf(p) + cleanFreezeSeconds(seconds) > MAX_SECONDS) return "That would make the project longer than VideoZ holds.";
+  return null;
+}
+
+/**
+ * Freeze frame: cut the clip at `t`, hold the picture as a still of `seconds`, and carry on. `still` is the frame itself
+ * ({src, width, height}, grabbed by the screen from the clip's own file, never from the composed preview, so titles and
+ * other layers are not baked in). The clips AFTER the cut on this track move later by the hold; clips on other tracks do
+ * not move (the same rule as ripple delete), so a title that sat over later footage is now early by `seconds`.
+ * The still takes the look of the clip at that moment, including where its animation had got to, and is silent: the clip's
+ * sound pauses for the hold. Returns the project unchanged when `freezeProblem` says no.
+ */
+export function freezeFrame(p, id, t, still, seconds = FREEZE_SECONDS.default) {
+  const hold = cleanFreezeSeconds(seconds);
+  if (freezeProblem(p, id, t, hold) || !still?.src) return p;
+  const c = p.clips.find((x) => x.id === id);
+  const cut = splitClip(p, id, t);
+  const tail = cut.clips.find((x) => x.id !== id && x.track === c.track && x.src === c.src && Math.abs(x.at - t) < 1e-6);
+  if (!tail) return p;
+  const look = animAt(c, t - c.at);
+  const moved = cut.clips.map((x) => (x.track === c.track && x.at >= t - 1e-6 ? cleanClip({ ...x, at: x.at + hold }) : x));
+  const held = cleanClip({
+    kind: "image", name: `${c.name || "Clip"} (frozen)`, src: still.src, taken: c.taken, track: c.track, at: t, seconds: hold,
+    width: still.width, height: still.height, filter: c.filter, adj: c.adj, scale: look.scale, x: look.x, y: look.y, opacity: look.opacity,
+  });
+  return withClips(cut, [...moved, held]);
+}
+
 /** Lay a track's clips end to end from 0:00 in their current order — gaps and overlaps gone. */
 export function closeGaps(p, trackId) {
   return relay(p, trackId, clipsOn(p, trackId));

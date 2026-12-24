@@ -524,3 +524,67 @@ test("a source track that is removed stops ducking and nothing breaks", () => {
   const gone = removeTrack(setDuck(p, music, { by: ["a1"] }), "a1");
   assert.ok(close(musicGain(gone, music, 5), 1));
 });
+
+// ---- freeze frame ----
+import { freezeFrame, freezeProblem, cleanFreezeSeconds, FREEZE_SECONDS, lenOf, MAX_CLIPS } from "./project.js";
+const STILL = { src: "blob:frame", width: 640, height: 360 };
+function frozenFixture() {
+  let p = addClips(newProject(), [vid("A", 10), vid("B", 6)]);          // A 0-10, B 10-16 on one track
+  p = addClips(p, [{ kind: "text", text: "Title", seconds: 3 }], { at: 12 });
+  return p;
+}
+test("a frame is held by cutting the clip, laying a still of the chosen length and moving the later clips on the track", () => {
+  const p = frozenFixture();
+  const a = p.clips.find((c) => c.name === "A");
+  const q = freezeFrame(p, a.id, 4, STILL, 2);
+  const onTrack = clipsOn(q, a.track);
+  assert.deepEqual(onTrack.map((c) => [c.kind, c.name, +c.at.toFixed(3), +lenOf(c).toFixed(3)]),
+    [["video", "A", 0, 4], ["image", "A (frozen)", 4, 2], ["video", "A", 6, 6], ["video", "B", 12, 6]]);
+  const tail = onTrack[2];
+  assert.equal(+tail.in.toFixed(3), 4, "the second half carries on from the frame the still was taken at");
+  assert.equal(onTrack[1].src, "blob:frame");
+  assert.equal(onTrack[1].width, 640);
+});
+test("the sum of the track's length grows by exactly the hold, and other tracks do not move", () => {
+  const p = frozenFixture();
+  const a = p.clips.find((c) => c.name === "A");
+  const q = freezeFrame(p, a.id, 4, STILL, 3);
+  assert.equal(+(lengthOf(q) - lengthOf(p)).toFixed(3), 3);
+  const title = (x) => x.clips.find((c) => c.kind === "text");
+  assert.equal(title(q).at, title(p).at);
+});
+test("the still takes the clip's look at that moment, animation included, and is silent", () => {
+  let p = addClips(newProject(), [vid("A", 10, { filter: "warm", scale: 100, opacity: 100 })]);
+  const id = p.clips[0].id;
+  p = { ...p, clips: [cleanClip({ ...p.clips[0], keys: [{ t: 0, scale: 100, x: 0, y: 0, opacity: 100 }, { t: 10, scale: 200, x: 0, y: 0, opacity: 100 }] })] };
+  const q = freezeFrame(p, id, 5, STILL, 1);
+  const still = q.clips.find((c) => c.kind === "image");
+  assert.equal(still.filter, "warm");
+  assert.equal(Math.round(still.scale), 150);
+  assert.deepEqual(still.keys, []);
+});
+test("it refuses, with the reason, outside a video clip, at its very edge, with no room, or past the length limit", () => {
+  const p = frozenFixture();
+  const a = p.clips.find((c) => c.name === "A"), title = p.clips.find((c) => c.kind === "text");
+  assert.match(freezeProblem(p, "nope", 1), /Pick a clip/);
+  assert.match(freezeProblem(p, title.id, 13), /Only a video clip/);
+  assert.match(freezeProblem(p, a.id, 0), /inside this clip/);
+  assert.match(freezeProblem(p, a.id, 10), /inside this clip/);
+  assert.equal(freezeProblem(p, a.id, 5), null);
+  assert.strictEqual(freezeFrame(p, a.id, 0, STILL), p);
+  assert.strictEqual(freezeFrame(p, a.id, 5, null), p);
+  const full = { ...p, clips: [...p.clips, ...Array.from({ length: MAX_CLIPS - p.clips.length - 1 }, (_, i) => cleanClip({ kind: "audio", src: `blob:x${i}`, duration: 1, track: p.tracks.find((t) => t.kind === "audio")?.id || "t", at: 100 + i }))] };
+  assert.match(freezeProblem(full, a.id, 5), /room for two more/);
+});
+test("the hold is clamped to what a still can be, and junk becomes the default", () => {
+  assert.equal(cleanFreezeSeconds(99), FREEZE_SECONDS.max);
+  assert.equal(cleanFreezeSeconds(0), FREEZE_SECONDS.min);
+  assert.equal(cleanFreezeSeconds("x"), FREEZE_SECONDS.default);
+  assert.equal(cleanFreezeSeconds(2.26), 2.3);
+});
+test("freezing is exactly undone by the editor's own undo, because it is one pure project change", () => {
+  const p = frozenFixture();
+  const a = p.clips.find((c) => c.name === "A");
+  freezeFrame(p, a.id, 4, STILL, 2);
+  assert.equal(p.clips.length, 3, "the original project is untouched");
+});

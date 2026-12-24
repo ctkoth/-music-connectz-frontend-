@@ -72,6 +72,31 @@ export async function probeMedia(src, kind) {
   return out;
 }
 
+/**
+ * One frame of a video file, as a picture: the CLIP's own pixels at `time` seconds into the file, not the composed preview,
+ * so a title or another track is never baked into a freeze. Returns a blob address the project can hold, and its size
+ * (capped at 1920 on the long side). The clip's filter and look are applied again when the still is drawn, so they are not in it.
+ */
+export async function grabFrame(src, time) {
+  const v = document.createElement("video");
+  v.preload = "auto"; v.muted = true; v.playsInline = true; v.src = src;
+  try {
+    await once(v, "loadedmetadata");
+    const at = Math.max(0, Math.min(time, (Number.isFinite(v.duration) ? v.duration : time) - 0.04));
+    v.currentTime = at;
+    await once(v, "seeked");
+    if (!v.videoWidth || !v.videoHeight) throw new Error("This clip has no picture to hold.");
+    const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+    const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(v, 0, 0, w, h);
+    const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+    if (!blob) throw new Error("This browser couldn't copy that frame out.");
+    return { src: URL.createObjectURL(blob), width: w, height: h };
+  } finally { v.removeAttribute("src"); v.load(); }
+}
+
 /** A file we host, fetched into this tab so a canvas may draw it and record it. */
 export async function fetchAsLocal(url) {
   const r = await fetch(url);

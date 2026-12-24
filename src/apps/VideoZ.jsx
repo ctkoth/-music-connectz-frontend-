@@ -25,11 +25,11 @@ import Timeline from "../videoedit/Timeline.jsx";
 import Inspector from "../videoedit/Inspector.jsx";
 import DuckPanel from "../videoedit/Duck.jsx";
 import {
-  ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, detachAudio, duplicateClip,
+  ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, detachAudio, duplicateClip, freezeFrame, freezeProblem,
   kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, pasteClip, removeClip, removeMarker, removeTrack, renameMarker, rippleDelete,
   setTrack, splitAll, splitClip, stepMarker, trackName, trimClip, uid, updateClip,
 } from "../videoedit/project.js";
-import { canRecord, createEngine, fetchAsLocal, probeMedia, recordType } from "../videoedit/render.js";
+import { canRecord, createEngine, fetchAsLocal, grabFrame, probeMedia, recordType } from "../videoedit/render.js";
 import { DEFAULT_BOX, loadVoice, onVoices } from "../videoedit/lipsync.js";
 
 const HISTORY = 100;
@@ -291,6 +291,18 @@ export default function VideoZ() {
     commit((p) => detachAudio(p, sel.id));
     setNote(`Split the sound of “${sel.name || "the clip"}” onto its own audio track. The picture is silent now; Undo puts them back together.`);
   };
+  // Freeze frame: the frame comes from the clip's own file at the playhead (never the composed preview), then the project change is one commit.
+  const freeze = async (hold) => {
+    if (!sel) return;
+    const at = tRef.current, why = freezeProblem(project, sel.id, at, hold);
+    if (why) { setErr(why); return; }
+    setBusy("Grabbing the frame…"); setErr("");
+    try {
+      const still = await grabFrame(sel.src, sel.in + (at - sel.at) * sel.speed);
+      commit((p) => freezeFrame(p, sel.id, at, still, hold));
+      setNote(`Held the frame at ${clock(at)} for ${hold} s. The sound pauses for the hold and later clips on this track moved ${hold} s later. Undo puts it back.`);
+    } catch (x) { setErr(x.message || "Couldn't grab that frame."); } finally { setBusy(""); }
+  };
   const ripple = () => { if (sel) { commit((p) => rippleDelete(p, sel.id)); setSelected(null); } };
   // The clipboard lives in the tab: a copy is the clip as it was when copied (look, keyframes and all).
   const clip = useRef(null);
@@ -457,7 +469,7 @@ export default function VideoZ() {
             onChange={(patch) => commit((p) => updateClip(p, sel.id, patch))}
             onLive={(patch, done) => (done ? settle(true) : live((p) => updateClip(p, sel.id, patch)))}
             onSplit={split} onDuplicate={() => commit((p) => duplicateClip(p, sel.id))} onDelete={del}
-            onRipple={ripple} onDetach={detach} onCopy={copy} onSeek={seek} />
+            onRipple={ripple} onDetach={detach} onFreeze={freeze} onCopy={copy} onSeek={seek} />
         </div>
       </div>
 

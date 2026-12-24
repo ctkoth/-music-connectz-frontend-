@@ -7,7 +7,7 @@ import { Copy, Diamond, Scissors, Trash2 } from "lucide-react";
 import { ADJUST, FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { TRANSITIONS } from "./project.js";
 import { FIELDS, MAX_KEYS, animAt, freezeAt, keyIndexAt, removeKeyAt, setKeyAt } from "./keys.js";
-import { FADE_MAX, SPEEDS, STILL_SECONDS, detachProblem, endOf, lenOf, trackName } from "./project.js";
+import { FADE_MAX, FREEZE_SECONDS, SPEEDS, STILL_SECONDS, cleanFreezeSeconds, detachProblem, endOf, freezeProblem, lenOf, trackName } from "./project.js";
 import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lipsync.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 
@@ -63,7 +63,25 @@ function useVoices() {
   return voices;
 }
 
-export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onDetach, onCopy, onSeek }) {
+// Hold the picture at the playhead. A component of its own so its length box keeps its state and the hooks stay above the early return.
+function FreezeFrame({ project, clip: c, t, onFreeze }) {
+  const [secs, setSecs] = useState(String(FREEZE_SECONDS.default));
+  const hold = cleanFreezeSeconds(secs);
+  const why = freezeProblem(project, c.id, t, hold);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-tour="videoz-freeze">
+      <button className="re-btn !w-auto px-2 py-1 text-xs disabled:opacity-40" disabled={!!why} onClick={() => onFreeze(hold)}
+              title={why || `Hold the picture at the playhead for ${hold} s. Free; Undo takes it back.`}>🧊 Freeze frame</button>
+      <label className="flex items-center gap-1 text-[11px] text-white/60">for
+        <input className="neon-input !w-16 !py-0.5 text-xs" type="number" inputMode="decimal" min={FREEZE_SECONDS.min} max={FREEZE_SECONDS.max} step="0.5"
+               value={secs} onChange={(e) => setSecs(e.target.value)} onBlur={() => setSecs(String(hold))} aria-label="Seconds to hold the frame" /> s
+      </label>
+      <p className="basis-full text-[11px] text-white/45">{why || `Cuts this clip at the playhead and holds that frame for ${hold} s. The sound pauses for the hold, and later clips on this track move ${hold} s later (other tracks stay put). Free; Undo puts it back.`}</p>
+    </div>
+  );
+}
+
+export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onDetach, onFreeze, onCopy, onSeek }) {
   const v = useVoices();
   if (!c) {
     return <p className="text-xs text-white/60">Select a clip on the timeline to trim it, give it a look, add FX, make it picture-in-picture or put words on it.</p>;
@@ -104,6 +122,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
             <button className="re-btn !w-auto px-2 py-1 text-xs disabled:opacity-40" onClick={onDetach} disabled={!!detachProblem(project, c.id)}
                     title={detachProblem(project, c.id) || "Split this clip's sound onto its own audio track. Free; Undo puts it back."}>🔊 Detach sound</button>
           )}
+          {c.kind === "video" && onFreeze && <FreezeFrame project={project} clip={c} t={t} onFreeze={onFreeze} />}
           <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onRipple} title="Ripple delete (Shift+Del) — takes it out and closes the gap on this track">Ripple ✂</button>
         </div>
       </div>
