@@ -36,7 +36,7 @@ export const ABOUT = {
     note: "Already have footage? Editing what you already have is VideoZ, and it is free.",
   },
   videoz: {
-    does: "A video editor that runs on your own device: put videos, photos, titles and sound on tracks, trim, add filters, and export. It edits what you already have; it does not make video from an idea.",
+    does: "A video editor that runs on your own device: put videos, photos, titles and sound on tracks, trim, add filters, take out a green screen, and export. It edits what you already have; it does not make video from an idea.",
     gets: "A finished video file you can save to FileZ and post.",
     cost: "Free. Nothing leaves your device until you press Save to FileZ, which says how much storage it uses first.",
     next: ["videoconnectz", "filez", "postz"],

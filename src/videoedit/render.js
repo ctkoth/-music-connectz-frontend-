@@ -15,6 +15,7 @@
 import { adjustPixels, cssFilter, fitRect, lookOf, placeRect, warmthTint, zoomAt } from "./look.js";
 import { ASPECTS, FPS, activeAt, extFor, lengthOf, pickRecordType } from "./project.js";
 import { mouthFor, voices } from "./lipsync.js";
+import { chromaProblem, keyPixels } from "./chroma.js";
 
 export const canFilter = () =>
   typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
@@ -170,7 +171,7 @@ function caption(ctx, W, H, c) {
 const mouthCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
 function drawMouth(lx, img, r, box, m, filter) {
   if (!mouthCanvas || m.open < 0.02) return;
-  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;   // a photo, or its green-screened copy
   if (!(iw > 0 && ih > 0)) return;
   const k = r.w / iw;                                  // photo px -> frame px
   const bw = box.w * r.w, bh = box.h * r.h;
@@ -213,6 +214,47 @@ function drawMouth(lx, img, r, box, m, filter) {
   if (filter) lx.filter = filter;
   lx.drawImage(mouthCanvas, R.x, R.y, R.w, R.h);
   lx.restore();
+}
+
+// Green screen: the clip's own pixels at a working size, with the colour taken out. One scratch canvas is enough because
+// each layer is drawn onto its own canvas before the next one is keyed.
+const KEY_SIDE = 1280;
+let keyCanvas = null;
+function keyed(el, iw, ih, chroma, big) {
+  const k = Math.min(1, (KEY_SIDE * big) / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+  keyCanvas = keyCanvas || document.createElement("canvas");
+  if (keyCanvas.width !== w || keyCanvas.height !== h) { keyCanvas.width = w; keyCanvas.height = h; }
+  const kx = keyCanvas.getContext("2d", { willReadFrequently: true });
+  kx.clearRect(0, 0, w, h);
+  kx.drawImage(el, 0, 0, w, h);
+  const img = kx.getImageData(0, 0, w, h);
+  keyPixels(img.data, chroma);
+  kx.putImageData(img, 0, 0);
+  return {
+    canvas: keyCanvas,
+    /** The same picture with the hole filled back in, for laying tints over; `cut()` puts the hole back. */
+    solid() {
+      const full = new ImageData(new Uint8ClampedArray(img.data), w, h);
+      for (let i = 3; i < full.data.length; i += 4) full.data[i] = 255;
+      kx.putImageData(full, 0, 0);
+    },
+    cut() { kx.putImageData(img, 0, 0); },
+  };
+}
+
+/** A picture's pixels at a small size, for picking a colour out of it. */
+export async function smallPixels(src, side = 480) {
+  const img = new Image();
+  img.src = src;
+  await img.decode().catch(() => { throw new Error("This browser couldn't open that picture."); });
+  const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  x.drawImage(img, 0, 0, w, h);
+  return { data: x.getImageData(0, 0, w, h).data, w, h };
 }
 
 /**
@@ -301,11 +343,20 @@ export function createEngine(canvas) {
         const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
         const r = placeRect(fitRect(iw, ih, W, H, project.fit, zoomAt(c.motion, L.into, c.seconds)), L.anim || c, W, H);
         const look = lookOf(c);
+        const tint = warmthTint(look.warmth);
+        let pic = el, cut = null;
+        if (c.chroma && !chromaProblem(c.chroma) && iw > 0 && ih > 0) {
+          try { cut = keyed(el, iw, ih, c.chroma, project.exportScale === 2 ? 2 : 1); pic = cut.canvas; } catch { cut = null; }
+        }
+        // A tint or a vignette is painted over the whole picture, so on a green-screened clip it would colour the hole.
+        // There the picture is drawn whole, tinted, and the hole is cut last.
+        const cutLast = cut && (tint || look.vignette);
+        if (cutLast) cut.solid();
         if (filterOK) lx.filter = cssFilter(look);
-        try { lx.drawImage(el, r.x, r.y, r.w, r.h); } catch { /* a frame not decoded yet draws as nothing */ }
+        try { lx.drawImage(pic, r.x, r.y, r.w, r.h); } catch { /* a frame not decoded yet draws as nothing */ }
         lx.filter = "none";
         if (lipAllowed && c.kind === "image" && c.lip?.on) {
-          drawMouth(lx, el, r, c.lip.box, mouthFor(c.lip.source, state.audio, voices), filterOK ? cssFilter(look) : "");
+          drawMouth(lx, pic, r, c.lip.box, mouthFor(c.lip.source, state.audio, voices), filterOK ? cssFilter(look) : "");
         }
         if (!filterOK) {
           const img = lx.getImageData(0, 0, W, H);
@@ -316,10 +367,17 @@ export function createEngine(canvas) {
         // does not tint the clip beneath it.
         lx.save();
         lx.beginPath(); lx.rect(r.x, r.y, r.w, r.h); lx.clip();
-        const tint = warmthTint(look.warmth);
         if (tint) { lx.globalCompositeOperation = "soft-light"; lx.fillStyle = tint; lx.fillRect(r.x, r.y, r.w, r.h); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 0.35; lx.fillRect(r.x, r.y, r.w, r.h); lx.globalAlpha = 1; }
         vignette(lx, r, look.vignette);
         lx.restore();
+        if (cutLast) {
+          cut.cut();
+          lx.globalCompositeOperation = "destination-in";
+          if (filterOK && look.blur) lx.filter = `blur(${look.blur}px)`;
+          lx.drawImage(cut.canvas, r.x, r.y, r.w, r.h);
+          lx.filter = "none";
+          lx.globalCompositeOperation = "source-over";
+        }
       }
       caption(lx, W, H, L.anim ? { ...c, ...L.anim } : c);
       ctx.globalAlpha = L.alpha * state.master;

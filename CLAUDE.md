@@ -4710,3 +4710,21 @@ Backend first (`journalz.py`; its CLAUDE.md has the rules). `src/journalPaging.j
 - **A caption is not part of the note's words**: it is not counted, coached, shared as text or found by the note search. Word gets an aligned `<div>` and a caption line, because it does not know `<figure>`.
 - Driven at 412px against the real stack: a picture-only note saved and reloaded with its width, side, caption and description; paste, paste with words, drop with a PDF beside it, an outside address refused, a press, a tap and a zero-length click; no sideways
   scroll, no console errors. **Not checked:** Word opening the file (whether it honours a percentage width), Safari, a real phone's keyboard over the pinned panel. Not built: dragging a corner to resize, text wrapping around a picture.
+
+## VideoZ wave: green screen (chroma key), on the clip's own pixels
+
+`src/videoedit/chroma.js` (pure, `chroma.test.mjs`), `GreenScreen.jsx` (a section in the inspector for video and photo clips, `data-tour="videoz-chroma"`), and `keyed()` in `render.js`. No backend change.
+Free at every tier: it runs on the device and costs us nothing. **A recommendation, Corey's to move** (Vegas and CapCut both have it).
+
+- **It matches colour, not brightness**, measured in units of the picked colour's own strength (0 is that colour, 1 is plain grey), so an unevenly lit screen goes and greys, white and black always stay. A nearly grey pick takes
+  out nothing and says why, rather than eating every grey in the picture.
+- **It runs BEFORE the clip's filter and adjustments**, so the colour filmed is the colour matched and changing the look cannot break the key. Warmth and vignette are painted over the whole picture, so on a keyed clip the hole is
+  cut LAST (`cutLast`); without that they tinted the background through the hole.
+- **"Clean the glow" lowers the screen's channel no further than the larger of the other two**, which is why yellow and cyan keep their colour.
+- **`chroma` is a key only a keyed clip carries.** Audio and titles never do; split, duplicate, paste and freeze frame keep it (the held still is keyed too).
+- **Find the colour** reads the top and side edges and says so when no one strong colour fills them; it never guesses. **Tap it** averages a small patch. Both read the clip's own frame, not the preview.
+- **With nothing behind the clip the hole is black, and the panel says so.** New clips land end to end on the bottom track, so the hint carries a button that moves this one up a track; dragging across tracks is hard on a phone.
+- Pictures are keyed at up to 1280 px on the long side (2560 in a 2x export) to keep playback in time, so a keyed 1080p clip is slightly softer than an unkeyed one in a normal export.
+- Driven at 412px with a recorded green-screen clip over a photo: the background read exactly its own colour with full warmth and vignette on, the exported file read the same, found and tapped colours worked, a grey tap was refused,
+  no sideways scroll, no console errors. **Not checked:** real footage (hair, motion blur, a wrinkled screen), playback speed on a phone, several keyed clips at once, Safari.
+- Not built: a crop for footage where the screen does not fill the frame, and a mask you can draw.

@@ -9,6 +9,7 @@ import { TRANSITIONS } from "./project.js";
 import { FIELDS, MAX_KEYS, animAt, freezeAt, keyIndexAt, removeKeyAt, setKeyAt } from "./keys.js";
 import { FADE_MAX, FREEZE_SECONDS, SPEEDS, STILL_SECONDS, cleanFreezeSeconds, detachProblem, endOf, freezeProblem, lenOf, trackName } from "./project.js";
 import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lipsync.js";
+import GreenScreen from "./GreenScreen.jsx";
 import { StatzSample } from "../components/StatzSample.jsx";
 
 function Slider({ label, value, min, max, step = 1, unit = "", onChange }) {
@@ -177,6 +178,12 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
               ))}
             </div>
           )}
+        </Section>
+      )}
+
+      {visual && c.kind !== "text" && (
+        <Section title="Green screen 🟩" tour="videoz-chroma">
+          <GreenScreen key={c.id} project={project} clip={c} t={t} onChange={set} Slider={Slider} />
         </Section>
       )}
 

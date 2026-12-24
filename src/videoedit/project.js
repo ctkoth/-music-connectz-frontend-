@@ -21,6 +21,7 @@
 // same schedule.
 import { FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { cleanLip } from "./lipsync.js";
+import { cleanChroma } from "./chroma.js";
 import { animAt, cleanKeys, rebaseKeys, splitKeys, staticOf } from "./keys.js";
 
 export const ASPECTS = {
@@ -108,6 +109,9 @@ export function cleanClip(c) {
     // Size / position / opacity over time (keys.js). Sound has no picture to animate.
     keys: kind === "audio" ? [] : cleanKeys(c?.keys, staticOf(c)),
   };
+  // Green screen (chroma.js). Only a picture has one, and a clip without it carries no key at all.
+  const chroma = kind === "video" || kind === "image" ? cleanChroma(c?.chroma) : null;
+  if (chroma) out.chroma = chroma;
   if (isMedia(kind)) {
     const dur = Math.max(0, num(c?.duration, 0));
     out.duration = dur;
@@ -447,9 +451,25 @@ export function freezeFrame(p, id, t, still, seconds = FREEZE_SECONDS.default) {
   const moved = cut.clips.map((x) => (x.track === c.track && x.at >= t - 1e-6 ? cleanClip({ ...x, at: x.at + hold }) : x));
   const held = cleanClip({
     kind: "image", name: `${c.name || "Clip"} (frozen)`, src: still.src, taken: c.taken, track: c.track, at: t, seconds: hold,
-    width: still.width, height: still.height, filter: c.filter, adj: c.adj, scale: look.scale, x: look.x, y: look.y, opacity: look.opacity,
+    width: still.width, height: still.height, filter: c.filter, adj: c.adj, chroma: c.chroma, scale: look.scale, x: look.x, y: look.y, opacity: look.opacity,
   });
   return withClips(cut, [...moved, held]);
+}
+
+/** The video track just above a clip's own, or null when it is on the top one already. */
+export function trackAbove(p, id) {
+  const c = p.clips.find((x) => x.id === id);
+  const vt = p.tracks.filter((x) => x.kind === "video").map((x) => x.id);
+  return c ? vt[vt.indexOf(c.track) - 1] || null : null;
+}
+
+/** Whether anything on a LOWER video track is on screen during this clip: what a green screen would show through to. */
+export function somethingBehind(p, id) {
+  const c = p.clips.find((x) => x.id === id);
+  if (!c) return false;
+  const vt = p.tracks.filter((x) => x.kind === "video").map((x) => x.id);
+  const mine = vt.indexOf(c.track);
+  return p.clips.some((o) => vt.indexOf(o.track) > mine && o.at < endOf(c) && endOf(o) > c.at);
 }
 
 /** Lay a track's clips end to end from 0:00 in their current order — gaps and overlaps gone. */
