@@ -7,10 +7,15 @@
 
 export const WORDS_PER_MINUTE = 150;
 
+const EMOJI = /(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F\p{Emoji_Modifier}]*)*)/gu;
+
+/** What a voice should say for a sentence: the words, without the emoji a phone would read out as "fire". */
+export const spoken = (text) => String(text ?? "").replace(EMOJI, " ").replace(/\s+/g, " ").replace(/\s+([.,!?;:…])/g, "$1").trim();
+
 /** One line's sentences, each short enough for a phone's voice to finish. Never empty for a line with text in it. */
 export function sentences(text) {
   const t = String(text ?? "").trim();
-  return t ? t.split(/(?<=[.!?…]["”’')\]]?)\s+(?=["“‘'(\[]?[\p{Lu}\p{N}])/u).filter(Boolean) : [];
+  return t ? t.split(/(?<=[.!?…]["”’')\]]?)\s+(?=["“‘'(\[]?[\p{Lu}\p{N}\p{Extended_Pictographic}])/u).filter(Boolean) : [];
 }
 
 /** The place after `at`, or null at the end. */
@@ -22,7 +27,7 @@ export function nextPlace(lines, at) {
 /** A line jumped to, held inside the summary. */
 export const clampLine = (lines, n) => ({ line: Math.max(0, Math.min(lines.length - 1, Math.round(Number(n) || 0))), part: 0 });
 
-const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
+const words = (t) => spoken(t).split(/\s+/).filter(Boolean).length;
 
 /** Seconds of narration before `line` (all of it with no line), at a speed. An estimate: the device's voice sets the pace. */
 export function secondsTo(lines, line = lines.length, rate = 1) {
@@ -43,6 +48,14 @@ export function filterBooks(books, genre, q) {
   const plain = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const ws = plain(q || "").split(/\s+/).filter(Boolean);
   return books.filter((b) => (!genre || b.genre === genre) && ws.every((w) => plain(`${b.title} ${b.author} ${b.genre}`).includes(w)));
+}
+
+/** A member's library, newest first: the books they saved, the ones they are part way through, the ones they finished.
+ *  A book sits in one list only, the first it fits. */
+export function libraryOf(mine) {
+  const saved = mine.filter((m) => m.saved);
+  const going = mine.filter((m) => !m.saved && m.at > 0);
+  return { saved, going, finished: mine.filter((m) => !m.saved && !(m.at > 0) && m.done) };
 }
 
 /** What a finished book hands to JournalZ: its chapter titles to write under, never the whole summary. */

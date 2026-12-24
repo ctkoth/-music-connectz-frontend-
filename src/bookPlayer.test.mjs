@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, nextPlace, secondsTo, sentences } from "./bookPlayer.js";
+import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken } from "./bookPlayer.js";
 
 const L = [{ h: true, t: "One" }, { h: false, t: "First here. Then this? Yes!" }, { h: true, t: "Two" }, { h: false, t: "Last." }];
 
@@ -16,6 +16,19 @@ test("following the places reads every sentence once, in order, and then stops",
   const said = [];
   for (let at = { line: 0, part: 0 }; at; at = nextPlace(L, at)) said.push(sentences(L[at.line].t)[at.part]);
   assert.deepEqual(said, ["One", "First here.", "Then this?", "Yes!", "Two", "Last."]);
+});
+
+test("emoji are on the page and never said", () => {
+  assert.equal(spoken("🔥 Chapter 5 is lit 👨‍👩‍👧, fam ✊🏽. 1️⃣ thing"), "Chapter 5 is lit, fam. thing");
+  assert.equal(spoken("It's 1984, © 50% * fine"), "It's 1984, 50% * fine");
+  assert.deepEqual(sentences("It lands. 🔥 Then it goes. ✊🏽 Next"), ["It lands.", "🔥 Then it goes.", "✊🏽 Next"]);
+  assert.equal(secondsTo([{ h: false, t: "🔥 🔥 🔥" }]), 0);
+});
+
+test("a library lists each book once", () => {
+  const m = (k, x) => ({ book: { key: k }, at: 0, saved: false, done: false, ...x });
+  const l = libraryOf([m("a", { saved: true, at: 3, done: true }), m("b", { at: 2, done: true }), m("c", { done: true }), m("d", {})]);
+  assert.deepEqual([l.saved, l.going, l.finished].map((x) => x.map((y) => y.book.key)), [["a"], ["b"], ["c"]]);
 });
 
 test("a jump stays inside the summary", () => {

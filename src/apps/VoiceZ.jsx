@@ -238,9 +238,9 @@ export default function VoiceZ() {
         })()}
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2" data-tour="voicez-switches">
         <h3 className="font-semibold">How the app talks to you on screen</h3>
-        <p className="text-xs text-white/50">Slang, emoji and explicit wording in the app's own screens. Separate from the voices above, which shape what the AI writes.</p>
+        <p className="text-xs text-white/50">Slang, emoji and explicit wording in the app's own screens. BookZ summaries follow them too.</p>
         <VoiceCard />
       </section>
     </div>

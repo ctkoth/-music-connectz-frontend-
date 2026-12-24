@@ -4761,3 +4761,12 @@ Free at every tier: it runs on the device and costs us nothing. **A recommendati
 - **A pressed book survives sign-up**: `setLanding("/book?open=<key>")`, and BookZ opens it once.
 - **What reads no JavaScript is told about books too.** `STATIC_PAGES["/book"]` in `seo/meta.mjs` sets the title, description and `og-bookz.jpg`, and is the one page that also replaces the shell's `<noscript>`, with the book list from the same endpoint. With the API down it still describes BookZ.
 - Listed in the sitemap, the homepage footer and the homepage's `<noscript>`. **Merge the backend first.**
+
+### BookZ Library: a saved summary is text to read or audio to hear, in the words it was saved in
+
+**Library** sits beside **Browse** (`libraryOf`: Saved, Part way through, Finished; a book is in one list). Each row says how long and in whose voice, with **Read** (lands on the text, silent) and **Listen** (starts speaking) one press away. Both free.
+
+- **The library keeps the very summary** (`summary` id sent with a save or a place). Changing voice later does not take it away: the page says it is the kept one and offers the new wording, price first.
+- **Slang, emoji and explicit are VoiceZ's switches**, shown under the voice and changed there (`voicez-switches`). BookZ has no copy of them. The server decides all three; explicit is 18+.
+- **Emoji are on the page and never spoken.** `spoken()` strips them before the device's voice gets a sentence, and the time estimate ignores them.
+- Listen from the library speaks a blank first, inside the press, because an iPhone refuses speech that starts after a fetch. Not checked on a real phone.
