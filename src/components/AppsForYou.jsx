@@ -4,6 +4,7 @@ import { appsFor } from "../beginnerApps.js";
 import { aspectApps } from "../aspectApps.js";
 import { personalityApps } from "../personalityApps.js";
 import { goToSpot } from "../goto.js";
+import AppLink from "./AppLink.jsx";
 
 // "Apps for you" on the home screen: the apps that fit the personas the member DECLARED, each with the reason and a button that lands
 // on the app. A suggestion only: nothing opens or costs anything until tapped, and no persona just gets the starter four.
@@ -33,7 +34,7 @@ export default function AppsForYou() {
       <ul className="space-y-1">
         {list.map((a) => (
           <li key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
-            <button type="button" className="rounded-md bg-mcz-cyan/10 px-2 py-1 font-semibold text-mcz-cyan hover:bg-mcz-cyan/20" onClick={() => goToSpot(a.tab)}>{a.tab} →</button>
+            <AppLink tab={a.tab} />
             <span className="text-white/70">{a.why}</span>
           </li>
         ))}
@@ -43,7 +44,7 @@ export default function AppsForYou() {
           <p className="text-[11px] text-white/55">From the PersonalitieZ you chose. Ways in, not verdicts — neither side of a letter is better.</p>
           {fit.map((a) => (
             <div key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
-              <button type="button" className="rounded-md bg-fuchsia-400/10 px-2 py-1 font-semibold text-fuchsia-200 hover:bg-fuchsia-400/20" onClick={() => goToSpot(a.tab)}>{a.tab} →</button>
+              <AppLink tab={a.tab} tone="bg-fuchsia-400/10 text-fuchsia-200 hover:bg-fuchsia-400/20" />
               <span className="text-white/70">{a.why}</span>
             </div>
           ))}
@@ -54,7 +55,7 @@ export default function AppsForYou() {
           <p className="text-[11px] text-white/55">From other things you told us. Only what you chose to add — never religion, politics, health or anything private.</p>
           {more.map((a) => (
             <div key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
-              <button type="button" className="rounded-md bg-emerald-400/10 px-2 py-1 font-semibold text-emerald-200 hover:bg-emerald-400/20" onClick={() => goToSpot(a.tab)}>{a.tab} →</button>
+              <AppLink tab={a.tab} tone="bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20" />
               <span className="text-white/70">{a.why}</span>
             </div>
           ))}

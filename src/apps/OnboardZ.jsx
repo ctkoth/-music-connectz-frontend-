@@ -10,6 +10,7 @@ import { goToSpot } from "../goto.js";
 import { SPINAZ, ENERGY } from "../resources.js";
 import IntentPicker from "../components/IntentPicker.jsx";
 import { appsFor } from "../beginnerApps.js";
+import AppLink from "../components/AppLink.jsx";
 import { enablePush, pushState, pushSupport } from "../push.js";
 import { handOff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
@@ -436,7 +437,7 @@ export default function OnboardZ() {
           <ul className="space-y-1">
             {appsFor((me.personas || []).map((p) => (typeof p === "string" ? p : p?.name))).map((a) => (
               <li key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
-                <button type="button" className="rounded-md bg-mcz-cyan/10 px-2 py-1 font-semibold text-mcz-cyan hover:bg-mcz-cyan/20" onClick={() => goToSpot(a.tab)}>{a.tab} →</button>
+                <AppLink tab={a.tab} />
                 <span className="text-white/70">{a.why}</span>
               </li>
             ))}
