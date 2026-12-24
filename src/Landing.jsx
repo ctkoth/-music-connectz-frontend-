@@ -124,6 +124,16 @@ function TrialDoors({ coaches }) {
               blurb="👂 Voicings and progressions you can hear. Also entirely in the browser."
               floor="✅ Free forever · no account" />
       </div>
+      {/* Every coach's own trial, one link each — the card above opens only the first. */}
+      <nav aria-label="Try a coach free" className="mt-3 flex flex-wrap justify-center gap-1.5" data-tour="landing-coach-trials">
+        {[...coaches, { app_key: "bodiez", label: "BodieZ" }].map((c) => (
+          <Link key={c.app_key} to={`/try/${c.app_key}`} onClick={() => track("landing_cta", { at: "doors" })}
+                className="pill inline-flex items-center gap-1.5 !py-1 !pl-1 text-[11px] hover:text-white">
+            <IconImg icon={`${c.app_key}.png`} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            {c.label} <span className="text-emerald-300">free trial</span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

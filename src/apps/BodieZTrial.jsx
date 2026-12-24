@@ -17,6 +17,7 @@ import { anonId, track } from "../track.js";
 import { asList } from "../shape.js";
 import { MONEY } from "../resources.js";
 import { pickForDay } from "../bodiezPick.js";
+import SongZCta from "../components/SongZCta.jsx";
 import EquipmentPicker, { toggleEquipment } from "./EquipmentPicker.jsx";
 
 import { TRIAL_SPLIT_KEY } from "../trialSplit.js";
@@ -91,6 +92,8 @@ function Header() {
 
 function DoorStrip({ doors }) {
   return (
+    <>
+    {doors.some((d) => d.app_key === "songz") && <SongZCta />}
     <div className="mb-4 flex flex-wrap gap-2">
       {doors.map((d) => (
         <Link key={d.app_key} to={`/try/${d.app_key}`} className="pill hover:text-white">
@@ -99,6 +102,7 @@ function DoorStrip({ doors }) {
       ))}
       <Link to="/try/bodiez" className="pill pill-on">Lift a set — BodieZ</Link>
     </div>
+    </>
   );
 }
 

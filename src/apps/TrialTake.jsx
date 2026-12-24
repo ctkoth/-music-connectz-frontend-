@@ -14,6 +14,7 @@ import { usePageTitle } from "../pageTitle.js";
 import { Share2, Loader2 } from "lucide-react";
 import BossTake from "./BossTake.jsx";
 import TrialInspiration from "../components/TrialInspiration.jsx";
+import SongZCta from "../components/SongZCta.jsx";
 import { api } from "../api.js";
 import { track } from "../track.js";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -240,6 +241,9 @@ export default function TrialTake() {
         </Link>
         <Link to="/login" className="text-sm text-white/60 hover:text-white">Sign in</Link>
       </header>
+
+      {/* Only when the server says the door is there. */}
+      {app !== "songz" && doors.some((d) => d.app_key === "songz") && <SongZCta />}
 
       <div className="mb-4">
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
