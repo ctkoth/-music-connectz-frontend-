@@ -4637,3 +4637,14 @@ Backend first (`calendarz_import.py`; its CLAUDE.md has the rules). `components/
 Backend first (`lilith_remind.py`; its CLAUDE.md has the rules). Under Remind me in the task panel (`RemindField`, `data-tour="lilith-snooze"`): once the reminder has gone off the server sets `can_snooze`, and the panel says "This reminder has gone off. Put it off:" with the server's three lengths (`when.snoozes`: In 1 hour, In 3 hours, Tomorrow, at my hour). While snoozed it reads "Snoozed until 9:13 AM" (or the weekday for a later day) with **Cancel snooze**, and the server's note says it is free, pays nothing and tells you once. Nothing is offered before the reminder has fired, and nothing about the lengths or the rule is typed here (`snoozeBody` / `snoozeText` in `lilithTasks.js`, tested).
 
 - Driven at 412px against the real stack: a reminder fired by the real sweep, the buttons appeared, "In 3 hours" read "Snoozed until …", survived a reload, **Cancel snooze** put the choices back; no sideways scroll, no console errors. The snooze FIRING (a notice when it runs out) is covered by the backend tests with the clock moved, not waited for in the browser. **Merge the backend first**: an older server sends no `can_snooze`, so nothing is offered.
+
+## BookZ: any book in 5, 10 or 15 minutes, with its real cover, read to you
+
+`src/apps/BookZ.jsx`, `src/bookPlayer.js` (pure, tested in `bookPlayer.test.mjs`), tab `bookz`, in ToolZ under Practice Tools. The server's CLAUDE.md has the rules; these are the screen's.
+
+- **Every number is served**: lengths, which are open, the price, the caveat.
+- **The player speaks one sentence at a time and pause is a stop**, resuming from the same sentence. `speechSynthesis.pause` is unreliable on Android, and Chrome cuts long utterances.
+- **Opening a book scrolls BookZ into view, not the page**, and the sticky player sits under the app's header. Both were wrong at first and only a screenshot showed it: at 390px the book opened off screen.
+- **A cover that fails, or comes back as Open Library's 1x1 blank, becomes a drawn tile** with the title on it.
+- Finishing offers JournalZ with the book and its chapters filled in.
+- Driven at 1280 and 390px against the real backend on Postgres with only the AI reply faked: tile, shelves, genre, search, locked length, write, play, pause, resume, finish, JournalZ; no page errors, no sideways scroll. **Not checked:** a real phone's voices, and speech with the screen locked (the browser decides).

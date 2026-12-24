@@ -342,6 +342,13 @@ export const REST_VOICES = {
     m: ["🔁 Here's what I see: four views of one table. Habits, codes, paths, mistakes. Nothing is recorded until you switch it on. Off means forgotten.", "A tally of what you chose to track. 🐒"],
     p: ["🔁 This helps you notice things you do again and again. There are four kinds. Nothing is watched until you turn it on, and if you turn it off, it forgets. Maybe you'll notice something nice about yourself.", "A tally of what you chose to track, and where it happens. ❄️"],
   },
+  bookz: {
+    s: ["Books, but make it quick. Search a title or flip through the genres, say how long you've got, and it reads you the summary.", "The big ideas or the whole story in a few minutes, in the voice you picked in VoiceZ, and it holds your place."],
+    c: ["📖 I always had more books than hours, and the pattern I noticed is that one idea at the right time beats a shelf you never open, so search a title or a genre, say how long you have, and it reads you the summary.", "The heart of a book in a few minutes, in the voice you picked, with your place kept. 🎧"],
+    l: ["A pile of unread books can feel like something you're failing at. You're not. Pick a title or a genre, choose how long you have, and a summary is read to you.", "The main ideas or the whole story, in the voice you chose, and your place is kept for when you come back."],
+    m: ["📖 Here's what I see: shelves by genre. A search box. Three lengths. Pick a book, pick a length, press Listen.", "One book's main points, read aloud in your VoiceZ voice. Place kept. 🐒"],
+    p: ["📖 This reads you the short version of a book. You can look for one you know, or find a new one by its kind. Maybe one of them will feel like a friend.", "The story or the big ideas in a few minutes, and it remembers where you stopped. ❄️"],
+  },
   healthz: {
     s: ["Your own sleep log and the conditions you say you have. It records and never concludes: nothing's scored and nothing's shown to anyone else.", "A seven-day average from the nights you logged, and a private place for the rest."],
     c: ["😴 Your own sleep log and the conditions you say you have, and it records and never concludes, nothing is scored and nothing is shown to anybody else, and that's on purpose, because a body isn't a score.", "A seven-day average from the nights you logged, and a private place for the rest. 🔒"],

@@ -37,7 +37,7 @@ const FOCUS_PARENT_APPS = ["intelligencez"];
 // notes link into, and the account screens that make it payable.
 export const FOCUS_SUPPORT = [
   "postz", "filez", "profilez", "messagez",
-  "metz", "tunerz", "chordz", "breathz",
+  "metz", "tunerz", "chordz", "breathz", "bookz",
   "membershipz", "onboardz", "logz",
   // Not music, kept on purpose: Corey uses them.
   "bodiez", "lilith",

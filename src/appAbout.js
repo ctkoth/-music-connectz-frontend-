@@ -149,6 +149,12 @@ export const ABOUT = {
     cost: "Free, in your browser.",
     next: ["metz", "tunerz"],
   },
+  bookz: {
+    does: "Summaries of books, read aloud to you. Search a title or browse by genre, and pick how long you have.",
+    gets: "The main ideas or the whole story of a book in a few minutes, worded in the voice you picked in VoiceZ, with your place kept.",
+    cost: "Free to hear once a summary is written. Writing a new one uses a prompt, and the price is on the screen before you press.",
+    next: ["voicez", "journalz"],
+  },
   breathz: {
     does: "Guided breathing patterns for singers and rappers.",
     gets: "Experience points for turning up. It never changes a rating: only your coach's Breath score does that.",

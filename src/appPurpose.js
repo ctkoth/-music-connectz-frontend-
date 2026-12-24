@@ -93,6 +93,7 @@ export const APP_PURPOSE = {
   drumz:       { does: "Record drums and get scored",    words: "drums drumming beat record score take practice coach" },
   metz:        { does: "Metronome",                      words: "metronome tempo bpm beat click time signature practice" },
   tunerz:      { does: "Tune an instrument",              words: "tuner tune pitch pegs string guitar bass in tune" },
+  bookz:       { does: "Book summaries, read to you",     words: "book books audiobook audio summary summaries read reading listen blinkist author title genre learn" },
   breathz:     { does: "Breath training, free",         words: "breath breathing breathe lungs air support exhale hold box hiss practice warm up sing rap" },
   chordz:      { does: "Chords and progressions",         words: "chords progression voicing theory scale music" },
   dawz:        { does: "DAWs — open one, or vote for the next", words: "daw record produce mix beat maker software studio" },

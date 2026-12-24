@@ -231,6 +231,7 @@ export const CUSTOM_ICONS = {
   "metz.jpg": "/icons/metz.jpg",
   "tunerz.jpg": "/icons/tunerz.jpg",
   "chordz.jpg": "/icons/chordz-neon.svg",
+  "bookz.jpg": "/icons/bookz.jpg",
   "breathz.png": "/icons/breathz-neon.png",
   "healthz.jpg": "/icons/healthz.jpg",
   "toolz.png": "/icons/toolz-main.svg",

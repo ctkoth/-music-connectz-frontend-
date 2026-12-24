@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Bookmark, Loader2, Pause, Play, Search, SkipBack, SkipForward } from "lucide-react";
+import { api } from "../api.js";
+import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
+import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, nextPlace, secondsTo, sentences } from "../bookPlayer.js";
+import { goToSpot } from "../goto.js";
+import { handOff } from "../handoff.js";
+import { IconImg } from "../IconImg.jsx";
+import RunPrice from "../components/RunPrice.jsx";
+import SpeakingIn from "../components/SpeakingIn.jsx";
+import { IN_SHELL } from "../standalone.js";
+
+// BookZ — any book in 5, 10 or 15 minutes, read to you.
+//
+// The server decides everything that matters: which books there are, how long a plan's summaries run, whether one is
+// already written (then it is free) and what a new one costs. The WORDING is the member's VoiceZ pick for "Book summaries";
+// the SOUND is this device's own voice, which is free and unlimited, so listening never spends anything.
+const URL = "/api/economy/bookz/";
+const TIER = { free: "Free", premium: "Premium", statz: "StatZ" };
+const SPEEDS = [0.8, 1, 1.2, 1.5, 1.8];
+const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+
+function Cover({ book, size = "M", className = "" }) {
+  const [bad, setBad] = useState(false);
+  const src = bad ? "" : coverUrl(book, size);
+  return (
+    <span className={`relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/15 bg-mcz-panel ${className}`}>
+      {src
+        // Open Library answers a missing cover with a 1x1 picture, not an error.
+        ? <img src={src} alt="" loading="lazy" onError={() => setBad(true)}
+               onLoad={(e) => { if (e.currentTarget.naturalWidth < 10) setBad(true); }} className="h-full w-full object-cover" />
+        : <span className="flex h-full flex-col justify-end border-4 border-mcz-pink/60 p-2 font-display text-sm font-extrabold leading-tight text-white">{book.title}</span>}
+    </span>
+  );
+}
+
+function Tile({ book, note, onOpen }) {
+  return (
+    <button type="button" onClick={() => onOpen(book)} className="block w-full text-left">
+      <Cover book={book} />
+      <span className="mt-1.5 line-clamp-2 block text-[13px] font-semibold leading-tight text-white">{book.title}</span>
+      <span className="block truncate text-[12px] text-white/60">{book.author}</span>
+      {note && <span className="block text-[12px] text-emerald-300">{note}</span>}
+    </button>
+  );
+}
+
+function Shelf({ title, books, note, onOpen, onAll }) {
+  if (!books.length) return null;
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-extrabold text-white">{title}</h3>
+        {onAll && <button type="button" className="re-link py-2 text-[13px]" onClick={onAll}>See all</button>}
+      </div>
+      <ul className="mt-2 flex snap-x gap-3 overflow-x-auto pb-2">
+        {books.map((b) => <li key={b.key} className="w-28 shrink-0 snap-start sm:w-32"><Tile book={b} note={note?.(b)} onOpen={onOpen} /></li>)}
+      </ul>
+    </section>
+  );
+}
+
+/** The device's voices for English, and the one picked. "" is the device's own default. */
+function useDeviceVoices() {
+  const [all, setAll] = useState([]);
+  useEffect(() => {
+    if (!synth) return undefined;
+    const read = () => setAll(synth.getVoices().filter((v) => /^en/i.test(v.lang)));
+    read();
+    synth.addEventListener?.("voiceschanged", read);
+    return () => synth.removeEventListener?.("voiceschanged", read);
+  }, []);
+  return all;
+}
+
+/** Speaks a summary from a place, one sentence at a time. See bookPlayer.js for why pause is a stop. */
+function useNarrator({ lines, start, rate, voiceName, voices, onDone, onStop }) {
+  const [at, setAt] = useState({ line: 0, part: 0 });
+  const [on, setOn] = useState(false);
+  const [err, setErr] = useState("");
+  const run = useRef(0);
+  const live = useRef({});
+  useEffect(() => { live.current = { lines, rate, voiceName, voices, onDone, onStop, at }; });
+
+  const stop = useCallback(() => {
+    run.current += 1;
+    synth?.cancel();
+    setOn(false);
+  }, []);
+  const speak = useCallback((from) => {
+    const mine = ++run.current;
+    if (!synth) { setErr("This device has no voice to read with. You can still read it below."); return; }
+    synth.cancel();
+    setErr(""); setOn(true);
+    const say = (place) => {
+      if (mine !== run.current) return;
+      const l = live.current;
+      if (!place) { setOn(false); setAt({ line: 0, part: 0 }); l.onDone(); return; }
+      setAt(place);
+      const u = new SpeechSynthesisUtterance(sentences(l.lines[place.line].t)[place.part] || " ");
+      u.rate = l.rate;
+      const v = l.voices.find((x) => x.name === l.voiceName);
+      if (v) u.voice = v;
+      u.lang = v?.lang || "en-US";
+      u.onend = () => say(nextPlace(live.current.lines, place));
+      u.onerror = (e) => {
+        if (mine !== run.current || e.error === "interrupted" || e.error === "canceled") return;
+        run.current += 1;
+        setOn(false);
+        setErr("This device's voice stopped. Press play to go on from here, or pick another voice.");
+      };
+      live.current.utterance = u;      // Chrome drops the end event of an utterance nothing holds on to
+      synth.speak(u);
+    };
+    say(from);
+  }, []);
+
+  // A new summary starts where the member left it, silent.
+  useEffect(() => { stop(); setAt(clampLine(lines, start)); setErr(""); }, [lines, start, stop]);
+  useEffect(() => () => { run.current += 1; synth?.cancel(); }, []);
+
+  const pause = () => { stop(); live.current.onStop(at.line); };
+  const jump = (n) => { const p = clampLine(lines, n); if (on) speak(p); else { setAt(p); live.current.onStop(p.line); } };
+  return { at, on, err, play: () => speak(at), pause, jump, speak };
+}
+
+const NONE = [];
+
+function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
+  const lines = sum?.lines || NONE;
+  const voices = useDeviceVoices();
+  const [rate, setRate] = useState(1);
+  const [voiceName, setVoiceName] = useState(() => { try { return localStorage.getItem("mcz_bookz_voice") || ""; } catch { return ""; } });
+  const [sleep, setSleep] = useState(0);
+  const [ended, setEnded] = useState(false);
+  const place = (at, more) => onPlace({ minutes: sum.minutes, at, of: lines.length, ...more });
+  const n = useNarrator({ lines, start, rate, voiceName, voices,
+                          onDone: () => { setEnded(true); place(0, { done: true }); }, onStop: (line) => place(line) });
+  const row = useRef(null);
+  const { line } = n.at;
+  const { speak } = n;
+
+  // Pressing Listen on the way in is the press: go straight to reading.
+  useEffect(() => { if (autoplay) speak(clampLine(lines, start)); }, [autoplay, lines, start, speak]);
+  // Keep the place as it reads, a paragraph at a time, so a closed tab loses at most one.
+  useEffect(() => { if (n.on && line > 0) place(line); }, [line]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (n.on) row.current?.scrollIntoView({ block: "nearest" }); }, [line, n.on]);
+  useEffect(() => {
+    if (!sleep || !n.on) return undefined;
+    const t = setTimeout(() => { n.pause(); setSleep(0); }, sleep * 60_000);
+    return () => clearTimeout(t);
+  }, [sleep, n.on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A speed or voice changed mid-sentence starts that sentence again in the new one.
+  const again = useRef(false);
+  useEffect(() => { if (again.current) { again.current = false; if (n.on) speak(n.at); } }, [rate, voiceName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="space-y-4" data-tour="bookz-player">
+      <div className="re-card sticky top-28 z-10 space-y-2 !bg-mcz-panel !p-3 sm:top-20 sm:!p-4">
+        <div className="flex items-center gap-2">
+          <button type="button" className="re-btn !w-11 !px-0" aria-label="Back one paragraph" onClick={() => n.jump(line - 1)}><SkipBack size={18} /></button>
+          <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => { setEnded(false); if (n.on) n.pause(); else n.play(); }}>
+            {n.on ? <><Pause size={18} /> Pause</> : <><Play size={18} /> {line ? "Continue" : "Play"}</>}
+          </button>
+          <button type="button" className="re-btn !w-11 !px-0" aria-label="Forward one paragraph" onClick={() => n.jump(line + 1)}><SkipForward size={18} /></button>
+          <p className="min-w-0 flex-1 text-right text-[12px] text-white/60">
+            <span className="block truncate text-white/85">{chapterAt(lines, line)}</span>
+            about {clock(secondsTo(lines, line, rate))} of {clock(secondsTo(lines, undefined, rate))}
+          </p>
+        </div>
+        <input type="range" className="w-full accent-mcz-pink" aria-label="Place in the summary" min={0} max={Math.max(1, lines.length - 1)}
+               value={line} onChange={(e) => n.jump(e.target.value)} />
+        <div className="grid grid-cols-3 gap-2 text-[12px] text-white/70 sm:flex">
+          <label className="min-w-0 items-center gap-1 sm:flex">Speed
+            <select className="neon-input !w-full !px-2 !py-1 sm:!w-auto" value={rate} onChange={(e) => { again.current = true; setRate(Number(e.target.value)); }}>
+              {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
+            </select></label>
+          {voices.length > 1 && <label className="min-w-0 items-center gap-1 sm:flex">Sound
+            <select className="neon-input !w-full !px-2 !py-1 sm:!w-40" value={voiceName} onChange={(e) => {
+              again.current = true; setVoiceName(e.target.value);
+              try { localStorage.setItem("mcz_bookz_voice", e.target.value); } catch { /* private mode: it lasts this visit */ }
+            }}>
+              <option value="">Device default</option>
+              {voices.map((v) => <option key={v.voiceURI} value={v.name}>{v.name}</option>)}
+            </select></label>}
+          <label className="min-w-0 items-center gap-1 sm:flex">Sleep
+            <select className="neon-input !w-full !px-2 !py-1 sm:!w-auto" data-nomemo="true" value={sleep} onChange={(e) => setSleep(Number(e.target.value))}>
+              {[0, 5, 10, 15].map((m) => <option key={m} value={m}>{m ? `${m} min` : "Off"}</option>)}
+            </select></label>
+        </div>
+        {n.err && <p role="alert" className="text-[12px] text-mcz-ember">{n.err}</p>}
+      </div>
+
+      {ended && (
+        <div role="status" className="re-card space-y-2 text-sm text-emerald-300">
+          <p>Finished: {book.title}.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="re-btn !w-auto px-4" onClick={() => handOff("journalz", "journalz-composer", { title: book.title, description: journalNote(book, lines) })}>Write what you took from it in JournalZ</button>
+            <button type="button" className="re-btn !w-auto px-4" onClick={onBack}>Pick another book</button>
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-prose">
+        {lines.map((l, i) => (
+          <button key={i} type="button" ref={i === line ? row : null} aria-current={i === line ? "true" : undefined}
+                  onClick={() => { setEnded(false); speak(clampLine(lines, i)); }}
+                  className={`block w-full scroll-mb-44 scroll-mt-72 rounded-lg px-3 py-2 text-left leading-relaxed transition ${l.h ? "mt-3 font-display text-lg font-extrabold text-white" : "text-white/80"} ${i === line ? "bg-mcz-pink/20" : "hover:bg-white/5"}`}>
+            {l.t}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BookPage({ d, first, mine, onBack, onChange }) {
+  const [book, setBook] = useState(first);
+  const open = d.lengths.filter((l) => l.open);
+  const [minutes, setMinutes] = useState(() => (mine && open.some((l) => l.minutes === mine.minutes) ? mine.minutes : open[0].minutes));
+  const [sum, setSum] = useState(null);         // null while asking; { ready } after
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [shut, setShut] = useState(null);       // a length above this plan, pressed
+  const [playing, setPlaying] = useState(false);
+  const [saved, setSaved] = useState(!!mine?.saved);
+  const [start] = useState(() => ({ minutes: mine?.minutes, at: mine?.at || 0 }));
+  const here = useRef(0);
+
+  useEffect(() => {
+    const ask = ++here.current;
+    setSum(null); setErr(""); setPlaying(false);
+    api(`${URL}summary/?book=${encodeURIComponent(first.key)}&minutes=${minutes}`)
+      .then((r) => { if (ask === here.current) { setSum(r); setBook(r.book); } })
+      .catch((e) => { if (ask === here.current) { setSum({ ready: false }); setErr(e.message); } });
+    return () => { here.current += 1; };
+  }, [first.key, minutes]);
+
+  async function write() {
+    const ask = here.current;
+    setBusy(true); setErr("");
+    try {
+      const r = await api(`${URL}summary/`, { method: "POST", body: { book: book.key, minutes }, timeoutMs: runTimeoutMs(d.budget_seconds) });
+      if (ask === here.current) { setSum(r); setBook(r.book); }
+    } catch (e) {
+      if (ask === here.current) setErr(unknownOutcome(e) ? unknownOutcomeNote(e, "Ready to hear") : e.message);
+    }
+    setBusy(false);
+    onChange();
+  }
+  const keep = (body) => api(`${URL}progress/`, { method: "POST", body: { book: book.key, ...body } });
+  async function toggleSaved() {
+    const now = !saved;
+    setSaved(now);
+    try { await keep({ saved: now }); onChange(); } catch (e) { setSaved(!now); setErr(e.message); }
+  }
+
+  return (
+    <div className="space-y-5">
+      <button type="button" className="re-link inline-flex items-center gap-1 py-2" onClick={onBack}><ArrowLeft size={16} /> All books</button>
+      <div className="grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
+        <Cover key={book.key} book={book} size="L" className="w-32 sm:w-full" />
+        <div className="space-y-3">
+          <div>
+            <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">{book.title}</h2>
+            <p className="text-sm text-white/65">{[book.author, book.year, book.genre].filter(Boolean).join(" · ")}</p>
+          </div>
+          <div className="grid max-w-md grid-cols-3 gap-2" role="group" aria-label="Summary length" data-tour="bookz-length">
+            {d.lengths.map((l) => (
+              <button key={l.minutes} type="button" aria-pressed={minutes === l.minutes} disabled={busy}
+                      onClick={() => { if (l.open) { setMinutes(l.minutes); setShut(null); } else setShut(l); }}
+                      className={`rounded-xl border-2 px-2 py-2 text-left transition ${minutes === l.minutes ? "border-mcz-cyan bg-mcz-cyan/10" : "border-white/15 hover:border-white/40"} ${l.open ? "" : "text-white/60"}`}>
+                <span className="block font-display text-lg font-extrabold">{l.minutes} min</span>
+                <span className="block text-[12px] text-white/60">{l.open ? "Yours" : TIER[l.tier]}</span>
+              </button>
+            ))}
+          </div>
+          {shut && (
+            <p role="status" className="text-sm text-white/75">{shut.minutes}-minute summaries come with {TIER[shut.tier]}.{" "}
+              {!IN_SHELL && <button type="button" className="re-link" onClick={() => goToSpot("membershipz", "tiers")}>See the plans</button>}</p>
+          )}
+          <SpeakingIn surface="book" className="!text-[13px]" />
+          <div className="flex flex-wrap items-center gap-3">
+            {sum === null && <p className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="animate-spin" size={16} /> Checking if it's written…</p>}
+            {sum?.ready && !playing && (
+              <button type="button" className="neon-btn-primary !w-auto px-6" onClick={() => setPlaying(true)}>
+                <Play size={18} /> Listen <span className="text-emerald-300">Free</span></button>
+            )}
+            {sum && !sum.ready && d.configured && (
+              <button type="button" className="neon-btn-primary !w-auto px-6" disabled={busy || !d.can_run} onClick={write}>
+                {busy ? <><Loader2 className="animate-spin" size={18} /> Writing it, up to two minutes</> : `Write my ${minutes}-minute summary`}</button>
+            )}
+            <button type="button" className="re-btn !w-auto px-4" aria-pressed={saved} onClick={toggleSaved}>
+              <Bookmark size={16} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}</button>
+          </div>
+          {sum && !sum.ready && !busy && (d.configured
+            ? <><RunPrice s={d} noun="summaries" inShell={IN_SHELL} /><p className="text-[12px] text-white/60">Once it's written, listening is free. If it can't be written, nothing is charged.</p></>
+            : <p className="text-sm text-white/70">New summaries aren't switched on yet. Books under "Ready to hear" still play.</p>)}
+          {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
+          <p className="text-[12px] text-white/55">{d.caveat}</p>
+        </div>
+      </div>
+      {sum?.ready && <Listen key={`${book.key}-${sum.minutes}`} book={book} sum={sum} autoplay={playing} onBack={onBack}
+                             start={start.minutes === sum.minutes ? start.at : 0} onPlace={(p) => { keep(p).catch(() => {}); }} />}
+    </div>
+  );
+}
+
+export default function BookZ() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [genre, setGenre] = useState("");
+  const [found, setFound] = useState(null);     // { q, books, note }
+  const [finding, setFinding] = useState(false);
+  const [open, setOpen] = useState(null);
+
+  const load = useCallback(() => api(URL).then((r) => { setD(r); setErr(""); }).catch((e) => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+
+  const books = useMemo(() => (d ? [...d.books, ...d.found] : []), [d]);
+  const hits = useMemo(() => filterBooks(books, genre, q), [books, genre, q]);
+  const note = (b) => (d.ready[b.key] ? `${d.ready[b.key].join(", ")} min ready` : "");
+  const back = () => { setOpen(null); load(); };
+  // Opening or leaving a book swaps the whole screen: bring its top into view, not the page's, which is the app header
+  // and the "what it is" card and leaves a phone looking at neither book nor shelf.
+  const top = useRef(null);
+  const was = useRef(null);
+  useEffect(() => {
+    if (was.current !== open) top.current?.scrollIntoView({ block: "start" });
+    was.current = open;
+  }, [open]);
+
+  async function find(e) {
+    e.preventDefault();
+    const term = q.trim();
+    if (term.length < 2) return;
+    setFinding(true);
+    try { setFound({ q: term, ...(await api(`${URL}find/?q=${encodeURIComponent(term)}`)) }); setGenre(""); }
+    catch (x) { setFound({ q: term, books: [], note: x.message }); }
+    setFinding(false);
+  }
+
+  if (!d) {
+    return err ? <p role="alert" className="text-sm text-mcz-ember">{err} <button type="button" className="re-link" onClick={load}>Try again</button></p>
+      : <p className="flex items-center gap-2 text-white/60"><Loader2 className="animate-spin" size={16} /> Loading the shelves…</p>;
+  }
+  if (open) {
+    return (
+      <div ref={top} className="scroll-mt-28 sm:scroll-mt-20">
+        <BookPage key={open.key} d={d} first={open} mine={d.mine.find((m) => m.book.key === open.key)} onBack={back} onChange={load} />
+      </div>
+    );
+  }
+
+  const searched = found && found.q === q.trim();
+  const list = searched ? found.books : hits;
+  return (
+    <div ref={top} className="scroll-mt-28 space-y-6 sm:scroll-mt-20">
+      <header className="flex items-center gap-4">
+        <IconImg icon="bookz.jpg" alt="BookZ" className="h-24 w-24 rounded-2xl shadow-neon sm:h-32 sm:w-32" />
+        <div>
+          <h2 className="font-display text-3xl font-extrabold text-mcz-pink">BookZ</h2>
+          <p className="text-sm text-white/70">Any book in {d.lengths[0].minutes} to {d.lengths[d.lengths.length - 1].minutes} minutes, read to you.</p>
+          <SpeakingIn surface="book" className="mt-1 !text-[13px]" />
+        </div>
+      </header>
+
+      <form onSubmit={find} role="search" className="flex gap-2" data-tour="bookz-search">
+        <input className="neon-input min-w-0 flex-1" type="search" maxLength={120} aria-label="Search by title or author" placeholder="Title or author"
+               value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="neon-btn-primary !w-auto px-4" disabled={finding || q.trim().length < 2}>
+          {finding ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />} Search</button>
+      </form>
+
+      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Genre" data-tour="bookz-shelves">
+        {["", ...d.genres].map((g) => (
+          <button key={g || "all"} type="button" aria-pressed={genre === g} onClick={() => { setGenre(g); if (searched) setQ(""); }}
+                  className={`min-h-[40px] shrink-0 rounded-full border px-4 text-sm transition ${genre === g ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/20 text-white/75 hover:border-white/50"}`}>{g || "All"}</button>
+        ))}
+      </div>
+
+      {q.trim() || genre ? (
+        <section className="space-y-3">
+          <h3 className="font-display text-lg font-extrabold text-white">{searched ? `Results for "${found.q}"` : genre || "On the shelves"}</h3>
+          {searched && found.note && <p role="status" className="text-sm text-mcz-ember">{found.note}</p>}
+          {!list.length && <p className="text-sm text-white/70">{searched ? "No book by that name. Check the spelling, or add the author." : "Not on the shelves. Press Search to look through every book."}</p>}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-4">
+            {list.map((b) => <li key={b.key}><Tile book={b} note={note(b)} onOpen={setOpen} /></li>)}
+          </ul>
+        </section>
+      ) : (
+        <>
+          <Shelf title="Keep listening" books={d.mine.filter((m) => m.at > 0).map((m) => m.book)} onOpen={setOpen}
+                 note={(b) => { const m = d.mine.find((x) => x.book.key === b.key); return `${Math.round(m.at / Math.max(1, m.of) * 100)}% heard`; }} />
+          <Shelf title="Ready to hear, free" books={books.filter((b) => d.ready[b.key])} note={note} onOpen={setOpen} />
+          <Shelf title="Saved" books={d.mine.filter((m) => m.saved).map((m) => m.book)} onOpen={setOpen} />
+          <Shelf title="Finished" books={d.mine.filter((m) => m.done).map((m) => m.book)} onOpen={setOpen} />
+          {d.genres.map((g) => <Shelf key={g} title={g} books={d.books.filter((b) => b.genre === g)} note={note} onOpen={setOpen} onAll={() => setGenre(g)} />)}
+        </>
+      )}
+      <p className="text-[12px] text-white/50">Covers and book search from <a className="re-link" href="https://openlibrary.org" target="_blank" rel="noreferrer">Open Library</a>. {d.caveat}</p>
+    </div>
+  );
+}

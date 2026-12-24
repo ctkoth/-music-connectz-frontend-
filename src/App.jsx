@@ -190,6 +190,7 @@ const JournalZ = lazy(lazyRoute(() => import("./apps/JournalZ.jsx")));
 const MetZ = lazy(lazyRoute(() => import("./apps/MetZ.jsx")));
 const TunerZ = lazy(lazyRoute(() => import("./apps/TunerZ.jsx")));
 const ChordZ = lazy(lazyRoute(() => import("./apps/ChordZ.jsx")));
+const BookZ = lazy(lazyRoute(() => import("./apps/BookZ.jsx")));
 const BreathZ = lazy(lazyRoute(() => import("./apps/BreathZ.jsx")));
 const HealthZ = lazy(lazyRoute(() => import("./apps/HealthZ.jsx")));
 const IconZ = lazy(lazyRoute(() => import("./apps/IconZ.jsx")));
@@ -352,6 +353,7 @@ const TABS = [
   { key: "metz", label: "MetZ", icon: "metz.jpg", el: <MetZ /> },
   { key: "tunerz", label: "TunerZ", icon: "tunerz.jpg", el: <TunerZ /> },
   { key: "chordz", label: "ChordZ", icon: "chordz.jpg", el: <ChordZ /> },
+  { key: "bookz", label: "BookZ", icon: "bookz.jpg", el: <BookZ /> },
   { key: "breathz", label: "BreathZ", icon: "breathz.png", el: <BreathZ /> },
   // The tab kept its name and its beat-sequencer practice pad (still `DrumZ`,
   // rendered inside InstrumentZ now rather than standing alone) and gained
@@ -720,6 +722,7 @@ const TAB_ABOUT = {
   singz: "🎤 SingZ — vocal training: range detection, quests, Boss SongZ — voice health first.",
   rapz: "🎤 RapZ — rap training: style tracks, breath control, combo meter, Boss Mode.",
   healthz: "💚 HealthZ — your own sleep log and the conditions you say you have. Free, private, typed by you; it never diagnoses or scores anything.",
+  bookz: "📖 BookZ — any book in 5, 10 or 15 minutes, read to you in the voice you picked in VoiceZ. Your plan sets how long; a summary somebody already asked for is free to hear.",
   breathz: "🫁 BreathZ — free breath training for your takes: box breathing, long exhales, support hisses and bar breathing at your tempo. It earns XP for turning up and never changes a score — your coach's Breath score is the measure.",
   messagez: "📨 MessageZ — your messaging center: Inbox and Outbox.",
   journalz: "📔 JournalZ — your diary. A day, written down: mood, weather, tags, the people you were with and where you were. Every entry is private until you publish it — tagging somebody on a private entry tells them nothing. Your first entry each day completes a QuestZ daily.",
