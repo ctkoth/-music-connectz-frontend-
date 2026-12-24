@@ -39,6 +39,8 @@ import { AreaField, ProjectBar, ProjectField } from "../components/LilithProject
 import { Checklist, DueField, EveningField, RemindField, WhenField } from "../components/LilithTaskParts.jsx";
 import { areaChipText, byDue, byPosition, eveningLast, firstEvening, taskMoveBody, checkText, dueText, inProject, nextText, remindText, repeatLabel, searchAll, whenText } from "../lilithTasks.js";
 
+import { addsTo, dayLabel, doneDay, joinLog, logPath, olderLogLabel } from "../lilithLogbook.js";
+
 // All six buckets `models.BUCKETS` serves. inbox and someday used to be absent
 // here, so those two tabs drew nothing while their neighbours had art.
 const BUCKET_ICON = {
@@ -79,6 +81,9 @@ export default function Lilith() {
   const [tags, setTags] = useState([]);
   const [q, setQ] = useState("");
   const [proj, setProj] = useState("");
+  // Older finished tasks the member asked for, and what a search of the whole Logbook found ({q, tasks, more, next_offset}).
+  const [older, setOlder] = useState([]);
+  const [logHits, setLogHits] = useState(null);
   const [tagDraft, setTagDraft] = useState({ to_app_key: "", to_target: "", visibility: "private" });
 
   const load = () => {
@@ -98,8 +103,14 @@ export default function Lilith() {
   const today = asDict(board?.today);
   const limits = asDict(board?.limits);
   const searching = q.trim().length > 0;
+  const logInfo = asDict(board?.logbook);
+  const logRows = joinLog(buckets.logbook, older);
+  const inLog = bucket === "logbook" && !searching;
+  const hits = searching && logHits?.q === q.trim() ? logHits : null;
+  const found = searching ? searchAll({ ...buckets, logbook: hits ? joinLog(logRows, hits.tasks) : logRows }, labels.map((b) => b.key), q) : [];
   const rows = inProject(searching
-    ? searchAll(buckets, labels.map((b) => b.key), q)
+    ? found
+    : inLog ? logRows
     : bucket === "upcoming" ? byDue(asList(buckets[bucket])) : asList(buckets[bucket]), proj);
   const ordered = /^\d+$/.test(proj) && !searching;
   const positioned = ordered ? byPosition(rows) : rows;
@@ -112,6 +123,24 @@ export default function Lilith() {
   // A task opened from the list keeps what the server just said about its due date and checklist.
   const patchOpen = (out) => { setExpandedTask((cur) => (cur ? { ...cur, ...out } : cur)); load(); };
 
+  async function reopen(task) {
+    const out = await call(`/api/economy/lilith/tasks/${task.id}/reopen/`, { method: "POST" });
+    if (!out) return;
+    setOlder((rows2) => rows2.filter((x) => x.id !== task.id));
+    setPaid(null);
+    setNote(`"${out.task.title}" is back in ${labels.find((b) => b.key === out.task.bucket)?.label || out.task.bucket}. You keep what it paid; ticking it again pays nothing more.${out.repeat_off ? ` ${out.repeat_off}` : ""}`);
+    load();
+  }
+  async function showOlder() {
+    const out = await call(logPath(logRows.length));
+    if (out) setOlder(joinLog(logRows, out.tasks));
+  }
+  async function searchLog() {
+    const words = q.trim();
+    const out = await call(logPath(hits ? hits.next_offset || 0 : 0, words));
+    if (out) setLogHits({ q: words, tasks: joinLog(hits?.tasks, out.tasks), more: out.more, next_offset: out.next_offset });
+  }
+
   async function call(path, opts) {
     try { const out = await api(path, opts); setErr(""); return out; }
     catch (e) { setErr(e.message || "That didn't go through."); return null; }
@@ -122,7 +151,7 @@ export default function Lilith() {
     if (!draft.title.trim()) return;
     const made = await call("/api/economy/lilith/tasks/", {
       method: "POST",
-      body: { ...draft, title: draft.title.trim(), bucket, ...(/^\d+$/.test(proj) ? { project: Number(proj) } : {}),
+      body: { ...draft, title: draft.title.trim(), bucket: addsTo(bucket), ...(/^\d+$/.test(proj) ? { project: Number(proj) } : {}),
               ...(String(proj).startsWith("area:") ? { area: Number(String(proj).slice(5)) } : {}) },
     });
     if (made) { setDraft({ title: "", kind: "standard", app_key: "", target: "" }); load(); }
@@ -136,7 +165,7 @@ export default function Lilith() {
   async function remove(task) {
     if (task.bucket !== "trash") {            // first press: to the Trash, restorable
       const out = await call("/api/economy/lilith/move/", { method: "POST", body: { kind: "task", id: task.id, to: "trash" } });
-      if (out) load();
+      if (out) { setOlder((rows2) => rows2.filter((x) => x.id !== task.id)); load(); }
       return;
     }
     if (!window.confirm(`Delete "${task.title}" for good?`)) return;
@@ -304,6 +333,10 @@ export default function Lilith() {
             <button onClick={() => setPaid(null)} className="ml-auto text-white/30 hover:text-white/60">×</button>
           </div>
           {paid.note && <p className="mt-1 text-white/50">{paid.note}</p>}
+          {paid.task?.can_reopen && (
+            <p className="mt-1 text-white/60">Not done after all?{" "}
+              <button onClick={() => reopen(paid.task)} className="font-semibold underline">Reopen it · free</button></p>
+          )}
           {paid.next && <p className="mt-1 text-white/60">🔁 {nextText(paid.next)}</p>}
           {paid.repeat_ended && <p className="mt-1 text-white/60">🔁 {paid.repeat_ended}</p>}
           {paid.combo && <p className="mt-1 text-emerald-300">{paid.combo.said} <Gain xp={paid.combo.xp} /></p>}
@@ -329,7 +362,7 @@ export default function Lilith() {
             </button>
             <button type="button" onClick={() => setBucket(b.key)} className="flex items-center gap-1.5 py-1.5 pl-1 pr-2.5">
               {b.label}
-              <span className="text-white/50">{asList(buckets[b.key]).length}</span>
+              <span className="text-white/50">{b.key === "logbook" ? logInfo.total ?? logRows.length : asList(buckets[b.key]).length}</span>
             </button>
           </span>
         ))}
@@ -387,6 +420,8 @@ export default function Lilith() {
         </div>
       )}
 
+      {addsTo(bucket) !== bucket && !searching && <p className="text-[11px] text-white/55">A task you add here goes to your Inbox.</p>}
+      {inLog && logInfo.note && <p className="text-[11px] text-white/60">{logInfo.note}</p>}
       {bucket === "trash" && rows.length > 0 && (
         <p className="flex items-center gap-2 text-[11px] text-white/60">
           🗑️ Emptied for good after {board?.trash_days || 30} days.
@@ -402,12 +437,15 @@ export default function Lilith() {
       <ul className="space-y-1.5">
         {rows.length === 0 && (
           <li className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-[12px] text-white/55">
-            Nothing in here.
+            {searching ? "Nothing matches." : "Nothing in here."}
           </li>
         )}
         {shownRows.map((t, i) => (
           <Fragment key={t.id}>
           {i === eveningAt && <li className={`px-1 text-[11px] uppercase tracking-wide text-white/50 ${i > 0 ? "pt-2" : ""}`}>🌙 This evening</li>}
+          {inLog && doneDay(t) !== doneDay(shownRows[i - 1]) && (
+            <li className={`px-1 text-[11px] uppercase tracking-wide text-white/60 ${i > 0 ? "pt-2" : ""}`}><DateLink day={doneDay(t)}>{dayLabel(doneDay(t))}</DateLink></li>
+          )}
           <li
               className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 cursor-pointer hover:bg-white/10 transition-colors"
               onClick={() => { setExpandedTask(t); loadTags(t); }}>
@@ -432,7 +470,7 @@ export default function Lilith() {
                 {/* What ticking THIS one pays — on the row, before it is
                     ticked, because six sources pay six different things and
                     one average price would be a price nobody can check. */}
-                {!t.done_at && <Gain {...asDict(t.pays)} />}
+                {!t.done_at && (t.reopened ? <span className="text-white/60">already paid</span> : <Gain {...asDict(t.pays)} />)}
                 {t.source === "platform" && <span className="text-white/30">pays where you do it</span>}
                 {searching && t._in && <span className="text-white/40">in {labels.find((b) => b.key === t._in)?.label || t._in}</span>}
                 {!t.done_at && dueText(t) && (
@@ -477,6 +515,11 @@ export default function Lilith() {
                 Do it <ArrowRight size={12} />
               </button>
             )}
+            {t.can_reopen && (
+              <button onClick={(e) => { e.stopPropagation(); reopen(t); }} aria-label={`Reopen ${t.title}`}
+                      title="Put it back to do. Free: you keep what it paid, and ticking it again pays nothing more."
+                      className="shrink-0 rounded-md border border-white/15 px-2 py-1 text-[11px] text-white/75 hover:bg-white/10">↩ Reopen</button>
+            )}
             {!t.done_at && <MoveMenu entry={t} kind="task" buckets={labels} move={moveEntry} />}
             <button onClick={(e) => { e.stopPropagation(); remove(t); }} title="Delete"
                     className="shrink-0 text-white/25 hover:text-mcz-ember"><Trash2 size={14} /></button>
@@ -484,6 +527,14 @@ export default function Lilith() {
           </Fragment>
         ))}
       </ul>
+      {inLog && olderLogLabel(logRows.length, logInfo.total) && (
+        <button onClick={showOlder} className="re-btn !w-auto px-4 text-[12px]">{olderLogLabel(logRows.length, logInfo.total)}</button>
+      )}
+      {searching && logInfo.total > logRows.length && (!hits || hits.more) && (
+        <button onClick={searchLog} className="re-btn !w-auto px-4 text-[12px]">
+          {hits ? "Search further back · free" : `Search all ${logInfo.total} finished tasks too · free`}
+        </button>
+      )}
 
       {/* Task detail panel with tagging — opens when a task is clicked */}
       {expandedTask && (
@@ -509,7 +560,7 @@ export default function Lilith() {
                     <span className="text-emerald-300">✓ Completed</span>
                   )}
                 </div>
-                {!expandedTask.done_at && <Gain {...asDict(expandedTask.pays)} />}
+                {!expandedTask.done_at && !expandedTask.reopened && <Gain {...asDict(expandedTask.pays)} />}
                 {!expandedTask.done_at && (
                   <form className="flex flex-wrap items-center gap-2 pt-1"
                         onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.target); saveCost(expandedTask, f.get("cost"), f.get("cat")); }}>

@@ -4752,3 +4752,16 @@ Free at every tier: it runs on the device and costs us nothing. **A recommendati
 - Driven at 412px and 320px: mid-stroke preview, two quick strokes both kept, undo exact to the pixel, Grow held still, Restore back to the start, a selection's far side unmoved, no sideways scroll, no console errors.
   **Not checked:** a finger or pen on a real phone, a very large picture on a phone, Safari.
 - Not built: a freeze brush (use a selection), a face-aware mode, and seeing the map as a mesh.
+
+## Lilith wave 15: the Logbook by day, and a tick you can take back
+
+Backend first (`lilith_logbook.py`; its CLAUDE.md has the rules and the production bug it fixed: 500 finished tasks hid every open one). `src/lilithLogbook.js` is the pure half (tested).
+
+- **The Logbook reads newest first under day headings** (Today, Yesterday, the date; each opens that day in CalendarZ), on the member's own clock. The board carries the newest page and the tab's number is the server's total; **Show older · free (50 of 122 shown)**
+  asks for the next page from however many are on screen, so a task ticked or removed in between never leaves a gap (`joinLog` drops repeats).
+- **↩ Reopen** is on every row the server marks `can_reopen`, and the line that says what a tick paid carries **Not done after all? Reopen it · free**, because a mis-tap is noticed at that moment. What it costs is said first: free, you keep what it paid, ticking it again pays nothing
+  more. A reopened row reads "already paid" where the gain would be. Lilith's own ticks have no Reopen.
+- **Search still covers every list; the Logbook part covers what is loaded, and says so with a button** ("Search all 122 finished tasks too · free") rather than implying it looked everywhere.
+- **Adding a task with the Logbook or Trash tab open sends it to the Inbox**, said under the form (`addsTo`). The bin on a finished task works now, and the Trash puts it back in the Logbook.
+- Driven at 412px against the real stack with 120 finished tasks: tick, reopen from the banner, second tick paid nothing, three pages, the oldest reopened, one binned, one typed on the Trash tab, a search of the whole Logbook; no sideways scroll, no console errors. Not checked: a real phone, Safari.
+  **Merge the backend first**: an older server sends no `logbook` or `can_reopen`, so the tab looks as it did.
