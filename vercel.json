@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "redirects": [
+    { "source": "/bookz", "destination": "/book", "permanent": true },
     { "source": "/exercise-demos/:file", "destination": "https://ctkoth.github.io/mcz-media/exercise-demos/:file", "permanent": false }
   ],
   "rewrites": [

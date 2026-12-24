@@ -246,7 +246,7 @@ test("static public pages get their own title and canonical, with no fetch", asy
 
 test("every static page has a distinct title, a title short enough to show and a description", () => {
   const titles = new Set();
-  for (const p of ["/try", "/try/singz", "/try/rapz", "/try/guitarz", "/try/bodiez", "/explore", "/guide", "/test", "/tool/metz"]) {
+  for (const p of ["/try", "/try/singz", "/try/rapz", "/try/guitarz", "/try/bodiez", "/explore", "/guide", "/test", "/tool/metz", "/book"]) {
     const m = metaFor("static", null, { path: p });
     assert.ok(m.title.length <= 70, `${p}: ${m.title.length}`);
     assert.ok(m.description.length > 40 && m.description.length <= 200, p);
@@ -259,4 +259,26 @@ test("every static page has a distinct title, a title short enough to show and a
 test("an unknown /try/<key> is not given a made-up page", () => {
   assert.equal(routeFor("/try/nonsense"), null);
   assert.equal(metaFor("static", null, { path: "/try/nonsense" }), null);
+});
+
+test("/book tells a crawler with no JavaScript about books, lists them, and escapes them", async () => {
+  const getShell = async () => "<head><!-- seo:start --><title>x</title><!-- seo:end --></head><noscript><h1>AI Vocal Coaching</h1></noscript>";
+  const d = { genres: ["History"], caveat: "Can be wrong.", lengths: [{ minutes: 5, tier: "free" }, { minutes: 10, tier: "premium" }],
+    books: [{ title: "SPQR", author: "Mary Beard", genre: "History" }, { title: "<script>alert(1)</script>", author: "", genre: "History" }] };
+  const html = await htmlFor("/book", { getShell, fetchImpl: async () => ({ ok: true, json: async () => d }) });
+  assert.match(html, /<title>BookZ/);
+  assert.match(html, /og-bookz\.jpg/);
+  assert.match(html, /<li>SPQR by Mary Beard<\/li>/);
+  assert.match(html, /5 minutes on the free plan, 10 minutes with Premium/);
+  assert.ok(!html.includes("AI Vocal Coaching") && !html.includes("<script>alert"));
+  // The API down: still about books, never the coaching pitch and never an error.
+  const down = await htmlFor("/book", { getShell, fetchImpl: async () => { throw new Error("down"); } });
+  assert.match(down, /<h1>BookZ: book summaries/);
+  assert.ok(!down.includes("AI Vocal Coaching"));
+});
+
+test("both edge adapters reach /book", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../middleware.js", import.meta.url), "utf8"), /"\/book"/);
+  assert.equal(routeFor("/book").kind, "static");
 });

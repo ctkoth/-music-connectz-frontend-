@@ -192,6 +192,7 @@ const JournalZ = lazy(lazyRoute(() => import("./apps/JournalZ.jsx")));
 const MetZ = lazy(lazyRoute(() => import("./apps/MetZ.jsx")));
 const TunerZ = lazy(lazyRoute(() => import("./apps/TunerZ.jsx")));
 const ChordZ = lazy(lazyRoute(() => import("./apps/ChordZ.jsx")));
+const PublicBookZ = lazy(lazyRoute(() => import("./apps/PublicBookZ.jsx")));
 const BookZ = lazy(lazyRoute(() => import("./apps/BookZ.jsx")));
 const BreathZ = lazy(lazyRoute(() => import("./apps/BreathZ.jsx")));
 const HealthZ = lazy(lazyRoute(() => import("./apps/HealthZ.jsx")));
@@ -453,6 +454,8 @@ function TrialOrApp({ tabKey, children }) {
   // LookZMaxZ opens for anybody, no account and no ID check: what a logged-out visitor gets is the EXAMPLE reading (it
   // scores nobody). The real reading still needs a verified adult, and says so once they are in.
   if (tabKey === "lookmaxz" && !loading) return <LookSample />;
+  // BookZ's address is shared as "book summaries": it opens on the page that says so and lists them, not the sign-in form.
+  if (tabKey === "bookz" && !loading) return <PublicBookZ />;
   if (loading || (wantsDoors && doors === null)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-white/50">
@@ -1457,6 +1460,7 @@ export default function App() {
       <Route path="/lookmaxz/sample" element={<LookSample />} />
       {/* Invite and share links already sent say /lookmaxz, which was never a route (the tab lives at /lookmax). */}
       <Route path="/lookmaxz" element={<TabAlias tabKey="lookmaxz" />} />
+      <Route path="/bookz" element={<TabAlias tabKey="bookz" />} />
       <Route path="/u/:username" element={<PublicProfile />} />
       <Route path="/try" element={<TrialTake />} />
       {/* Matched BEFORE /try/:appKey — route order matters here, or the

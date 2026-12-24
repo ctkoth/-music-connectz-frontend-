@@ -6,6 +6,8 @@
 # browser address bar across the top and no obvious reason why. Be explicit.
 /.well-known/*  /.well-known/:splat  200
 
+/bookz  /book  301
+
 # The BodieZ demo videos moved out of this repo (src/media.js). A tab still
 # running an older bundle asks for the old path; send it to the new home
 # instead of the SPA shell, which a <video> would choke on.

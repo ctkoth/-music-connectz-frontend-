@@ -7,7 +7,7 @@ export const config = {
   matcher: [
     "/p/:id", "/u/:username", "/pl/:id", "/s/:token",
     // Static public pages: each gets its own title, description and canonical.
-    "/try", "/try/:key", "/explore", "/guide", "/test", "/tool/:key",
+    "/try", "/try/:key", "/explore", "/guide", "/test", "/tool/:key", "/book",
   ],
 };
 

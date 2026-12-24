@@ -108,6 +108,15 @@ export const STATIC_PAGES = {
     title: "PersonalitieZ Test — Free Personality Quiz | Music ConnectZ",
     description: "Take the free four-axis personality test and see your type. Declared by you, never a score or a ranking.",
   },
+  // `api` and `body`: this page also replaces the shell's <noscript>, so a crawler that runs no JavaScript reads about
+  // books and gets the list, not the coaching pitch every other address shares. The list is the server's.
+  "/book": {
+    title: "BookZ: Audio Book Summaries by Title or Genre | Music ConnectZ",
+    description: "Hear a book's main ideas in 5, 10 or 15 minutes. Pick by title or genre; AI writes the summary and your device reads it aloud. Free to join.",
+    image: "/og-bookz.jpg",
+    api: "/api/economy/bookz/public/",
+    body: bookBody,
+  },
   "/tool/metz": {
     title: "Free Online Metronome — MetZ | Music ConnectZ",
     description: "A free, no-account online metronome for practice. Set the tempo and keep time.",
@@ -179,7 +188,7 @@ export function metaFor(kind, data, { origin = DEFAULT_ORIGIN, path = "/" } = {}
     return {
       title: page.title,
       description: page.description,
-      image: base + FALLBACK_IMAGE,
+      image: base + (page.image || FALLBACK_IMAGE),
       type: "website",
       url,
       jsonLd: {
@@ -341,6 +350,30 @@ export function renderTags(m) {
   `;
 }
 
+/** What /book says without JavaScript. `d` is the public BookZ answer, or null when it could not be had. */
+function bookBody(d) {
+  const e = escapeHtml;
+  const plan = { free: "on the free plan", premium: "with Premium", statz: "with StatZ" };
+  const books = Array.isArray(d?.books) ? d.books : [];
+  const shelves = (Array.isArray(d?.genres) ? d.genres : []).map((g) => [g, books.filter((b) => b?.genre === g)]).filter(([, b]) => b.length);
+  return `
+      <h1>BookZ: book summaries, read to you</h1>
+      <p>BookZ is the book summary app inside Music ConnectZ. Pick a book by title or genre and hear its main ideas in a few minutes. AI writes each summary in its own words and your own device reads it aloud.</p>
+      ${Array.isArray(d?.lengths) ? `<p>Summary lengths: ${d.lengths.map((l) => e(`${l.minutes} minutes ${plan[l.tier] || ""}`.trim())).join(", ")}.</p>` : ""}
+      ${d?.caveat ? `<p>${e(d.caveat)}</p>` : ""}
+      <p><a href="/register">Join free</a> or <a href="/login">sign in</a> to listen.</p>
+      ${shelves.map(([g, bs]) => `<h2>${e(g)}</h2><ul>${bs.map((b) => `<li>${e(b.title)}${b.author ? ` by ${e(b.author)}` : ""}</li>`).join("")}</ul>`).join("\n      ")}
+      <p>BookZ needs JavaScript to run. <a href="/">More about Music ConnectZ</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">TermZ</a></p>
+    `;
+}
+
+/** Swap what the shell says without JavaScript. Untouched when there is no <noscript> to swap. */
+export function injectNoscript(html, body) {
+  const i = html.indexOf("<noscript>");
+  const j = html.indexOf("</noscript>", i);
+  return i < 0 || j < 0 ? html : html.slice(0, i + 10) + body + html.slice(j);
+}
+
 /** Swap the managed block. Returns the input untouched if anything is off. */
 export function injectMeta(html, m) {
   if (!html || !m) return html;
@@ -364,7 +397,19 @@ export async function htmlFor(pathname, { getShell, fetchImpl = fetch,
   if (!route) return shell;
   if (route.kind === "static") {
     const sm = metaFor("static", null, { origin, path: pathname });
-    return sm ? injectMeta(shell, sm) : shell;
+    if (!sm) return shell;
+    const page = STATIC_PAGES[route.key];
+    const html = injectMeta(shell, sm);
+    if (!page.body) return html;
+    // The list is a bonus: without it the page still says what it is.
+    let extra = null;
+    try {
+      const res = await fetchImpl(api.replace(/\/$/, "") + page.api, {
+        headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok) extra = await res.json();
+    } catch { /* no list */ }
+    return injectNoscript(html, page.body(extra));
   }
   let data;
   try {

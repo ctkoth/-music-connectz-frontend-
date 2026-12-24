@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bookmark, Loader2, Pause, Play, Search, SkipBack, SkipForward } from "lucide-react";
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, nextPlace, secondsTo, sentences } from "../bookPlayer.js";
+import { chapterAt, clampLine, filterBooks, journalNote, nextPlace, secondsTo, sentences } from "../bookPlayer.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
+import BookCover from "../components/BookCover.jsx";
 import RunPrice from "../components/RunPrice.jsx";
 import SpeakingIn from "../components/SpeakingIn.jsx";
+import { clearLanding, peekLanding } from "../landing.js";
 import { IN_SHELL } from "../standalone.js";
 
 // BookZ — any book in 5, 10 or 15 minutes, read to you.
@@ -20,24 +22,10 @@ const TIER = { free: "Free", premium: "Premium", statz: "StatZ" };
 const SPEEDS = [0.8, 1, 1.2, 1.5, 1.8];
 const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
 
-function Cover({ book, size = "M", className = "" }) {
-  const [bad, setBad] = useState(false);
-  const src = bad ? "" : coverUrl(book, size);
-  return (
-    <span className={`relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/15 bg-mcz-panel ${className}`}>
-      {src
-        // Open Library answers a missing cover with a 1x1 picture, not an error.
-        ? <img src={src} alt="" loading="lazy" onError={() => setBad(true)}
-               onLoad={(e) => { if (e.currentTarget.naturalWidth < 10) setBad(true); }} className="h-full w-full object-cover" />
-        : <span className="flex h-full flex-col justify-end border-4 border-mcz-pink/60 p-2 font-display text-sm font-extrabold leading-tight text-white">{book.title}</span>}
-    </span>
-  );
-}
-
 function Tile({ book, note, onOpen }) {
   return (
     <button type="button" onClick={() => onOpen(book)} className="block w-full text-left">
-      <Cover book={book} />
+      <BookCover book={book} />
       <span className="mt-1.5 line-clamp-2 block text-[13px] font-semibold leading-tight text-white">{book.title}</span>
       <span className="block truncate text-[12px] text-white/60">{book.author}</span>
       {note && <span className="block text-[12px] text-emerald-300">{note}</span>}
@@ -259,7 +247,7 @@ function BookPage({ d, first, mine, onBack, onChange }) {
     <div className="space-y-5">
       <button type="button" className="re-link inline-flex items-center gap-1 py-2" onClick={onBack}><ArrowLeft size={16} /> All books</button>
       <div className="grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
-        <Cover key={book.key} book={book} size="L" className="w-32 sm:w-full" />
+        <BookCover key={book.key} book={book} size="L" className="w-32 sm:w-full" />
         <div className="space-y-3">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">{book.title}</h2>
@@ -317,6 +305,15 @@ export default function BookZ() {
 
   const load = useCallback(() => api(URL).then((r) => { setD(r); setErr(""); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); }, [load]);
+  // Here from the public page (/book?open=<key>): open the book they pressed before joining, once.
+  const wanted = useRef(new URLSearchParams(window.location.search).get("open"));
+  useEffect(() => { if (/^\/book(\?|$)/.test(peekLanding())) clearLanding(); }, []);
+  useEffect(() => {
+    if (!d || !wanted.current) return;
+    const b = d.books.find((x) => x.key === wanted.current);
+    wanted.current = null;
+    if (b) setOpen(b);
+  }, [d]);
 
   const books = useMemo(() => (d ? [...d.books, ...d.found] : []), [d]);
   const hits = useMemo(() => filterBooks(books, genre, q), [books, genre, q]);

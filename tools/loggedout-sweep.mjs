@@ -36,6 +36,7 @@ const DOORS = [
   ['/test',          /start|begin|basic|advanced/i],
   ['/test/basic',    /next|answer|agree|start/i],
   ['/test/advanced', /next|answer|agree|start/i],
+  ['/book',          /join free/i],
   ['/tool/metz',     /start|play|bpm|tap/i],
   ['/tool/chordz',   /chord|major|minor|search/i],
 ];

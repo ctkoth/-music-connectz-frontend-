@@ -343,6 +343,8 @@ export default function Landing() {
           <span className="text-white/20">·</span>
           <Link to="/explore" className="text-white/55 hover:text-white">Browse members' work</Link>
           <span className="text-white/20">·</span>
+          <Link to="/book" className="text-white/55 hover:text-white">Book summaries</Link>
+          <span className="text-white/20">·</span>
           <Link to="/guide" className="text-white/55 hover:text-white">What's on Music ConnectZ</Link>
           <span className="text-white/20">·</span>
           <Link to="/login" className="text-white/55 hover:text-white">Already a member? Log in</Link>

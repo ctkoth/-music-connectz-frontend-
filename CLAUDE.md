@@ -4752,3 +4752,12 @@ Free at every tier: it runs on the device and costs us nothing. **A recommendati
 - Driven at 412px and 320px: mid-stroke preview, two quick strokes both kept, undo exact to the pixel, Grow held still, Restore back to the start, a selection's far side unmoved, no sideways scroll, no console errors.
   **Not checked:** a finger or pen on a real phone, a very large picture on a phone, Safari.
 - Not built: a freeze brush (use a selection), a face-aware mode, and seeing the map as a mesh.
+
+### /book is a public page, because that is the address people share
+
+`musicconnectz.net/book` posted as "book summaries" opened the sign-in form, and an AI reading the link said the site had nothing to do with books. Now:
+
+- **Signed out, `/book` is `PublicBookZ.jsx`**: what each plan hears, what a summary costs, the caveat and all the shelves, from `GET bookz/public/`. Signed in it is the app, as before. `/bookz` redirects to it.
+- **A pressed book survives sign-up**: `setLanding("/book?open=<key>")`, and BookZ opens it once.
+- **What reads no JavaScript is told about books too.** `STATIC_PAGES["/book"]` in `seo/meta.mjs` sets the title, description and `og-bookz.jpg`, and is the one page that also replaces the shell's `<noscript>`, with the book list from the same endpoint. With the API down it still describes BookZ.
+- Listed in the sitemap, the homepage footer and the homepage's `<noscript>`. **Merge the backend first.**
