@@ -72,7 +72,7 @@ export default function OpportunitieZ() {
                 {opp.avatar ? (
                   <img src={opp.avatar} alt={opp.username} className="h-12 w-12 rounded-full object-cover" />
                 ) : (
-                  <IconImg icon="personaz.png" alt="" className="h-12 w-12 rounded-full" />
+                  <IconImg link={false} icon="personaz.png" alt="" className="h-12 w-12 rounded-full" />
                 )}
                 <div className="flex-1">
                   <p className="font-semibold text-white">

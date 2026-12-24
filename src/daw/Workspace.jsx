@@ -2,6 +2,7 @@
 // its WORKFLOW — name, mark, which windows it opens and its default edit mode — and this does the rest
 // on the shared engine. Everything runs on the member's device; nothing is uploaded until they press
 // Save to FileZ, and the screen says so before anything else.
+import AppText from "../AppText.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KeyBadge from "../components/KeyBadge.jsx";
 import { detectKeyFromChannels } from "../songKey.js";
@@ -2165,11 +2166,11 @@ export default function Workspace({ workflow }) {
                 onClick={() => window.dispatchEvent(new CustomEvent("mcz-kit"))}>🧰 Whole kit on one page</button>
         <span className="text-white/60">Keep open beside it:</span>
         {[["metz", "🎚️ MetZ"], ["tunerz", "🎯 TunerZ"], ["chordz", "🎼 ChordZ"], ["sentenceconnectz", "✍️ Sentence ConnectZ"]].map(([k, label]) => (
-          <button key={k} type="button" className="pill text-[11px]" onClick={() => window.dispatchEvent(new CustomEvent("mcz-mini", { detail: k }))}>{label}</button>
+          <button key={k} type="button" className="pill text-[11px]" onClick={() => window.dispatchEvent(new CustomEvent("mcz-mini", { detail: k }))}><AppText text={label.replace(/^\S+ /, "")} /></button>
         ))}
         <span className="text-white/60">· Split the page with:</span>
         {[["sentencez", "📝 SentenceZ"], ["sentenceconnectz", "✍️ Sentence ConnectZ"]].map(([k, label]) => (
-          <button key={`split-${k}`} type="button" className="pill text-[11px]" onClick={() => window.dispatchEvent(new CustomEvent("mcz-split", { detail: k }))}>⊞ {label}</button>
+          <button key={`split-${k}`} type="button" className="pill text-[11px]" onClick={() => window.dispatchEvent(new CustomEvent("mcz-split", { detail: k }))}>⊞ <AppText text={label.replace(/^\S+ /, "")} /></button>
         ))}
       </div>
 

@@ -44,7 +44,8 @@ import ReturnBar from "./components/ReturnBar.jsx";
 import UpdateNotice from "./components/UpdateNotice.jsx";
 import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.jsx";
 import { SPINAZ } from "./resources.js";
-import { IconImg, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
+import AppText, { registerAppNames } from "./AppText.jsx";
+import { IconImg, IconLinks, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
 import { slugFor, pathFor, goTo } from "./tabPaths.js";
 import { CHILD_ROUTES } from "./childRoutes.js";
 import { handInPlace } from "./handoff.js";
@@ -407,6 +408,7 @@ const TABS = [
   // have no use for a list of what is missing.
   { key: "iconz", label: "IconZ", icon: "logo.png", el: <IconZ /> },
 ];
+registerAppNames(TABS);
 
 // Key, label and icon of every tab, for screens that list apps (SendTo) without
 // needing the elements. Derived, so it can never miss a tab.
@@ -900,6 +902,16 @@ function Home() {
   // kept: the DAW saves as you work and reopens the last one.
   const inDaw = DAW_TABS.has(tab);
 
+  // Another app's icon opens that app; the open app's own icon says what it does. In a DAW it only ever does the
+  // latter, so a stray tap cannot drop a member out of a session.
+  const iconLink = (icon) => {
+    const own = active?.icon === icon;
+    const t = own ? active : dockApps.find((x) => x.icon === icon);
+    if (!t) return null;
+    if (own || inDaw) return { label: `What is ${t.label}?`, open: () => setInfoKey(t.key) };
+    return { label: `Open ${t.label}`, open: () => openTab(t.key) };
+  };
+
   // Lets any tab (e.g. OnboardZ steps) jump to another tab.
   useEffect(() => {
     const h = (e) => {
@@ -992,6 +1004,7 @@ function Home() {
   }
 
   return (
+    <IconLinks.Provider value={iconLink}>
     <TransactionModalProvider>
       <WidgetProvider>
       <div className="min-h-screen">
@@ -1208,11 +1221,11 @@ function Home() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center gap-3">
-              <IconImg icon={infoTab.icon} alt="" className="h-14 w-14 rounded-2xl shadow-neon" />
+              <IconImg link={false} icon={infoTab.icon} alt="" className="h-14 w-14 rounded-2xl shadow-neon" />
               <h3 className="font-display text-2xl font-extrabold">{infoTab.label}</h3>
             </div>
             <p className="text-sm leading-relaxed text-white/75">
-              {logic?.desc || TAB_ABOUT[infoTab.key] || "A Music ConnectZ app."}
+              <AppText text={logic?.desc || TAB_ABOUT[infoTab.key] || "A Music ConnectZ app."} />
             </p>
 
             {/* Its address. The whole point of LogicZ — this is the thing you
@@ -1348,6 +1361,7 @@ function Home() {
       </WidgetProvider>
       <TransactionModal />
     </TransactionModalProvider>
+    </IconLinks.Provider>
   );
 }
 

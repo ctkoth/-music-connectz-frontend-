@@ -229,7 +229,7 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
             {data?.avatar ? (
               <img src={data.avatar} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-neon" />
             ) : (
-              <IconImg icon="personaz.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl shadow-neon" />
+              <IconImg link={false} icon="personaz.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl shadow-neon" />
             )}
             <div className="min-w-0">
               <h3 className="truncate font-display text-xl font-extrabold" style={{ color: memberColor(data?.tier, username === currentUsername) || undefined }}>

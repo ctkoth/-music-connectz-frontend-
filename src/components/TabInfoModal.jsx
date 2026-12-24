@@ -17,7 +17,7 @@ export default function TabInfoModal({ open, onClose, icon, title, about }) {
       <div onClick={(e) => e.stopPropagation()}
            className="w-full max-w-md rounded-2xl border border-fuchsia-400/40 bg-mcz-bg p-5 shadow-neon">
         <div className="flex items-center gap-3">
-          {icon && <IconImg icon={icon} alt="" className="h-14 w-14 shrink-0 rounded-xl" />}
+          {icon && <IconImg link={false} icon={icon} alt="" className="h-14 w-14 shrink-0 rounded-xl" />}
           <h3 className="font-display text-2xl font-extrabold text-white">{title}</h3>
         </div>
         <p className="mt-3 text-[15px] leading-relaxed text-white/85">{about}</p>
