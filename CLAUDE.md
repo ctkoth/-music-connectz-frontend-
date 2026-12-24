@@ -4269,7 +4269,7 @@ Backend first (`worksaves.py`; its CLAUDE.md has the rules). `components/NoteLin
 - **Tables** are 1-12 rows by 1-8 columns (`TABLE_MAX_*`, the page's bound, not a tier's), first row a header. + / − row and column, Tab moves between cells, and Delete table confirms and says Undo brings it back. A row or column button disables at the bound and the size is stated beside it.
 - **Word / PDF carry both** (`noteDocument` gained table and link styles). The note's saved html is the editor's own, so a table is stored and synced like any text.
 - **Pictures** (`NoteInsertBar`, `src/noteImageExt.js`; no backend change): **Add picture** uploads through the ordinary `/api/economy/uploads/`, so the plan's per-file and storage caps decide and the server's refusal is shown unreworded; the file is in FileZ and counts toward storage, and the line beside the control says so, and that anyone with a picture's address can open it (the media route is unauthenticated, as for every post). The note stores only the server's stable `/api/economy/media/<id>/<name>` address, never a storage URL (signed ones expire). **A note can only show our own uploads:** `cleanImageSrc` drops pasted outside addresses and `data:` URIs (a tracking pixel, or a note that balloons) on paste and on reload. PNG, JPEG, WebP and GIF only (no SVG). Alt text is the member's, up to 200 characters. Remove picture takes it out of the note and leaves the file in FileZ. A failed upload adds nothing and charges nothing.
-- **Not built, said plainly:** merged cells, column resizing, table styling, image resizing and captions, and drag-and-drop or paste of image files.
+- **Not built, said plainly:** merged cells, column resizing and table styling. (Picture width, side, captions, paste and drop: see "SentenceZ wave 2".)
 - Driven at 412px as Free: a refused `javascript:` link, a link on selected words, a 3x3 table typed into and grown to 4x4, a PNG uploaded and shown with its alt text, an outside image pasted (dropped) and an SVG refused; no sideways scroll, no errors. Not driven: Word opening the export, Safari.
 
 ## SentenceZ: share a note as a link or a post, and the score change is on the improve button
@@ -4451,7 +4451,7 @@ correction is averaged over 30 ms at a note's edges so a move eases in instead o
   Dismiss for a note and never Edit (`queueActions`).
 - Driven at 412px: font then size on one selection, a two-item checklist with one ticked (saved as `data-checked="true" data-type="taskItem"`), two headings in the outline and the jump landing inside "Hook", no sideways scroll, no errors.
   **Not driven:** the Report button on the public page (the unit and backend tests cover it), Word opening a checklist export, Safari, a phone. Merge the backend first: an older server answers the report's owner view without a `note` kind.
-- Still not built for SentenceZ: spell check beyond the browser's, comments and tracked changes, image resize and captions, merged table cells, drag-and-drop or paste of image files.
+- Still not built for SentenceZ: spell check beyond the browser's, comments and tracked changes, merged table cells.
 
 ## ImageZ wave 1: three more filters and four more shapes, on the device and free
 
@@ -4694,3 +4694,19 @@ Backend first (`journalz.py`; its CLAUDE.md has the rules). `src/journalPaging.j
 - Driven at 412px against the real stack with 205 entries: 200, the "of 205" line, one press made 205 with no repeats and the last was the oldest, the filter found the one
   recording that sits beyond the first page, a kind with none said so, no sideways scroll, no console errors. **Not checked:** a real phone, Safari, a very large diary
   (the scan reads until it has a page, so a rare kind in a huge diary is the slow case). **Merge the backend first**: an older server ignores both fields, so the button never appears.
+
+## SentenceZ wave 2: picture width, side and caption, and pictures by paste or drop
+
+`src/noteInsert.js` (pure, tested), `src/noteImageExt.js` (the node), `components/NotePicture.jsx` (the panel for the selected picture). No backend change; free at every tier.
+
+- **Closed on the way in and out.** Width is 25 / 50 / 75 / 100%, the side is left / center / right, the caption is one line of 200 characters. A pasted or reloaded note is read through the same cleaners, and a
+  `<figure>` around somebody else's address is dropped like a bare `<img>` was. A picture with nothing set is still saved as the plain `<img>` every older note holds; otherwise it is `<figure data-note-picture>`.
+- **Paste and drop use the button's own upload** (`addRef` in `NoteEditor`): FileZ, the plan's storage, the server's refusal unreworded, at most `PICTURES_AT_ONCE` (6, the page's bound, not a tier's). **A paste that also carries
+  words is a paste of words** (Word and web pages put both on the clipboard). What was left out is said.
+- **A new note holding only a picture was never saved**: "empty" meant no title and no words, so its data was null and Word / PDF were disabled. `noteIsEmpty` counts a picture.
+- **An added picture is never left selected** (`leavePicture`): it was when a note began with it, and the next letter typed replaced it. The panel also waits until the member has been in the page, or a note that opens with a picture opened it by itself.
+- **The panel is pinned above the dock, portaled to `<body>`, never in the page's flow.** In the flow it moved the picture between press and release, so the tap missed, and it opened over a thousand pixels above the picture.
+- **Attributes change with `tr.setNodeAttribute`**, which keeps the selection; `updateAttributes` replaces a leaf node and the panel would close after one press. A ProseMirror `attrs` object has no prototype, so spread it before handing it to `useEditorState`.
+- **A caption is not part of the note's words**: it is not counted, coached, shared as text or found by the note search. Word gets an aligned `<div>` and a caption line, because it does not know `<figure>`.
+- Driven at 412px against the real stack: a picture-only note saved and reloaded with its width, side, caption and description; paste, paste with words, drop with a PDF beside it, an outside address refused, a press, a tap and a zero-length click; no sideways
+  scroll, no console errors. **Not checked:** Word opening the file (whether it honours a percentage width), Safari, a real phone's keyboard over the pinned panel. Not built: dragging a corner to resize, text wrapping around a picture.

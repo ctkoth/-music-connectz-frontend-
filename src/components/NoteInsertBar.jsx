@@ -1,29 +1,30 @@
 // SentenceZ: links and tables. Free at every tier (ordinary writing tools); on the device, nothing is sent.
 import { useState } from "react";
 import { useEditorState } from "@tiptap/react";
-import { api } from "../api.js";
-import { cleanImageSrc, imageProblem, cleanAlt, IMAGE_ALT_MAX, cleanHref, tableSize, canAddRow, canAddCol, TABLE_MAX_ROWS, TABLE_MAX_COLS } from "../noteInsert.js";
+import NotePicture from "./NotePicture.jsx";
+import { IMAGE_ALT_MAX, cleanHref, tableSize, canAddRow, canAddCol, TABLE_MAX_ROWS, TABLE_MAX_COLS } from "../noteInsert.js";
 
 const B = "h-8 rounded px-2 text-xs text-white/80 bg-white/5 hover:bg-white/10 disabled:opacity-40";
 
-export default function NoteInsertBar({ editor }) {
+/** `pictures` is the editor's one upload path ({busy, said, add(files, {alt})}), shared with paste and drop;
+ *  `placed` is whether the member has been in the page yet: a note that OPENS with a picture must not open its panel by itself. */
+export default function NoteInsertBar({ editor, pictures }) {
   const [url, setUrl] = useState("");
   const [rows, setRows] = useState(3);
   const [cols, setCols] = useState(3);
   const [said, setSaid] = useState("");
   const [alt, setAlt] = useState("");
-  const [busy, setBusy] = useState(false);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => {
-      if (!e) return { link: "", inTable: false, r: 0, c: 0, img: false };
+      if (!e) return { link: "", inTable: false, r: 0, c: 0, img: null };
       let r = 0, c = 0;
       const { $from } = e.state.selection;
       for (let d = $from.depth; d > 0; d--) {
         const n = $from.node(d);
         if (n.type.name === "table") { r = n.childCount; c = n.firstChild ? n.firstChild.childCount : 0; break; }
       }
-      return { link: e.getAttributes("link").href || "", inTable: e.isActive("table"), r, c, img: e.isActive("image") };
+      return { link: e.getAttributes("link").href || "", inTable: e.isActive("table"), r, c, img: pictures.placed.current && e.state.selection.node?.type.name === "image" ? { ...e.state.selection.node.attrs } : null };
     },
   });
   if (!editor) return null;
@@ -41,22 +42,6 @@ export default function NoteInsertBar({ editor }) {
     const { rows: r, cols: c } = tableSize(rows, cols);
     chain().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
     setSaid(`Table ${r} × ${c} added. Tab moves between cells.`);
-  };
-
-  const addPicture = async (file) => {
-    const why = imageProblem(file);
-    if (why) { setSaid(why); return; }
-    setBusy(true); setSaid("Uploading…");
-    try {
-      const form = new FormData();
-      form.append("file", file, file.name || "picture.png");
-      const res = await api("/api/economy/uploads/", { method: "POST", body: form });
-      const src = cleanImageSrc(res?.upload?.url);
-      if (!src) throw new Error("The upload didn't come back with an address, so nothing was added to the note.");
-      chain().setImage({ src, alt: cleanAlt(alt) }).run();
-      setAlt(""); setSaid("Picture added. It is in your FileZ and counts toward your storage.");
-    } catch (e) { setSaid(e?.message || "That picture could not be uploaded. Nothing was added or charged."); }
-    finally { setBusy(false); }
   };
 
   return (
@@ -93,14 +78,15 @@ export default function NoteInsertBar({ editor }) {
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Picture">
         <input aria-label="Describe the picture" data-nomemo="true" className="neon-input !w-56 max-w-full !py-1 text-sm" maxLength={IMAGE_ALT_MAX} placeholder="Describe it (for screen readers)"
                value={alt} onChange={(e) => setAlt(e.target.value)} />
-        <label className={`${B} inline-flex cursor-pointer items-center ${busy ? "opacity-50" : ""}`}>
+        <label className={`${B} inline-flex cursor-pointer items-center ${pictures.busy ? "opacity-50" : ""}`}>
           🖼 Add picture · free
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={busy} aria-label="Add a picture"
-                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; addPicture(f); }} />
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" disabled={pictures.busy} aria-label="Add a picture"
+                 onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ""; pictures.add(files, { alt }); setAlt(""); }} />
         </label>
-        {s.img && <button type="button" className={B} onMouseDown={(e) => e.preventDefault()} onClick={() => { chain().deleteSelection().run(); setSaid("Picture removed from the note. The file stays in FileZ."); }}>Remove picture</button>}
-        <span className="text-xs text-white/50">Stored in your FileZ, counts toward your plan's storage; anyone with a picture's address can open it.</span>
+        <span className="text-xs text-white/50">Or paste or drop one into the page. Stored in your FileZ, counts toward your plan's storage; anyone with a picture's address can open it.</span>
       </div>
+      {s.img && <NotePicture editor={editor} attrs={s.img} onRemove={() => { chain().deleteSelection().run(); setSaid("Picture removed from the note. The file stays in FileZ."); }} />}
+      {pictures.said && <p role="status" className="text-xs text-white/60">{pictures.said}</p>}
       {said && <p role="status" className="text-xs text-white/60">{said}</p>}
     </div>
   );

@@ -33,7 +33,10 @@ export const wordCount = (text) => (String(text || "").trim().match(/\S+/g) || [
 /** A checklist item is a live checkbox in the editor; Word and a print page get a plain ☐ or ☑ in front of the words instead. */
 export function exportHtml(html) {
   return String(html || "").replace(/<li\b[^>]*data-type="taskItem"[^>]*>\s*<label>[\s\S]*?<\/label>\s*<div>/g,
-    (m) => `<li style="list-style:none"><div style="display:inline-block;vertical-align:top">${/data-checked="true"/.test(m) ? "☑" : "☐"}&nbsp;</div><div style="display:inline-block;vertical-align:top">`);
+    (m) => `<li style="list-style:none"><div style="display:inline-block;vertical-align:top">${/data-checked="true"/.test(m) ? "☑" : "☐"}&nbsp;</div><div style="display:inline-block;vertical-align:top">`)
+    // Word does not know <figure>: a placed picture becomes an aligned block with its caption as a line under it.
+    .replace(/<figure\b[^>]*data-align="(left|center|right)"[^>]*>([\s\S]*?)<\/figure>/g, (_, side, inner) =>
+      `<div align="${side}" style="text-align:${side};margin:6pt 0">${inner.replace(/<figcaption>/g, `<p align="${side}" style="font-size:10pt;font-style:italic">`).replace(/<\/figcaption>/g, "</p>")}</div>`);
 }
 
 export function noteDocument(title, html) {

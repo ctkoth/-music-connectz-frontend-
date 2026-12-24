@@ -10,9 +10,10 @@ import TextAlign from "@tiptap/extension-text-align";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Highlight from "@tiptap/extension-highlight";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
-import { NoteImage } from "../noteImageExt.js";
+import { leavePicture, NoteImage } from "../noteImageExt.js";
 import NoteInsertBar from "./NoteInsertBar.jsx";
-import { allowedUri } from "../noteInsert.js";
+import { allowedUri, cleanAlt, cleanImageSrc, isPicturePaste, noteIsEmpty, pickPictures } from "../noteInsert.js";
+import { api } from "../api.js";
 import { useWorkSave } from "../workSave.js";
 import { readDevice, writeDevice } from "../workSaveCore.js";
 import WorkSaveBar from "./WorkSaveBar.jsx";
@@ -54,7 +55,7 @@ const TOOLS = [
 const PAGE = "min-h-[18rem] rounded-lg border border-white/15 bg-black/30 p-3 leading-relaxed focus:outline-none "
   + "[&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold "
   + "[&_ul:not([data-type=taskList])]:list-disc [&_ul]:pl-5 [&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-1 [&_ul[data-type=taskList]>li]:flex [&_ul[data-type=taskList]>li]:items-start [&_ul[data-type=taskList]>li]:gap-2 [&_ul[data-type=taskList]>li>label]:mt-1 [&_ul[data-type=taskList]>li[data-checked=true]>div]:line-through [&_ul[data-type=taskList]>li[data-checked=true]>div]:opacity-60 [&_ul[data-type=taskList]>li>div]:flex-1 "
-  + "[&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3 [&_a]:text-cyan-300 [&_a]:underline [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_img.ProseMirror-selectednode]:outline [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-cyan-300 "
+  + "[&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:pl-3 [&_a]:text-cyan-300 [&_a]:underline [&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_img.ProseMirror-selectednode]:outline [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-cyan-300 [&_figure]:my-2 [&_figure_img]:my-0 [&_figcaption]:text-sm [&_figcaption]:italic [&_figcaption]:text-white/65 [&_figure.ProseMirror-selectednode]:outline [&_figure.ProseMirror-selectednode]:outline-2 [&_figure.ProseMirror-selectednode]:outline-cyan-300 "
   + "[&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-white/25 [&_td]:p-1.5 [&_td]:align-top [&_th]:border [&_th]:border-white/25 [&_th]:bg-white/10 [&_th]:p-1.5 [&_th]:text-left [&_td_p]:m-0 [&_th_p]:m-0";
 
 function download(name, type, body) {
@@ -74,15 +75,40 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
   const [colourRhymes, setColourRhymes] = useState(() => { try { return localStorage.getItem("mcz_note_rhyme_colour") === "1"; } catch { return false; } });
   const [dict, setDict] = useState(null);
   const [dictErr, setDictErr] = useState("");
+  const [pic, setPic] = useState({ busy: false, said: "" });
+  const addRef = useRef(() => {});
+  const editorRef = useRef(null);
   const lookRef = useRef({});
   lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
     extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true, isAllowedUri: (url) => allowedUri(url), HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Highlight, Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, NoteImage.configure({ inline: false, allowBase64: false }), NoteStyle, TaskList, TaskItem.configure({ nested: true }), TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
-    editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" } },
+    editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" },
+      // A click too short to have a length (some trackpads) loses to the browser's own cursor and leaves the picture unselected; settle it after.
+      handleDOMEvents: { click: (view, event) => {
+        const at = { left: event.clientX, top: event.clientY };
+        setTimeout(() => {   // by position, not by target: the page redraws between the press and the click
+          const pos = view.isDestroyed ? -1 : view.posAtCoords(at)?.inside ?? -1;
+          if (pos >= 0 && view.state.doc.nodeAt(pos)?.type.name === "image" && !view.state.selection.node) editorRef.current?.commands.setNodeSelection(pos);
+        }, 30);
+        return false;
+      } },
+      // A pasted or dropped picture file goes through the same upload as the button. Moving a picture already in the note is the editor's own.
+      handlePaste: (_view, event) => {
+        const files = event.clipboardData?.files;
+        if (!files?.length || !isPicturePaste(event.clipboardData.types, files.length)) return false;
+        addRef.current(files); return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = event.dataTransfer?.files;
+        if (moved || !files?.length) return false;
+        event.preventDefault();
+        addRef.current(files, { at: view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos }); return true;
+      } },
     onFocus: () => { placed.current = true; },
     onUpdate: ({ editor: e }) => setNote((n) => ({ ...n, html: e.getHTML(), text: plain(e) })),
   });
+  editorRef.current = editor;
   const on = useEditorState({ editor, selector: ({ editor: e }) => TOOLS.map(([, , , active]) => !!(active && e?.isActive(...active))) });
 
   useEffect(() => { if (editor) refresh(editor.view); }, [editor, look, dict, colourRhymes]);
@@ -92,6 +118,30 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
     loadDict().then(setDict).catch(() => setDictErr("Couldn't load the rhyme dictionary. Check the connection and switch rhyme colours off and on."));
   }, [colourRhymes, dict]);
   const flipRhymes = () => { const v = !colourRhymes; setColourRhymes(v); try { localStorage.setItem("mcz_note_rhyme_colour", v ? "1" : ""); } catch { /* private window */ } };
+
+  // The one way a picture gets in: uploaded to the member's own FileZ, then shown by our address. Never replaces what is selected.
+  addRef.current = async (files, { alt = "", at } = {}) => {
+    if (pic.busy) { setPic({ busy: true, said: "Still uploading the last one. Try again in a moment." }); return; }
+    const { pictures, note: left } = pickPictures(files);
+    if (!pictures.length) { setPic({ busy: false, said: left || "Pick a picture first." }); return; }
+    let done = 0, why = "";
+    for (const f of pictures) {
+      setPic({ busy: true, said: `Uploading ${done + 1} of ${pictures.length}…` });
+      try {
+        const form = new FormData();
+        form.append("file", f, f.name || "picture.png");
+        const src = cleanImageSrc((await api("/api/economy/uploads/", { method: "POST", body: form }))?.upload?.url);
+        if (!src) throw new Error("The upload didn't come back with an address, so it was not added to the note.");
+        if (!editor || editor.isDestroyed) return;
+        const pos = Math.min(at ?? editor.state.selection.to, editor.state.doc.content.size);
+        editor.chain().insertContentAt(pos, { type: "image", attrs: { src, alt: pictures.length === 1 ? cleanAlt(alt) : "" } }).run();
+        leavePicture(editor);
+        done += 1;
+      } catch (e) { why = e?.message || "That picture could not be uploaded."; break; }
+    }
+    const added = done ? `${done === 1 ? "Picture" : `${done} pictures`} added, in your FileZ and counting toward your storage. Tap a picture to size, place or caption it.` : "Nothing was added or charged.";
+    setPic({ busy: false, said: [why, added, left].filter(Boolean).join(" ") });
+  };
 
   function applyData(d) {
     const html = noteHtml(d);
@@ -104,7 +154,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
     applyData(r.data);
   }
 
-  const empty = !note.title.trim() && !note.text.trim();
+  const empty = noteIsEmpty(note);   // a note that is only a picture is a note
   const name = noteName(note.title, note.text);
   // A note emptied by hand is saved empty; a brand new one that was never typed in is not saved at all.
   const keeping = useWorkSave({
@@ -148,7 +198,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
       </div>
       <NoteFormatBar editor={editor} />
       <NoteOutline editor={editor} />
-      <NoteInsertBar editor={editor} />
+      <NoteInsertBar editor={editor} pictures={{ ...pic, placed, add: (files, o) => addRef.current(files, o) }} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Add a section">
         {SECTIONS.map((s) => (
           <button key={s} type="button" className="rounded-full bg-white/5 px-2.5 py-1 text-[12px] text-white/75 ring-1 ring-white/10"
