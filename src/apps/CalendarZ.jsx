@@ -6,6 +6,7 @@ import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { onHandoff } from "../handoff.js";
 import { saveText } from "../download.js";
+import CalendarImport from "../components/CalendarImport.jsx";
 import { dayFromHandoff, buildQuery, dayOf, gridDays, groupByDay, iso, timeOf, toggleSource, weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom, repeatLine, skipBody, isOccurrenceForm, remindChoices, remindHint, remindLine, remindProblem } from "../calendarz.js";
 
 // CalendarZ: every date the platform already holds for you, read from the app that owns it. It decides nothing: what is on it,
@@ -131,6 +132,7 @@ export default function CalendarZ() {
         <button type="button" className="neon-btn-ghost !w-auto px-3 py-1.5 text-xs" onClick={exportIcs}>Download as .ics · free</button>
         <p className="text-[11px] text-white/45">Your own events are private: nobody is told or invited. The file holds what is shown now, for Google or Apple Calendar.</p>
       </div>
+      <CalendarImport onDone={() => setBump((n) => n + 1)} />
       {msg && <p className="text-sm text-mcz-gold" role="status">{msg}</p>}
       {form && (
         <div className="neon-frame space-y-2 p-3" data-tour="calendarz-form">
