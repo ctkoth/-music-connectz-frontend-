@@ -98,7 +98,7 @@ export const COMPARE = {
       { f: "Drummer", s: "yes", how: "The same Smart Drummer as FormulaWon.", proof: { window: "drummer" } },
       { f: "Apple Loops", s: "yes", how: "The loop library in your key and tempo.", proof: { window: "loops" } },
       { f: "Step Sequencer", s: "yes", how: "The Channel Rack's 16-step patterns.", proof: { window: "rack" } },
-      { f: "Smart Tempo", s: "part", how: "Tap the tempo, detect it from the audio, or write a tempo map by hand; the map isn't made for you from a live player.", proof: { mod: "chords", name: "tapTempo" } },
+      { f: "Smart Tempo", s: "part", how: "Tap the tempo, detect it from the audio, or write a tempo map by hand; a take played without a click can be followed: its hits are tracked as a beat and one tempo per bar is written into the tempo map (clear, steady-feel playing from bar 1; it needs at least 8 hits and does not cope with swing or free time).", proof: { mod: "followTempo", name: "trackBeats" } },
       { f: "Flex Time", s: "yes", how: "Flex markers you drag, flex every hit to the grid with a strength, or stretch a whole clip. One stretch algorithm, not Logic's per-track flex modes.", proof: { mod: "warp", name: "moveMarker" } },
       { f: "Flex Pitch", s: "part", how: "The Pitch Editor moves each note of one line, calms or exaggerates its vibrato and snaps to a key; no per-note formant or timing editing.", proof: { window: "pitched" } },
       { f: "Track Stacks", s: "part", how: "A summing stack: tracks routed into it play through one fader and one set of effects before the master, and the groups still move faders together. No folder view that collapses the tracks, and no stack inside a stack.", proof: { mod: "session", name: "cleanBuses" } },

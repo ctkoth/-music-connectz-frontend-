@@ -57,6 +57,7 @@ import PerformancePanel from "./PerformancePanel.jsx";
 import KeyActions from "./KeyActions.jsx";
 import VstRack from "./VstRack.jsx";
 import { pitchShift, rangeFor } from "./pitch.js";
+import { startTempo, tempoMapFrom, trackBeats, MIN_HITS } from "./followTempo.js";
 import { findTransients, nextMark, parseSpot, transientsInRegion } from "./transients.js";
 import { loadLimits } from "../limits.js";
 import { normalizeGain, NORMALIZE_TARGET_DB } from "./normalize.js";
@@ -2136,6 +2137,22 @@ export default function Workspace({ workflow }) {
                        commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
                        try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
                      };
+  // Smart Tempo, follow a live player: the selected clip's hits are tracked as a beat and written into the tempo map (followTempo.js). Needs the clip at bar 1.
+  const followPlayer = () => {
+    const c = clipForEditor(); const h = selected && findRegion(sRef.current, selected);
+    if (!c || !h) { setErr("Select the clip of the live player first, placed at the very start of the song."); return; }
+    if (h.region.at > 0.05) { setErr("Move that clip to the very start of the song first: the map counts bars from there."); return; }
+    setErr(""); setMsg("");
+    const rate = c.buffer.sampleRate, a = Math.round(c.from * rate), b = Math.round(c.to * rate);
+    const chans = Array.from({ length: Math.min(2, c.buffer.numberOfChannels) }, (_, i) => c.buffer.getChannelData(i).slice(a, b));
+    const hits = findTransients(chans, rate, { sensitivity: 0.6 });
+    const start = { bpm: startTempo(hits) };
+    if (hits.length < MIN_HITS || !start.bpm) { setErr(`Only ${hits.length} clear hits found. It needs at least ${MIN_HITS} and a steady pulse to follow; a click track or drums work best.`); return; }
+    const map = tempoMapFrom(trackBeats(hits, start.bpm), { perBar: Math.max(1, Math.round(Number(sRef.current.meter) || 4)) });
+    if (!map) { setErr("That clip is too short to follow: it needs a couple of bars."); return; }
+    commit((x) => ({ ...setSession(x, { bpm: Math.round(map.bpm) }), tempos: map.tempos }));
+    setMsg(map.tempos.length ? `Followed ${map.bars} bars: ${Math.round(map.bpm)} BPM at the start with ${map.tempos.length} tempo change${map.tempos.length === 1 ? "" : "s"} written into the Tempo map. Undo takes it back.` : `Followed ${map.bars} bars: a steady ${Math.round(map.bpm)} BPM, so the project tempo is set and no changes were needed.`);
+  };
   const midiTarget = useRef(null);
   const editClipNotes = (regionId) => {
     const h = findRegion(sRef.current, regionId); const m = h?.region.midi; if (!m) return;
@@ -2455,7 +2472,7 @@ export default function Workspace({ workflow }) {
           <input type="number" className="neon-input !w-12 !py-1" min={1} max={12} value={session.meter} disabled={recording}
                  onChange={(e) => commit((s) => setSession(s, { meter: e.target.value }))} />
         </label>
-        <TempoMapEditor session={session} playhead={playhead} disabled={recording} onCommit={commit} />
+        <TempoMapEditor session={session} playhead={playhead} disabled={recording} onCommit={commit} onFollow={followPlayer} />
       </div>
 
       {keyNote && <p role="status" className="rounded-xl border border-mcz-cyan/40 bg-mcz-cyan/10 px-3 py-2 text-xs text-white/85">🎹 {keyNote}</p>}

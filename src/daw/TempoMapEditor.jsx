@@ -4,7 +4,7 @@ import { useState } from "react";
 import Popover from "./Popover.jsx";
 import { MAX_TEMPOS, barsBeatsOf, cleanTempos, fmtBpm, removeTempoChange, setTempoChange, tempoAt } from "./tempoMap.js";
 
-export default function TempoMapEditor({ session, playhead = 0, disabled, onCommit }) {
+export default function TempoMapEditor({ session, playhead = 0, disabled, onCommit, onFollow = null }) {
   const [rect, setRect] = useState(null);
   const list = cleanTempos(session.tempos);
   const hereBar = barsBeatsOf(session, playhead).bar;
@@ -27,6 +27,12 @@ export default function TempoMapEditor({ session, playhead = 0, disabled, onComm
       {rect && (
         <Popover rect={rect} onClose={() => setRect(null)} label="Tempo and meter changes" width={360} room={420}>
           <p className="font-semibold">Tempo and meter changes</p>
+          {onFollow && (
+            <button type="button" className="re-btn mb-2 !w-auto px-2 text-xs" onClick={() => { onFollow(); setRect(null); }}
+                    title="For a take played without a click: tracks the player's beat and writes a tempo for each bar, so the grid follows them.">
+              🎯 Follow the selected clip <span className="text-white/50">· free · replaces this map · Undo</span>
+            </button>
+          )}
           <p className="text-white/60">
             Bar 1 is {fmtBpm(session.bpm)} BPM, {session.meter}/4 (the BPM and Beats/bar boxes). Each change starts at a bar. <b>Glide</b> speeds
             up or slows down smoothly over the bars before it instead of jumping. The grid, Snap, the click, the count-in and the counter follow
