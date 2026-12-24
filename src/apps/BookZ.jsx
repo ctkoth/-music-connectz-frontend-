@@ -3,12 +3,12 @@ import { ArrowLeft, Bookmark, Loader2, Pause, Play, Search, SkipBack, SkipForwar
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, nextPlace, secondsTo, sentences } from "../bookPlayer.js";
-import { goToSpot } from "../goto.js";
+import { goToSpot, goToTab } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import RunPrice from "../components/RunPrice.jsx";
 import SpeakingIn from "../components/SpeakingIn.jsx";
-import { IN_SHELL } from "../standalone.js";
+import { IN_SHELL, shellHas } from "../standalone.js";
 
 // BookZ — any book in 5, 10 or 15 minutes, read to you.
 //
@@ -214,6 +214,25 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
   );
 }
 
+/** What this book is good for here. Served; a book with nothing to say shows nothing. */
+function Concepts({ rows }) {
+  if (!rows?.length) return null;
+  return (
+    <section className="max-w-prose space-y-3" data-tour="bookz-concepts">
+      <h3 className="font-display text-lg font-extrabold text-white">Use it on Music ConnectZ</h3>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.idea} className="re-card space-y-2">
+            <p className="font-semibold text-white">{r.idea}</p>
+            <p className="text-sm text-white/75">{r.do}</p>
+            {shellHas(r.tab) && <button type="button" className="re-btn !w-auto px-4" onClick={() => goToTab(r.tab)}>Open {r.app}</button>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function BookPage({ d, first, mine, onBack, onChange }) {
   const [book, setBook] = useState(first);
   const open = d.lengths.filter((l) => l.open);
@@ -300,6 +319,7 @@ function BookPage({ d, first, mine, onBack, onChange }) {
           <p className="text-[12px] text-white/55">{d.caveat}</p>
         </div>
       </div>
+      <Concepts rows={d.concepts?.[book.key]} />
       {sum?.ready && <Listen key={`${book.key}-${sum.minutes}`} book={book} sum={sum} autoplay={playing} onBack={onBack}
                              start={start.minutes === sum.minutes ? start.at : 0} onPlace={(p) => { keep(p).catch(() => {}); }} />}
     </div>
