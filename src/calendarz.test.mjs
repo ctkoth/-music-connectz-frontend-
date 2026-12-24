@@ -52,11 +52,11 @@ test("an own event's form is checked in words and sent trimmed, blank times as e
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", end: "10:00" }), "An end time needs a start time.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "10:00", end: "09:00" }), "The end has to be after the start.");
   assert.equal(eventProblem({ title: "x", day: "2026-12-23", start: "09:00", end: "10:00" }), "");
-  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n", repeat: "", repeat_until: "", remind: "" });
+  assert.deepEqual(eventBody({ title: " Gig ", day: "2026-12-23", start: "", end: "", note: " n " }), { title: "Gig", day: "2026-12-23", start_time: "", end_time: "", note: "n", location: "", repeat: "", repeat_until: "", remind: "" });
 });
 test("an event from the calendar fills the form back in", () => {
   const f = formFrom({ event_id: 4, id: "mine:4", title: "Load-in", start: "2026-12-23T09:00:00-05:00", end: "2026-12-23T10:30:00-05:00", all_day: false, note: "n" });
-  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", repeat: "", until: "", occurrence: "", start: "09:00", end: "10:30", note: "n", remind: "" });
+  assert.deepEqual(f, { id: 4, title: "Load-in", day: "2026-12-23", repeat: "", until: "", occurrence: "", start: "09:00", end: "10:30", note: "n", location: "", remind: "" });
   assert.equal(formFrom({ event_id: 5, title: "All day", start: "2026-12-24", all_day: true }).start, "");
 });
 
@@ -141,4 +141,15 @@ test("a row names its reminder from the server's labels, and a form reopens with
   assert.equal(remindLine("zzz", []), "Reminder");
   assert.equal(formFrom({ event_id: 3, id: "mine:3", title: "Gig", start: "2026-12-30T19:00:00", remind: "day" }).remind, "day");
   assert.equal(formFrom({ event_id: 3, id: "mine:3", title: "Gig", start: "2026-12-30T19:00:00" }).remind, "");
+});
+
+import { placeLine } from "./calendarz.js";
+test("a place is one tidy line in the body and on the row, and its absence says nothing", () => {
+  assert.equal(eventBody({ title: "Gig", day: "2027-01-05", location: "  Club   Nine \n" }).location, "Club Nine");
+  assert.equal(eventBody({ title: "Gig", day: "2027-01-05" }).location, "");
+  assert.equal(formFrom({ id: 1, title: "Gig", start: "2027-01-05", all_day: true, location: "Loft" }).location, "Loft");
+  assert.equal(formFrom({ id: 1, title: "Gig", start: "2027-01-05", all_day: true }).location, "");
+  assert.equal(placeLine({ location: "Club Nine" }), "📍 Club Nine");
+  assert.equal(placeLine({ location: "" }), "");
+  assert.equal(placeLine(null), "");
 });

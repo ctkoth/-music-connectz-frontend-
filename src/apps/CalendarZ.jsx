@@ -7,7 +7,7 @@ import { goToSpot } from "../goto.js";
 import { onHandoff } from "../handoff.js";
 import { saveText } from "../download.js";
 import CalendarImport from "../components/CalendarImport.jsx";
-import { dayFromHandoff, buildQuery, dayOf, gridDays, groupByDay, iso, timeOf, toggleSource, weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom, repeatLine, skipBody, isOccurrenceForm, remindChoices, remindHint, remindLine, remindProblem } from "../calendarz.js";
+import { dayFromHandoff, buildQuery, dayOf, gridDays, groupByDay, iso, timeOf, toggleSource, weekOf, shiftDay, rangeFor, eventBody, eventProblem, formFrom, repeatLine, skipBody, isOccurrenceForm, remindChoices, remindHint, remindLine, remindProblem, placeLine } from "../calendarz.js";
 
 // CalendarZ: every date the platform already holds for you, read from the app that owns it. It decides nothing: what is on it,
 // who an event involves, the birthday privacy rule and the search rule are the server's (calendarz.py). Free; pays nothing.
@@ -77,7 +77,7 @@ export default function CalendarZ() {
     try { saveText(await api(`/api/economy/calendarz/export/?${buildQuery({ start, end, sources, q, member, group })}&file=ics`)); setMsg(""); }
     catch (e) { setMsg(e.message || "Couldn't make the file."); }
   };
-  const newOn = (day) => { setMsg(""); setForm({ id: null, title: "", day, start: "", end: "", note: "", repeat: "", until: "", occurrence: "", remind: "" }); };
+  const newOn = (day) => { setMsg(""); setForm({ id: null, title: "", day, start: "", end: "", note: "", location: "", repeat: "", until: "", occurrence: "", remind: "" }); };
   const move = (n) => {
     setPick(null);
     if (view === "week") { const k = shiftDay(anchor, 7 * n); setAnchor(k); setYm({ y: +k.slice(0, 4), m: +k.slice(5, 7) - 1 }); return; }
@@ -173,6 +173,7 @@ export default function CalendarZ() {
               {remindProblem(form.remind, form.start) && <p className="text-[11px] text-mcz-gold">{remindProblem(form.remind, form.start)}</p>}
             </div>
           )}
+          <input className="neon-input" data-noemoji maxLength={120} value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Where (optional)" aria-label="Where" />
           <input className="neon-input" data-noemoji maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Note (optional)" aria-label="Note" />
           <p className="text-[11px] text-white/45">No times makes it an all-day event. Free; nothing is sent to anyone.</p>
           <div className="flex flex-wrap gap-2">
@@ -214,7 +215,7 @@ export default function CalendarZ() {
                       <span aria-hidden>{e.emoji}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{e.title}</span>
-                        <span className="block text-[11px] text-white/50">{[timeOf(e), e.repeat ? `🔁 ${repeatLine(e.repeat, "", meta?.repeats)}` : "", e.remind ? `🔔 ${remindLine(e.remind, meta?.reminds)}` : "", ...(e.who || []).slice(0, 4).map((w) => `@${w}`)].filter(Boolean).join(" · ") || dayOf(e)}</span>
+                        <span className="block text-[11px] text-white/50">{[timeOf(e), placeLine(e), e.repeat ? `🔁 ${repeatLine(e.repeat, "", meta?.repeats)}` : "", e.remind ? `🔔 ${remindLine(e.remind, meta?.reminds)}` : "", ...(e.who || []).slice(0, 4).map((w) => `@${w}`)].filter(Boolean).join(" · ") || dayOf(e)}</span>
                       </span>
                       <span className="shrink-0 text-[11px] text-mcz-cyan">{e.mine ? "Edit →" : "Open →"}</span>
                     </button>

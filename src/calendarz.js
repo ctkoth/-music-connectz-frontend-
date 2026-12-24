@@ -63,8 +63,9 @@ export const rangeFor = (view, ym, dayKey) => {
   return gridRange(ym.y, ym.m);
 };
 // What goes to the server for an own event. Blank times are sent as "" (the server clears them); nothing else is guessed.
-export const eventBody = ({ title, day, start, end, note, repeat, until, remind }) => ({
+export const eventBody = ({ title, day, start, end, note, location, repeat, until, remind }) => ({
   title: String(title || "").trim(), day, start_time: start || "", end_time: end || "", note: String(note || "").trim(),
+  location: String(location || "").replace(/\s+/g, " ").trim(),
   repeat: repeat || "", repeat_until: repeat ? until || "" : "", remind: remind || "",
 });
 // A reason the form cannot be sent yet, in words, or "". The server decides; this only saves a round trip.
@@ -104,7 +105,7 @@ export function remindLine(remind, reminds) {
 // An occurrence of a repeating event is edited through its SERIES: the form opens on the series' own first day, never on the
 // day that was pressed, so saving cannot move the whole series to one Tuesday. `occurrence` is the pressed day, for "take this day out".
 export const formFrom = (e) => ({ id: e.event_id || e.id, title: e.title, day: e.series_day || dayOf(e),
-  repeat: e.repeat || "", until: e.repeat_until || "", occurrence: e.occurrence || "", start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "", remind: e.remind || "" });
+  repeat: e.repeat || "", until: e.repeat_until || "", occurrence: e.occurrence || "", start: e.all_day ? "" : String(e.start).slice(11, 16), end: e.end ? String(e.end).slice(11, 16) : "", note: e.note || "", location: e.location || "", remind: e.remind || "" });
 
 // "Every week, to 2026-12-30" for a row or the form, from the server's labels. "" for an event that does not repeat.
 export function repeatLine(repeat, until, repeats) {
@@ -116,3 +117,6 @@ export function repeatLine(repeat, until, repeats) {
 export const skipBody = (day, skip) => ({ day, skip: !!skip });
 // Whether the form is looking at one day of a saved series (so it can offer to take that day out).
 export const isOccurrenceForm = (f) => !!(f && f.id && f.repeat && f.occurrence);
+
+// Where an event is, as one short line for a row: "📍 Club Nine", or "" for no place. Text only: nothing here looks a place up or sends it anywhere.
+export const placeLine = (e) => (e?.location ? `📍 ${e.location}` : "");
