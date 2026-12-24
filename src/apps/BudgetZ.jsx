@@ -13,6 +13,7 @@ import { api } from "../api.js";
 import { saveText } from "../download.js";
 import BudgetRules from "../components/BudgetRules.jsx";
 import BudgetGoals from "../components/BudgetGoals.jsx";
+import BudgetCatRules from "../components/BudgetCatRules.jsx";
 import BudgetSplit from "../components/BudgetSplit.jsx";
 import BudgetTrends from "../components/BudgetTrends.jsx";
 import { ROLLOVER_HELP, carriedLine } from "../budgetTrends.js";
@@ -151,6 +152,7 @@ export default function BudgetZ() {
       </div>
 
       <BudgetGoals />
+      <BudgetCatRules cats={cats} onChange={() => { load(); loadCmp(); }} />
       <BudgetTrends month={month} />
 
       <BudgetRules month={month} onChange={() => { load(); loadCmp(); }} />

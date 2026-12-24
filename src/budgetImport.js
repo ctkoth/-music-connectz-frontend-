@@ -25,6 +25,7 @@ export function previewLine(p) {
   const parts = [`${p.read} line${p.read === 1 ? "" : "s"} read`];
   parts.push(`${p.new} new`);
   if (p.already_in) parts.push(`${p.already_in} already here`);
+  if (p.filed_by_rules) parts.push(`${p.filed_by_rules} filed by your rules`);
   if (p.rejected_n) parts.push(`${p.rejected_n} couldn't be read`);
   return parts.join(" · ");
 }

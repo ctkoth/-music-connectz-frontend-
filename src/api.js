@@ -105,8 +105,8 @@ async function refreshAccess() {
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 // A TOTAL timeout is the wrong shape for an upload, and getting this wrong
-// would have replaced one bug with another: the free tier allows a 100MB
-// take, and 100MB over a 2 Mbps mobile link is SIX AND A HALF MINUTES of
+// would have replaced one bug with another: the free tier allows a 300MB
+// take, and 300MB over a 2 Mbps mobile link is TWENTY MINUTES of
 // entirely healthy transfer. Any fixed total generous enough for that is too
 // generous to catch a dead connection, and any total tight enough to catch a
 // dead connection kills real uploads from exactly the members most likely to
@@ -179,7 +179,7 @@ function xhrUpload(path, { method, body, extraHeaders, token, timeoutMs, onProgr
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method || "POST", buildUrl(path));
-    // No xhr.timeout: that is a TOTAL, and a 100MB take on a phone is six
+    // No xhr.timeout: that is a TOTAL, and a 300MB take on a phone is twenty
     // minutes of perfectly healthy upload. Bounded by stall while bytes move,
     // then by a total once they have stopped and only the server is working.
     let watchdog = null;
