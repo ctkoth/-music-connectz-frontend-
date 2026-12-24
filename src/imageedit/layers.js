@@ -9,6 +9,8 @@
 // undo is exact and cheap, and a crop or move never resamples somebody's brush
 // work.
 
+import { cleanSkew, cleanPersp } from "./warp.js";
+
 export const MAX_SIDE = 4096;       // a canvas this size is ~64 MB of pixels in the tab
 // How many layers a picture may hold is the TIER's (`imagez_layers` from /limits/,
 // null = unlimited); the model never caps it, so an unlimited tier is unlimited.
@@ -137,6 +139,13 @@ export function makeLayer(spec = {}) {
     scale: clamp(spec.scale ?? 1, 0.01, 20), rotate: clamp(spec.rotate ?? 0, -360, 360),
     adj: cleanAdj(spec.adj),
     flipX: !!spec.flipX, flipY: !!spec.flipY,
+    // Free Transform's other two (wave 4). Skew is an exact shear for every kind that has a picture of its own; perspective only
+    // for an image, whose box is exact (a text layer's width is an estimate and a paint layer has no box). Absent when zero, so a
+    // project from before this has no new keys and a plain layer stays plain.
+    ...(cleanSkew(spec.skewX) ? { skewX: cleanSkew(spec.skewX) } : {}),
+    ...(cleanSkew(spec.skewY) ? { skewY: cleanSkew(spec.skewY) } : {}),
+    ...(kind === "image" && cleanPersp(spec.perspH) ? { perspH: cleanPersp(spec.perspH) } : {}),
+    ...(kind === "image" && cleanPersp(spec.perspV) ? { perspV: cleanPersp(spec.perspV) } : {}),
     group: typeof spec.group === "string" && spec.group ? spec.group : null,
     // A clipping mask: the layer shows only where the layer below it has pixels (see clipBase).
     clip: spec.clip === true,

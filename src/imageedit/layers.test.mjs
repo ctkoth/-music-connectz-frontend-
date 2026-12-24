@@ -355,3 +355,30 @@ test("snap to grid pulls the nearest edge onto a line, only within the threshold
   assert.deepEqual([r.dx, r.dy], [4, 4]);      // the RIGHT and BOTTOM edges (60) reach the 64 line
   assert.equal(snapToGrid({ x: 1, y: 1, w: 2, h: 2 }, 0, 4).dx, 0);   // a junk step is 1px, not a crash
 });
+
+test("skew and perspective are kept only when set, only where they make sense, and clamped", () => {
+  const plain = makeLayer({ kind: "image", w: 10, h: 10 });
+  assert.ok(!("skewX" in plain) && !("perspH" in plain), "a plain layer carries no new keys");
+  const img = makeLayer({ kind: "image", w: 10, h: 10, skewX: 99, skewY: -12.34, perspH: 500, perspV: -30 });
+  assert.deepEqual([img.skewX, img.skewY, img.perspH, img.perspV], [60, -12.3, 80, -30]);
+  const text = makeLayer({ kind: "text", skewX: 20, perspH: 40 });
+  assert.equal(text.skewX, 20);
+  assert.ok(!("perspH" in text), "perspective belongs to a picture, whose box is exact");
+  assert.ok(!("skewX" in makeLayer({ kind: "image", w: 1, h: 1, skewX: "junk" })));
+});
+test("setting skew back to zero takes the key away through updateLayer, and the rest of the layer is untouched", () => {
+  let d = newDoc(100, 100, null);
+  d = addLayer(d, { id: "a", kind: "image", w: 40, h: 30, x: 5, y: 6, rotate: 10 });
+  d = updateLayer(d, "a", { skewX: 25, perspV: 40 });
+  assert.equal(d.layers[0].skewX, 25);
+  d = updateLayer(d, "a", { skewX: 0, skewY: 0, perspH: 0, perspV: 0 });
+  const l = d.layers[0];
+  assert.ok(!("skewX" in l) && !("perspV" in l));
+  assert.deepEqual([l.x, l.y, l.rotate], [5, 6, 10]);
+});
+test("a project file keeps them and a hand-edited one cannot smuggle junk", () => {
+  let d = addLayer(newDoc(50, 50, null), { id: "a", kind: "image", w: 10, h: 10, skewY: 15, perspH: 20, src: "data:image/png;base64,AAAA" });
+  const back = fromProject(JSON.stringify({ imagez: 1, w: 50, h: 50, layers: [{ ...d.layers[0], skewY: 9000, perspH: "x" }], groups: {} }));
+  assert.equal(back.layers[0].skewY, 60);
+  assert.ok(!("perspH" in back.layers[0]));
+});

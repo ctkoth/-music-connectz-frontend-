@@ -1,6 +1,7 @@
 // Draws an ImageZ document onto a 2D canvas. The preview and the export call
 // the same function, so what was approved on screen is what the file holds.
 import { clipBase, effective, filterOf, hasStyle, rgbaOf, shapePoints } from "./layers.js";
+import { drawWarped, hasWarp, perspectiveQuad } from "./warp.js";
 
 /** Load an image from a URL into an <img>, resolved once it can be drawn. */
 export function loadImage(src) {
@@ -205,16 +206,25 @@ function body(ctx, doc, l, images) {
   ctx.translate(l.x, l.y);
   const [w, h] = size(l, images);
   const cx = (w * l.scale) / 2, cy = (h * l.scale) / 2;
-  if (l.rotate || l.flipX || l.flipY) {
+  if (l.rotate || l.flipX || l.flipY || l.skewX || l.skewY) {
     ctx.translate(cx, cy);
     if (l.rotate) ctx.rotate((l.rotate * Math.PI) / 180);
     ctx.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1);
+    // A shear about the layer's own centre, applied before the turn so a skewed picture turns as one piece.
+    if (l.skewX || l.skewY) ctx.transform(1, Math.tan(((l.skewY || 0) * Math.PI) / 180), Math.tan(((l.skewX || 0) * Math.PI) / 180), 1, 0, 0);
     ctx.translate(-cx, -cy);
   }
   ctx.scale(l.scale, l.scale);
   if (l.kind === "image") {
     const img = images.get(l.src);
-    if (img) ctx.drawImage(img, 0, 0, l.w, l.h);
+    if (img && hasWarp(l)) {
+      // The picture goes through a canvas of its own pixels first, then each triangle of it is drawn where the perspective puts it.
+      // At least the picture's own resolution, up to twice the layer's scale, never past the canvas limit.
+      const k = Math.min(2, Math.max(1, l.scale)), sw = Math.min(4096, Math.round(l.w * k)), sh = Math.min(4096, Math.round(l.h * k));
+      const [src, sx] = scratch("persp", sw, sh);
+      sx.drawImage(img, 0, 0, sw, sh);
+      drawWarped(ctx, src, l.w, l.h, perspectiveQuad(l.w, l.h, l.perspH, l.perspV), sw, sh);
+    } else if (img) ctx.drawImage(img, 0, 0, l.w, l.h);
   } else if (l.kind === "text") {
     drawText(ctx, l);
   } else if (l.kind === "shape") {

@@ -48,6 +48,7 @@ import {
 import { useStatzTrial, StatzSample } from "../components/StatzSample.jsx";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
+import { PERSP_MAX, SKEW_MAX } from "../imageedit/warp.js";
 import { FILTERS, applyFilter, bucketFill, toneDab } from "../imageedit/filters.js";
 import { describeStep, loadActions, replay, saveActions } from "../imageedit/actions.js";
 import { backgroundDab, dabsAlong, magicErase, sample } from "../imageedit/pixels.js";
@@ -1360,6 +1361,19 @@ export default function ImageZ() {
               {layer.kind !== "fill" && layer.kind !== "gradient" && <>
                 <label className="flex items-center gap-2">Scale <input type="range" min="1" max="400" value={Math.round(layer.scale * 100)} onChange={(e) => patch({ scale: +e.target.value / 100 })} className="flex-1" /> {Math.round(layer.scale * 100)}%</label>
                 <label className="flex items-center gap-2">Rotate <input type="range" min="-180" max="180" value={layer.rotate} onChange={(e) => patch({ rotate: +e.target.value })} className="flex-1" /> {layer.rotate}°</label>
+                <details className="rounded-lg border border-white/10 p-2" data-tour="imagez-skew" open={!!(layer.skewX || layer.skewY || layer.perspH || layer.perspV) || undefined}>
+                  <summary className="cursor-pointer text-xs font-semibold">Skew{layer.kind === "image" ? " & perspective" : ""} · free</summary>
+                  <div className="mt-2 space-y-1.5">
+                    <label className="flex items-center gap-2">Skew ↔ <input type="range" min={-SKEW_MAX} max={SKEW_MAX} value={layer.skewX || 0} onChange={(e) => patch({ skewX: +e.target.value })} className="flex-1" /> {layer.skewX || 0}°</label>
+                    <label className="flex items-center gap-2">Skew ↕ <input type="range" min={-SKEW_MAX} max={SKEW_MAX} value={layer.skewY || 0} onChange={(e) => patch({ skewY: +e.target.value })} className="flex-1" /> {layer.skewY || 0}°</label>
+                    {layer.kind === "image" && <>
+                      <label className="flex items-center gap-2">Perspective ↔ <input type="range" min={-PERSP_MAX} max={PERSP_MAX} value={layer.perspH || 0} onChange={(e) => patch({ perspH: +e.target.value })} className="flex-1" /> {layer.perspH || 0}%</label>
+                      <label className="flex items-center gap-2">Perspective ↕ <input type="range" min={-PERSP_MAX} max={PERSP_MAX} value={layer.perspV || 0} onChange={(e) => patch({ perspV: +e.target.value })} className="flex-1" /> {layer.perspV || 0}%</label>
+                    </>}
+                    <p className="text-[11px] text-white/50">Skew slants the {layer.kind === "image" ? "picture" : "layer"} about its centre. {layer.kind === "image" ? "Perspective turns one edge away: the right (or left) edge gets shorter, or the bottom (or top) gets narrower, and the other side keeps its full size. " : "Perspective works on pictures, not on this kind of layer. "}Selection handles and snapping still use the layer's plain box. Free, on your device, and Undo takes it back.</p>
+                    {(layer.skewX || layer.skewY || layer.perspH || layer.perspV) ? <button type="button" className="re-btn !w-auto px-2 text-xs" onClick={() => patch({ skewX: 0, skewY: 0, perspH: 0, perspV: 0 })}>Reset skew{layer.kind === "image" ? " & perspective" : ""}</button> : null}
+                  </div>
+                </details>
               </>}
               {layer.kind === "fill" && <label className="flex items-center gap-2">Colour <input type="color" value={layer.color} onChange={(e) => patch({ color: e.target.value })} /></label>}
               {layer.kind === "text" && <>
