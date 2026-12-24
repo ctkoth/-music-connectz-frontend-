@@ -82,6 +82,8 @@ import { useRemembered } from "../useRemembered.js";
 import { remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
 import MoodPicker from "../components/MoodPicker.jsx";
+import GenreDetect from "../components/GenreDetect.jsx";
+import { IN_SHELL } from "../standalone.js";
 import { toggleKey } from "../moodPick.js";
 
 const SORTS = [["hot", "Hot"], ["new", "New"], ["top", "Top rated"]];
@@ -157,7 +159,7 @@ export default function PostZ() {
   const [loadErr, setLoadErr] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [genre, setGenre] = useRemembered("postz.genre", "Trap");
+  const [genre, setGenre, setGenreQuiet] = useRemembered("postz.genre", "Trap");
   // 🆓 Freestyle rides ALONGSIDE the genre, never instead of it. A freestyle
   // Trap verse is still Trap — putting Freestyle in the genre list would have
   // forced a choice between the two and split the tag across every family.
@@ -382,6 +384,7 @@ export default function PostZ() {
             ))}
           </select>
 <UsualHint field="postz.genre" value={genre} onUse={setGenre} />
+          {!IN_SHELL && <GenreDetect file={work.audio_blob || work.video_blob} genre={genre} onDetect={setGenreQuiet} />}
           {/* Any genre can be freestyled, so this is a toggle next to the
               genre rather than an entry inside it. */}
           <button type="button" data-tour="post-freestyle"

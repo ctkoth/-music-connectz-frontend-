@@ -19,12 +19,14 @@ import { beatVerdict } from "../challenge.js";
 import { EmailMe, ExampleCard, JoinWall, PracticeBeat } from "../components/TrialExtras.jsx";
 import { GENRE_GROUPS, GENRES, genreLabel } from "../genres.js";
 import { useRemembered } from "../useRemembered.js";
+import GenreDetect from "../components/GenreDetect.jsx";
 import ShareScoreCard from "../components/ShareScoreCard.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
 import { RatingBreakdown, RatingGrid, RatingStars } from "./../components/Rating.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
 import TakeItFurther from "../components/TakeItFurther.jsx";
+import SendToPost from "../components/SendToPost.jsx";
 import RangeAsk from "../components/RangeAsk.jsx";
 import UsualHint from "../components/UsualHint.jsx";
 import { handOff, onHandoff } from "../handoff.js";
@@ -1400,6 +1402,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       ) : (
         <>
           {challengeCard}
+          {/* Outside the folded options: it says what is sent, and what it heard, without a tap. */}
+          {!IN_SHELL_COACH && <GenreDetect file={blob} genre={genre} onDetect={setGenreQuiet} />}
           {/* A member came to record. The options are one line saying what the take will be
               judged on; they open on a tap and stay how the member left them. */}
           <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2"
@@ -2028,6 +2032,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
+          {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} />}
           {result.part?.label && (() => {
             const { mine, others } = splitParts(result.parts);
             return (
@@ -2165,7 +2170,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined)),
           }))} />
 
-          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} postId={!trial && !IN_SHELL_COACH && !result.reference ? ((result.exports || []).find((d) => d.kind === "post_take") || {}).id : null} />}
+          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} />}
           {!hasCardFirst(result) && result.strengths?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">{result.reference ? "What this track does well" : "What worked"}</p>
@@ -2244,9 +2249,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                     }} />
           )}
           {!trial && !IN_SHELL_COACH && !result.reference && <RangeAsk appKey={appKey} check={result.range_check} />}
-          {!trial && !IN_SHELL_COACH && !result.reference && <TakeItFurther doors={result.exports} appKey={appKey} />}
+          {!trial && !IN_SHELL_COACH && !result.reference && <TakeItFurther doors={(result.exports || []).filter((d) => d.kind !== "post_take" && d.kind !== "post_read")} appKey={appKey} />}
           {/* A reference listen / Radar read has no take of yours to post, but the READ can be posted (to show the person it is about). */}
-          {!trial && !IN_SHELL_COACH && result.reference && <TakeItFurther doors={result.exports} appKey={appKey} />}
+          {!trial && !IN_SHELL_COACH && result.reference && <TakeItFurther doors={(result.exports || []).filter((d) => d.kind !== "post_take" && d.kind !== "post_read")} appKey={appKey} />}
           {!trial && !IN_SHELL_COACH && !result.reference && result.share_url && (
             <SocialBar item={`score:${result.share_url.replace(/^\/s\//, "")}`} canRate={false} compact />
           )}
