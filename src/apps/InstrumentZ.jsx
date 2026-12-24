@@ -5,6 +5,7 @@ import { RapzProfilePanel, SingzProfilePanel } from "./GameProfilePanel.jsx";
 import { IconImg } from "../IconImg.jsx";
 import BossTake from "./BossTake.jsx";
 import ProgressPanel from "./ProgressPanel.jsx";
+import SingAlongCard from "../components/SingAlongCard.jsx";
 import { lazyRoute } from "../chunkError.js";
 import { IN_SHELL } from "../standalone.js";
 
@@ -68,6 +69,7 @@ export default function InstrumentZ({ appKey, icon, title, tagline, accent }) {
       <div data-tour={`${appKey}-take`}>
         <BossTake appKey={appKey} />
       </div>
+      {appKey === "singz" && <SingAlongCard appKey={appKey} />}
       {/* Directly under the recorder, because it is the same take seen over
           time — and because the three scores a single clip cannot show
           (consistency, health, goal match) are the ones the coach's own caveat

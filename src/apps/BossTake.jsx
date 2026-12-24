@@ -533,11 +533,19 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // The engine the ⚡ is priced on: the Claude that will write the answer, when there is a second pass at all.
   const answerEngine = price?.think?.configured ? price?.think?.engine?.key || null : null;
 
+  const attachRef = useRef(null);
   // A post arriving from PostZ. The trial door is for people with no account
   // and therefore no posts, so it never listens.
   useEffect(() => {
     if (trial) return undefined;
     return onHandoff(appKey, (h) => {
+      // A recording made elsewhere on this screen (Sing along), still in the tab's memory: it lands in the recorder exactly as
+      // one made here does, and nothing is sent until Send. A tab that reloaded in between has lost it, and says so.
+      if (h?.kind === "clip" && String(h.url || "").startsWith("blob:")) {
+        fetch(h.url).then((r) => r.blob()).then((b) => { setMode("take"); attachRef.current(b, h.name || "take.webm", false, true); })
+          .catch(() => setMsg("That recording is no longer in this tab. Sing it again, or record it here."));
+        return;
+      }
       // A post, or a page of the member's own diary — a voice note kept in
       // JournalZ is a take like any other, and it is already stored, so it
       // rides as an id exactly like a post does.
@@ -630,6 +638,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     return () => { live = false; };
   }, [blob, isVideo]);
 
+  attachRef.current = attach;
   function attach(b, name, video = false, recorded = false) {
     // Checked here rather than on submit, because the server sends the take to
     // a model that caps the whole request — an oversize take fails upstream and
