@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { api } from "../api.js";
+import ReportOffer from "./ReportOffer.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
 import { monthPrice, useTierLadder } from "../limits.js";
 import { goToTab } from "../goto.js";
@@ -25,10 +28,25 @@ function TierUpgradePromptInner({ limit, current, userTier = "free",
   // Stripe then charges differently is a member being shown a price that is
   // not the price.
   const ladder = useTierLadder();
+  // "Not now" asks the server for the one timed offer a member ever gets (songoffer.py). It owns the clock and the
+  // price: null means it has already run or been turned down, and then the prompt just closes.
+  const [closed, setClosed] = useState(false);
+  const [offer, setOffer] = useState(null);
+  const answer = (a) => api("/api/songz/offer/", { method: "POST", body: { answer: a } });
+  const notNow = () => {
+    setClosed(true);
+    answer("not_now").then((d) => setOffer(d.offer)).catch(() => {});
+  };
 
   // Nothing is rendered until the real numbers arrive. A fallback table here
   // would be the copy this change exists to delete, and a panel that flashes
   // stale figures for a moment has still shown them.
+  if (closed) {
+    return offer && (
+      <ReportOffer offer={offer} title="StatZ" blurb="The highest limits and every StatZ feature."
+        onEnd={() => setOffer(null)} onDecline={() => { setOffer(null); answer("no").catch(() => {}); }} />
+    );
+  }
   if (!ladder.ready) return null;
 
   const valueFor = (t) => {
@@ -108,6 +126,9 @@ function TierUpgradePromptInner({ limit, current, userTier = "free",
         >
           Reach further — Premium <ArrowRight size={14} />
         </button>
+      )}
+      {userTier === "free" && (
+        <button type="button" onClick={notNow} className="w-full text-center text-xs text-white/60 underline">Not now</button>
       )}
     </div>
   );

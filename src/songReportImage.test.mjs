@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileName, wrap } from "./songReportImage.js";
-import { timeLeft } from "./songReport.js";
+import { clockSkew, timeLeft } from "./songReport.js";
 
 const chars = (s) => s.length;
 
@@ -26,4 +26,11 @@ test("the countdown ends at the end", () => {
   assert.equal(timeLeft(end, at - 61e3), "1m 01s");
   assert.equal(timeLeft(end, at), "");
   assert.equal(timeLeft(end, at + 5e3), "");
+});
+
+test("a device set to the wrong time still counts to the server's end", () => {
+  const server = Date.parse("2026-12-24T00:00:00Z"), device = server - 3 * 3600e3;
+  const skew = clockSkew("2026-12-24T00:00:00Z", device);
+  assert.equal(timeLeft("2026-12-24T08:00:00Z", device + skew), "8h 00m 00s");
+  assert.equal(clockSkew(undefined, device), 0);
 });

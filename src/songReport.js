@@ -42,3 +42,9 @@ export function timeLeft(endsAt, now) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return h ? `${h}h ${two(m)}m ${two(s % 60)}s` : `${m}m ${two(s % 60)}s`;
 }
+
+/** Server clock minus this device's, in ms. 0 when the server did not say. */
+export function clockSkew(serverNow, deviceNow) {
+  const t = Date.parse(serverNow || "");
+  return Number.isFinite(t) ? t - deviceNow : 0;
+}
