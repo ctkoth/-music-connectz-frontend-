@@ -298,7 +298,9 @@ function BookPage({ d, first, mine, onBack, onChange }) {
             <p role="status" className="text-sm text-white/75">{shut.minutes}-minute summaries come with {TIER[shut.tier]}.{" "}
               {!IN_SHELL && <button type="button" className="re-link" onClick={() => goToSpot("membershipz", "tiers")}>See the plans</button>}</p>
           )}
-          <SpeakingIn surface="book" className="!text-[13px]" />
+          {book.neutral
+            ? <p className="text-[13px] text-white/60">Scripture is always told in a neutral voice.</p>
+            : <SpeakingIn surface="book" className="!text-[13px]" />}
           <div className="flex flex-wrap items-center gap-3">
             {sum === null && <p className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="animate-spin" size={16} /> Checking if it's written…</p>}
             {sum?.ready && !playing && (

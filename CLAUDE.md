@@ -4648,4 +4648,5 @@ Backend first (`lilith_remind.py`; its CLAUDE.md has the rules). Under Remind me
 - **A cover that fails, or comes back as Open Library's 1x1 blank, becomes a drawn tile** with the title on it.
 - Finishing offers JournalZ with the book and its chapters filled in.
 - **"Use it on Music ConnectZ"** draws the served concepts: the idea, one thing to do, and a button to that app. A book without any shows nothing.
+- **Scripture (`book.neutral`, served) says it is told in a neutral voice** in place of the VoiceZ line.
 - Driven at 1280 and 390px against the real backend on Postgres with only the AI reply faked: tile, shelves, genre, search, locked length, write, play, pause, resume, finish, JournalZ; no page errors, no sideways scroll. **Not checked:** a real phone's voices, and speech with the screen locked (the browser decides).
