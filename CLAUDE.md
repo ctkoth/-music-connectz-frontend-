@@ -4728,3 +4728,19 @@ Free at every tier: it runs on the device and costs us nothing. **A recommendati
 - Driven at 412px with a recorded green-screen clip over a photo: the background read exactly its own colour with full warmth and vignette on, the exported file read the same, found and tapped colours worked, a grey tap was refused,
   no sideways scroll, no console errors. **Not checked:** real footage (hair, motion blur, a wrinkled screen), playback speed on a phone, several keyed clips at once, Safari.
 - Not built: a crop for footage where the screen does not fill the frame, and a mask you can draw.
+
+## ImageZ wave 5: Liquify, and quick retouch strokes no longer erase each other
+
+`src/imageedit/liquify.js` (pure, `liquify.test.mjs`), the **Liquify (F)** tool in `ImageZ.jsx` (`data-tour="imagez-liquify"`): Push, Shrink, Grow, Twirl, Twirl back, Restore. On the device, free at every tier. No backend change.
+
+- **A brush edits a MAP, never the pixels.** `out(p) = original(p + map(p))`, and every redraw starts from the untouched original, so thirty strokes are as sharp as one and Restore is the map going back to zero. The map has a node every
+  2 to 4 px, so a 4096 px picture keeps a small one. Colours are weighted by alpha, so a cut-out's edge picks up no black; past the border it repeats the border, so no hole opens.
+- **The map lives while the member stays on one layer** (`liquid`, matched by the layer's `src` and `isPixelPicture`). Undo, moving the layer or any other edit starts a new one from the picture as it now is, and the panel says Restore reaches only that far.
+- **Everything but Push works while the brush is held still**, on a 40 ms timer cleared on release and on pointer cancel. A selection freezes what is outside it. One push is capped at half the brush radius so it cannot fold the picture.
+- **The bug it found, in every retouch tool:** an edit reaches its layer asynchronously (`toBlob`, then a load), and a second stroke begun before that started from the OLD pixels and erased the first. Reproduced with two quick burns.
+  `pixelTarget` now starts from the edit still on its way (`saving`), edits commit in order (`savingQueue`), and a finished stroke only drops its own working canvas (`letGo`). **A new pixel tool goes through `pixelTarget` / `finishPixels` and gets this free.**
+- `commit` no longer adds the same picture to the history twice when React runs its updater twice (seen in development mode).
+- **A new live stroke kind has to be named in `draw()`**, or the picture only changes on release. The first cut missed it, and checks made only after release did not notice.
+- Driven at 412px and 320px: mid-stroke preview, two quick strokes both kept, undo exact to the pixel, Grow held still, Restore back to the start, a selection's far side unmoved, no sideways scroll, no console errors.
+  **Not checked:** a finger or pen on a real phone, a very large picture on a phone, Safari.
+- Not built: a freeze brush (use a selection), a face-aware mode, and seeing the map as a mesh.

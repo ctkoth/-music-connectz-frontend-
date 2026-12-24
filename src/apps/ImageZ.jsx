@@ -22,11 +22,12 @@
 //
 // The edits are layers.js's and the drawing is render.js's; this file is wiring and words.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowDown, ArrowUp, Brush, Copy, Crop, Download, Eraser, Eye, EyeOff, FolderOpen, ImagePlus, Layers, Lock,
   Blend, Contrast, FileDown, FileUp, FlipHorizontal, FlipVertical, Merge, Move, PaintBucket, Palette, Pipette, Plus,
   Redo2, Save, Shapes, Trash2, Type, Undo2, Unlock, Wand, WandSparkles,
-  Bandage, Bot, Circle, CirclePlay, Droplets, Fingerprint, Lasso, PaintbrushVertical, RotateCcw, RotateCw, SunMoon, Folder, FolderOpen as FolderOpenIcon, History, Maximize, Sparkles, ZoomIn, ZoomOut, MousePointerSquareDashed, Stamp, BoxSelect,
+  Bandage, Waves, Bot, Circle, CirclePlay, Droplets, Fingerprint, Lasso, PaintbrushVertical, RotateCcw, RotateCw, SunMoon, Folder, FolderOpen as FolderOpenIcon, History, Maximize, Sparkles, ZoomIn, ZoomOut, MousePointerSquareDashed, Stamp, BoxSelect,
 } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
@@ -35,9 +36,10 @@ import { IconImg } from "../IconImg.jsx";
 import Doors from "../components/Doors.jsx";
 import {
   ADJ0, ADJ_RANGE, BLENDS, FONTS, GOOGLE_FONTS_URL, PRESETS, SHADOW_PRESETS, TIPS, canAdd, rgbaOf, textLinesLayers, fontsFor, addLayer, addMaskStroke, addStroke, below, crop, cropRect,
-  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, GRID_STEPS, snapToGrid, addGuide, moveGuide, removeGuide, clearGuides, guidesOf, guideCount, MAX_GUIDES,
+  duplicateLayer, fitImage, fromProject, gradeOpacity, moveLayerTo, replaceLayer, isPixelPicture, layerOf, moveLayer, newDoc, pick, removeLayer, resizeCanvas, ANCHORS, GRID_STEPS, snapToGrid, addGuide, moveGuide, removeGuide, clearGuides, guidesOf, guideCount, MAX_GUIDES,
   shapeFromDrag, SHAPES, toProject, uid, updateLayer, boxOf, scaleDoc, rotateDoc, effective, groupLayers, ungroup, updateGroup, snap,
 } from "../imageedit/layers.js";
+import { HOLDS, MIN_BRUSH, MODES, dab as liqDab, newMap, redraw, union } from "../imageedit/liquify.js";
 import ImageScore from "../components/ImageScore.jsx";
 import ImageRulers from "../components/ImageRulers.jsx";
 import { colourAt, dataUrlOf, exportDoc, loadImage, rasterize, renderDoc, selCanvas, selOverlay } from "../imageedit/render.js";
@@ -157,6 +159,10 @@ export default function ImageZ() {
   const [marquee, setMarquee] = useState("rect");
   const [featherPx, setFeatherPx] = useState(8);
   const clip = useRef(null);
+  const saving = useRef(null);                       // the pixel edit still on its way into its layer
+  const savingQueue = useRef(Promise.resolve());
+  const liquid = useRef(null);                       // Liquify's map for the layer being worked on
+  const [liqMode, setLiqMode] = useState("push");
   const cloneFrom = useRef(null);
   const [cloneSet, setCloneSet] = useState(false);
   const [levels, setLevels] = useState({ inBlack: 0, inWhite: 255, gamma: 1, outBlack: 0, outWhite: 255 });
@@ -220,7 +226,8 @@ export default function ImageZ() {
       let next = fn(d);
       if (next === d) return d;
       next = { ...next, _label: describe(d, next) };
-      setPast((p) => [...p.slice(-HISTORY + 1), d]);
+      // React may run this updater twice; the same picture must not become two undo steps.
+      setPast((p) => (p.at(-1) === d ? p : [...p.slice(-HISTORY + 1), d]));
       setFuture([]);
       setResult(null); setSaved(null);
       return next;
@@ -257,7 +264,7 @@ export default function ImageZ() {
     } else if (live?.kind === "shape") {
       renderDoc(ctx, addLayer(d, { kind: "shape", ...live.spec, ...shapeFromDrag(live.a, live.b, live.spec.shape) }, live.above), images.current, { checker: true });
     }
-    if (live?.kind === "pix") {
+    if (live?.kind === "pix" || live?.kind === "liq") {
       renderDoc(ctx, replaceLayer(d, live.id, { ...live.layer, kind: "image", src: live.key, x: 0, y: 0, scale: 1, rotate: 0, flipX: false, flipY: false, adj: null, w: d.w, h: d.h }), images.current, { checker: true });
     }
     if (overlay.current && overlay.current.width === d.w && overlay.current.height === d.h) ctx.drawImage(overlay.current, 0, 0);
@@ -454,19 +461,62 @@ export default function ImageZ() {
     if (!layer) { setErr("Pick a layer first — that tool works on one layer at a time."); return null; }
     if (layer.locked) { setErr("That layer is locked."); return null; }
     if (layer.kind === "fill") { setErr("A fill layer is one colour all over — delete or hide it instead."); return null; }
-    const c = rasterize(doc, layer, images.current);
+    // The last edit may still be on its way into the layer. Start from ITS pixels, or this edit would erase it.
+    const wait = saving.current?.id === sel ? saving.current : null;
+    const c = wait ? document.createElement("canvas") : rasterize(doc, layer, images.current);
+    if (wait) { c.width = wait.c.width; c.height = wait.c.height; }
     const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (wait) ctx.drawImage(wait.c, 0, 0);
     return { c, ctx, img: ctx.getImageData(0, 0, c.width, c.height), id: sel, layer };
   };
-  const finishPixels = async ({ c, id, layer: l }) => {
-    const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-    if (!blob) { setErr("The browser couldn't keep that edit."); return; }
-    const src = URL.createObjectURL(blob);
-    images.current.set(src, await loadImage(src));
-    commit((d) => replaceLayer(d, id, {
-      kind: "image", src, w: d.w, h: d.h, x: 0, y: 0, name: l.name, visible: l.visible, locked: l.locked,
-      opacity: l.opacity, blend: l.blend, mask: l.mask, style: l.style, group: l.group, clip: l.clip,
-    }));
+  // Edits go into the layer one after another, in the order they were made. Resolves to the layer's new address.
+  const finishPixels = (job) => {
+    const { c, id, layer: l } = job;
+    const blobbed = new Promise((res) => c.toBlob(res, "image/png"));
+    saving.current = job;
+    const run = savingQueue.current.catch(() => {}).then(async () => {
+      try {
+        const blob = await blobbed;
+        if (!blob) throw new Error("The browser couldn't keep that edit.");
+        const src = URL.createObjectURL(blob);
+        images.current.set(src, await loadImage(src));
+        flushSync(() => commit((d) => replaceLayer(d, id, {
+          kind: "image", src, w: d.w, h: d.h, x: 0, y: 0, name: l.name, visible: l.visible, locked: l.locked,
+          opacity: l.opacity, blend: l.blend, mask: l.mask, style: l.style, group: l.group, clip: l.clip,
+        })));
+        return src;
+      } finally { if (saving.current === job) saving.current = null; }
+    });
+    savingQueue.current = run;
+    return run;
+  };
+  // The stroke's own working canvas goes once it is in the layer, unless a newer stroke has taken its place.
+  const letGo = (g) => { if (images.current.get(g.key) === g.c) images.current.delete(g.key); };
+
+  // ── Liquify (liquify.js) ── The map and the untouched pixels are kept while the member stays on one layer, so every
+  // stroke is drawn from the original and Restore reaches back to where they began.
+  const liqStroke = () => {
+    const doc2 = docRef.current, l = sel ? layerOf(doc2, sel) : null, s = liquid.current;
+    const waiting = saving.current?.id === sel ? saving.current : null;
+    const same = s && s.id === sel && s.map.w === doc2.w && s.map.h === doc2.h
+      && (waiting ? waiting.c === s.c : l?.src === s.src && isPixelPicture(l, doc2));
+    const t = pixelTarget();
+    if (!t) return null;
+    if (same) { t.img = s.img; t.ctx.putImageData(t.img, 0, 0); s.c = t.c; }
+    else liquid.current = { id: sel, img: t.img, orig: new ImageData(new Uint8ClampedArray(t.img.data), t.img.width, t.img.height), map: newMap(t.img.width, t.img.height), c: t.c, src: null };
+    return t;
+  };
+  const liqApply = (g, x, y, move, k = 1) => {
+    const s = liquid.current;
+    g.dirty = union(g.dirty, liqDab(s.map, g.mode, x, y, g.size, { move, k: (retouch / 100) * k, sel: g.sel }));
+  };
+  const liqShow = (g) => {
+    if (!g.dirty) return;
+    const { x, y, w, h } = g.dirty;
+    redraw(g.img, liquid.current.orig, liquid.current.map, g.dirty);
+    g.ctx.putImageData(g.img, 0, 0, x, y, w, h);
+    g.dirty = null; g.did = true;
+    draw();
   };
 
   // One dab of a retouching brush; pen pressure scales the size.
@@ -570,6 +620,21 @@ export default function ImageZ() {
       g.ctx.putImageData(g.img, 0, 0);
       setErr(""); draw(); return;
     }
+    if (tool === "liquify") {
+      const t = liqStroke();
+      if (!t) return;
+      const key = `work:${t.id}`;
+      images.current.set(key, t.c);
+      const g = { kind: "liq", ...t, key, last: p, sel: liveSel(), mode: liqMode, size: Math.max(MIN_BRUSH, brush.size) * (pressureOf(e) ?? 1) };
+      drag.current = g;
+      // Everything but Push works while the brush is held still, at the same pace however fast it moves.
+      if (HOLDS.has(liqMode)) {
+        const tick = () => { liqApply(g, g.last[0], g.last[1]); liqShow(g); };
+        tick();
+        g.timer = setInterval(() => { if (drag.current === g) tick(); else clearInterval(g.timer); }, 40);
+      }
+      setErr(""); return;
+    }
     if (tool === "eyedropper") {
       setBrush((b) => ({ ...b, color: colourAt(canvas.current, p[0], p[1]) }));
       return;
@@ -650,6 +715,18 @@ export default function ImageZ() {
         g.last = pt;
       }
       g.ctx.putImageData(g.img, 0, 0);
+    } else if (g.kind === "liq") {
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of evs.length ? evs : [e]) {
+        const pt = at(ev);
+        if (!HOLDS.has(g.mode)) {
+          let from = g.last;
+          for (const q of dabsAlong(g.last, pt, g.size / 2)) { liqApply(g, from[0], from[1], [q[0] - from[0], q[1] - from[1]]); from = q; }
+        }
+        g.last = pt;
+      }
+      liqShow(g);
+      return;
     } else if (g.kind === "lasso") {
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ev of evs.length ? evs : [e]) g.pts.push(at(ev));
@@ -683,10 +760,17 @@ export default function ImageZ() {
     drag.current = null;
     if (!g) return;
     if (g.kind === "pan") return;
+    if (g.kind === "liq") {
+      clearInterval(g.timer);
+      if (!g.did) { letGo(g); draw(); return; }
+      const s = liquid.current;
+      finishPixels(g).then((src) => { if (s.c === g.c) s.src = src; }).catch((x) => setErr(x.message)).finally(() => letGo(g));
+      draw(); return;
+    }
     if (g.kind === "rotate" || g.kind === "scale") { if (g.moved) { setResult(null); setSaved(null); } draw(); return; }
     if (g.kind === "paint") commit((d) => addStroke(d, g.id, g.stroke));
-    else if (g.kind === "bg") { finishPixels(g).catch((x) => setErr(x.message)).finally(() => images.current.delete(g.key)); }
-    else if (g.kind === "pix") { finishPixels(g).catch((x) => setErr(x.message)).finally(() => images.current.delete(g.key)); }
+    else if (g.kind === "bg") { finishPixels(g).catch((x) => setErr(x.message)).finally(() => letGo(g)); }
+    else if (g.kind === "pix") { finishPixels(g).catch((x) => setErr(x.message)).finally(() => letGo(g)); }
     else if (g.kind === "marquee") {
       const r = { x: Math.min(g.a[0], g.b[0]), y: Math.min(g.a[1], g.b[1]), w: Math.abs(g.b[0] - g.a[0]), h: Math.abs(g.b[1] - g.a[1]) };
       if (r.w < 2 && r.h < 2) { if (g.mode === "new") setSelection(null); }
@@ -952,7 +1036,7 @@ export default function ImageZ() {
         return;
       }
       const tools = { v: "move", b: "brush", e: "eraser", c: "crop", i: "eyedropper", u: "shape", y: "magic", g: "bgerase",
-        m: "marquee", l: "lasso", w: "wand", s: "clone", r: "blur", n: "smudge", k: "bucket", o: "tone", j: "heal" };
+        m: "marquee", l: "lasso", w: "wand", s: "clone", r: "blur", n: "smudge", k: "bucket", o: "tone", j: "heal", f: "liquify" };
       if (tools[e.key.toLowerCase()]) { setTool(tools[e.key.toLowerCase()]); return; }
       if (e.key === " ") { space.current = true; e.preventDefault(); return; }
       if (e.key === "[") setBrush((b) => ({ ...b, size: Math.max(1, Math.round(b.size / 1.25)) }));
@@ -989,7 +1073,7 @@ export default function ImageZ() {
 
   const tools = [["move", Move, "Move (V)"], ["brush", Brush, "Brush (B)"], ["eraser", Eraser, "Eraser (E)"], ["marquee", BoxSelect, "Marquee select (M)"], ["lasso", Lasso, "Lasso select (L)"], ["wand", MousePointerSquareDashed, "Magic wand select (W)"],
     ["magic", Wand, "Magic eraser (Y)"], ["bgerase", WandSparkles, "Background eraser (G)"], ["shape", Shapes, "Shapes (U)"],
-    ["eyedropper", Pipette, "Eyedropper (I)"], ["clone", Stamp, "Clone stamp (S)"], ["heal", Bandage, "Healing brush (J)"], ["bucket", PaintbrushVertical, "Paint bucket (K)"], ["tone", SunMoon, "Dodge / burn / sponge (O)"], ["blur", Droplets, "Blur brush (R)"], ["smudge", Fingerprint, "Smudge (N)"], ["crop", Crop, "Crop (C)"]];
+    ["eyedropper", Pipette, "Eyedropper (I)"], ["clone", Stamp, "Clone stamp (S)"], ["heal", Bandage, "Healing brush (J)"], ["bucket", PaintbrushVertical, "Paint bucket (K)"], ["tone", SunMoon, "Dodge / burn / sponge (O)"], ["blur", Droplets, "Blur brush (R)"], ["smudge", Fingerprint, "Smudge (N)"], ["liquify", Waves, "Liquify (F)"], ["crop", Crop, "Crop (C)"]];
   const icon = { image: ImagePlus, text: Type, paint: Brush, fill: PaintBucket, shape: Shapes, gradient: Palette };
 
   return (
@@ -1123,6 +1207,19 @@ export default function ImageZ() {
               <span className="text-white/50">
                 {tool === "clone" ? (cloneSet ? "Source set — paint to copy from it. Alt-click again to move it." : "Alt-click (Option-click on a Mac) where to copy from, then paint.") : tool === "blur" ? "Paint to soften." : "Drag to push colour along."}
                 {" "}Works on the selected layer, inside the selection if there is one.
+              </span>
+            </div>
+          )}
+          {tool === "liquify" && (
+            <div className="flex flex-wrap items-center gap-2 text-xs" data-tour="imagez-liquify">
+              {MODES.map(([k, label, hint]) => (
+                <button key={k} title={hint} aria-pressed={liqMode === k} className={`re-btn !w-auto px-2 ${liqMode === k ? "!border-mcz-cyan text-mcz-cyan" : ""}`} onClick={() => setLiqMode(k)}>{label}</button>
+              ))}
+              <label className="flex items-center gap-1">Size <input type="range" min={MIN_BRUSH} max="300" value={Math.max(MIN_BRUSH, brush.size)} onChange={(e) => setBrush({ ...brush, size: +e.target.value })} /> {Math.max(MIN_BRUSH, brush.size)}px</label>
+              <label className="flex items-center gap-1">Strength <input type="range" min="5" max="100" value={retouch} onChange={(e) => setRetouch(+e.target.value)} /> {retouch}%</label>
+              <span className="basis-full text-white/50">
+                {MODES.find(([k]) => k === liqMode)[2]} Free. Works on the selected layer, inside the selection if there is one. Strokes don&apos;t soften the picture.
+                Restore reaches back to where you started on this layer; Undo, or moving or changing the layer another way, starts that over. Text becomes a picture.
               </span>
             </div>
           )}

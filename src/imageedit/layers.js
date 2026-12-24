@@ -432,6 +432,12 @@ export function replaceLayer(doc, id, spec) {
   return { ...doc, layers: doc.layers.map((l) => (l.id === id ? makeLayer({ ...spec, id }) : l)) };
 }
 
+/** Whether a layer is exactly its own canvas-sized picture: nothing placed, turned, bent or adjusted since it became pixels. */
+export function isPixelPicture(l, doc) {
+  return l?.kind === "image" && l.x === 0 && l.y === 0 && l.w === doc.w && l.h === doc.h && l.scale === 1 && l.rotate === 0
+    && !l.flipX && !l.flipY && !l.skewX && !l.skewY && !l.perspH && !l.perspV && filterOf(l.adj) === filterOf(ADJ0);
+}
+
 /** Paint on a layer's mask: `hide` takes the layer away there, otherwise it brings it back. */
 export function addMaskStroke(doc, id, stroke) {
   const l = layerOf(doc, id);

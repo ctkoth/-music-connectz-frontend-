@@ -168,7 +168,7 @@ export const ABOUT = {
     next: ["postz", "profilez"],
   },
   imagez: {
-    does: "A layered picture editor on your device: text with shadows, brushes, masks and filters.",
+    does: "A layered picture editor on your device: text with shadows, brushes, masks, filters and Liquify.",
     gets: "A finished picture you can save to FileZ and post.",
     cost: "Free. Nothing leaves your device until you press Save.",
     next: ["filez", "postz"],
