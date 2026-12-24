@@ -21,6 +21,7 @@
 //             deleting one closes the gap.
 // (Spot — typing an exact start — is the region editor's field, available in every mode.)
 
+import { cleanMidiClip } from "./midiClip.js";
 import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
 import { cleanPat, cleanSnapshots } from "./patlink.js";
@@ -529,11 +530,12 @@ export function pruneSources(s) {
 }
 
 /** A whole source as a region on a track's active playlist. */
-export function addRegion(s, trackId, { src, at = 0, name }) {
+export function addRegion(s, trackId, { src, at = 0, name, midi = null }) {
   const source = s.sources[src];
   if (!source || regionCount(s) >= MAX_REGIONS) return s;
   const start = s.editMode === "grid" ? snapTime(s, at) : Math.max(0, at);
   const r = { id: uid("r"), src, name: String(name || source.name).slice(0, 80), at: start, in: 0, out: source.duration, gain: 0, fadeIn: 0, fadeOut: 0 };
+  { const m = cleanMidiClip(midi); if (m) r.midi = m; }
   return mapTrack(s, trackId, (t) => mapPlaylist(t, (p) => ({ ...p, regions: settle(s, [...p.regions, r]) })));
 }
 
@@ -589,6 +591,7 @@ export function updateRegion(s, id, patch) {
   const r = { ...hit.region, ...patch };
   r.name = String(r.name || "").slice(0, 80);
   if ("by" in r) { const by = cleanBy(r.by); if (by) r.by = by; else delete r.by; }
+  if ("midi" in r) { const m = cleanMidiClip(r.midi); if (m) r.midi = m; else delete r.midi; }
   r.gain = clamp(num(r.gain, 0), GAIN_DB.min, GAIN_DB.max);
   r.at = Math.max(0, num(r.at, hit.region.at));
   const len = lenOf(r);
@@ -995,6 +998,7 @@ export function cleanSession(raw) {
         ...(r.curve === "power" ? { curve: "power" } : {}),
         ...(r.mute ? { mute: true } : {}),
         ...(cleanBy(r.by) ? { by: cleanBy(r.by) } : {}),
+        ...(cleanMidiClip(r.midi) ? { midi: cleanMidiClip(r.midi) } : {}),
         // A live pattern clip (livepat.js): linked to a rack pattern the session carries a snapshot of; the link is dropped when its snapshot is gone.
         ...(cleanPat(r.pat, snaps) ? { pat: cleanPat(r.pat, snaps) } : {}),
         // A transposed region plays a shifted copy; `orig` is the recording it was made from, so a

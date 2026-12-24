@@ -153,7 +153,7 @@ export function Playhead({ position, zoom, height }) {
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
-  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null,
+  onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null, onEditNotes = null,
   razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
 }) {
   const tones = useTonePresets();
@@ -476,6 +476,11 @@ export default function EditWindow({
             </div>
           );
         })()}
+        {onEditNotes && menu.region.midi && menu.region.in === 0 && Math.abs(menu.region.out - (session.sources[menu.region.src]?.duration ?? 0)) < 0.01 && (
+          <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onEditNotes(menu.region.id))}>
+            🎹 Edit the notes <span className="text-white/50">· free · opens them in the piano roll; Send puts the new sound back on this clip</span>
+          </button>
+        )}
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
           📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
         </button>

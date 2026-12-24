@@ -1234,7 +1234,7 @@ export default function Workspace({ workflow }) {
     const empty = s.tracks.find((t) => !regionsOf(t).length);
     return empty?.id || null;
   };
-  const bring = async (items, { own = false, stems = false, at: atGiven, mix = null, trackId = null } = {}) => {
+  const bring = async (items, { own = false, stems = false, at: atGiven, mix = null, trackId = null, midi = null } = {}) => {
     setErr(""); setMsg("");
     const landedIds = [];
     for (const it of items) {
@@ -1258,7 +1258,7 @@ export default function Workspace({ workflow }) {
             }
           }
           landed = track;
-          return addRegion(next, track, { src: meta.id, at, name: it.name });
+          return addRegion(next, track, { src: meta.id, at, name: it.name, midi });
         });
         if (landed) landedIds.push(landed);
         if (landed) await keepPitch([landed]);   // dropped onto a track with a pitch set: it is shifted like the rest of that track
@@ -2136,6 +2136,13 @@ export default function Workspace({ workflow }) {
                        commit((x) => updateRegion(addSource(x, { id: meta.id, name, duration: meta.duration, channels: meta.channels, rate: meta.rate }), regionId, { src: meta.id, in: 0, out: meta.duration, name, warp: undefined }));
                        try { await putSource(meta.id, blob); } catch { setStoreErr("The edited clip is in this session but couldn't be kept on the device — bounce or save before closing the tab."); }
                      };
+  const midiTarget = useRef(null);
+  const editClipNotes = (regionId) => {
+    const h = findRegion(sRef.current, regionId); const m = h?.region.midi; if (!m) return;
+    midiTarget.current = regionId;
+    setMidiIn({ take: { name: h.region.name, bpm: m.bpm, notes: m.notes, soundKey: m.sound, soundLabel: m.sound }, n: Date.now() }); setView("midi");
+    setMsg("The clip's notes are open in the MIDI window. Press Send there to put the edited sound back on the same clip.");
+  };
   const sendEditedSound = async (blob, name) => { await bring([{ name, blob }], { own: true }); };
 
   return (
@@ -2565,7 +2572,16 @@ export default function Workspace({ workflow }) {
       ) : view === "midi" ? (
         <MidiImport daw={daw} bpm={bpmHere} busy={busy} initial={midiIn}
                     onBpm={(v) => { if (!recording) commit((s) => setSession(s, { bpm: v })); }}
-                    onSend={async (blob, name, mix) => { await bring([{ name, blob }], { own: true, mix }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead${mix && (mix.gain !== 0 || mix.pan !== 0) ? `, with its gain and pan set on the track's fader and pan` : ""}.`); }} />
+                    onSend={async (blob, name, mix, midi) => {
+                      const rid = midiTarget.current;
+                      if (rid && midi && findRegion(sRef.current, rid)) {   // reopened from a clip: the new sound replaces that clip's sound, in place
+                        midiTarget.current = null;
+                        await replaceClipSound(rid, blob, name.replace(/\.wav$/, ""));
+                        commit((x) => updateRegion(x, rid, { midi }));
+                        setMsg("The clip now plays your edited notes, where it was. Undo puts the old sound back.");
+                        return;
+                      }
+                      await bring([{ name, blob }], { own: true, mix, midi }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead${mix && (mix.gain !== 0 || mix.pan !== 0) ? `, with its gain and pan set on the track's fader and pan` : ""}.`); }} />
       ) : view === "rack" ? (
         <ChannelRack app={workflow.app} daw={daw} bpm={bpmHere} busy={busy}
                      onRack={(r) => { rackNow.current = r; setRackTick((k) => k + 1); }} liveUse={liveUse} adopt={adoptReq}
@@ -2699,7 +2715,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
+          onEditNotes={editClipNotes} onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
