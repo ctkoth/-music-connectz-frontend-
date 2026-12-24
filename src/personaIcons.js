@@ -9,7 +9,7 @@ import { readStore, writeStore } from "./PickConnectZ.jsx";
 const KEY = "mcz_persona_icons";
 
 // The one [key, label, defaultIcon] table for every PersonaZ. ProfileZ's
-// picker and Social ConnectZ's member cards both need "producer" to mean
+// picker and SocializeZ's member cards both need "producer" to mean
 // the same label and default art, so this lives here once rather than as a
 // copy in each file that would drift.
 export const PERSONAS = [

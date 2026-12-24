@@ -1586,7 +1586,7 @@ export const ICON_TREE = [
   },
   {
     "parent": "socializez",
-    "label": "SocialiZeZ",
+    "label": "SocializeZ",
     "root": {
       "file": "socializez.jpg",
       "art": "/icons/socializez.jpg",

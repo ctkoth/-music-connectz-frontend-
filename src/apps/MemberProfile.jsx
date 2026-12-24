@@ -1,7 +1,7 @@
 // A member's public profile, shown as a modal.
 //
 // Opened by tapping someone in the online list on the CommunityBar. Reads the
-// same payload Social ConnectZ uses, so whatever a member fills in on ProfileZ
+// same payload SocializeZ uses, so whatever a member fills in on ProfileZ
 // shows up here.
 import InventoryZ from "../components/InventoryZ.jsx";
 import OwnerPanel from "../components/OwnerPanel.jsx";

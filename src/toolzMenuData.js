@@ -68,7 +68,7 @@ export const TOOLZ_MENU = {
     {
       group: 'Discovery',
       apps: [
-        { key: 'socialiZeZ', tab: 'social', label: 'SocialiZeZ', color: 'magenta', desc: 'Connect & find your level' },
+        { key: 'socialiZeZ', tab: 'social', label: 'SocializeZ', color: 'magenta', desc: 'Connect & find your level' },
         { key: 'vybez', label: 'VybeZ', color: 'cyan', desc: 'Find your frequency' },
         { key: 'calendarz', label: 'CalendarZ', color: 'cyan', desc: 'Every date you have, from every app' },
         { key: 'boardz', label: 'BoardZ', color: 'purple', desc: 'Message boards, by topic and by service' },

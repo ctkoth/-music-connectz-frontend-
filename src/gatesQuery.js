@@ -2,7 +2,7 @@
 //
 // RangeGates speaks the server's gate shape — {key: [min, max]}, km max-only and rank min-only — which is what a
 // gated post or deal stores. `GET /api/economy/members/` takes the same ranges as flat params
-// (rating_min, attr_max, max_km, …). This is the one translation, so VybeZ and Social ConnectZ
+// (rating_min, attr_max, max_km, …). This is the one translation, so VybeZ and SocializeZ
 // cannot spell them two ways. It decides nothing: the server evaluates every range, and an
 // empty range asks nothing of anyone.
 const PARAM = { rating: "rating", price: "price", attract: "attr", age: "age" };

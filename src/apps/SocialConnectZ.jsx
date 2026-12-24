@@ -1,11 +1,11 @@
-// Social ConnectZ — who's actually here, filterable by NationalitieZ heritage.
+// SocializeZ — who's actually here, filterable by NationalitieZ heritage.
 //
 // This screen used to render six invented people (NovaBeatz, SopranoSol,
 // KxngDrill, MiaMix, DreVision, SeoulKeys) from a hardcoded SEED array, with
 // only the CURRENT member's own localStorage-cached profile merged in on top
 // — never another real member, because the real member search
 // (`GET /api/economy/members/`) had no caller here at all. VybeZ already
-// wired that same endpoint for its filter-heavy search; Social ConnectZ is
+// wired that same endpoint for its filter-heavy search; SocializeZ is
 // the ROOM (who is here) rather than VybeZ's LOOKING (who matches what),
 // but "who is here" was fake for the entire life of this screen — a member
 // searching their own heritage would find five strangers who do not exist
@@ -65,7 +65,7 @@ export default function SocialConnectZ() {
       // The real error. A directory that quietly shows nobody on a 500 reads
       // as "no members" rather than "the request failed" — the exact
       // distinction the funnel's own `pct: null` rule exists to keep clear.
-      .catch((e) => setError(e.message || "Couldn't load Social ConnectZ."))
+      .catch((e) => setError(e.message || "Couldn't load SocializeZ."))
       .finally(() => setLoading(false));
   }, [ranges, condition, notCondition]);
 
@@ -87,9 +87,9 @@ export default function SocialConnectZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="social_connectz.png" alt="Social ConnectZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="social_connectz.png" alt="SocializeZ" className="h-11 w-11 rounded-xl" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">Social ConnectZ</h2>
+          <h2 className="font-display text-xl font-extrabold">SocializeZ</h2>
           <p className="text-xs text-white/60">Who's here — filter by NationalitieZ heritage.</p>
         </div>
       </header>

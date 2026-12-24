@@ -15,7 +15,7 @@ import { goToSpot } from "../goto.js";
 import { IconImg } from "../IconImg.jsx";
 
 const OPEN_LABEL = { singz: "SingZ", rapz: "RapZ", postz: "PostZ", profilez: "ProfileZ",
-                     social: "Social ConnectZ", messagez: "MessageZ", logz: "LogZ",
+                     social: "SocializeZ", messagez: "MessageZ", logz: "LogZ",
                      journalz: "JournalZ" };
 
 export default function HabitZ() {

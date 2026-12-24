@@ -21,7 +21,7 @@ export const ABOUT_REST = {
     next: ["postz", "social", "ratez"],
   },
   connect: {
-    does: "Every way to work with other people in one place: who is here (Social ConnectZ), deals with them (CollabZ), head-to-head contests (BattleZ) and shared rooms (VenueZ).",
+    does: "Every way to work with other people in one place: who is here (SocializeZ), deals with them (CollabZ), head-to-head contests (BattleZ) and shared rooms (VenueZ).",
     gets: "A door to the right app for what you want to do with other people, landing on its main control.",
     cost: "Free. It holds nothing of its own; each app it opens says what it costs.",
     next: ["social", "collabz", "battlez", "venuez"],
