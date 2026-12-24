@@ -4797,4 +4797,59 @@ Backend first (`bodiez_rest.py`; its CLAUDE.md has the rules). `src/liftRest.js`
 
 ### BookZ: a book for every skill, held by a test
 
-`src/bookSkills.js` maps every skill in `personaSkills.js` to book keys on the server's shelves, and **Books for your skills** in BookZ shows one persona's by category (a book for several skills is listed once and names them). `bookSkills.test.mjs` fails when a new skill or persona has no book. A key the server does not send is skipped, so **add the book to the backend's `bookz_catalog.py` first**.
+`src/bookSkills.js` maps every skill in `personaSkills.js` to book keys on the server's shelves, and **Books by skill or subject** in BookZ shows one persona's by category (a book for several skills is listed once and names them). `bookSkills.test.mjs` fails when a new skill or persona has no book. A key the server does not send is skipped, so **add the book to the backend's `bookz_catalog.py` first**.
+## JournalZ wave 9: several pictures on an entry, and every picture on one page
+
+Backend first (`journalz_media.py`; its CLAUDE.md has the rules). `src/journalMedia.js` is the pure half (tested).
+
+- **The composer keeps a LIST** (`EntryAttachments`, `data-tour="journalz-attachments"`): several pictures at once, move, take off. On an edit it holds everything the entry already had, so an attachment can finally be removed; nothing comes off until Save, and the file stays in FileZ. The count is the server's (`limits.attachments`), and an entry already over it keeps everything. Pictures upload one at a time and each keeps its address as it lands, so a save that fails halfway never sends one twice.
+- `MediaFields` takes `pictures={false}` there (its one-picture slot would be a second control for the same thing); recordings, videos and scripts are still one per save.
+- **`MediaGallery` draws ALL of an entry's attachments** (one picture whole, several as a grid that opens `Lightbox`), scripts included. The card used to draw only the first of each kind. PostZ and the public post page had the same fault for albums and use it with `albumExtras`.
+- **Pictures & recordings** is a tab in the calendar section (`JournalMedia`): month headings, counts per kind, older on a press, and each one opens its entry (which clears the other filters, or the entry could be hidden by one). A lost file says so.
+- The publish panel says "All N attachments go with it, as an album" before the press.
+- PostZ's own-post header wraps now: six controls in one row left the author's name a sliver on a phone.
+- Driven at 412px: three pictures picked with a wrong file refused, reordered, saved, opened, one taken off, the page, its door back, published and drawn in PostZ. No sideways scroll. Not checked: a real phone's photo picker, HEIC files outside Safari, Safari.
+
+## SentenceZ wave 3: import files (Word, Markdown, web page, text)
+
+`src/noteImport.js` (pure, no imports, tested), `components/NoteImport.jsx` (**⤒ Import files · free** on the note list, `data-tour="sentencez-import"`), `src/noteExtensions.js`. No backend change; read on the device.
+
+- **Each file becomes its own NEW note**, through the ordinary save, so nothing written is touched and the Trash takes one back. Up to `FILES_AT_ONCE` (10). The 50-note cap, the size cap and every refusal are the server's.
+- **Whatever comes in goes through the page's own rules** (`noteExtensions()`, the one list the editor also uses): scripts, outside pictures and unsafe links are gone. A test page with a script, an `onerror` and a tracking picture ran and fetched nothing. **A new mark or node goes in that file**, or the import will strip it.
+- **Word is read without a library**: `unzip` (with a limit on what one part may unpack to), a small XML reader that never expands a document's own entities, then headings by the style's NAME (ids are translated, names are not), nested lists, tables with merged columns, links, alignment, chosen colours. Black ink is dropped because the page is dark. Tracked deletions are out, additions are in.
+- **What a note can't hold is counted and said** ("2 pictures and 1 footnote didn't come in"), never dropped quietly. Old `.doc`, PDF, RTF and locked files are refused with what to do instead. Our own Word export (`.doc` that is really a web page) comes back in.
+- Markdown keeps single line breaks, because in a lyric they are lines.
+- **No lookbehind in these patterns**: it is a syntax error on older iPhones and would take the module down.
+- Driven at 412px with real files from pandoc and LibreOffice. **Not checked:** a file saved by Microsoft Word or Google Docs themselves, Safari, a phone. Not built: bringing a file's pictures in, footnotes.
+
+## New features are announced (Corey, Dec 2026)
+
+Backend `whatsnew.py`. **When you ship a new app or a big feature, add its row to `whatsnew.FEATURES` there**, with its line in all five voices. The bell shows it as "New" with a **Take a look** button (`notifTarget`, `new:<key>:<tab>`). The words arrive already in the voice the member picked in VoiceZ; this side writes none of them.
+
+## VideoZ wave: captions and lyrics — SRT / VTT in and out, and tapped in to the song
+
+`src/videoedit/captions.js` (pure, `captions.test.mjs`), `Captions.jsx` (the panel, `data-tour="videoz-captions"`, and the timeline's caption lane). On the device, free at every tier, no backend change.
+
+- **Captions are not clips.** They are their own list on the project (`captions`, a key only a captioned project carries), because a project holds 80 clips and a song can have more lines. They follow the video's clock, so **moving a clip does not move them**; the panel
+  says so and "Move them all" shifts the set (it stops at 0:00 with the spacing kept). At most `MAX_CUES` (1000), the page's bound, not a plan's.
+- **One schedule**: `activeAt` returns `caption`, drawn last over everything and dimmed by the whole-video fade, so preview and export match. Unticking "Draw them on the video" exports clean, for uploading the .srt beside it.
+- **Files are read as plain text**: tags, voices, styles and positions are dropped. A block whose times can't be read, a caption cut to three lines or 200 characters, and anything past the bound are counted and said.
+- **Tap your lyrics in**: paste lines, play, tap as each starts; a line lasts until the next tap or **Clear the screen**, the last one 4 seconds. [Chorus]-style lines are left out. It replaces only the stretch it covers. Taps read the engine's clock, not a click time.
+- A line with no spaces (Japanese) wraps between characters. VideoZ's older titles still wrap by word only.
+- Driven at 412px and 320px: import with a broken block, both looks of the frame by pixel, a refused edit, shift, .srt out, tapping, undo, and an exported file with the caption in it. **Not checked:** YouTube accepting the files, tapping on a real phone, Safari.
+- Not built: captions written by AI from the sound (it needs a provider run with timings and a price), word-by-word highlighting, captions in the VideoZ project after the tab closes (nothing in VideoZ outlives the tab).
+
+## Clean ConnectZ wave: what is taking the space, music sessions kept whole, duplicates in the page (against CCleaner)
+
+`src/cleanFilter.js` (pure, `cleanFilter.test.mjs`), `components/CleanSpace.jsx` (`data-tour="cleanconnectz-space"`), wired in `apps/CleanConnectZ.jsx`. Everything stays on the device.
+
+- **Music sessions are kept whole, on by default** (`sessionPaths`). "Biggest first" picks a session's own audio first, and deleting it leaves a project with missing sounds. Kept: every session file, everything in its folder and below, everything inside a `.logicx` / `.band` / photo library
+  folder. A session loose in the chosen folder keeps that folder's loose files and folders named like its sound (`SOUND_DIR`), not the whole scan. It is by folder, not by reading the session, so audio a project plays from ANOTHER folder is not protected. The member can untick it and is told the cost.
+- **Space by kind and by top folder**: tap a kind to clean only that, tap a folder to keep it, and an age limit. The target is still a share of the whole folder; when the filters leave too little the screen says how much may go.
+- **Duplicates work in Chrome and Edge now**, not only the Windows app, on the same daily count (`clean_dupe_runs`). Only same-size files are opened, read 4 MB at a time and split apart at the first piece that differs, so nothing large has to fit in memory.
+- **Checked right before each delete (in a browser)**: a file saved over since the scan is kept, and a copy goes only while the one being kept is still there unchanged. The Windows app's bridge does not do this check yet; it uses the Recycle Bin.
+- Fixed with it: the list stopped at 500 files while the button deleted them all (it says so now, with Show more); "Cleaned items" counted files that had failed to delete; the 50,000-file warning was never shown on the review; one unreadable file left the scan stuck.
+- Driven at 412px and 320px on the browser's private file system: filters, a kept session, a file changed after the scan, duplicates removed with the originals left. **Not checked:** a real disk, the Windows app, a very large folder.
+- Not built: empty folders, browser caches and cookies (a page cannot reach them), startup programs, similar-but-not-identical pictures.
+
+The same menu lists the SkillZ coaches (`COACH_BOOKS`), what LessonZ teaches that is nobody's persona skill (DJ), and the server's `topics` (faiths, politics, college courses). **Apps for you** has a button for every genre of every PersonaZ (`PersonaBooks.jsx`), the member's own first; each lands on that shelf's heading (`shelfSpot`), not the shelf, because a jump centres its target and a shelf is taller than a phone. A new coach or lesson skill without a book fails a test.

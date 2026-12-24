@@ -81,7 +81,7 @@ export default function PublicBookZ() {
             <Fact title="Every book, on every plan">Your plan sets how long a summary can run, never which books you can open.</Fact>
             <Fact title="In a voice you pick">Choose how it's worded in VoiceZ. Your own phone or computer reads it aloud, so listening is free and has no limit.</Fact>
             <Fact title="What it costs">A summary somebody already asked for is free. A new one uses one AI prompt, and the free plan has {d.free_daily_prompts} a day. If it can't be written, nothing is charged.</Fact>
-            <Fact title="A book for every skill">Pick your persona, from rapper to weightlifter, and see a book for each of its skills.</Fact>
+            <Fact title="A book for every skill">Pick your persona, from rapper to weightlifter, and see a book for each of its skills. Or pick a faith, a political outlook or a college course.</Fact>
             <Fact title="Your own library">Save a book, then read the summary or have it read to you later. It keeps your place.</Fact>
             <Fact title="Your slang, your emoji">Summaries follow your VoiceZ switches for slang and emoji. Explicit wording is there too, for members 18 and over.</Fact>
             <Fact title="Hands free">Pause, skip, change the speed or set a sleep timer.</Fact>

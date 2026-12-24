@@ -3,13 +3,14 @@ import { ArrowLeft, BookOpen, Bookmark, Headphones, Loader2, Pause, Play, Search
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
 import { chapterAt, clampLine, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken } from "../bookPlayer.js";
-import { personaShelves } from "../bookSkills.js";
+import { COACH_BOOKS, coachShelves, personaShelves, shelfSpot, topicShelves } from "../bookSkills.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { IconImg } from "../IconImg.jsx";
 import BookCover from "../components/BookCover.jsx";
 import RunPrice from "../components/RunPrice.jsx";
 import SpeakingIn from "../components/SpeakingIn.jsx";
+import { onHandoff } from "../handoff.js";
 import { clearLanding, peekLanding } from "../landing.js";
 import { PERSONA_LABELS } from "../personaSkills.js";
 import { IN_SHELL } from "../standalone.js";
@@ -385,7 +386,7 @@ export default function BookZ() {
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
   const [genre, setGenre] = useState("");
-  const [persona, setPersona] = useState("");   // a PersonaZ key: the shelves become its skills
+  const [persona, setPersona] = useState("");   // a PersonaZ, a SkillZ coach or one of the server's topics: the shelves become its parts
   const [found, setFound] = useState(null);     // { q, books, note }
   const [finding, setFinding] = useState(false);
   const [open, setPage] = useState(null);       // the book on screen
@@ -408,6 +409,12 @@ export default function BookZ() {
     wanted.current = null;
     if (b) setOpen(b);
   }, [d, setOpen]);
+
+  // Here from a button for one persona's books ("Apps for you").
+  useEffect(() => onHandoff("bookz", (p) => {
+    if (!p.persona) return;
+    setPage(null); setTab("browse"); setGenre(""); setQ(""); setPersona(p.persona);
+  }), []);
 
   const books = useMemo(() => (d ? [...d.books, ...d.found] : []), [d]);
   const hits = useMemo(() => filterBooks(books, genre, q), [books, genre, q]);
@@ -449,6 +456,7 @@ export default function BookZ() {
 
   const searched = found && found.q === q.trim();
   const list = searched ? found.books : hits;
+  const topic = (d.topics || []).find((t) => t.key === persona);
   return (
     <div ref={top} className="scroll-mt-28 space-y-6 sm:scroll-mt-20">
       <header className="flex items-center gap-4">
@@ -478,10 +486,14 @@ export default function BookZ() {
           {finding ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />} Search</button>
       </form>
 
-      <label className="block max-w-sm text-sm text-white/70" data-tour="bookz-persona">Books for your skills
+      <label className="block max-w-sm text-sm text-white/70" data-tour="bookz-persona">Books by skill or subject
         <select className="neon-input mt-1 w-full" data-nomemo="true" value={persona} onChange={(e) => { setPersona(e.target.value); setGenre(""); setQ(""); }}>
           <option value="">Every book</option>
-          {Object.entries(PERSONA_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          <optgroup label="PersonaZ">{Object.entries(PERSONA_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</optgroup>
+          <optgroup label="SkillZ">{Object.entries(COACH_BOOKS).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}</optgroup>
+          {[...new Set((d.topics || []).map((t) => t.group))].map((g) => (
+            <optgroup key={g} label={g}>{d.topics.filter((t) => t.group === g).map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</optgroup>
+          ))}
         </select>
       </label>
 
@@ -502,11 +514,11 @@ export default function BookZ() {
           </ul>
         </section>
       ) : persona ? (
-        personaShelves(persona, d.books).map(({ category, books: rows }) => (
+        (topic ? topicShelves(topic, d.books) : (COACH_BOOKS[persona] ? coachShelves : personaShelves)(persona, d.books)).map(({ category, books: rows }) => (
           <section key={category} className="space-y-3">
-            <h3 className="font-display text-lg font-extrabold text-white">{category}</h3>
+            <h3 data-tour={shelfSpot(category)} className="font-display text-lg font-extrabold text-white">{category}</h3>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-4">
-              {rows.map(({ book, skills }) => <li key={book.key}><Tile book={book} note={note(book)} onOpen={setOpen} /><p className="mt-1 text-[12px] leading-snug text-white/70">For {skills.join(", ")}</p></li>)}
+              {rows.map(({ book, skills }) => <li key={book.key}><Tile book={book} note={note(book)} onOpen={setOpen} />{skills.length > 0 && <p className="mt-1 text-[12px] leading-snug text-white/70">For {skills.join(", ")}</p>}</li>)}
             </ul>
           </section>
         ))

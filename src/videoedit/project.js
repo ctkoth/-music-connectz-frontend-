@@ -22,6 +22,7 @@
 import { FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { cleanLip } from "./lipsync.js";
 import { cleanChroma } from "./chroma.js";
+import { captionAt } from "./captions.js";
 import { animAt, cleanKeys, rebaseKeys, splitKeys, staticOf } from "./keys.js";
 
 export const ASPECTS = {
@@ -212,6 +213,7 @@ function liveTracks(p, kind) {
  * What is on screen and in the speakers at `t`.
  *   video: layers to draw BOTTOM first — { clip, into, media, alpha }
  *   audio: { clip, media, gain } for every clip that sounds
+ *   caption: the caption over it all, or null (captions.js)
  *   master: the whole video's fade from/to black (multiplies both)
  */
 export function activeAt(p, t) {
@@ -258,7 +260,7 @@ export function activeAt(p, t) {
   }
   const total = lengthOf(p);
   const master = Math.min(ramp(t, p.fadeIn), ramp(total - t, p.fadeOut));
-  return { video, audio, master: clamp(master, 0, 1) };
+  return { video, audio, caption: captionAt(p, t), master: clamp(master, 0, 1) };
 }
 
 // ---- edits: each returns a NEW project ----

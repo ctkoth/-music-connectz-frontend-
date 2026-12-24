@@ -7,8 +7,9 @@ const BY_PERSONA = [
   [/mix engineer|engineer/, [["mixconnectz", "Mix and master a song"], ["dawz", "A full studio on the device"], ["postz", "Show your work"]]],
   [/ghost|writer/, [["sentenceconnectz", "Write with help, in your own voice"], ["sentencez", "A notebook that keeps every draft"], ["postz", "Share a finished piece"]]],
   [/design|illustrat/, [["imagez", "Edit pictures in layers"], ["mangaz", "Turn an idea into pages"], ["designz", "Put design up to be rated"]]],
-  [/video|director|actor|dancer|mime/, [["videoz", "Cut a video on the device, free"], ["postz", "Post it for ratings"], ["collabz", "Find somebody to make it with"]]],
+  [/video|director|actor|actress|dancer|mime/, [["videoz", "Cut a video on the device, free"], ["postz", "Post it for ratings"], ["collabz", "Find somebody to make it with"]]],
   [/develop|coder|engineer/, [["occ", "Build with an AI agent"], ["collabz", "Find a collaborator"]]],
+  [/lift/, [["bodiez", "Log your lifts and build a routine, free"], ["postz", "Post a lift for ratings"], ["lessonz", "Coach other lifters"]]],
   [/manager|scout|a&r/, [["collabz", "Work with artists you find"], ["postz", "See and rate what is new"], ["parcel", "Message the people who follow you"]]],
 ];
 const DEFAULT = [["singz", "Get a take scored — the quickest way to see what this is"], ["postz", "See what members are making"], ["bodiez", "A free workout log"], ["lilith", "Daily tasks that pay 🍥 for what you already do"]];

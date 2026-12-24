@@ -5,6 +5,7 @@ import { aspectApps } from "../aspectApps.js";
 import { personalityApps } from "../personalityApps.js";
 import { goToSpot } from "../goto.js";
 import AppLink from "./AppLink.jsx";
+import PersonaBooks from "./PersonaBooks.jsx";
 
 // "Apps for you" on the home screen: the apps that fit the personas the member DECLARED, each with the reason and a button that lands
 // on the app. A suggestion only: nothing opens or costs anything until tapped, and no persona just gets the starter four.
@@ -39,6 +40,7 @@ export default function AppsForYou() {
           </li>
         ))}
       </ul>
+      <PersonaBooks names={names} />
       {fit.length > 0 && (
         <div className="space-y-1 border-t border-white/10 pt-1.5" data-apps-by-personality>
           <p className="text-[11px] text-white/55">From the PersonalitieZ you chose. Ways in, not verdicts — neither side of a letter is better.</p>

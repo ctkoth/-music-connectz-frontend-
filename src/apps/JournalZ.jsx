@@ -19,11 +19,14 @@ import {
 } from "lucide-react";
 import { api } from "../api.js";
 import { asList, asDict } from "../shape.js";
-import { journalDraftFromEntry, journalEditItems } from "../editing.js";
+import { journalDraftFromEntry } from "../editing.js";
+import EntryAttachments, { newKey } from "../components/EntryAttachments.jsx";
+import MediaGallery from "../components/MediaGallery.jsx";
+import { albumLine, sendItems } from "../journalMedia.js";
 import { useCharLimit } from "../limits.js";
 import CharLimit from "../CharLimit.jsx";
 import MediaFields from "../MediaFields.jsx";
-import { hasBlobs, mediaItems, storageNote, uploadWork } from "../uploadWork.js";
+import { hasBlobs, mediaItems, storageNote, uploadBlob, uploadWork } from "../uploadWork.js";
 import { ENERGY } from "../resources.js";
 import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
@@ -198,6 +201,8 @@ export default function JournalZ() {
   const [placeExact, setPlaceExact] = useState(false);
   const [visibility, setVisibility] = useState("private");
   const [work, setWork] = useState({});
+  // Pictures picked here and, on an edit, everything the entry already holds, in order.
+  const [attached, setAttached] = useState([]);
   const [storage, setStorage] = useState(null);
   const [dropped, setDropped] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -251,13 +256,14 @@ export default function JournalZ() {
     // A file handed over by the Doors bar arrives already hosted: its address goes into
     // the slot, so nothing is uploaded twice.
     const files = {};
-    for (const slot of ["audio", "video", "image"]) if (p[`${slot}_url`]) files[`${slot}_url`] = String(p[`${slot}_url`]);
+    for (const slot of ["audio", "video"]) if (p[`${slot}_url`]) files[`${slot}_url`] = String(p[`${slot}_url`]);
+    if (p.image_url) setAttached((cur) => [...cur, { key: newKey(), type: "image", url: String(p.image_url), title: String(p.title || "").slice(0, 160) }]);
     if (Object.keys(files).length) setWork((w) => ({ ...w, ...files }));
     flash(`"${p.title}" is in today's entry — it stays private until you share it.`);
   }), []);
 
   function clearComposer() {
-    setTitle(""); setBody(""); setWork({}); setEntryMood(""); setWeather("");
+    setTitle(""); setBody(""); setWork({}); setAttached([]); setEntryMood(""); setWeather("");
     setTags([]); setPeople([]); setPlaceName(""); setCoords(null); setPlaceExact(false);
     setVisibility("private");
     setEntryShelf(composerShelf(shelf));
@@ -273,6 +279,7 @@ export default function JournalZ() {
     setCoords(d.coords); setPlaceExact(d.placeExact); setVisibility(d.visibility);
     setEntryShelf(e.journal?.id ? String(e.journal.id) : "");
     setWork({}); setDropped(null);
+    setAttached(asList(e.items).map((it) => ({ ...it, key: newKey() })));
     composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -284,21 +291,29 @@ export default function JournalZ() {
 
   async function save() {
     if (saving) return;
-    const keepsAttachments = editing && asList(editing.items).length > 0;
-    if (!title.trim() && !body.trim() && !Object.keys(work).length && !keepsAttachments) {
+    if (!title.trim() && !body.trim() && !mediaItems(work).length && !attached.length) {
       return flash("An entry needs something in it — a title, some words, or an attachment.");
     }
     setSaving(true);
     try {
-      if (hasBlobs(work)) flash("Uploading…");
+      if (hasBlobs(work) || attached.some((a) => a.blob)) flash("Uploading…");
+      // One at a time, and each keeps its address as it lands, so a save that fails halfway never sends a picture twice.
+      let ready = attached;
+      for (const a of attached) {
+        if (!a.blob) continue;
+        const up = await uploadBlob(a.blob, "image");
+        ready = ready.map((x) => (x.key === a.key ? { key: x.key, type: x.type, title: x.title, url: up.url } : x));
+        setAttached(ready);
+        setStorage(up.storage);
+      }
       const { work: hosted, storage: st } = await uploadWork(work);
-      if (st) setStorage(st);
+      if (st) { setStorage(st); setWork(hosted); }
       const fresh = mediaItems(hosted, title.trim() || day);
       const d = await api("/api/economy/journalz/", {
         method: "POST",
         // `entry_id` routes to the server's edit (JournalZ._edit), which
-        // replaces the fields sent — so `items` carries what the entry already
-        // holds, or a re-save would delete its attachments.
+        // replaces the fields sent — so `items` is the whole list: what the entry
+        // held and the member kept, in their order, then anything new.
         body: {
           ...(editing ? { entry_id: editing.id } : {}),
           day, title: title.trim(), body, mood: entryMood, weather, tags, people,
@@ -307,7 +322,7 @@ export default function JournalZ() {
           visibility,
           // Always sent, so an edit can move an entry back to the main journal ("").
           journal: journalValue(entryShelf),
-          items: editing ? journalEditItems(editing.items, fresh) : fresh,
+          items: [...sendItems(ready), ...fresh],
         },
       });
       setDropped(asDict(d.dropped));
@@ -457,7 +472,7 @@ export default function JournalZ() {
             <p className="font-semibold text-mcz-cyan">Editing the entry for {editing.day}</p>
             <p>Saving changes it in place, for free. Anyone newly tagged on a shared entry is told once; nobody already tagged is told again.</p>
             {asList(editing.items).length > 0 && (
-              <p>Its {asList(editing.items).length} attachment{asList(editing.items).length === 1 ? "" : "s"} stay{asList(editing.items).length === 1 ? "s" : ""} as they are.</p>
+              <p>What is attached is listed below. It stays unless you take it off.</p>
             )}
             {editing.shared_post_id && (
               <p className="text-mcz-ember/90">
@@ -577,7 +592,9 @@ export default function JournalZ() {
           )}
         </div>
 
-        <MediaFields value={work} onChange={setWork} label="Attach a photo, a voice note, a take" />
+        <EntryAttachments key={editing?.id || "new"} value={attached} onChange={setAttached} cap={limits.attachments}
+                          original={editing ? asList(editing.items).length : 0} others={mediaItems(work).length} />
+        <MediaFields value={work} onChange={setWork} pictures={false} label="Add a voice note, a take or a video" />
         {storage && <p className="text-[10px] text-white/50">{storageNote(storage)}</p>}
 
         <div className="flex flex-wrap items-center gap-2">
@@ -652,7 +669,7 @@ export default function JournalZ() {
                         onPickTag={(t) => { setTag(t); setDayFilter(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onPickPlace={(n) => { setPlace(n); setPerson(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onPickPerson={(n) => { setPerson(n); setPlace(""); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-                        onOpenDay={(d) => { setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                        onOpenDay={(d) => { setTag(""); setMood(""); setQ(""); setPlace(""); setPerson(""); setHas(""); setStarredOnly(false); setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onWriteDay={(d) => { setDay(d); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                         onChanged={load} />
         {data?.trash_n > 0 && <JournalTrash count={data.trash_n} onChanged={load} flash={flash} />}
@@ -764,9 +781,7 @@ export default function JournalZ() {
               </p>
             )}
 
-            {e.media?.image && <img src={e.media.image} alt="" className="max-h-72 rounded-lg" />}
-            {e.media?.audio && <audio src={e.media.audio} controls className="w-full" />}
-            {e.media?.video && <video src={e.media.video} controls className="max-h-72 w-full rounded-lg" />}
+            <MediaGallery items={e.items} />
 
             {e.mine && (
               <div className="flex flex-wrap items-center gap-2">
@@ -817,6 +832,7 @@ export default function JournalZ() {
             ) : (
               <p className="text-[12px] text-white/60">Nobody new will be notified.</p>
             )}
+            {albumLine(quote) && <p className="text-[12px] text-white/60">🖼️ {albumLine(quote)}</p>}
             {quote.place_shared && (
               <p className="text-[12px] text-white/50">
                 📍 {quote.place_shared} travels with it

@@ -53,17 +53,6 @@ export function journalDraftFromEntry(e) {
   };
 }
 
-/** The `items` an entry edit sends. The server REPLACES the attachment list
- * whenever the key is present (`_edit` → `clean_items`), so sending only what
- * was just uploaded would silently delete everything already on the entry.
- * Existing first, then anything new. */
-export function journalEditItems(existing, fresh) {
-  return [
-    ...(Array.isArray(existing) ? existing : []),
-    ...(Array.isArray(fresh) ? fresh : []),
-  ];
-}
-
 /** The body a playlist header edit sends: only the fields that changed.
  *
  * A blank title is refused here, not sent. The server ignores a blank title and

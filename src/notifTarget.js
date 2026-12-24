@@ -2,6 +2,7 @@
 //   post:<id>              -> open that post
 //   welcome:<step>:<tab>   -> the app the reminder is about
 //   lilith:<id>            -> Lilith
+//   new:<key>:<tab>        -> the app something new is in
 //   calendarz:<id>:<day>   -> CalendarZ on that day
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
@@ -11,6 +12,8 @@ export function notifTarget(n) {
   if (m) return { label: n.text?.startsWith("Your post") ? "Open your post" : "Open the post", href: `/p/${m[1]}` };
   m = id.match(/^welcome:([a-z]+):([a-z0-9_-]+)$/);
   if (m) return { label: ({ persona: "Pick my PersonaZ", score: "Get my score", post: "Make a post", rate: "Rate a post", return: "See what to do", personality: "Add my PersonaliteZ", languages: "Add my languages", nationalities: "Add where I am from", sign: "Set my birthday", religion: "Open it (optional)", politics: "Open it (optional)", preferences: "Open it (optional)", substances: "Open it (optional)", health: "Open HealthZ" })[m[1]] || "Open it", tab: m[2] };
+  m = id.match(/^new:[a-z0-9_]+:([a-z0-9]+)$/);
+  if (m) return { label: "Take a look", tab: m[1] };
   if (/^funnel:\d+$/.test(id)) return { label: "See where they go", tab: "funnelz" };
   // A new member: say hi / message them. The button opens a compose already addressed to them (the member writes the words).
   m = id.match(/^(member|dm):([A-Za-z0-9_]{3,20})$/);
@@ -30,4 +33,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", whatsnew: "New" };

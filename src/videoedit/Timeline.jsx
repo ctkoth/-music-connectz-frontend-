@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Film, Headphones, Image as ImageIcon, Music, Trash2, Type, Volume2, VolumeX } from "lucide-react";
 import { clipsOn, endOf, lenOf, snap, trackKindFor, trackName } from "./project.js";
 import { duckLine } from "./Duck.jsx";
+import { CaptionLane } from "./Captions.jsx";
 
 const LANE = 54;
 const HEAD = 148;
@@ -26,6 +27,10 @@ const label = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 export default function Timeline({ project, t, zoom, selected, snapOn, onSelect, onSeek, onClipDrag, onClipDone, onTrack, length }) {
   const markers = project.markers || [];
   const scroller = useRef(null);
+  // One function for the life of the timeline, so the caption lane is not redrawn on every playback tick.
+  const latestSeek = useRef(onSeek);
+  latestSeek.current = onSeek;
+  const seekRef = useRef((x) => latestSeek.current(x)).current;
   const span = Math.max(length + 10, 30);
   const width = span * zoom;
   const step = tickStep(zoom);
@@ -105,6 +110,12 @@ export default function Timeline({ project, t, zoom, selected, snapOn, onSelect,
             ))}
           </div>
         </div>
+        {project.captions && (
+          <div className="flex h-6 border-b border-white/5">
+            <div style={{ width: HEAD }} className="sticky left-0 z-10 shrink-0 border-r border-white/10 bg-[#0c0a16] px-2 text-[11px] font-semibold leading-6">💬 Captions{project.captions.on ? "" : " (not drawn)"}</div>
+            <div className="relative" style={{ width }} onPointerDown={scrub}><CaptionLane cues={project.captions.cues} zoom={zoom} onSeek={seekRef} /></div>
+          </div>
+        )}
         {project.tracks.map((tk) => {
           const isVideo = tk.kind === "video";
           const same = project.tracks.filter((x) => x.kind === tk.kind);

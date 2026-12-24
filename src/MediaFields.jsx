@@ -22,7 +22,8 @@ import { goToTab } from "./goto.js";
 // One of each — the order they preview in. The tag is how each renders.
 const SLOTS = [["audio", "audio"], ["video", "video"], ["image", "img"]];
 
-export default function MediaFields({ value, onChange, label = "The work" }) {
+// `pictures={false}` for a form that has its own picture control (JournalZ keeps several on one entry).
+export default function MediaFields({ value, onChange, label = "The work", pictures = true }) {
   const v = value || {};
   const set = (patch) => onChange({ ...v, ...patch });
 
@@ -215,10 +216,10 @@ export default function MediaFields({ value, onChange, label = "The work" }) {
                 onClick={() => videoInput.current?.click()} disabled={recording}>
           <Film size={13} /> Video
         </button>
-        <button type="button" className="re-btn re-btn-gold !w-auto px-3 text-xs"
+        {pictures && <button type="button" className="re-btn re-btn-gold !w-auto px-3 text-xs"
                 onClick={() => imageInput.current?.click()}>
           <ImageIcon size={13} /> Image
-        </button>
+        </button>}
       </div>
 
       {/* Each slot previews with its own remove control, so clearing the

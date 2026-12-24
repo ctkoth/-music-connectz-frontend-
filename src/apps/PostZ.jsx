@@ -22,6 +22,8 @@
 // The age window is only a floor now. Rating a track also needs it to have
 // been PLAYED — the age gate stopped nobody on a post older than a minute,
 // which was every post anybody ever scrolled past. See `listen.js`.
+import MediaGallery from "../components/MediaGallery.jsx";
+import { albumExtras } from "../journalMedia.js";
 import SendTo from "../components/SendTo.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
 import { Gain } from "../components/Price.jsx";
@@ -851,7 +853,8 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
 
   return (
     <div ref={seenRef} className="re-card">
-      <div className="mb-3 flex items-center gap-3">
+      {/* Wraps: on a phone your own post carries six controls here, and in one row they left the name a sliver. */}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         {post.anonymous ? (
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-xl" aria-hidden="true">🕶️</span>
         ) : (
@@ -860,7 +863,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
                      className="h-10 w-10 rounded-lg object-cover" />
           </button>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <div className="truncate text-sm font-bold">
             {post.anonymous ? <span>Anonymous</span> : <MemberName username={post.author} />}
             <ThoroughMark mark={post.author_mark} />
@@ -931,7 +934,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
             </div>
           )}
         </div>
-        <div className="flex items-start gap-2">
+        <div className="ml-auto flex flex-wrap items-start justify-end gap-2">
           {canEdit && !post.anonymous && (
             <button onClick={() => setEditing((v) => !v)} disabled={busy}
                     title={post.mine ? "Edit this post" : "Edit as platform owner"}
@@ -960,7 +963,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
             <Share2 size={15} className={shared ? "text-mcz-cyan" : ""} />
           </button>
           <div className="text-right">
-            <div className="flex items-center gap-1 text-sm font-bold text-mcz-ember">
+            <div className="flex items-center justify-end gap-1 whitespace-nowrap text-sm font-bold text-mcz-ember">
               <Flame size={14} /> {rating != null ? rating : "—"}<span className="text-white/50">/10</span>
             </div>
             <div className="text-[10px] text-white/50">
@@ -1082,6 +1085,8 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
                 {m.text}
               </p>
             )}
+            {/* An album holds several of a kind and the slots above draw one of each: the rest are here. */}
+            {post.is_album && <MediaGallery className="mt-3" items={albumExtras(post.items, m)} />}
             {uploadId && !post.take_missing && (
               <TakeAnalysisDisplay uploadId={uploadId} mine={post.mine} />
             )}

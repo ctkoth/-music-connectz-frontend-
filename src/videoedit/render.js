@@ -16,6 +16,7 @@ import { adjustPixels, cssFilter, fitRect, lookOf, placeRect, warmthTint, zoomAt
 import { ASPECTS, FPS, activeAt, extFor, lengthOf, pickRecordType } from "./project.js";
 import { mouthFor, voices } from "./lipsync.js";
 import { chromaProblem, keyPixels } from "./chroma.js";
+import { drawCaption } from "./captions.js";
 
 export const canFilter = () =>
   typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
@@ -385,6 +386,12 @@ export function createEngine(canvas) {
       else ctx.drawImage(lc, 0, 0);
       ctx.globalAlpha = 1;
     });
+    // Captions sit over everything, fades included, so they go dark with the picture.
+    if (state.caption) {
+      ctx.globalAlpha = state.master;
+      drawCaption(ctx, W, H, project.captions, state.caption.text);
+      ctx.globalAlpha = 1;
+    }
   }
 
   const seekTo = (el, t) => new Promise((resolve) => {

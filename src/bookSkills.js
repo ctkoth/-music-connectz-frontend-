@@ -4,7 +4,7 @@
 //
 // `*` is a category's own books: what any skill in it falls back to. A skill is listed only when a book fits it better.
 // Some software has no book worth a summary (Luna, Waveform, Affinity...), so it gets the craft's own guide.
-import { PERSONA_SKILLS } from "./personaSkills.js";
+import { PERSONA_LABELS, PERSONA_SKILLS } from "./personaSkills.js";
 
 const DAWS = {
   "*": ["home-recording-for-musicians-for-dummies"], any_daw: ["home-recording-for-musicians-for-dummies", "modern-recording-techniques"],
@@ -31,18 +31,18 @@ const POSTING = {
 export const SKILL_BOOKS = {
   indieartist: {
     "String Instruments": {
-      "*": ["guitar-for-dummies"], any_string: ["guitar-for-dummies", "the-inner-game-of-music"], electric_guitar: ["fretboard-logic"], bass_guitar: ["bass-guitar-for-dummies"],
-      ukulele: ["ukulele-for-dummies"], banjo: ["banjo-for-dummies"], mandolin: ["mandolin-for-dummies"], violin: ["violin-for-dummies"],
+      "*": ["guitar-for-dummies"], any_string: ["guitar-for-dummies", "the-inner-game-of-music"], electric_guitar: ["fretboard-logic", "the-guitar-handbook"], bass_guitar: ["bass-guitar-for-dummies", "standing-in-the-shadows-of-motown"],
+      ukulele: ["ukulele-for-dummies"], banjo: ["banjo-for-dummies"], mandolin: ["mandolin-for-dummies"], violin: ["violin-for-dummies", "principles-of-violin-playing-and-teaching"],
       viola: ["playing-the-viola"], cello: ["cello-technique"], double_bass: ["the-evolving-bassist"], harp: ["the-harp"],
     },
     "Keyboard Instruments": {
-      "*": ["piano-for-dummies"], acoustic_piano: ["the-art-of-piano-playing"], synthesizer: ["analog-days", "how-to-make-a-noise"], organ: ["all-the-stops"],
+      "*": ["piano-for-dummies"], acoustic_piano: ["the-art-of-piano-playing", "playing-the-piano-for-pleasure"], synthesizer: ["analog-days", "how-to-make-a-noise"], organ: ["all-the-stops"],
       harpsichord: ["essay-on-the-true-art-of-playing-keyboard-instruments"], accordion: ["squeeze-this"],
     },
-    "Percussion Instruments": { "*": ["drums-for-dummies"], drums_snare: ["stick-control"], drums_bass: ["bass-drum-control"], cymbals: ["the-cymbal-book"] },
+    "Percussion Instruments": { "*": ["drums-for-dummies"], any_percussion: ["drums-for-dummies", "the-drummer-s-bible"], drums_snare: ["stick-control"], drums_bass: ["bass-drum-control"], drums_bongo: ["conga-drumming"], cymbals: ["the-cymbal-book"] },
     "Rapping": {
       "*": ["the-rap-year-book"], any_rapping: ["how-to-rap", "book-of-rhymes"], alternative_rap: ["dilla-time"], boom_bap: ["check-the-technique"], chopper: ["how-to-rap"],
-      conscious_rap: ["decoded"], crunk: ["third-coast"], snap: ["third-coast"], drill: ["ballad-of-the-bullet"], g_funk: ["original-gangstas"], gangsta_rap: ["original-gangstas"],
+      conscious_rap: ["decoded"], crunk: ["third-coast"], snap: ["third-coast"], drill: ["ballad-of-the-bullet"], emo_rap: ["nothing-feels-good"], g_funk: ["original-gangstas"], gangsta_rap: ["original-gangstas"],
       hardcore_hip_hop: ["the-tao-of-wu"], jazz_rap: ["go-ahead-in-the-rain"], mumble_rap: ["rap-capital"], old_school: ["can-t-stop-won-t-stop"], trap: ["the-autobiography-of-gucci-mane"],
     },
     "Singing": {
@@ -52,7 +52,7 @@ export const SKILL_BOOKS = {
     },
     "Performance": {
       "*": ["the-inner-game-of-music"], any_performance: ["effortless-mastery"], songwriting: ["writing-better-lyrics", "how-to-write-one-song"], vocals: ["the-contemporary-singer"],
-      freestyle: ["how-to-rap"], touring: ["tour-smart"],
+      freestyle: ["how-to-rap"], stage_presence: ["tom-jackson-s-live-music-method"], touring: ["tour-smart"],
     },
     "Release Craft": {
       "*": ["how-to-make-it-in-the-new-music-business"], cover_art: ["100-best-album-covers"], playlist_pitching: ["hit-makers"], fan_building: ["superfans"],
@@ -69,7 +69,7 @@ export const SKILL_BOOKS = {
     "Music DAWs": DAWS,
     "Engineering Skills": {
       "*": ["the-mixing-engineer-s-handbook"], mixing: ["mixing-secrets-for-the-small-studio", "zen-and-the-art-of-mixing"], mastering: ["mastering-audio", "the-mastering-engineer-s-handbook"],
-      vocal_tuning: ["mixing-secrets-for-the-small-studio"], stem_prep: ["modern-recording-techniques"],
+      eq: ["mixing-audio"], compression: ["mixing-audio", "sound-fx"], reverb_fx: ["sound-fx", "the-art-of-mixing"], vocal_tuning: ["mixing-secrets-for-the-small-studio"], stem_prep: ["modern-recording-techniques"],
     },
   },
   ghostwriter: {
@@ -80,7 +80,7 @@ export const SKILL_BOOKS = {
   },
   designer: {
     "Design Software": {
-      "*": ["the-non-designer-s-design-book"], photoshop: ["photoshop-compositing-secrets"], illustrator: ["vector-basic-training"], indesign: ["indesign-type"], figma: ["don-t-make-me-think"],
+      "*": ["the-non-designer-s-design-book"], photoshop: ["photoshop-compositing-secrets"], illustrator: ["vector-basic-training"], indesign: ["indesign-type"], figma: ["don-t-make-me-think"], canva: ["canva-for-dummies"],
       coreldraw: ["vector-basic-training"], affinity: ["vector-basic-training"], sketch: ["don-t-make-me-think"], blender: ["blender-for-dummies"], after_effects_design: ["creating-motion-graphics-with-after-effects"],
     },
     "Design Skills": {
@@ -90,7 +90,7 @@ export const SKILL_BOOKS = {
     },
   },
   videographer: {
-    "Video Software": { "*": ["in-the-blink-of-an-eye"], resolve: ["color-correction-handbook"], aftereffects: ["creating-motion-graphics-with-after-effects"], obs: ["youtube-secrets"] },
+    "Video Software": { "*": ["the-technique-of-film-and-video-editing"], premiere: ["adobe-premiere-pro-for-dummies"], finalcut: ["final-cut-pro-for-dummies"], resolve: ["color-correction-handbook"], aftereffects: ["creating-motion-graphics-with-after-effects"], obs: ["youtube-secrets"] },
     "Video Skills": {
       "*": ["the-filmmaker-s-handbook"], filming: ["how-to-shoot-video-that-doesn-t-suck"], cinematography: ["the-five-c-s-of-cinematography", "cinematography-theory-and-practice"],
       camera_operation: ["cinematography-theory-and-practice"], lighting: ["set-lighting-technician-s-handbook", "light-science-and-magic"], audio_capture: ["producing-great-sound-for-film-and-video"],
@@ -144,8 +144,8 @@ export const SKILL_BOOKS = {
   },
   arscout: {
     "Scouting": {
-      "*": ["the-soundtrack-of-my-life"], any_scouting: ["the-soundtrack-of-my-life", "hit-men"], talent_spotting: ["moneyball"], market_analysis: ["hit-makers"],
-      deal_structuring: ["all-you-need-to-know-about-the-music-business", "music-money-and-success"], roster_building: ["who"], trend_reading: ["the-tipping-point", "superforecasting"],
+      "*": ["the-soundtrack-of-my-life"], any_scouting: ["the-soundtrack-of-my-life", "siren-song", "sing-to-me"], talent_spotting: ["the-producer", "siren-song", "moneyball"], market_analysis: ["hit-makers", "cowboys-and-indies"],
+      deal_structuring: ["all-you-need-to-know-about-the-music-business", "music-money-and-success", "the-mansion-on-the-hill"], roster_building: ["the-last-sultan", "who"], trend_reading: ["the-tipping-point", "superforecasting"],
     },
   },
   weightlifter: {
@@ -153,14 +153,58 @@ export const SKILL_BOOKS = {
       "*": ["starting-strength"], any_coaching: ["the-new-encyclopedia-of-modern-bodybuilding", "strength-training-anatomy"], personal_training: ["bigger-leaner-stronger"], program_design: ["practical-programming-for-strength-training"],
       powerlifting: ["power-to-the-people"], olympic_lifting: ["olympic-weightlifting"], mobility: ["becoming-a-supple-leopard"],
     },
-    "Space": { "*": ["the-new-rules-of-lifting"] },
+    "Space": { "*": ["gym-launch-secrets"], home_gym: ["you-are-your-own-gym"], equipment_share: ["what-s-mine-is-yours"] },
   },
 };
+
+// The SkillZ coaches' own books, instrument by instrument.
+export const COACH_BOOKS = {
+  singz: ["🎤 SingZ", ["set-your-voice-free", "singing-for-dummies", "the-contemporary-singer", "discover-your-voice", "the-naked-voice", "the-structure-of-singing"]],
+  rapz: ["🎙️ RapZ", ["how-to-rap", "book-of-rhymes", "the-anthology-of-rap", "the-rap-year-book", "check-the-technique", "decoded"]],
+  guitarz: ["🎸 GuitarZ", ["guitar-for-dummies", "fretboard-logic", "zen-guitar", "the-guitar-handbook", "ukulele-for-dummies", "banjo-for-dummies", "mandolin-for-dummies"]],
+  bassz: ["🎵 BassZ", ["bass-guitar-for-dummies", "standing-in-the-shadows-of-motown", "the-evolving-bassist"]],
+  keyz: ["🎹 KeyZ", ["piano-for-dummies", "the-art-of-piano-playing", "playing-the-piano-for-pleasure", "analog-days", "all-the-stops", "essay-on-the-true-art-of-playing-keyboard-instruments", "squeeze-this"]],
+  drumz: ["🥁 DrumZ", ["drums-for-dummies", "stick-control", "the-drummer-s-bible", "bass-drum-control", "the-cymbal-book"]],
+  violinz: ["🎻 ViolinZ", ["violin-for-dummies", "principles-of-violin-playing-and-teaching", "playing-the-viola", "cello-technique", "the-harp"]],
+  flutez: ["🪈 FluteZ", ["the-flute-book", "on-playing-the-flute"]],
+  saxz: ["🎷 SaxZ", ["the-art-of-saxophone-playing", "the-devil-s-horn"]],
+  clarinetz: ["🎶 ClarinetZ", ["the-art-of-clarinet-playing", "the-clarinet"]],
+  trumpetz: ["🎺 TrumpetZ", ["trumpet-for-dummies", "the-art-of-trumpet-playing"]],
+  producez: ["🎚️ ProduceZ", ["the-music-producer-s-handbook", "making-beats", "dilla-time", "making-music", "mixing-secrets-for-the-small-studio", "mixing-audio"]],
+  dj: ["🎧 DJ", ["djing-for-dummies", "how-to-dj-right", "last-night-a-dj-saved-my-life"]],
+  songz: ["🎼 SongZ", ["writing-better-lyrics", "how-to-write-one-song", "tunesmith", "melody-in-songwriting", "the-song-machine"]],
+};
+
+/** Where a shelf of a persona's books sits on the screen, so a button elsewhere can land on it. */
+export const shelfSpot = (category) => `bookz-for-${category.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+
+// A saved PersonaZ carries the NAME it had when it was picked ("Producer", "Beat Producer", "GhostWriter"), not the key.
+const NAMED = [["indieartist", /artist|rapper|singer/], ["mixengineer", /mix|master/], ["producer", /producer|beat/], ["ghostwriter", /writer/], ["designer", /design/],
+  ["videographer", /video/], ["developer", /develop|coder/], ["actress", /actress/], ["actor", /actor/], ["dancer", /danc/], ["mime", /mime/], ["director", /director/],
+  ["manager", /manager/], ["arscout", /scout|a&r/], ["weightlifter", /lift/]];
+export function personaKeyFor(name) {
+  const n = String(name || "").toLowerCase();
+  return PERSONA_LABELS[n] ? n : NAMED.find(([, re]) => re.test(n))?.[0] || null;
+}
 
 /** The book keys for one skill. */
 export function booksForSkill(persona, category, skill) {
   const c = SKILL_BOOKS[persona]?.[category];
   return c?.[skill] || c?.["*"] || [];
+}
+
+/** A coach's books, in the shape personaShelves gives. */
+export function coachShelves(coach, books) {
+  const [label, keys] = COACH_BOOKS[coach] || ["", []];
+  const rows = keys.map((k) => books.find((b) => b.key === k)).filter(Boolean).map((book) => ({ book, skills: [] }));
+  return rows.length ? [{ category: label, books: rows }] : [];
+}
+
+/** The server's `topics` (faiths, politics, college courses), in the same shape. */
+export function topicShelves(topic, books) {
+  const known = new Map(books.map((b) => [b.key, b]));
+  return topic.rows.map((r) => ({ category: r.label, books: r.books.filter((k) => known.has(k)).map((k) => ({ book: known.get(k), skills: [] })) }))
+    .filter((x) => x.books.length);
 }
 
 /** One persona's books by category: [{ category, books: [{ book, skills: [labels] }] }]. A book for several skills is listed

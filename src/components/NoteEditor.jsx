@@ -4,15 +4,10 @@ import { LyricLook, refresh } from "../lyricDecor.js";
 import LyricStylePanel, { useLyricLook } from "./LyricStylePanel.jsx";
 import { loadDict } from "./RhymePad.jsx";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import TextAlign from "@tiptap/extension-text-align";
-// Checklists ship inside the list package StarterKit already pulls in (not a direct dependency: the lockfile resolves it through StarterKit).
-import { TaskItem, TaskList } from "@tiptap/extension-list";
-import Highlight from "@tiptap/extension-highlight";
-import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
-import { leavePicture, NoteImage } from "../noteImageExt.js";
+import { noteExtensions } from "../noteExtensions.js";
+import { leavePicture } from "../noteImageExt.js";
 import NoteInsertBar from "./NoteInsertBar.jsx";
-import { allowedUri, cleanAlt, cleanImageSrc, isPicturePaste, noteIsEmpty, pickPictures } from "../noteInsert.js";
+import { cleanAlt, cleanImageSrc, isPicturePaste, noteIsEmpty, pickPictures } from "../noteInsert.js";
 import { api } from "../api.js";
 import { useWorkSave } from "../workSave.js";
 import { readDevice, writeDevice } from "../workSaveCore.js";
@@ -23,7 +18,6 @@ import NoteOutline from "./NoteOutline.jsx";
 import NoteVersions from "./NoteVersions.jsx";
 import NoteLinks from "./NoteLinks.jsx";
 import { deleteConfirm } from "../noteTrash.js";
-import { NoteStyle } from "../noteFormatExt.js";
 import NoteShare from "./NoteShare.jsx";
 import NoteTools from "./NoteTools.jsx";
 import { SECTIONS } from "../noteTools.js";
@@ -81,7 +75,7 @@ export default function NoteEditor({ wid, onChange, onSaved, onDelete, onOpenNot
   const lookRef = useRef({});
   lookRef.current = { look, dict, rhymes: colourRhymes };
   const editor = useEditor({
-    extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true, isAllowedUri: (url) => allowedUri(url), HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Highlight, Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, NoteImage.configure({ inline: false, allowBase64: false }), NoteStyle, TaskList, TaskItem.configure({ nested: true }), TextAlign.configure({ types: ["heading", "paragraph"] }), LyricLook.configure({ get: () => lookRef.current })],
+    extensions: [...noteExtensions(), LyricLook.configure({ get: () => lookRef.current })],
     content: note.html,
     editorProps: { attributes: { class: PAGE, "aria-label": "Note", role: "textbox" },
       // A click too short to have a length (some trackpads) loses to the browser's own cursor and leaves the picture unselected; settle it after.

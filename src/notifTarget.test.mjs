@@ -39,3 +39,8 @@ test("a calendar event reminder opens CalendarZ on its day", () => {
   assert.deepEqual(notifTarget({ item_id: "calendarz:12:2026-12-20", text: "Gig starts today at 7:00 PM." }), { label: "Open that day", tab: "calendarz", day: "2026-12-20" });
   assert.equal(notifTarget({ item_id: "calendarz:12:soon", text: "x" }), null);
 });
+
+test("a new feature's notice opens the app it is in", () => {
+  assert.deepEqual(notifTarget({ item_id: "new:sentencez_import:sentencez", text: "x" }), { label: "Take a look", tab: "sentencez" });
+  assert.equal(notifTarget({ item_id: "new:x", text: "x" }), null);
+});
