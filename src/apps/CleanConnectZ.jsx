@@ -4,6 +4,8 @@ import { IconImg } from "../IconImg.jsx";
 import { loadLimits } from "../limits.js";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
+import CleanSpace from "../components/CleanSpace.jsx";
+import { breakdown, findDuplicates, pool, sessionPaths, unchanged } from "../cleanFilter.js";
 import { MODES, MODE_ORDER, dupeCopies, human, openModes, plan, sumBytes, targetBytes } from "../cleanPlan.js";
 
 // Clean ConnectZ — free space on your own device. Pick a folder, say how much to free (a percent of it or a size),
@@ -15,16 +17,19 @@ import { MODES, MODE_ORDER, dupeCopies, human, openModes, plan, sumBytes, target
 // site, what you freed. Nothing is a made-up "junk" figure, and the scan shows files counted — never a percentage
 // it cannot know. A page can only read a file's LAST-MODIFIED date, so "least used" means "oldest modified"; only a
 // Chromium browser can delete from a picked folder. In the Windows app, window.mczFiles (desktop/files.cjs) reads real
-// last-accessed times, finds byte-identical duplicates and moves files to the Recycle Bin instead of deleting for good.
+// last-accessed times and moves files to the Recycle Bin instead of deleting for good. Duplicates are found in both.
 const CAP = 50000;
 const hasPicker = typeof window !== "undefined" && "showDirectoryPicker" in window;
-// The Windows app hands our site a file bridge (desktop/files.cjs): real last-accessed times, duplicate finding and the
-// Recycle Bin. Without it the page falls back to the browser's folder picker, which can do none of those.
+// The Windows app hands our site a file bridge (desktop/files.cjs): real last-accessed times and the
+// Recycle Bin. Without it the page falls back to the browser's folder picker, which can do neither.
 const bridge = typeof window !== "undefined" && window.mczFiles && window.mczFiles.version >= 1 ? window.mczFiles : null;
 const canPick = hasPicker || !!bridge;
+const PAGE = 500;
+const NO_RULES = { kinds: [], days: 0, keep: [], sessions: true };
 const HKEY = "mcz_clean_history";
 const UNITS = { MB: 1024 ** 2, GB: 1024 ** 3 };
 
+const nFiles = (n) => `${n.toLocaleString()} file${n === 1 ? "" : "s"}`;
 const readHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
 const writeHistory = (h) => { try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 20))); } catch { /* not remembered */ } };
 
@@ -33,8 +38,9 @@ async function walk(dir, prefix, out, tick, stopped) {
     if (out.length >= CAP || stopped()) return;
     if (h.kind === "directory") await walk(h, `${prefix}${name}/`, out, tick, stopped);
     else {
-      const f = await h.getFile();
-      out.push({ path: `${prefix}${name}`, size: f.size, used: f.lastModified, parent: dir, name });
+      const f = await h.getFile().catch(() => null);
+      if (!f) continue;                                       // locked or gone: it can't be weighed, so it is never offered
+      out.push({ path: `${prefix}${name}`, size: f.size, used: f.lastModified, parent: dir, name, handle: h });
       tick(out);
     }
   }
@@ -53,12 +59,12 @@ const SPARK = [["-90px", "-70px", "✨"], ["90px", "-80px", "⭐"], ["-100px", "
 
 export default function CleanConnectZ() {
   // The tier says how MUCH of this you get, never whether: every plan can pick a folder, see every file and clear space.
-  // `clean_modes` (server, /limits/) is how many ways of choosing what goes are open, and the duplicate finder opens with the 2nd.
+  // `clean_modes` (server, /limits/) is how many ways of choosing what goes are open.
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
-  // Duplicate scans (Windows app) are open on every plan; the tier says how many a day (`/cleanconnectz/dupes/`, said before the press).
+  // Duplicate scans are open on every plan; the tier says how many a day (`/cleanconnectz/dupes/`, said before the press).
   const [dupes, setDupes] = useState(null);
-  useEffect(() => { if (bridge) api("/api/economy/cleanconnectz/dupes/").then(setDupes).catch(() => {}); }, []);
+  useEffect(() => { if (canPick) api("/api/economy/cleanconnectz/dupes/").then(setDupes).catch(() => {}); }, []);
   const modesN = lim && "clean_modes" in lim ? lim.clean_modes : undefined;
   const open = openModes(modesN);
   const [stage, setStage] = useState("home");                // home | scanning | plan | done
@@ -79,17 +85,22 @@ export default function CleanConnectZ() {
   const stopRef = useRef(false);
   const tokenRef = useRef(null);                              // the bridge's handle for the folder chosen (never a path)
   const [dupeMode, setDupeMode] = useState(false);
+  const [safeAll, setSafeAll] = useState(null);               // duplicates only: the whole scan's session files
   const [lastAccess, setLastAccess] = useState(null);         // bridge: does Windows record last-access here? true | false | null
+  const [rules, setRulesRaw] = useState(NO_RULES);            // what may go: kinds, age, kept folders, sessions
+  const [showN, setShowN] = useState(PAGE);
+  const setRules = (x) => { setRulesRaw(x); setKept(new Set()); setShowN(PAGE); };
   const [permanent, setPermanent] = useState(false);          // bridge: skip the Recycle Bin
 
   useEffect(() => {
     navigator.storage?.estimate?.().then((e) => setStore(e)).catch(() => {});
   }, []);
 
-  async function pick(nextKind, { dupes = false } = {}) {
+  async function pick(nextKind, { dupes: wantDupes = false } = {}) {
     if (nextKind) setKind(nextKind);
-    setMsg(""); setDupeMode(false);
-    if (bridge) return pickBridge(dupes);
+    setMsg(""); setDupeMode(false); setRules(NO_RULES);
+    if (wantDupes && dupes && !dupes.can) { setMsg(`You've used today's ${dupes.limit} duplicate scans${dupes.next_limit === false ? "" : " — the next plan up allows " + (dupes.next_limit == null ? "any number" : dupes.next_limit)}. Nothing was charged.`); return; }
+    if (bridge) return pickBridge(wantDupes);
     let dir;
     try { dir = await window.showDirectoryPicker({ mode: "readwrite" }); }
     catch (e) { if (e?.name !== "AbortError") setMsg("Couldn't open that folder: " + (e?.message || "refused")); return; }
@@ -97,15 +108,38 @@ export default function CleanConnectZ() {
     setSeen({ n: 0, bytes: 0 }); setStage("scanning");
     const out = [];
     let last = 0;
-    await walk(dir, "", out, (o) => { if (o.length - last >= 25) { last = o.length; setSeen({ n: o.length, bytes: sumBytes(o) }); } }, () => stopRef.current);
+    try {
+      await walk(dir, "", out, (o) => { if (o.length - last >= 25) { last = o.length; setSeen({ n: o.length, bytes: sumBytes(o) }); } }, () => stopRef.current);
+    } catch { setMsg("The scan couldn't finish: a folder inside couldn't be opened. Try a smaller folder."); setStage("home"); return; }
     if (stopRef.current) { setStage("home"); return; }
+    if (wantDupes) {
+      setSeen({ n: 0, bytes: sumBytes(out) });
+      const groups = await findDuplicates(out, (f) => f.handle.getFile(), { stopped: () => stopRef.current, tick: (n) => setSeen((x) => ({ ...x, n })) });
+      if (!groups) { setStage("home"); return; }
+      await showDupes(out, groups, dir.name);
+      return;
+    }
     setFiles(out); setRoot(dir.name); setKept(new Set()); setSeen({ n: out.length, bytes: sumBytes(out) });
     if (out.length >= CAP) setMsg(`Only the first ${CAP.toLocaleString()} files were read — pick a smaller folder for a full picture.`);
     setStage("plan");
   }
 
+  // A finished duplicate scan, from either reader: it is counted now (never a cancelled or failed one), and refused means no results.
+  async function showDupes(list, groups, name) {
+    try { const rec = await api("/api/economy/cleanconnectz/dupes/", { method: "POST", body: {} }); setDupes(rec.dupes); }
+    catch (e) { setMsg(e.message || "That scan couldn't be counted."); setStage("home"); return; }
+    const byPath = new Map(list.map((f) => [f.path, f]));
+    const copies = dupeCopies(list, groups).map((f) => ({ ...f, keeper: byPath.get(f.dupeOf) }));
+    if (list.length >= CAP) setMsg(`Only the first ${CAP.toLocaleString()} files were compared — pick a smaller folder for a full picture.`);
+    if (!copies.length) { setMsg("No duplicates found — no two files in this folder are byte-for-byte the same."); setStage("home"); return; }
+    setDupeMode(true); setKind("percent"); setPercent(100); setMode("size");
+    // Sessions are found over the whole scan: a copy sitting beside a project is one the project may play.
+    setSafeAll(sessionPaths(list));
+    setFiles(copies); setRoot(name); setKept(new Set()); setSeen({ n: copies.length, bytes: sumBytes(copies) });
+    setStage("plan");
+  }
+
   async function pickBridge(wantDupes) {
-    if (wantDupes && dupes && !dupes.can) { setMsg(`You've used today's ${dupes.limit} duplicate scans${dupes.next_limit === false ? "" : " — the next plan up allows " + (dupes.next_limit == null ? "any number" : dupes.next_limit)}. Nothing was charged.`); return; }
     let r;
     try { r = await bridge.pick(); } catch { setMsg("The Windows app couldn't open the folder dialog."); return; }
     if (!r) return;
@@ -116,20 +150,16 @@ export default function CleanConnectZ() {
     try {
       const sc = await bridge.scan(r.token);
       if (sc.error || sc.cancelled) { if (sc.error) setMsg(sc.error); setStage("home"); return; }
-      let list = sc.files;
+      const list = sc.files;
       setSeen({ n: list.length, bytes: sumBytes(list) });
       if (wantDupes) {
         setSeen((x) => ({ ...x, n: 0 }));
         const d = await bridge.dupes(r.token, list);
         if (d.error || d.cancelled) { if (d.error) setMsg(d.error); setStage("home"); return; }
-        // The scan finished, so it counts — recorded now, never for a cancelled or failed one. Refused means no results.
-        try { const rec = await api("/api/economy/cleanconnectz/dupes/", { method: "POST", body: {} }); setDupes(rec.dupes); }
-        catch (e) { setMsg(e.message || "That scan couldn't be counted."); setStage("home"); return; }
-        list = dupeCopies(list, d.groups);
-        setDupeMode(true); setKind("percent"); setPercent(100); setMode("size");
-        setMsg(list.length ? "" : "No duplicates found — no two files in this folder are byte-for-byte the same.");
-        if (!list.length) { setStage("home"); return; }
-      } else if (sc.capped) setMsg(`Only the first ${CAP.toLocaleString()} files were read — pick a smaller folder for a full picture.`);
+        await showDupes(list, d.groups, r.name);
+        return;
+      }
+      if (sc.capped) setMsg(`Only the first ${CAP.toLocaleString()} files were read — pick a smaller folder for a full picture.`);
       setFiles(list); setRoot(r.name); setKept(new Set()); setSeen({ n: list.length, bytes: sumBytes(list) });
       setStage("plan");
     } catch { setMsg("The scan couldn't finish."); setStage("home"); }
@@ -139,38 +169,49 @@ export default function CleanConnectZ() {
   const total = useMemo(() => sumBytes(files || []), [files]);
   const target = useMemo(() => targetBytes(files || [], kind === "percent" ? { percent } : { bytes: Number(amount) * UNITS[unit] }), [files, kind, percent, amount, unit]);
   const useMode = open.includes(mode) ? mode : open[0];
-  const result = useMemo(() => plan(files || [], useMode, target), [files, useMode, target]);
+  const space = useMemo(() => breakdown(files || []), [files]);
+  const safe = useMemo(() => (dupeMode && safeAll ? safeAll : sessionPaths(files || [])), [files, dupeMode, safeAll]);
+  const safeFiles = useMemo(() => (files || []).filter((f) => safe.has(f.path)), [files, safe]);
+  const may = useMemo(() => pool(files || [], { ...rules, safe: rules.sessions ? safe : null }), [files, rules, safe]);
+  const mayBytes = useMemo(() => sumBytes(may), [may]);
+  const result = useMemo(() => plan(may, useMode, target), [may, useMode, target]);
   const ticked = result.selected.filter((f) => !kept.has(f.path));
   const freed = sumBytes(ticked);
 
   async function remove() {
     if (!ticked.length) return;
-    const gone = bridge && !permanent
-      ? `Move ${ticked.length.toLocaleString()} files from "${root}" to the Recycle Bin? You can restore them from there; the ${human(freed)} is freed when the Bin is emptied.`
-      : `Delete ${ticked.length.toLocaleString()} files from "${root}", freeing ${human(freed)}? They are removed from your device and this can't be undone.`;
-    if (!window.confirm(gone)) return;
+    const ask = bridge && !permanent
+      ? `Move ${nFiles(ticked.length)} from "${root}" to the Recycle Bin? You can restore them from there; the ${human(freed)} is freed when the Bin is emptied.`
+      : `Delete ${nFiles(ticked.length)} from "${root}", freeing ${human(freed)}? They are removed from your device and this can't be undone.`;
+    if (!window.confirm(ask)) return;
     setBusy("Deleting…"); setMsg("");
-    let ok = 0, failed = 0, bytes = 0;
+    let ok = 0, failed = 0, changed = 0, bytes = 0;
     let recycled = false;
+    const gone = [];
     if (bridge) {
       const r = await bridge.remove(tokenRef.current, ticked.map((f) => f.path), permanent).catch(() => ({ error: "The Windows app didn't answer." }));
       if (r.error) { setBusy(""); setMsg(r.error); return; }
       const bad = new Set(r.failed.map((x) => x.path));
-      for (const f of ticked) { if (bad.has(f.path)) failed++; else { ok++; bytes += f.size; } }
+      for (const f of ticked) { if (bad.has(f.path)) failed++; else { ok++; bytes += f.size; gone.push(f); } }
       recycled = r.recycled;
     } else {
       for (const f of ticked) {
-        try { await f.parent.removeEntry(f.name); ok++; bytes += f.size; } catch { failed++; }
+        try {
+          // Saved over since the scan? Then it is not the file that was reviewed, so it stays.
+          // A copy goes only while the one being kept is still there, unchanged.
+          if (!unchanged(f, await f.handle.getFile()) || (f.keeper && !unchanged(f.keeper, await f.keeper.handle.getFile().catch(() => null)))) { changed++; continue; }
+          await f.parent.removeEntry(f.name); ok++; bytes += f.size; gone.push(f);
+        } catch { failed++; }
       }
     }
     // What was cleaned, by the folder it came from — read off the paths actually deleted.
     const by = new Map();
-    for (const f of ticked) { /* only successes count toward the total above; the list mirrors the selection */
+    for (const f of gone) {
       const top = f.path.includes("/") ? f.path.split("/")[0] : "(top level)";
       by.set(top, (by.get(top) || 0) + f.size);
     }
     const parts = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, b]) => ({ name, bytes: b }));
-    const result = { root, ok, failed, bytes, mode: dupeMode ? "dupes" : useMode, recycled, parts, at: Date.now() };
+    const result = { root, ok, failed, changed, bytes, mode: dupeMode ? "dupes" : useMode, recycled, parts, at: Date.now() };
     const h = [result, ...history]; setHistory(h); writeHistory(h);
     setDone(result); setFiles(null); setBusy(""); setStage("done");
   }
@@ -229,7 +270,7 @@ export default function CleanConnectZ() {
                 className="my-1 w-full rounded-[20px] px-4 py-[17px] text-[17px] font-semibold text-white shadow-[0_10px_28px_rgba(124,58,237,0.4)] disabled:opacity-40"
                 style={{ background: "linear-gradient(135deg,#7c3aed,#a78bfa)" }}>🧹 Clean Now</button>
               {!canPick && <p className="text-sm text-mcz-gold">This browser can't open a folder for cleaning. Use Chrome or Edge, or the Windows app.</p>}
-              {bridge && <p className="text-center text-[12px] text-emerald-300">Windows app: real last-opened dates and the Recycle Bin{", plus the duplicate finder"}.</p>}
+              {bridge && <p className="text-center text-[12px] text-emerald-300">Windows app: real last-opened dates and the Recycle Bin.</p>}
               {msg && <p role="status" className="text-sm text-white/80">{msg}</p>}
               <div className={`${card} flex items-center gap-3 p-4`}>
                 <span className="text-[22px]">🛡️</span>
@@ -251,7 +292,7 @@ export default function CleanConnectZ() {
                     <div className="mt-0.5 text-[13px] font-semibold text-violet-200">{sub}</div>
                   </button>
                 ))}
-                {bridge && (
+                {canPick && (
                   <div className="col-span-2 space-y-1.5">
                   <button onClick={() => pick("percent", { dupes: true })}
                     className="w-full rounded-[18px] border border-violet-300/20 bg-white/[0.06] px-2.5 py-4 text-center backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-violet-500/20">
@@ -343,18 +384,20 @@ export default function CleanConnectZ() {
               </div>
               {open.length < MODE_ORDER.length && (
                 <p className="text-[12px] text-white/60">
-                  Your plan opens {open.length} of {MODE_ORDER.length} ways to choose what goes{lim?.tier === "free" && lim?.tiers?.premium?.clean_modes ? `; Premium opens ${lim.tiers.premium.clean_modes}, and the duplicate finder starts with the second` : ""}{lim?.tier === "free" || lim?.tier === "premium" ? "; StatZ opens them all" : ""}. Everything else here is the same on every plan.
+                  Your plan opens {open.length} of {MODE_ORDER.length} ways to choose what goes{lim?.tier === "free" && lim?.tiers?.premium?.clean_modes ? `; Premium opens ${lim.tiers.premium.clean_modes}` : ""}{lim?.tier === "free" || lim?.tier === "premium" ? "; StatZ opens them all" : ""}. Everything else here is the same on every plan.
                 </p>
               )}
               <p className="text-[12px] text-white/60">{MODES[useMode].what} {usedNote}</p>
                 </>
               )}
+              {msg && <p role="status" className="text-[13px] text-mcz-gold">{msg}</p>}
+              <CleanSpace space={space} rules={rules} onRules={setRules} safeCount={safeFiles.length} safeBytes={sumBytes(safeFiles)} usedNote={usedNote} />
               <p className="text-[14px] text-white">
-                {dupeMode ? "Copies found" : `Target ${human(target)}`} · selected <b>{ticked.length.toLocaleString()}</b> files, frees <b className="text-emerald-300">{human(freed)}</b>
-                {!result.reached && <span className="text-mcz-gold"> — this folder doesn't hold enough to reach the target.</span>}
+                {dupeMode ? "Copies found" : `Target ${human(target)}`} · selected <b>{nFiles(ticked.length)}</b>, frees <b className="text-emerald-300">{human(freed)}</b>
+                {!result.reached && !dupeMode && <span className="text-mcz-gold"> — {may.length < files.length ? `only ${human(mayBytes)} may go with what you're keeping and the filters above` : "this folder doesn't hold enough to reach the target"}.</span>}
               </p>
               <ul className={`${card} max-h-80 divide-y divide-white/10 overflow-y-auto text-[12px]`}>
-                {result.selected.slice(0, 500).map((f) => (
+                {result.selected.slice(0, showN).map((f) => (
                   <li key={f.path} className="flex items-center gap-2 px-2 py-1.5">
                     <input type="checkbox" checked={!kept.has(f.path)} aria-label={`Delete ${f.path}`}
                       onChange={() => setKept((k) => { const n = new Set(k); n.has(f.path) ? n.delete(f.path) : n.add(f.path); return n; })} />
@@ -363,10 +406,12 @@ export default function CleanConnectZ() {
                   </li>
                 ))}
               </ul>
-              {result.selected.length > 500 && <p className="text-[11px] text-white/50">Showing the first 500 of {result.selected.length.toLocaleString()}.</p>}
+              {result.selected.length > showN && (
+                <p className="text-[12px] text-mcz-gold">Showing {showN.toLocaleString()} of {result.selected.length.toLocaleString()}. The rest go too. <button className="underline" onClick={() => setShowN(showN + PAGE)}>Show more</button></p>
+              )}
               <button onClick={remove} disabled={!ticked.length || !!busy}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-mcz-ember px-4 py-3 font-bold text-black disabled:opacity-40">
-                <Trash2 size={18} /> {bridge && !permanent ? "Move" : "Delete"} {ticked.length.toLocaleString()} files {bridge && !permanent ? "to the Recycle Bin" : "for good"} · {human(freed)}
+                <Trash2 size={18} /> {bridge && !permanent ? "Move" : "Delete"} {nFiles(ticked.length)} {bridge && !permanent ? "to the Recycle Bin" : "for good"} · {human(freed)}
               </button>
               {bridge && (
                 <label className="flex items-start gap-2 text-[12px] text-white/70">
@@ -390,8 +435,9 @@ export default function CleanConnectZ() {
                 {(done.parts || []).map((x) => (
                   <div key={x.name} className="flex justify-between border-b border-white/10 py-3 text-[15px]"><span>📁 {x.name}</span><span>{human(x.bytes)} ✓</span></div>
                 ))}
-                <div className="flex justify-between py-3 text-[15px] text-white/80"><span>🗑️ {done.ok.toLocaleString()} files from “{done.root}”</span><span>{done.mode === "dupes" ? "♊ Duplicates" : `${MODES[done.mode].emoji} ${MODES[done.mode].label}`}</span></div>
+                <div className="flex justify-between py-3 text-[15px] text-white/80"><span>🗑️ {nFiles(done.ok)} from “{done.root}”</span><span>{done.mode === "dupes" ? "♊ Duplicates" : `${MODES[done.mode].emoji} ${MODES[done.mode].label}`}</span></div>
                 {done.failed > 0 && <p className="text-mcz-gold text-[13px]">{done.failed} couldn't be deleted (in use or read-only).</p>}
+                {done.changed > 0 && <p className="text-mcz-gold text-[13px]">{done.changed} changed since the scan, so {done.changed === 1 ? "it was" : "they were"} kept.</p>}
               </div>
               <button onClick={() => { setStage("home"); setDone(null); }} className="w-full rounded-[18px] px-4 py-4 text-[16px] font-semibold text-white"
                 style={{ background: "linear-gradient(135deg,#7c3aed,#a78bfa)" }}>Done</button>

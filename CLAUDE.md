@@ -4818,3 +4818,16 @@ Backend `whatsnew.py`. **When you ship a new app or a big feature, add its row t
 - A line with no spaces (Japanese) wraps between characters. VideoZ's older titles still wrap by word only.
 - Driven at 412px and 320px: import with a broken block, both looks of the frame by pixel, a refused edit, shift, .srt out, tapping, undo, and an exported file with the caption in it. **Not checked:** YouTube accepting the files, tapping on a real phone, Safari.
 - Not built: captions written by AI from the sound (it needs a provider run with timings and a price), word-by-word highlighting, captions in the VideoZ project after the tab closes (nothing in VideoZ outlives the tab).
+
+## Clean ConnectZ wave: what is taking the space, music sessions kept whole, duplicates in the page (against CCleaner)
+
+`src/cleanFilter.js` (pure, `cleanFilter.test.mjs`), `components/CleanSpace.jsx` (`data-tour="cleanconnectz-space"`), wired in `apps/CleanConnectZ.jsx`. Everything stays on the device.
+
+- **Music sessions are kept whole, on by default** (`sessionPaths`). "Biggest first" picks a session's own audio first, and deleting it leaves a project with missing sounds. Kept: every session file, everything in its folder and below, everything inside a `.logicx` / `.band` / photo library
+  folder. A session loose in the chosen folder keeps that folder's loose files and folders named like its sound (`SOUND_DIR`), not the whole scan. It is by folder, not by reading the session, so audio a project plays from ANOTHER folder is not protected. The member can untick it and is told the cost.
+- **Space by kind and by top folder**: tap a kind to clean only that, tap a folder to keep it, and an age limit. The target is still a share of the whole folder; when the filters leave too little the screen says how much may go.
+- **Duplicates work in Chrome and Edge now**, not only the Windows app, on the same daily count (`clean_dupe_runs`). Only same-size files are opened, read 4 MB at a time and split apart at the first piece that differs, so nothing large has to fit in memory.
+- **Checked right before each delete (in a browser)**: a file saved over since the scan is kept, and a copy goes only while the one being kept is still there unchanged. The Windows app's bridge does not do this check yet; it uses the Recycle Bin.
+- Fixed with it: the list stopped at 500 files while the button deleted them all (it says so now, with Show more); "Cleaned items" counted files that had failed to delete; the 50,000-file warning was never shown on the review; one unreadable file left the scan stuck.
+- Driven at 412px and 320px on the browser's private file system: filters, a kept session, a file changed after the scan, duplicates removed with the originals left. **Not checked:** a real disk, the Windows app, a very large folder.
+- Not built: empty folders, browser caches and cookies (a page cannot reach them), startup programs, similar-but-not-identical pictures.
