@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { afterBody, dueBody, dueText, eveningBody, eveningText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, repeatBody, repeatHint, timesBody, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
+import { afterBody, dueBody, dueText, eveningBody, eveningText, hourBody, hourLabel, lineHint, remindBody, remindHint, remindText, snoozeBody, snoozeText, repeatBody, repeatHint, timesBody, untilBody, untilText, whenBody, whenText } from "../lilithTasks.js";
 
 export function DueField({ task, onSaved }) {
   const [err, setErr] = useState("");
@@ -116,6 +116,13 @@ export function RemindField({ task, when, onSaved }) {
       setErr(""); onSaved(out);
     } catch (e) { setErr(e.message || "That reminder didn't save."); }
   }
+  async function snooze(key) {
+    try {
+      const out = await api(`/api/economy/lilith/tasks/${task.id}/snooze/`, { method: "POST", body: snoozeBody(key) });
+      setErr(""); onSaved(out);
+    } catch (e) { setErr(e.message || "That snooze didn't save."); }
+  }
+  const snz = snoozeText(task);
   return (
     <div className="space-y-1" data-tour="lilith-remind">
       <div className="flex flex-wrap items-center gap-2">
@@ -136,6 +143,16 @@ export function RemindField({ task, when, onSaved }) {
         )}
         {shown && <span className={`text-[11px] ${shown.resting ? "text-amber-300" : "text-white/60"}`}>{shown.text}</span>}
       </div>
+      {snz && (
+        <div className="flex flex-wrap items-center gap-1.5" data-tour="lilith-snooze">
+          <span className={`text-[11px] ${snz.snoozed ? "text-mcz-cyan" : "text-amber-300"}`}>{snz.text}</span>
+          {(when?.snoozes || []).map((s) => (
+            <button key={s.key} type="button" className="re-btn !w-auto px-2 py-0.5 text-[11px]" onClick={() => snooze(s.key)}>{s.label}</button>
+          ))}
+          {snz.snoozed && <button type="button" className="re-btn !w-auto px-2 py-0.5 text-[11px]" onClick={() => snooze("off")}>Cancel snooze</button>}
+          <span className="basis-full text-[11px] text-white/45">Free. {when?.snooze_note}</span>
+        </div>
+      )}
       <p className="text-[11px] text-white/45">
         Free. {when?.remind_note} {remindHint(when)}
       </p>

@@ -148,6 +148,23 @@ export function remindHint(when) {
   return `${held} of ${cap} tasks with a reminder${held >= cap ? " — every one keeps firing; turn one off to add another" : ""}`;
 }
 
+// Wave 14: snooze a reminder that has gone off. The lengths, whether one is allowed and the time it ends are the server's.
+export const snoozeBody = (key) => ({ for: key === "off" ? "off" : String(key || "") });
+
+/** What the panel says about a snooze: null when there is nothing to offer or show. `now` is a Date, for tests. */
+export function snoozeText(task, now = new Date()) {
+  if (!task?.remind) return null;
+  if (task.snoozed_until) {
+    const d = new Date(task.snoozed_until);
+    if (Number.isNaN(d.getTime())) return null;
+    const same = d.toDateString() === now.toDateString();
+    const when = same ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : d.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    return { snoozed: true, text: `Snoozed until ${when}` };
+  }
+  return task.can_snooze ? { snoozed: false, text: "This reminder has gone off. Put it off:" } : null;
+}
+
 // Wave 4: a repeat can end, and can be counted from the day it is ticked. The server decides what is valid.
 export function afterBody(on) {
   return { repeat_after: !!on };

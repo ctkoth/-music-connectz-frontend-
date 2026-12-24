@@ -207,3 +207,23 @@ test("the evening request and its words", () => {
   assert.match(eveningText({ bucket: "anytime" }), /Move it to Today/);
   assert.match(eveningText({ bucket: "today", evening: true }), /This evening/);
 });
+
+import { snoozeBody, snoozeText } from "./lilithTasks.js";
+test("snooze: the body names the length, and off is its own word", () => {
+  assert.deepEqual(snoozeBody("hour"), { for: "hour" });
+  assert.deepEqual(snoozeBody("off"), { for: "off" });
+  assert.deepEqual(snoozeBody(undefined), { for: "" });
+});
+test("snooze: nothing is offered until the reminder has gone off, then the choices, then the time it ends", () => {
+  assert.equal(snoozeText(null), null);
+  assert.equal(snoozeText({ remind: "" , can_snooze: true }), null);
+  assert.equal(snoozeText({ remind: "due", can_snooze: false }), null);
+  assert.deepEqual(snoozeText({ remind: "due", can_snooze: true }), { snoozed: false, text: "This reminder has gone off. Put it off:" });
+  const now = new Date("2026-12-20T10:00:00");
+  const same = snoozeText({ remind: "due", can_snooze: true, snoozed_until: "2026-12-20T15:30:00" }, now);
+  assert.equal(same.snoozed, true);
+  assert.match(same.text, /^Snoozed until .*3:30/);
+  const later = snoozeText({ remind: "due", snoozed_until: "2026-12-21T09:00:00" }, now);
+  assert.match(later.text, /^Snoozed until \w{3}/);
+  assert.equal(snoozeText({ remind: "due", snoozed_until: "junk" }, now), null);
+});
