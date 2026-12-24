@@ -10,6 +10,7 @@ import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
 import { LOGO } from "./logo.js";
 import { ExampleCard } from "./components/TrialExtras.jsx";
 import { GuideList } from "./GuideList.jsx";
+import { IconImg } from "./IconImg.jsx";
 
 // One mark per glossary word, kept HERE and not in glossary.js: that list also
 // feeds the <Term> tooltips, which print a definition inside a sentence, and an
@@ -61,6 +62,9 @@ const FEATURES = [
     body: "🏆 Share your score card and dare them to beat it. Same take, same rubric, no arguing about who's better." },
 ];
 
+
+// Songs first (Corey's call). Every other door keeps the server's order.
+const songsFirst = (doors) => [...doors].sort((a, b) => (b.app_key === "songz") - (a.app_key === "songz"));
 
 /** Every door a stranger can walk through, in order of how much it asks.
  *
@@ -161,7 +165,8 @@ function Compare({ coaches }) {
           {coaches.map((c) => (
             <button key={c.app_key} type="button" onClick={() => setPick(c.app_key)}
                     aria-pressed={door?.app_key === c.app_key}
-                    className={`pill text-[11px] ${door?.app_key === c.app_key ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>
+                    className={`pill inline-flex items-center gap-1.5 !py-1 !pl-1 text-[11px] ${door?.app_key === c.app_key ? "!border-mcz-cyan !text-mcz-cyan" : ""}`}>
+              <IconImg icon={`${c.app_key}.png`} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
               {c.label}
             </button>
           ))}
@@ -306,7 +311,7 @@ export default function Landing() {
             server's list and the choice at once. A typed line said seven for as long
             as eleven coaches existed. */}
         {/* The comparison carries what the old sub-paragraph said, per instrument. */}
-        {coaches.length > 0 && <Compare coaches={coaches} />}
+        {coaches.length > 0 && <Compare coaches={songsFirst(coaches)} />}
 
         {/* The comparison carries the main button (to the chosen instrument's door).
             This plain one is only for when the instrument list failed to load. */}
@@ -333,7 +338,7 @@ export default function Landing() {
         </div>
       </div>
 
-      <TrialDoors coaches={coaches} />
+      <TrialDoors coaches={songsFirst(coaches)} />
 
       <UpgradeCTAs tiers={tiers} />
 
