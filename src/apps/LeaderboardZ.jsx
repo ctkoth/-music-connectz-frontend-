@@ -1,3 +1,4 @@
+import AppText from "../AppText.jsx";
 import Empty from "../components/Empty.jsx";
 import { useState, useEffect } from "react";
 import { Flame, Zap, Trophy, Link as LinkIcon, TrendingUp, RefreshCw } from "lucide-react";
@@ -99,7 +100,7 @@ export default function LeaderboardZ({ period = "week" }) {
           }).map(([key, label]) => (
             <button key={key} onClick={() => goToSpot(key, `${key}-drills`)}
                     className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/60 transition hover:border-mcz-cyan/40 hover:text-mcz-cyan">
-              {label}
+              <AppText text={label.replace(/^\S+ /, "")} />
             </button>
           ))}
         </div>

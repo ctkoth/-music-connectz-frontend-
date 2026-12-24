@@ -1,5 +1,6 @@
 // The whole guide directory, grouped by purpose. Used by /guide and by the signup page, so a visitor who is about
 // to join sees the same words as the public guide. The words and links live in guideData.js.
+import AppText from "./AppText.jsx";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { pathFor } from "./tabPaths.js";
@@ -59,7 +60,7 @@ function Row({ row }) {
           <span className="font-semibold text-white">{row.name}</span>
         )}
         {": "}
-        {row.does}
+        <AppText text={row.does} />
         {row.tab && (
           <>
             {" "}

@@ -1,3 +1,4 @@
+import AppText from "./AppText.jsx";
 import { useEffect, useState } from "react";
 import { GLOSSARY } from "./glossary.js";
 import { Link } from "react-router-dom";
@@ -111,9 +112,9 @@ function TrialDoors({ coaches }) {
               floor="✅ Free · no account · ~90 seconds · nothing to allow" />
         <Card to="/try" Icon={Mic2} ring="hover:border-mcz-pink/50" tint="text-mcz-pink"
               title="🎤 Get one take scored"
-              blurb={coaches.length > 2
+              blurb={<AppText text={coaches.length > 2
                 ? `🤖 A real AI coach marks it out of 10 and tells you what cost you the rest. Record it or upload a clip. ${coaches.map((c) => c.label).join(", ")}.`
-                : "🤖 A real AI coach marks it out of 10 and tells you what cost you the rest. Record it or upload a clip."}
+                : "🤖 A real AI coach marks it out of 10 and tells you what cost you the rest. Record it or upload a clip."} />}
               floor="✅ Free · no account · needs a mic, or upload a clip" />
         <Card to="/tool/metz" Icon={Timer} ring="hover:border-mcz-gold/50" tint="text-mcz-gold"
               title="🥁 MetZ — metronome"

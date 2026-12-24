@@ -580,7 +580,7 @@ function AvatarCard() {
           <img src={shown} alt="Your profile picture"
                className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon" />
         ) : (
-          <IconImg icon="personaz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl opacity-60" />
+          <IconImg link={false} icon="personaz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl opacity-60" />
         )}
         <div className="flex-1 space-y-2">
           <p className="text-[11px] text-white/60">
@@ -831,7 +831,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       <CreatorProfile username={me?.username} worn={worn} visibility={me?.visibility} audiences={audiences} />
 
       <header className="flex items-center gap-4">
-        <IconImg icon="personaz.png" alt="ProfileZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg link={false} icon="personaz.png" alt="ProfileZ" className="h-16 w-16 rounded-2xl shadow-neon" />
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-3xl font-extrabold" style={{ color: "#ffcf3f" }}>{me.username}</h2>

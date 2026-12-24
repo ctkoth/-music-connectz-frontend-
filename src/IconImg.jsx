@@ -1,7 +1,7 @@
 // The icon registry and <IconImg>, out of App.jsx so a screen can draw an app's icon without importing the whole signed-in
 // shell. The trial door imports this; it used to import App.jsx for it, which put the tab list, the dock and the widget board
 // on a stranger's first visit. App.jsx re-exports all three, so older imports keep working.
-import { useEffect, useState } from "react";
+import { createContext, useContext, useRef, useEffect, useState } from "react";
 import { ICON_DEFAULTS } from "./iconManifest.js";
 
 // CUSTOM_ICONS registry — keyed to EXACT filenames (platform convention).
@@ -342,9 +342,20 @@ export const CUSTOM_ICONS = {
 // first source is never a known 404.
 export const iconSources = (icon) => [...new Set([ICON_DEFAULTS[icon], CUSTOM_ICONS[icon]].filter(Boolean))];
 
+// An app's icon opens the app. The signed-in shell provides this: icon file -> { label, open } or null. Outside it
+// (public pages) nothing is provided and an icon is just a picture.
+export const IconLinks = createContext(null);
+// A tap on an icon that already sits in one of these belongs to that control.
+const CONTROLS = "a, button, label, summary, [role=button], [role=tab], [role=menuitem], [role=option]";
+
 // Renders a registry icon; if the file is missing (still being remade),
 // falls back to the next source and then the MCZ logo instead of a broken image.
-export function IconImg({ icon, alt = "", className = "", fallback = null }) {
+// `link={false}` is for an icon that is only a picture, such as a stand-in avatar.
+export function IconImg({ icon, alt = "", className = "", fallback = null, link = true }) {
+  const dest = useContext(IconLinks)?.(icon);
+  const ref = useRef(null);
+  const [free, setFree] = useState(false);
+  useEffect(() => { setFree(!!ref.current && !ref.current.parentElement?.closest(CONTROLS)); });
   // A key can be registered before its artwork lands — that is deliberate, so
   // dropping the file into public/icons/ is the only step needed to light it
   // up. Until it does, the file 404s, and `fallback` is what the caller wants
@@ -357,6 +368,12 @@ export function IconImg({ icon, alt = "", className = "", fallback = null }) {
   const sources = iconSources(icon);
   return (
     <img
+      ref={ref}
+      {...(link && free && dest ? {
+        role: "link", tabIndex: 0, title: dest.label, "aria-label": dest.label, style: { cursor: "pointer" },
+        onClick: (e) => { e.stopPropagation(); dest.open(); },
+        onKeyDown: (e) => { if (e.key === "Enter") dest.open(); },
+      } : {})}
       src={sources[n] || "/mcz-logo-v4.png"}
       alt={alt}
       className={className}

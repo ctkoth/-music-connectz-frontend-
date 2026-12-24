@@ -8,6 +8,7 @@ import { IconImg } from "../IconImg.jsx";
 import { startTour } from "../Tour.jsx";
 import { goToSpot } from "../goto.js";
 import { SPINAZ, ENERGY } from "../resources.js";
+import AppText from "../AppText.jsx";
 import IntentPicker from "../components/IntentPicker.jsx";
 import { appsFor } from "../beginnerApps.js";
 import AppLink from "../components/AppLink.jsx";
@@ -75,7 +76,7 @@ function SystemCard() {
         <div className="mt-3 space-y-2.5 border-l-2 border-mcz-ember/30 pl-3">
           {SYSTEM.map(([term, body]) => (
             <p key={term} className="text-[12px] leading-relaxed text-white/60">
-              <span className="font-bold text-mcz-ember">{term}.</span> {body}
+              <span className="font-bold text-mcz-ember"><AppText text={term} />.</span> <AppText text={body} />
             </p>
           ))}
         </div>

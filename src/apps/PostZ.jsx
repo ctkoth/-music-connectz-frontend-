@@ -856,7 +856,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-xl" aria-hidden="true">🕶️</span>
         ) : (
           <button onClick={() => openMember(post.author)} title={`View ${post.author}'s profile`}>
-            <IconImg icon={post.mine ? "personaz.png" : "personaz_producer.png"} alt=""
+            <IconImg link={false} icon={post.mine ? "personaz.png" : "personaz_producer.png"} alt=""
                      className="h-10 w-10 rounded-lg object-cover" />
           </button>
         )}
