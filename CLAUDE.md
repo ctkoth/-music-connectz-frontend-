@@ -4801,3 +4801,7 @@ Backend first (`journalz_media.py`; its CLAUDE.md has the rules). `src/journalMe
 - Markdown keeps single line breaks, because in a lyric they are lines.
 - **No lookbehind in these patterns**: it is a syntax error on older iPhones and would take the module down.
 - Driven at 412px with real files from pandoc and LibreOffice. **Not checked:** a file saved by Microsoft Word or Google Docs themselves, Safari, a phone. Not built: bringing a file's pictures in, footnotes.
+
+## New features are announced (Corey, Dec 2026)
+
+Backend `whatsnew.py`. **When you ship a new app or a big feature, add its row to `whatsnew.FEATURES` there**, with its line in all five voices. The bell shows it as "New" with a **Take a look** button (`notifTarget`, `new:<key>:<tab>`). The words arrive already in the voice the member picked in VoiceZ; this side writes none of them.
