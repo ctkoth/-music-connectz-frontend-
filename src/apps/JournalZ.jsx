@@ -32,6 +32,8 @@ import MentionText from "../MentionParser.jsx";
 import JournalShelves from "../components/JournalShelves.jsx";
 import JournalReminder from "../components/JournalReminder.jsx";
 import JournalInsight from "../components/JournalInsight.jsx";
+import JournalTrash from "../components/JournalTrash.jsx";
+import { deleteConfirm } from "../journalTrash.js";
 import JournalStart from "../components/JournalStart.jsx";
 import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
 
@@ -326,11 +328,11 @@ export default function JournalZ() {
   }
 
   async function remove(e) {
-    if (!window.confirm(`Delete the entry for ${e.day}? This can't be undone.`)) return;
+    if (!window.confirm(deleteConfirm(e.day, 30, !!e.shared_post_id))) return;
     try {
       const r = await api(`/api/economy/journalz/${e.id}/`, { method: "DELETE" });
       if (editing?.id === e.id) cancelEdit();
-      flash(r.note || "Entry deleted.");
+      flash(r.note || "Moved to the Trash.");
       load();
     } catch (x) { flash(x.message); }
   }
@@ -639,6 +641,7 @@ export default function JournalZ() {
                         onOpenDay={(d) => { setDayFilter(d); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                         onWriteDay={(d) => { setDay(d); composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                         onChanged={load} />
+        {data?.trash_n > 0 && <JournalTrash count={data.trash_n} onChanged={load} flash={flash} />}
         </>
       )}
 
@@ -714,7 +717,7 @@ export default function JournalZ() {
                 </button>
               )}
               {e.mine && (
-                <button className="text-white/30 hover:text-mcz-ember" title="Delete"
+                <button className="text-white/30 hover:text-mcz-ember" title="Move to the Trash"
                         onClick={() => remove(e)}><Trash2 size={13} /></button>
               )}
             </div>
