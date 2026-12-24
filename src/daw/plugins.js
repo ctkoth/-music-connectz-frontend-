@@ -176,7 +176,7 @@ export const PLUGINS = {
   },
   split: {
     label: "Parallel split", emoji: "🔀", what: "Sends the sound down two chains at once, A and B, and blends them back together: heavy compression in A against a clean B, or a wide reverb path beside a dry one. Put effects inside each chain; the Blend slider moves from all A to all B.",
-    params: { mix: P("Blend A ↔ B", 0, 100, 50, "%") },
+    params: { mix: P("Blend A ↔ B", 0, 100, 50, "%"), levelA: P("Chain A volume", -60, 12, 0, "dB"), levelB: P("Chain B volume", -60, 12, 0, "dB") },
   },
   grid: {
     label: "The Grid (patch effects together)", emoji: "🕸️", what: "A small patchable rack. Add up to six effects and choose, for each, what feeds it: the input or any effect above it. So one effect can feed two, two can feed one, and each can go to the output on its own. It is a patch of effects, not oscillators or synth modules, and there are no loops back (feedback).",
@@ -485,7 +485,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
         tail.connect(k === 0 ? gA : gB);
       });
       gA.connect(output); gB.connect(output);
-      const update = (q) => { const m = clamp(num(q.mix, 50), 0, 100) / 100; gA.gain.value = 1 - m; gB.gain.value = m; };
+      const update = (q) => { const m = clamp(num(q.mix, 50), 0, 100) / 100; gA.gain.value = (1 - m) * dbToGain(num(q.levelA, 0)); gB.gain.value = m * dbToGain(num(q.levelB, 0)); };
       update(p);
       return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
     }

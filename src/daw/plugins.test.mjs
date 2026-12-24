@@ -56,3 +56,10 @@ test("a formula effect keeps its text, bounds it, and a new text restarts the ch
   assert.equal(fxLive([f], [{ ...f, params: { ...f.params, a: 0.9 } }]), true);
   assert.equal(fxLive([f], [{ ...f, expr: "x*2" }]), false);
 });
+
+test("a split carries a volume for each chain and old splits get 0 dB", () => {
+  const sp = fxNew("split");
+  assert.equal(sp.params.levelA, 0); assert.equal(sp.params.levelB, 0);
+  assert.equal(fxClean({ type: "split", params: { mix: 30 } }).params.levelB, 0);
+  assert.equal(fxClean({ ...sp, params: { ...sp.params, levelA: -500 } }).params.levelA, -60);
+});
