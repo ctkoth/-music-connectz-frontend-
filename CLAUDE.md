@@ -4677,3 +4677,20 @@ Also: the comments in `api.js` that sized upload timeouts on "a 100MB take" now 
 Backend first (`calendarz_mine.py`; its CLAUDE.md has the rules). The event form has a **Where (optional)** box between the title and the note, a row shows `📍 Club Nine` beside the time (`placeLine`, `src/calendarz.js`), and the body trims it to one line (`eventBody`). It is text only: no map, no lookup, nothing sent anywhere. The search box now finds an event by a word in its note or its place (the server's rule, `matches`), and the exported `.ics` carries `LOCATION`. An older server ignores the field and an event just has no place.
 
 Driven at 412px against the real stack as `corey`: an event made with a place and a note (the POST carried `location`), the row read `📍 Club Nine, back room`, searching "nine" and "cables" showed it and "zzzz" did not, the exported file held `LOCATION:Club Nine\, back room`, scrollWidth stayed 412 and there were no console errors. Not driven: importing a file with a place in the browser (the backend test round-trips it), a very long place on a narrow phone, Safari. **Merge the backend first.**
+
+## JournalZ wave 8: older entries, and an Attachment filter
+
+Backend first (`journalz.py`; its CLAUDE.md has the rules). `src/journalPaging.js` (pure, tested), `listParams` gained `has` and `offset`, and `JournalZ.jsx` has an
+**Any attachment** select in the filter row and a **Show older entries · free** button under the list.
+
+- **The list stopped at 200 with no sign of more.** Now, when the server says `more`, the foot of the list says how many are showing ("Showing the newest 200 of
+  205 entries.") and the server's own `older_note`, then one button. The total is quoted only when nothing is narrowing the list (`narrowed`); with a filter on it
+  says "entries that match", because `entries_kept` is the whole diary and the wrong number for a filtered one.
+- **The older page goes BELOW what is on screen** (`mergePage`, never repeating an entry); counts, streak and shelves come from the newest reply, and the same
+  filters are sent so it is the same list further down. Changing any filter starts again at the top.
+- **The Attachment options are the server's `has_kinds`** ("With a picture", "With a recording"…); an older server sends none and the select is absent.
+  It is `data-nomemo`, because a remembered filter would hide entries on the next visit for no reason the member can see.
+- **An empty page names why** (`emptyLine`): with a filter on it says to clear one, so a narrowed list never reads as an empty diary.
+- Driven at 412px against the real stack with 205 entries: 200, the "of 205" line, one press made 205 with no repeats and the last was the oldest, the filter found the one
+  recording that sits beyond the first page, a kind with none said so, no sideways scroll, no console errors. **Not checked:** a real phone, Safari, a very large diary
+  (the scan reads until it has a page, so a rare kind in a huge diary is the slow case). **Merge the backend first**: an older server ignores both fields, so the button never appears.

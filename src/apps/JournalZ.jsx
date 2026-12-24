@@ -36,6 +36,7 @@ import JournalTrash from "../components/JournalTrash.jsx";
 import { deleteConfirm } from "../journalTrash.js";
 import JournalStart from "../components/JournalStart.jsx";
 import { composerShelf, journalValue, listParams, starBody, toneFor } from "../journalShelves.js";
+import { emptyLine, hasOptions, mergePage, narrowed, olderLabel, showingLine } from "../journalPaging.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -176,6 +177,8 @@ export default function JournalZ() {
   const [mood, setMood] = useState("");
   const [shelf, setShelf] = useState("");            // "" all · "main" · a journal id
   const [starredOnly, setStarredOnly] = useState(false);
+  const [has, setHas] = useState("");          // only entries that carry this kind of attachment
+  const [olderBusy, setOlderBusy] = useState(false);
   const [entryShelf, setEntryShelf] = useState("");  // the journal the composer files into ("" = main)
   const [err, setErr] = useState("");
   const [toast, setToast] = useState("");
@@ -216,13 +219,24 @@ export default function JournalZ() {
 
   const load = () => {
     setBusy(true);
-    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person });
+    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person, has });
     api(`/api/economy/journalz/?${p}`)
       .then((d) => { setData(d); setErr(""); })
       .catch((e) => setErr(e.message || "Couldn't load your journal."))
       .finally(() => setBusy(false));
   };
-  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly, dayFilter, place, person]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The next page of older entries goes BELOW what is on screen; everything else about the answer (counts,
+  // streak, shelves) is taken from the newest reply. The same filters are sent, so it is the same list, further down.
+  const loadOlder = () => {
+    if (olderBusy || !data || data.next_offset == null) return;
+    setOlderBusy(true);
+    const p = listParams({ view, q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person, has, offset: data.next_offset });
+    api(`/api/economy/journalz/?${p}`)
+      .then((d) => { setData((cur) => ({ ...d, entries: mergePage(cur?.entries, d.entries), count: (cur?.entries?.length || 0) + (d.entries?.length || 0) })); setErr(""); })
+      .catch((e) => setErr(e.message || "Couldn't load older entries."))
+      .finally(() => setOlderBusy(false));
+  };
+  useEffect(() => { load(); }, [view, tag, mood, shelf, starredOnly, dayFilter, place, person, has]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api(`/api/economy/journalz/cost/?day=${day}`).then(setCost).catch(() => {}); }, [day]);
   // A new entry opens on the journal being looked at; an entry being edited keeps the one it is in.
   useEffect(() => { if (!editing) setEntryShelf(composerShelf(shelf)); }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -664,6 +678,14 @@ export default function JournalZ() {
           <option value="">Any mood</option>
           {moods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
         </select>
+        {hasOptions(data?.has_kinds).length > 0 && view === "mine" && (
+          <select aria-label="Attachment" data-nomemo="true"
+                  className="rounded-lg border border-white/[0.08] bg-black/40 px-2 py-1 text-[11px] text-white"
+                  value={has} onChange={(e) => setHas(e.target.value)}>
+            <option value="">Any attachment</option>
+            {hasOptions(data?.has_kinds).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+          </select>
+        )}
         {tag && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setTag("")}>#{tag} ✕</button>}
         {dayFilter && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setDayFilter("")}>Only {dayFilter} ✕</button>}
         {place && <button className="pill !text-mcz-ember text-[11px]" onClick={() => setPlace("")}>📍 {place} ✕</button>}
@@ -684,9 +706,7 @@ export default function JournalZ() {
       <div ref={entriesRef} className="space-y-3" data-tour="journalz-entries">
         {entries.length === 0 && (
           <p className="text-sm text-white/60">
-            {view === "tagged"
-              ? "Nobody has shared an entry you're in yet."
-              : "Nothing kept yet. Today is as good a day as any."}
+            {emptyLine({ view, filtered: narrowed({ q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person, has }) })}
           </p>
         )}
         {entries.map((e) => (
@@ -763,6 +783,17 @@ export default function JournalZ() {
             <OpenIn entry={e} busy={!!opening} onGo={(d) => openIn(e, d)} />
           </article>
         ))}
+        {/* The list used to stop at the newest page with no sign of the rest. Said, and one press away. */}
+        {data?.more && (
+          <div className="space-y-1.5 text-center" data-tour="journalz-older">
+            <p className="text-[11px] text-white/60">
+              {showingLine({ shown: entries.length, more: true, kept: data.entries_kept,
+                             filtered: narrowed({ q, tag, mood, shelf, starred: starredOnly, day: dayFilter, place, person, has }) })}
+              {data.older_note ? ` ${data.older_note}` : ""}
+            </p>
+            <button className="pill" onClick={loadOlder} disabled={olderBusy}>{olderLabel({ busy: olderBusy })}</button>
+          </div>
+        )}
       </div>
 
       {/* ---- the share quote: the price and the people, before either ----- */}
