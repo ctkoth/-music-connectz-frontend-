@@ -5,6 +5,7 @@ import Root from "./Root.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import { listenForAppReturn } from "./externalAuth.js";
+import { installAppShare } from "./appShare.js";
 import { startAutoMemo } from "./autoMemo.js";
 import { startDownloadWatch } from "./downloadWatch.js";
 import { startEmojiPad } from "./emojiPad.js";
@@ -19,6 +20,8 @@ guardDomForTranslators();
 
 // A Facebook/Spotify login run in a Chrome tab comes back as a deep link.
 listenForAppReturn();
+// The APK's WebView has no share sheet of its own.
+installAppShare();
 startAutoMemo();
 startDownloadWatch();
 startEmojiPad();

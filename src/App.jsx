@@ -23,6 +23,7 @@ import StorageNotice from "./components/StorageNotice.jsx";
 import { useSessionHoldState } from "./useSessionHold.js";
 import { clearSessionHold, seedSessionHold } from "./sessionHold.js";
 import LangPicker from "./components/LangPicker.jsx";
+import AppAddressBar from "./components/AppAddressBar.jsx";
 import JoinBar from "./components/JoinBar.jsx";
 import { protectNames } from "./autoTranslate.js";
 import { useAuth } from "./auth/AuthContext.jsx";
@@ -462,6 +463,9 @@ function TrialOrApp({ tabKey, children }) {
   const to = trialPathFor(tabKey, doors, here.search, here.hash);
   // A Sonday form link opened signed out: sign in (or join), then land back on the form, not the home screen.
   if (!to && tabKey === "sonday" && /[?&]form=[\w-]{8,32}(&|$)/.test(here.search)) setLanding(`${here.pathname}${here.search}`);
+  // A shared tab link opened signed out: land on it after signing in. Only for the address the page was opened on
+  // ("default"), so logging out on a tab does not send the next sign-in back to it.
+  else if (!to && here.key === "default") setLanding(`${here.pathname}${here.search}`);
   return <Navigate to={to || "/login"} replace />;
 }
 
@@ -1012,7 +1016,7 @@ function Home() {
       <WidgetProvider>
       <div className="min-h-screen">
         {/* Sticky header */}
-        <header className="sticky top-0 z-50 border-b border-white/10 bg-mcz-bg/80 backdrop-blur">
+        <header className="sticky top-[var(--mcz-addr,0px)] z-50 border-b border-white/10 bg-mcz-bg/80 backdrop-blur">
         <ReturnBar />
         <UpdateNotice />
         <div
@@ -1421,7 +1425,7 @@ function GuideIcon() {
   if (useLocation().pathname.startsWith("/guide")) return null;
   return (
     <Link to="/guide" aria-label="Guide: what every app does" title="Guide: what every app does"
-       className="fixed right-2 top-2 z-[70] block h-14 w-14 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
+       className="fixed right-2 top-[calc(var(--mcz-addr,0px)+0.5rem)] z-[70] block h-14 w-14 overflow-hidden rounded-xl border border-white/20 shadow-neon hover:border-mcz-cyan/60">
       <img src="/icons/guidez.jpg" alt="" className="h-full w-full object-cover" />
     </Link>
   );
@@ -1432,6 +1436,7 @@ export default function App() {
   useEffect(() => { protectNames([user?.username, user?.display_name]); }, [user?.username, user?.display_name]);
   return (
     <Suspense fallback={<RouteFallback />}>
+    <AppAddressBar />
     {/* Signed in, the language picker is in the header. Signed out there is no header. */}
     {!user && <LangPicker corner />}
     <Routes>

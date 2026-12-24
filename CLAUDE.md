@@ -1103,6 +1103,14 @@ told apart by the `MCZDesktop/2` UA marker `desktop/main.cjs` adds).
   (the popup only needed the JavaScript origin), and Apple's Services ID needs
   the same URL as a return URL.
 
+## The APK draws its own address bar
+
+The APK's WebView has no address bar and no `navigator.share`. `AppAddressBar.jsx` (both Android shells only) shows the
+page's link (path only, never the query) with Copy, and Share where the app has a share sheet. `appShare.js` supplies
+`navigator.share` from `@capacitor/share`, so every existing share button works in an APK built with it; an older APK
+copies. **Anything new that is sticky or fixed at the top sits at `top: var(--mcz-addr, 0px)`**, or it hides under the bar.
+A tab link opened signed out on a cold load is remembered (`setLanding`) and opened after sign-in.
+
 ## RetakeRemind: the trial's way back
 
 `components/RetakeRemind.jsx` sits under the trial score: "email me this",
