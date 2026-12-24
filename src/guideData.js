@@ -50,6 +50,8 @@ export const GUIDE = [
       does: "Pick the sounds for earning, spending and levelling up. The default set is free." },
   ] },
   { heading: "🎤 Coaches and listening", rows: [
+    { icon: "🧠", name: "SongZ", tab: "songz",
+      does: "Scores one finished song the way a new listener hears it: opening, replay, identity, clip moment and release ready, with what's working, what to fix, and what if. It doesn't promise streams." },
     { icon: "🎤", name: "The voice and instrument coaches",
       does: "Each coach scores your take part by part, with the reason behind every number, what worked, what to fix, and a drill.",
       tabs: [
@@ -216,6 +218,7 @@ export const GUIDE = [
 // Each app row's registry icon key (the same key App.jsx's TABS gives that tab), so the guide can draw the app's own art
 // instead of its emoji. guide.test.mjs fails if one drifts from App.jsx. A row whose art is missing falls back to its emoji.
 export const GUIDE_ICON = {
+  songz: "songz.png",
   videoconnectz: "videoconnectz.png",
   videoz: "videoz.png",
   imagez: "imagez.png",
