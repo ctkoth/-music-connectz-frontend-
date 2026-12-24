@@ -94,10 +94,10 @@ export default function SocialConnectZ() {
         </div>
       </header>
 
-      {/* The other ways to reach people from here. InfernoZ is built (adults only, ID-checked; the server decides who sees it),
+      {/* PostZ leads: it is what people here have made. Then the other ways to reach people. InfernoZ is built (adults only, ID-checked; the server decides who sees it),
           so it is a door like the other two. */}
-      <div className="grid gap-2 sm:grid-cols-3">
-        {[["messagez", "MessageZ", "messagez.png"], ["vybez", "VybeZ", "vybez.png"], ["infernoz", "InfernoZ", "infernoz.png"]].map(([k, label, icon]) => (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[["postz", "PostZ", "postz.png"], ["messagez", "MessageZ", "messagez.png"], ["vybez", "VybeZ", "vybez.png"], ["infernoz", "InfernoZ", "infernoz.png"]].map(([k, label, icon]) => (
           <button key={k} onClick={() => goToSpot(k, `${k}:main`)}
             className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left hover:border-white/25">
             <IconImg icon={icon} alt={label} className="h-12 w-12 shrink-0 rounded-lg" />
