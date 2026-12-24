@@ -7,11 +7,13 @@ import { api } from "../api.js";
 import { fmtWeight, fromKg } from "../weightUnit.js";
 import { STEP, pctTable } from "../liftMath.js";
 import PlateCalc from "./PlateCalc.jsx";
+import { anyAvg, avgLine } from "../setRpe.js";
 
 const METRICS = {
   e1rm: { label: "Est. 1-rep max", of: (g) => g.e1rm_kg, kg: true },
   top: { label: "Top set", of: (g) => g.top?.weight_kg ?? null, kg: true },
   volume: { label: "Volume", of: (g) => (g.volume_kg > 0 ? g.volume_kg : null), kg: true },
+  rpe: { label: "Your RPE", of: (g) => g.rpe_avg ?? null, rpe: true },
   reps: { label: "Best reps", of: (g) => g.best_reps || null, kg: false },
 };
 
@@ -59,7 +61,7 @@ export default function LiftProgress({ exerciseId, side = "", unit, compact = fa
   const spec = METRICS[m];
   const points = useMemo(() => (d?.sessions || []).map((g) => ({ key: g.session_id, date: g.date, v: spec.kg ? fromKg(spec.of(g), unit) : spec.of(g),
     raw: spec.of(g), top: g.top ? `${g.top.reps} × ${fmtWeight(g.top.weight_kg, unit)}` : "" })).filter((p) => p.raw != null), [d, m, unit]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fmtPt = (v) => (spec.kg ? `${Math.round(v * 10) / 10} ${unit}` : `${v} reps`);
+  const fmtPt = (v) => (spec.kg ? `${Math.round(v * 10) / 10} ${unit}` : spec.rpe ? `RPE ${v}` : `${v} reps`);
 
   if (d === undefined) return <p className="text-[11px] text-white/40">Loading progress…</p>;
   if (d === null) return <p className="text-[11px] text-white/45">Progress didn't load. Nothing else is affected.</p>;
@@ -74,7 +76,7 @@ export default function LiftProgress({ exerciseId, side = "", unit, compact = fa
   return (
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="What to chart">
-        {Object.entries(METRICS).filter(([k]) => (d.weighted ? k !== "reps" : k === "reps")).map(([k, v]) => (
+        {Object.entries(METRICS).filter(([k]) => (k === "rpe" ? anyAvg(d.sessions) : d.weighted ? k !== "reps" : k === "reps")).map(([k, v]) => (
           <button key={k} type="button" role="radio" aria-checked={m === k} onClick={() => setMetric(k)}
                   className={`rounded-full border px-2 py-0.5 ${m === k ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/60"}`}>{v.label}</button>
         ))}
@@ -88,6 +90,7 @@ export default function LiftProgress({ exerciseId, side = "", unit, compact = fa
         <span>Most reps in a set: <b className="text-white">{best.reps}</b></span>
       </div>
       {d.weighted && <p className="text-[11px] text-white/45">{d.rule}</p>}
+      {m === "rpe" && <p className="text-[11px] text-white/45">{avgLine([...d.sessions].reverse().find((g) => g.rpe_avg != null)) || "No set rated yet"} (latest session with a rating). It is your own number: it moves no record, rating or badge.</p>}
       {!compact && e1 != null && (
         <details className="rounded bg-white/5 p-2">
           <summary className="cursor-pointer text-white/70">% of your estimated max</summary>
