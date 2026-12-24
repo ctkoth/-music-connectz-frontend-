@@ -4774,5 +4774,6 @@ Backend first (`bodiez_rest.py`; its CLAUDE.md has the rules). `src/liftRest.js`
   it on the clock with **Use the workout's (1:30)**, and the goal and preset choices say they are for lifts without one. The steps, range and note are the server's; an older server sends none and neither control is drawn.
 - **−15 s, +15 s and Skip rest move THIS rest only** (`nudge` belongs to one set) and are the device's. Skipping marks the set as alerted, so ending a rest early never beeps; changing the setting on a finished rest does not start its clock again. The booked beep, the hidden-tab title and the
   session bar follow the same `target`.
+- **Every set is still a rest and a superset still never shortens one (Corey's call).** With no rest of its own a lift gets the workout's on every set, as before; only a number the member set, or a nudge they press, changes it (`restBeep.test.mjs` pins both).
 - **A routine's estimated length uses each lift's own rest** and its note says so. The end-of-session line reads "the rests you set average 2:20" when any were the member's.
 - Driven at 412px against the real stack: 3:00 on one lift and the workout's on the other, +15, −15 kept as always, skip, given back, a reload, the report; no sideways scroll, no console errors. Not checked: the beep by ear after a nudge, a real phone, Safari. **Merge the backend first.**

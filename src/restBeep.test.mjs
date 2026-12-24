@@ -1,3 +1,4 @@
+import { restTarget } from "./liftRest.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -144,7 +145,12 @@ test("the rest length is one number: first set, last set and every set of a supe
   const src = readFileSync(new URL("./apps/BodieZ.jsx", import.meta.url), "utf8");
   const timer = src.slice(src.indexOf("function RestTimer"), src.indexOf("function LoggerRow"));
   assert.equal((timer.match(/const target = /g) || []).length, 1, "one definition of the rest length");
-  assert.match(timer, /const target = goal\?\.rest_seconds \|\| custom;/);
+  assert.match(timer, /const workoutRest = goal\?\.rest_seconds \|\| custom;/);
+  assert.match(timer, /const target = restTarget\(own, workoutRest, nudge, last\?\.id\);/);
+  // The app never picks another length by itself: with no rest of the member's own on the lift, every set gets the workout's,
+  // and a lift that has one gets that same number on all of its sets.
+  for (const set of [1, 2, 9]) assert.equal(restTarget(null, 90, null, set), 90);
+  for (const set of [1, 2, 9]) assert.equal(restTarget(180, 90, null, set), 180);
   // `hold` (a pair's next lift) may only be read as the hint line, never to pick a different length or schedule.
   const uses = timer.split("\n").filter((l) => /\bhold\b/.test(l) && !l.includes("function RestTimer"));
   for (const l of uses) assert.ok(!/target|scheduleBeep|restClock/.test(l), `hold must not change the rest: ${l.trim()}`);
