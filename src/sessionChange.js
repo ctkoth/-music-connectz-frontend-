@@ -82,7 +82,9 @@ export function doneVsLast(vs) {
 /** "Average rest 1:20 over 5 sets — Muscle gain's target is 1:15", or "" when no rest was measured (a typed-in workout has none). */
 export function restLine(report, clock) {
   if (!report || report.avg_rest_seconds == null) return "";
-  const t = report.rest_target_seconds != null ? ` — the goal's target is ${clock(report.rest_target_seconds)}` : "";
+  // A rest the member set for a lift is the target they were resting to; the goal's figure is for lifts without one.
+  const t = report.rest_own_target_seconds != null ? ` — the rests you set average ${clock(report.rest_own_target_seconds)}`
+    : report.rest_target_seconds != null ? ` — the goal's target is ${clock(report.rest_target_seconds)}` : "";
   return `Average rest ${clock(report.avg_rest_seconds)} over ${report.rest_sets} set${report.rest_sets === 1 ? "" : "s"}${t}`;
 }
 

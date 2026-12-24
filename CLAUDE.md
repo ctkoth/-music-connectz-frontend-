@@ -4765,3 +4765,14 @@ Backend first (`lilith_logbook.py`; its CLAUDE.md has the rules and the producti
 - **Adding a task with the Logbook or Trash tab open sends it to the Inbox**, said under the form (`addsTo`). The bin on a finished task works now, and the Trash puts it back in the Logbook.
 - Driven at 412px against the real stack with 120 finished tasks: tick, reopen from the banner, second tick paid nothing, three pages, the oldest reopened, one binned, one typed on the Trash tab, a search of the whole Logbook; no sideways scroll, no console errors. Not checked: a real phone, Safari.
   **Merge the backend first**: an older server sends no `logbook` or `can_reopen`, so the tab looks as it did.
+
+## BodieZ wave: a rest time that belongs to a lift, and −15 s / +15 s / Skip on the running rest
+
+Backend first (`bodiez_rest.py`; its CLAUDE.md has the rules). `src/liftRest.js` (pure, tested), `components/LiftRest.jsx` (`useLiftRests`, one read shared by every card, the timer and the estimates).
+
+- **Two places set it, both free and saying so**: **⏱ Rest after this lift** on every logger card (`data-tour="bodiez-lift-rest"`, `data-nomemo` because it saves), and **Always rest 1:15 after Band Curl · free** on the clock, which keeps the rest as it stands, nudges included. A lift with its own rest names
+  it on the clock with **Use the workout's (1:30)**, and the goal and preset choices say they are for lifts without one. The steps, range and note are the server's; an older server sends none and neither control is drawn.
+- **−15 s, +15 s and Skip rest move THIS rest only** (`nudge` belongs to one set) and are the device's. Skipping marks the set as alerted, so ending a rest early never beeps; changing the setting on a finished rest does not start its clock again. The booked beep, the hidden-tab title and the
+  session bar follow the same `target`.
+- **A routine's estimated length uses each lift's own rest** and its note says so. The end-of-session line reads "the rests you set average 2:20" when any were the member's.
+- Driven at 412px against the real stack: 3:00 on one lift and the workout's on the other, +15, −15 kept as always, skip, given back, a reload, the report; no sideways scroll, no console errors. Not checked: the beep by ear after a nudge, a real phone, Safari. **Merge the backend first.**
