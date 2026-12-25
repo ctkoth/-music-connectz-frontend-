@@ -149,9 +149,9 @@ export const ABOUT_REST = {
     next: ["beatz", "postz", "royaltiez"],
   },
   beatz: {
-    does: "Producers list beats and artists license them, in real money. Every beat has a preview player above the Buy button, and one with no audio cannot be sold.",
-    gets: "A licensed beat, or a place to sell yours, as non-exclusive (many artists) or exclusive (one artist, then off the market).",
-    cost: "The price is on the button, and the confirm step shows your balance, the platform fee and the producer's cut before you pay.",
+    does: "Producers list beats and artists license them, in real money. Everybody hears a tagged preview; the clean files go only to whoever licensed them.",
+    gets: "The files and a written agreement that says what you may do with the beat. Or a store of your own: free, MP3, WAV, stems, unlimited and exclusive, at your prices and limits.",
+    cost: "Listening and listing are free. The price is on the button, and the confirm step shows your balance, the platform fee and the producer's cut before you pay.",
     next: ["merchz", "instrumentalconnectz", "royaltiez"],
   },
   specz: {

@@ -151,7 +151,7 @@ export default function NotificationsPanel({ isOpen, onClose }) {
                       if (t.say) return <button type="button" className={cls} onClick={() => handOff("messagez", "messagez-compose", { people: [t.say] })}>{t.label} →</button>;
                       return t.href
                         ? <a href={t.href} className={cls}>{t.label} →</a>
-                        : <button type="button" className={cls} onClick={() => { if (t.day) handOff(t.tab, t.tab, { day: t.day }); else goToSpot(t.tab); }}>{t.label} →</button>;
+                        : <button type="button" className={cls} onClick={() => { if (t.day) handOff(t.tab, t.tab, { day: t.day }); else if (t.view) handOff(t.tab, t.tab, { view: t.view }); else goToSpot(t.tab); }}>{t.label} →</button>;
                     })()}
                     <p className="text-[11px] text-white/55 mt-1">
                       {new Date(notif.created_at).toLocaleDateString("en-US", {

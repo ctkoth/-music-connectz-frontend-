@@ -4952,3 +4952,16 @@ Backend first (`breathz_mine.py`, migration 0343; its CLAUDE.md has the rules). 
 - **How long is your breath?** One long note or one long hiss, timed by the microphone: it listens to the room for 0.8 s first, and starts and stops by itself. Singing on the hiss, or hissing on the note, is said and not kept. The sound is dropped once read; only the length and how level it was are sent.
 - **There is no breath-HOLDING test, on purpose** (people faint competing with themselves), and the test never moves a rating or earns XP.
 - Driven at 412 and 320px with a synthesised voice as the microphone. **Not checked:** a real breath, a real phone, Safari, following the sound by ear.
+
+## BeatZ: a store (against BeatStars)
+
+Backend first (its CLAUDE.md has the rules, and what the old one gave away). `apps/BeatZ.jsx` is four tabs; the pieces are `components/beatz/`. `beatStore.js` (pure, tested) and `beatPrep.js` (the audio).
+
+- **One file in, everything out, on the producer's device**: tempo and key read, the tagged preview (128k) and the MP3 made, a WAV or MP3 of theirs sent as it is. A file that already lost quality is never offered as a WAV. The tag is their voice, a file, or a bell, kept on the device.
+- **It goes up as a draft and is put on sale last**, so a dropped connection leaves a draft in My beats that says what it still needs.
+- **The clean files are only in Licensed.** No screen builds an address for one.
+- **Rap over it** hands the preview (or the clean file once licensed) to Ride the beat through its own slot, `handInPlace("ridethebeat")`: "rapz" belongs to the coach's recorder on the same screen.
+- `/beat` signed out is `PublicBeatZ.jsx`: `?b=12` one beat, `?by=name` a store. Joining from it lands back on the beat.
+- **`AddMoney.jsx` is the only way to put money in a wallet in the live app** (there was none; PostZ and MerchZ said "top up in your wallet first" and pointed nowhere). It states the fee, what arrives and the ⚡ before the card page opens. Use it wherever somebody is short. Hidden on iOS with every other purchase.
+- Driven at 1280 and 320px: listed from one WAV, tag recorded, bought, the buyer's WAV byte for byte the producer's, offer, agreed price, edit, public pages. **Not checked:** a real card payment, a real voice tag, a phone, Safari, a large stems file.
+

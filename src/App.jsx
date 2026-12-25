@@ -192,6 +192,7 @@ const JournalZ = lazy(lazyRoute(() => import("./apps/JournalZ.jsx")));
 const MetZ = lazy(lazyRoute(() => import("./apps/MetZ.jsx")));
 const TunerZ = lazy(lazyRoute(() => import("./apps/TunerZ.jsx")));
 const ChordZ = lazy(lazyRoute(() => import("./apps/ChordZ.jsx")));
+const PublicBeatZ = lazy(lazyRoute(() => import("./apps/PublicBeatZ.jsx")));
 const PublicBookZ = lazy(lazyRoute(() => import("./apps/PublicBookZ.jsx")));
 const BookZ = lazy(lazyRoute(() => import("./apps/BookZ.jsx")));
 const BreathZ = lazy(lazyRoute(() => import("./apps/BreathZ.jsx")));
@@ -456,6 +457,8 @@ function TrialOrApp({ tabKey, children }) {
   if (tabKey === "lookmaxz" && !loading) return <LookSample />;
   // BookZ's address is shared as "book summaries": it opens on the page that says so and lists them, not the sign-in form.
   if (tabKey === "bookz" && !loading) return <PublicBookZ />;
+  // A producer shares a beat or their store by link, so a stranger hears it first.
+  if (tabKey === "beatz" && !loading) return <PublicBeatZ />;
   if (loading || (wantsDoors && doors === null)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-white/50">

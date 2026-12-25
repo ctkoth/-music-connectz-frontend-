@@ -143,7 +143,7 @@ export const TOOLZ_MENU = {
     {
       group: 'Release & Earn',
       apps: [
-        { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'License beats from producers, or sell your own' },
+        { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'Hear beats and license them, or sell your own' },
         { key: 'distributez', label: 'DistributeZ', color: 'cyan', desc: 'Your posts and collabs become releases — Free sends 1 a month' },
         { key: 'royaltiez', label: 'RoyaltieZ', color: 'gold', desc: 'What your releases earn, and cashing it out' },
       ]

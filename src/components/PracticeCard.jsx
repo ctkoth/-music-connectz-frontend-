@@ -7,7 +7,7 @@ import { whenHanded } from "../handoff.js";
 
 const TOOLS = {
   singz: { tour: "singz-singalong", title: "🎶 Sing along", line: "follow a melody and see your pitch on it", El: lazy(lazyRoute(() => import("./SingAlong.jsx"))) },
-  rapz: { tour: "rapz-ridethebeat", title: "🥁 Ride the beat", line: "rap over a beat and see where every syllable landed", El: lazy(lazyRoute(() => import("./RideTheBeat.jsx"))) },
+  rapz: { tour: "rapz-ridethebeat", title: "🥁 Ride the beat", line: "rap over a beat and see where every syllable landed", takes: "ridethebeat", El: lazy(lazyRoute(() => import("./RideTheBeat.jsx"))) },
   // `takes`: another part of the screen can hand this one something, which opens it.
   songz: { tour: "songz-songmap", title: "🗺️ Song map", line: "see what comes back, cut the clip, hear it opened another way", takes: "songmap", El: lazy(lazyRoute(() => import("./SongMap.jsx"))) },
 };

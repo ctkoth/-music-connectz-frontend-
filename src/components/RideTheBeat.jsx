@@ -7,7 +7,7 @@ import { renderBars } from "../daw/rack.js";
 import { encodeWav } from "../mastering/wav.js";
 import { captureMic, DELAY_KEY } from "../micCapture.js";
 import { holdScreen, mediaError, micWords, openPlainMic } from "../recorder.js";
-import { handOff } from "../handoff.js";
+import { handOff, onHandoff } from "../handoff.js";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL, shellHas } from "../standalone.js";
 import {
@@ -121,10 +121,12 @@ export default function RideTheBeat({ appKey = "rapz" }) {
     for (const d of channels) for (let i = 0; i < n; i++) mono[i] += d[i] / channels.length;
     return mono;
   };
-  const onFile = async (e) => {
+  const onFile = (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (!f) return;
+    if (f) openBeat(f);
+  };
+  const openBeat = async (f) => {
     reset();
     if (f.size > FILE_MAX) { setErr("That file is over 100 MB. Trim it to the part you want to rap over."); return; }
     setBusyWith("Finding the beat in your file…");
@@ -140,6 +142,18 @@ export default function RideTheBeat({ appKey = "rapz" }) {
       setShift(0); setSkip(0); setPick("mine");
     } catch { setErr("This browser couldn't open that file. WAV, MP3 and M4A work best."); } finally { ctx?.close().catch(() => {}); setBusyWith(""); }
   };
+  // A beat sent from BeatZ: its tagged preview, or the clean file for somebody who licensed it.
+  const opener = useRef(null);
+  opener.current = openBeat;
+  useEffect(() => onHandoff("ridethebeat", async (p) => {
+    if (!p?.url) return;
+    setBusyWith(`Opening “${p.title || "your beat"}”…`);
+    try {
+      const r = await fetch(p.url);
+      if (!r.ok) throw new Error("gone");
+      opener.current(new File([await r.blob()], p.title || "Your beat"));
+    } catch { setBusyWith(""); setErr("That beat couldn't be opened. Go back to BeatZ and press it again."); }
+  }), []);
   const feel = (times) => {
     const fit = fitBeat(downmix(file.channels, file.rate), file.rate, file.bpm * times);
     reset();

@@ -18,6 +18,9 @@ export function notifTarget(n) {
   // A new member: say hi / message them. The button opens a compose already addressed to them (the member writes the words).
   m = id.match(/^(member|dm):([A-Za-z0-9_]{3,20})$/);
   if (m) return { label: m[1] === "member" ? `Say hi to @${m[2]}` : `Message @${m[2]}`, say: m[2] };
+  // A beat sold or an offer: BeatZ, on that list.
+  if (id === "beatz:sales") return { label: "See your sales", tab: "beatz", view: "mine" };
+  if (id === "beatz:offers") return { label: "See the offer", tab: "beatz", view: "offers" };
   if (id === "breathz:go") return { label: "Breathe", tab: "breathz" };
   if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
   if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };

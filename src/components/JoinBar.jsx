@@ -22,7 +22,7 @@ export default function JoinBar() {
   const [err, setErr] = useState("");
   const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; } });
   if (import.meta.env.VITE_STANDALONE || closed || AUTH_PATHS.some((p) => pathname.startsWith(p)) || TRIAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
-  const books = pathname === "/book";     // the page is about books, so the bar is too
+  const books = pathname === "/book", beats = pathname === "/beat";     // what the page is about, the bar is too
   const close = () => { setClosed(true); try { sessionStorage.setItem(KEY, "1"); } catch { /* this view only */ } };
   return (
     <>
@@ -32,13 +32,13 @@ export default function JoinBar() {
       <div className="mx-auto flex max-w-xl flex-wrap items-center gap-2 pl-10">
         {!open ? (
           <>
-            <p className="min-w-0 flex-1 text-xs text-white/75">{books ? "Join free to hear any of these books." : "Join free👾 — post📤 your work, ask the coach🎤, collab🤝 with others and battle⚔️ them."}</p>
+            <p className="min-w-0 flex-1 text-xs text-white/75">{books ? "Join free to hear any of these books." : beats ? "Join free to license a beat, or sell your own." : "Join free👾 — post📤 your work, ask the coach🎤, collab🤝 with others and battle⚔️ them."}</p>
             <button type="button" className="neon-btn-primary !w-auto !py-2 px-4 text-xs" onClick={() => setOpen(true)}>Join free in one tap</button>
           </>
         ) : (
           <div className="w-full space-y-2 py-1">
-            <p className="text-sm font-semibold text-white">{books ? "Join free in one tap, then pick a book" : "Join free👾 in one tap — then post📤, get coached🎤, collab🤝 and battle⚔️"}</p>
-            <Suspense fallback={<p className="text-xs text-white/50">Loading sign-in…</p>}><OAuthButtons first onSuccess={() => navigate(pathname === "/" ? "/" : pathname, { replace: true })} onError={setErr} /></Suspense>
+            <p className="text-sm font-semibold text-white">{books ? "Join free in one tap, then pick a book" : beats ? "Join free in one tap, then pick a beat" : "Join free👾 in one tap — then post📤, get coached🎤, collab🤝 and battle⚔️"}</p>
+            <Suspense fallback={<p className="text-xs text-white/50">Loading sign-in…</p>}><OAuthButtons first onSuccess={() => navigate(pathname === "/" ? "/" : beats ? `${pathname}${window.location.search}` : pathname, { replace: true })} onError={setErr} /></Suspense>
             {err && <p role="alert" className="text-xs text-mcz-ember">{err}</p>}
             <button type="button" className="text-xs text-white/50 underline" onClick={() => navigate("/register")}>Or sign up with email</button>
           </div>

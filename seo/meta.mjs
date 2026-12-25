@@ -117,6 +117,10 @@ export const STATIC_PAGES = {
     api: "/api/economy/bookz/public/",
     body: bookBody,
   },
+  "/beat": {
+    title: "BeatZ: Beats to License for Your Songs | Music ConnectZ",
+    description: "Hear beats from independent producers and license them: MP3, WAV, stems or exclusive, with every limit written down and an agreement you keep. Free to listen.",
+  },
   "/tool/metz": {
     title: "Free Online Metronome — MetZ | Music ConnectZ",
     description: "A free, no-account online metronome for practice. Set the tempo and keep time.",

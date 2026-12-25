@@ -4,6 +4,7 @@ import ShopList from "../components/ShopList.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, ShoppingBag, Trash2, Undo2 } from "lucide-react";
 import { api } from "../api.js";
+import AddMoney from "../components/AddMoney.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
@@ -122,7 +123,7 @@ function MerchZInner() {
               </button>
             )}
             {!it.mine && !it.bought && money != null && money < it.price_cents && (
-              <p className="text-[11px] text-white/60">Your balance is {usd(money)} — top up in your wallet first.</p>
+              <div className="text-xs text-white/70">Your balance is {usd(money)}. <AddMoney need={it.price_cents - money} back="merch" /></div>
             )}
           </div>
         ))}

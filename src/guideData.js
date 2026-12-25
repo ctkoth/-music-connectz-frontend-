@@ -104,7 +104,7 @@ export const GUIDE = [
     { icon: "🛒", name: "MerchZ", tab: "merchz",
       does: "A creator marketplace for apparel, art, beats, sample packs and digital goods." },
     { icon: "🥁", name: "BeatZ", tab: "beatz",
-      does: "Producers list beats and artists license them for real money." },
+      does: "Hear a tagged preview of every beat, then license it as an MP3, WAV, stems or exclusive. Producers set their own prices and limits, and can take offers." },
   ] },
   { heading: "🤝 Community and people", rows: [
     { icon: "🪪", name: "ProfileZ", tab: "profilez",

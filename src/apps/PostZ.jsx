@@ -37,6 +37,7 @@ import {
   Rocket,
 } from "lucide-react";
 import { api } from "../api.js";
+import AddMoney from "../components/AddMoney.jsx";
 import { PushAsk } from "../components/PushSettings.jsx";
 import { playTrack, useNowPlaying } from "../nowPlaying.js";
 import { usePinned, setPinned } from "../pinned.js";
@@ -1511,7 +1512,7 @@ function BuyBar({ post, onChanged, onFlash }) {
           </p>
           {quote.split_note && <p className="text-[11px] text-white/45">{quote.split_note}</p>}
           {quote.balance_cents < quote.price_cents ? (
-            <p className="text-mcz-ember">You're {usd(quote.price_cents - quote.balance_cents)} short — top up in your wallet first.</p>
+            <div className="text-xs"><p className="text-mcz-ember">You're {usd(quote.price_cents - quote.balance_cents)} short.</p><AddMoney need={quote.price_cents - quote.balance_cents} back="post" /></div>
           ) : (
             <div className="flex gap-2">
               <button onClick={buy} disabled={busy}
