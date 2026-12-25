@@ -16,7 +16,8 @@ import { FADE_STEPS, fadeShape } from "./fades.js";
 import { beatsBetween } from "./tempoMap.js";
 import { hiddenSpans, maskEvents } from "./overlap.js";
 import { audible, countInPlan, faderDb, lengthOf, listening, playlistOf, vcaDb } from "./session.js";
-import { buildInsert, dbToGain } from "./plugins.js";
+import { buildInsert, chainSends, dbToGain, everyInsert, gliding, hasShape, movesItself, sidechainsOf } from "./plugins.js";
+import { earsOf } from "./ears.js";
 import { encodeWav } from "../mastering/wav.js";
 import { FX_STEP, fxParamsAt, laneOf, reads, readsFx, schedule } from "./automation.js";
 import { limiterWorkletSource } from "./limiterDsp.js";
@@ -39,7 +40,7 @@ registerProcessor("mcz-capture", Capture);`;
  *  the bounce is the same DSP as the speakers. */
 export async function loadDsp(ctx, session) {
   if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") return;
-  const all = [...(session.tracks || []).flatMap((t) => t.inserts || []), ...(session.masterInserts || []), ...(session.buses || []).flatMap((b) => b.inserts || [])];
+  const all = everyInsert([...(session.tracks || []).flatMap((t) => t.inserts || []), ...(session.masterInserts || []), ...(session.buses || []).flatMap((b) => b.inserts || [])]);
   const load = async (flag, source) => {
     try {
       const url = URL.createObjectURL(new Blob([source()], { type: "text/javascript" }));
@@ -50,6 +51,16 @@ export async function loadDsp(ctx, session) {
   if (all.some((i) => i.type === "limiter" && i.on) && !ctx.__mczLimiter) await load("__mczLimiter", limiterWorkletSource);
   if (all.some((i) => i.type === "duck" && i.on) && !ctx.__mczDuck) await load("__mczDuck", duckWorkletSource);
 }
+
+/** What a session's modulators hear, kept for as long as the session is the same one. Working it out can take a moment for a long recording, so
+ *  `play` asks for it before it reads the clock. */
+const heardBy = new WeakMap();
+function earsFor(session, buffers) {
+  if (!heardBy.has(session)) heardBy.set(session, earsOf(session, (id) => buffers.get(id)));
+  return heardBy.get(session);
+}
+/** The moment an effect is asked about: where the playhead is, and the ears of the track it is on (none, on the master or a shared bus). */
+const momentOf = (session, buffers, own, sec) => ({ sec, bpm: session.bpm, ears: earsFor(session, buffers)(own) });
 
 let seq = 0;
 const srcId = () => `s${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -94,9 +105,11 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
   // The master bus: the master fader, then the master track's own effects, then the speakers (and the bounce).
   const masterNodes = [];
   let out = master;
+  const racks = [];         // the effects that belong to no track: { find(session) -> the effect as it is now, node }
   for (const ins of session.masterInserts || []) {
-    const node = buildInsert(ctx, ins, { bpm: session.bpm });
+    const node = buildInsert(ctx, ins, { bpm: session.bpm, at: momentOf(session, buffers, null, from) });
     if (node.dispose) disposers.push(node.dispose);
+    racks.push({ find: (s) => (s.masterInserts || []).find((i) => i.id === ins.id), node });
     out.connect(node.input); out = node.output; masterNodes.push(node.input, node.output);
   }
   // The speakers hear `final`: the mix through `mainGate`, and — live only — the AFL/PFL listen bus. A bounce has no listen bus
@@ -114,8 +127,9 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
   for (const b of session.buses || []) {
     const input = ctx.createGain(); let tail = input;
     for (const ins of b.inserts || []) {
-      const node = buildInsert(ctx, ins, { bpm: session.bpm });
+      const node = buildInsert(ctx, ins, { bpm: session.bpm, at: momentOf(session, buffers, null, from) });
       if (node.dispose) disposers.push(node.dispose);
+      racks.push({ find: (s) => (s.buses || []).find((x) => x.id === b.id)?.inserts?.find((i) => i.id === ins.id), node });
       tail.connect(node.input); tail = node.output; masterNodes.push(node.input, node.output);
     }
     const lvl = ctx.createGain(); lvl.gain.value = dbToGain(b.level || 0);
@@ -124,7 +138,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
   }
   // A track that triggers another's ducker is built even when muted or not soloed (its fader is at zero, so it is not heard),
   // so the ducking is the same live, in a solo and in the bounce.
-  const triggers = new Set(session.tracks.flatMap((t) => (t.inserts || []).filter((i) => i.type === "duck" && i.on && i.source).map((i) => i.source)));
+  const triggers = new Set(session.tracks.flatMap((t) => (t.inserts || []).flatMap(sidechainsOf)));
   const sums = {};
   const building = live ? session.tracks : session.tracks.filter((x) => heard.has(x.id) || triggers.has(x.id));
   for (const t of building) { sums[t.id] = ctx.createGain(); }
@@ -133,10 +147,12 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     sum.gain.value = t.invert ? -1 : 1;   // polarity: the same sound upside down, set from the timing check
     let tail = sum;
     const fx = [];
+    // What the chains of a split send to the shared effects, one gate a bus. The gates move with the track's fader, so a muted track sends nothing.
+    const gates = Object.fromEntries([...new Set((t.inserts || []).flatMap(chainSends))].filter((id) => buses[id]).map((id) => { const x = ctx.createGain(); x.connect(buses[id]); masterNodes.push(x); return [id, x]; }));
     for (const ins of t.inserts || []) {
-      const node = buildInsert(ctx, ins, { bpm: session.bpm, live, sidechain: ins.type === "duck" ? sums[ins.source] || null : null });
+      const at = momentOf(session, buffers, t.id, from), node = buildInsert(ctx, ins, { bpm: session.bpm, live, sums, buses: gates, at, auto: t.auto });
       if (node.dispose) disposers.push(node.dispose);
-      if (ins.on) { fx.push({ id: ins.id, node }); if (readsFx(t)) node.update(fxParamsAt(t, ins, from, session.bpm)); }
+      if (ins.on) { fx.push({ id: ins.id, node }); if (readsFx(t)) node.update(fxParamsAt(t, ins, from, session.bpm, at.ears), ins, at); }
       tail.connect(node.input);
       tail = node.output;
     }
@@ -144,8 +160,9 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
     const pan = ctx.createStereoPanner();
     // A lane that is on and has points IS the fader / pan knob; otherwise the static value.
     // A VCA moves the fader by its group's dB, and scales a volume lane by the same amount.
-    if (reads(t, "volume")) schedule(fader.gain, "volume", laneOf(t, "volume"), from, t0, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
-    else fader.gain.value = heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0;
+    const levels = [fader, ...Object.values(gates)].map((x) => x.gain);
+    if (reads(t, "volume")) levels.forEach((g) => schedule(g, "volume", laneOf(t, "volume"), from, t0, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0));
+    else levels.forEach((g) => { g.value = heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0; });
     if (reads(t, "pan")) schedule(pan.pan, "pan", laneOf(t, "pan"), from, t0);
     else pan.pan.value = t.pan;
     tail.connect(fader).connect(pan);
@@ -170,7 +187,7 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       const sg = ctx.createGain(); sg.gain.value = amt / 100;
       pan.connect(sg); sg.connect(buses[bid]); masterNodes.push(sg);
     }
-    tracks[t.id] = { fader, pan, meter, sum, afl, pfl, fx };
+    tracks[t.id] = { fader, gates: Object.values(gates), pan, meter, sum, afl, pfl, fx };
     const hidden = hiddenSpans(playlistOf(t).regions, session.overlap);       // the clip on top hides the one under it (overlap.js)
     for (const r of playlistOf(t).regions) {
       if (r.mute) continue;                 // a muted clip stays on the track and plays nothing (the bounce is this same graph)
@@ -226,34 +243,49 @@ export function buildGraph(ctx, session, buffers, { from = 0, t0 = ctx.currentTi
       sources.push(s);
     }
   }
-  const G = { master, out: final, mainGate, masterNodes, tracks, sources, disposers, session, from, t0 };
-  // Effect lanes (automation.js): stepped every FX_STEP. Live by a timer that reads the session setLive last gave it, so a
-  // point drawn while it plays is heard; in a bounce by pausing the render at the same instants. Only when a lane reads.
-  if (building.some(readsFx)) {
-    if (live) {
-      const tick = () => { const now = ctx.currentTime; if (now >= G.t0) applyFx(G, G.from + (now - G.t0)); };
-      const timer = setInterval(tick, FX_STEP * 1000);
-      disposers.push(() => clearInterval(timer));
-    } else if (typeof ctx.suspend === "function" && Number.isFinite(ctx.length)) {
-      const end = ctx.length / ctx.sampleRate;
-      for (let k = 1; k * FX_STEP < end; k++) {
-        const at = k * FX_STEP;
-        ctx.suspend(at).then(() => { applyFx(G, from + (at - t0)); ctx.resume(); }).catch(() => { /* past the end */ });
-      }
-    }
+  const G = { master, out: final, mainGate, masterNodes, tracks, sources, disposers, session, from, t0, buffers, racks };
+  // Lanes and modulators move an effect in steps of FX_STEP, each one a ramp to where the setting has to be at the end of it. A bounce knows all
+  // of it beforehand and lays it out in one go, pausing only for the few settings that are a curve and can't ramp. Live, the next moment is laid
+  // out over and over from the session as it is now, so a point drawn while it plays is heard, and a hit is met on time however busy the page is.
+  const lay = (at, k0, count) => { for (let k = k0; k < k0 + count; k++) gliding({ from: at + k * FX_STEP, to: at + (k + 1) * FX_STEP, first: live && k === k0, ahead: !live }, () => applyFx(G, from + (at + (k + 1) * FX_STEP - t0))); };
+  if (live) {
+    // From the first step that hasn't begun, on the same steps the bounce uses.
+    const tick = () => { const soon = ctx.currentTime + 0.01 - G.t0; if (soon >= -LAY_EVERY) lay(G.t0, Math.max(0, Math.ceil(soon / FX_STEP)), LAY_AHEAD); };
+    const timer = setInterval(tick, LAY_EVERY * 1000);
+    disposers.push(() => clearInterval(timer));
+    if (moves(session)) lay(t0, 0, LAY_AHEAD);
+  } else if (moves(session) && Number.isFinite(ctx.length)) {
+    // A few seconds at a time and one stretch ahead: the browser slows to a crawl over a list of ramps as long as a song.
+    const steps = Math.ceil(ctx.length / ctx.sampleRate / FX_STEP), pause = (k, fn) => ctx.suspend(k * FX_STEP).then(() => { fn(); ctx.resume(); }).catch(() => { /* past the end */ });
+    const bends = everyInsert([...building.filter(readsFx).flatMap((t) => t.inserts), ...racks.map((r) => r.find(session)).filter(movesItself)]).some(hasShape), stops = typeof ctx.suspend === "function";
+    lay(0, 0, stops ? Math.min(steps, 2 * STRETCH) : steps);
+    if (stops) for (let k = bends ? 1 : STRETCH; k < steps; k += bends ? 1 : STRETCH) pause(k, () => {
+      if (k % STRETCH === 0 && k + STRETCH < steps) lay(0, k + STRETCH, Math.min(STRETCH, steps - k - STRETCH));
+      if (bends) gliding({ shapes: true }, () => applyFx(G, from + (k * FX_STEP - t0)));
+    });
   }
   return G;
 }
+const STRETCH = 320;                               // steps a bounce lays out at a time: four seconds
+const LAY_EVERY = 0.05, LAY_AHEAD = 14;            // seconds between looks, and steps laid out at each: three looks' worth, so a late one leaves no gap
+/** Does anything in the session move an effect by itself? */
+const moves = (s) => s.tracks.some(readsFx) || [...(s.masterInserts || []), ...(s.buses || []).flatMap((b) => b.inserts || [])].some(movesItself);
 
-/** Put every reading effect lane's value at timeline second `sec` on its effect. */
+/** Put everything that moves by itself where it has to be at timeline second `sec`. */
 function applyFx(G, sec) {
-  for (const t of G.session.tracks) {
+  const s = G.session;
+  for (const t of s.tracks) {
     const n = G.tracks[t.id];
     if (!n?.fx?.length || !readsFx(t)) continue;
+    const at = momentOf(s, G.buffers, t.id, sec);
     for (const { id, node } of n.fx) {
       const ins = (t.inserts || []).find((i) => i.id === id);
-      if (ins) node.update(fxParamsAt(t, ins, sec, G.session.bpm));
+      if (ins) node.update(fxParamsAt(t, ins, sec, s.bpm, at.ears), ins, at);
     }
+  }
+  for (const { find, node } of G.racks) {
+    const ins = find(s);
+    if (movesItself(ins)) { const at = momentOf(s, G.buffers, null, sec); node.update(fxParamsAt(null, ins, sec, s.bpm, at.ears), ins, at); }
   }
 }
 
@@ -417,8 +449,10 @@ export function createDaw() {
     const c = audio();
     if (c.state !== "running") await c.resume();
     stopSources();
-    const t0 = c.currentTime + 0.06;
     await loadDsp(c, session);
+    // Whatever a modulator listens to is listened to now, so that nothing slow happens between reading the clock and starting the sound.
+    for (const t of session.tracks) if (readsFx(t)) for (const ins of t.inserts) if (ins.on !== false) fxParamsAt(t, ins, from, session.bpm, earsFor(session, buffers)(t.id));
+    const t0 = c.currentTime + 0.06;
     graph = buildGraph(c, session, buffers, { from, t0, live: true });
     masterMeter = c.createAnalyser();
     masterMeter.fftSize = 1024;
@@ -456,10 +490,16 @@ export function createDaw() {
     // Effect settings reach a playing session through each effect's own update (Workspace skips the restart when only
     // settings changed); a reading lane wins over the knob, as a fader lane wins over the fader.
     for (const t of session.tracks) {
+      if (readsFx(t)) continue;                     // the next look lays it out
+      const at = momentOf(session, buffers, t.id, pos);
       for (const { id, node } of g.tracks[t.id]?.fx || []) {
         const ins = (t.inserts || []).find((i) => i.id === id);
-        if (ins) node.update(readsFx(t) ? fxParamsAt(t, ins, pos, session.bpm) : ins.params);
+        if (ins) node.update(ins.params, ins, at);
       }
+    }
+    for (const { find, node } of g.racks) {         // the master's and the shared effects', the same way
+      const ins = find(session);
+      if (ins && ins.on !== false && !movesItself(ins)) node.update(ins.params, ins, momentOf(session, buffers, null, pos));
     }
     const heard = new Set(audible(session).map((t) => t.id));
     const lis = listening(session), now = ctx.currentTime;
@@ -470,8 +510,10 @@ export function createDaw() {
       if (!n) continue;
       // An automated param is re-laid from where playback is now, so a point drawn or a lane
       // switched off while it plays is heard at once; the rest glide to their static value.
-      if (reads(t, "volume")) schedule(n.fader.gain, "volume", laneOf(t, "volume"), pos, now, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
-      else { hold(n.fader.gain, now); n.fader.gain.setTargetAtTime(heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0, now, 0.01); }
+      for (const { gain: lvl } of [n.fader, ...n.gates]) {
+        if (reads(t, "volume")) schedule(lvl, "volume", laneOf(t, "volume"), pos, now, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
+        else { hold(lvl, now); lvl.setTargetAtTime(heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0, now, 0.01); }
+      }
       if (n.afl) n.afl.gain.setTargetAtTime(lis && lis.mode === "afl" && lis.ids.has(t.id) ? 1 : 0, now, 0.01);
       if (n.pfl) n.pfl.gain.setTargetAtTime(lis && lis.mode === "pfl" && lis.ids.has(t.id) ? 1 : 0, now, 0.01);
       if (n.sum) n.sum.gain.setValueAtTime(t.invert ? -1 : 1, now);
@@ -517,8 +559,8 @@ export function createDaw() {
    *  or the effect is not in the live graph. Free, and never part of the bounce. */
   function readInsert(insertId) {
     if (!graph) return null;
-    let node = null;
-    for (const n of Object.values(graph.tracks)) { const hit = n.fx?.find((f) => f.id === insertId); if (hit) { node = hit.node; break; } }
+    const tops = [...Object.values(graph.tracks).flatMap((n) => n.fx || []), ...graph.racks.map(({ find, node }) => ({ id: find(graph.session)?.id, node }))];
+    const node = tops.find((f) => f.id === insertId)?.node || tops.map((f) => f.node.inside?.(insertId)).find(Boolean);
     if (!node) return null;
     const out = { reduction: typeof node.reduction === "function" ? node.reduction() : null };
     if (node.spectrum) {
@@ -527,6 +569,13 @@ export function createDaw() {
       out.bins = bins; out.sampleRate = an.context.sampleRate; out.fftSize = an.fftSize;
     }
     return out;
+  }
+
+  /** An effect's settings as they are at this moment, its lanes and modulators in: what the marks under the sliders show. Null while nothing plays. */
+  function movedNow(insert, own) {
+    if (!graph || !playing) return null;
+    const s = graph.session, sec = position() ?? 0, t = s.tracks.find((x) => x.id === own) || null;
+    return fxParamsAt(t, insert, sec, s.bpm, earsFor(s, buffers)(t ? own : null));
   }
 
   function meters() {
@@ -789,7 +838,7 @@ export function createDaw() {
   const outputCanChange = () => typeof (typeof AudioContext !== "undefined" ? AudioContext.prototype.setSinkId : undefined) === "function";
   return {
     inputMeter, monitorOn, monitorOff, setOutput, setLatencyMode, latencyMode, outputCanChange, audioInfo, testTone, context: () => audio(),
-    decode, adopt, countIn, play, stop, position, setLive, openStrips, closeStrips, meters, readInsert, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
+    decode, adopt, countIn, play, stop, position, setLive, openStrips, closeStrips, meters, readInsert, movedNow, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
     buffer: (id) => buffers.get(id), peaks: (id) => peaks.get(id), isPlaying: () => !!playing, isRecording: () => !!rec?.parts,
     sampleRate: () => ctx?.sampleRate || 48000,
   };

@@ -39,6 +39,7 @@ import { savePad, openPad, renamePad, deletePad } from "./scratch.js";
 import { moveSection, duplicateSection, deleteSectionWithMusic, appendSection, addSection, updateSection, removeSection, sectionProblem } from "./arranger.js";
 import { loopById, renderLoop, loopFileName } from "./loopRender.js";
 import { STARTERS, chainNeedsStatz, chainToInserts } from "./tonePresets.js";
+import { presses, watchPresses } from "./press.js";
 import { PLUGINS } from "./plugins.js";
 import CoachMix from "../components/CoachMix.jsx";
 import SendToCoach from "../components/SendToCoach.jsx";
@@ -201,6 +202,8 @@ export default function Workspace({ workflow }) {
   useEffect(() => () => setProjectBpm(null), []);
   // Effects on a track, or on the master track (the pseudo-track id "__master").
   const setInserts = (id, list) => {
+    const rack = (s) => (id === "__master" ? s.masterInserts : String(id).startsWith("__bus:") ? (s.buses || []).find((b) => b.id === id.slice(6))?.inserts : s.tracks.find((t) => t.id === id)?.inserts) || [];
+    const turned = onlySettingsChanged(rack(sRef.current), list), tr = sRef.current.tracks.find((t) => t.id === id);
     commit((s) => {
       if (id === "__master") return setSession(s, { masterInserts: cleanInserts(list) });
       if (String(id).startsWith("__bus:")) { const bid = id.slice(6); return setSession(s, { buses: (s.buses || []).map((b) => (b.id === bid ? { ...b, inserts: cleanInserts(list) } : b)) }); }
@@ -208,8 +211,7 @@ export default function Workspace({ workflow }) {
     });
     // Turning a knob while it plays reaches the effect live (engine setLive) and, with Write on, is written to that setting's
     // lane; anything that changes WHICH effects run (added, removed, bypassed, reordered, bands) rebuilds the playback.
-    const tr = sRef.current.tracks.find((t) => t.id === id);
-    if (tr && onlySettingsChanged(tr.inserts, list)) { if (playing) recordFxWrite(tr, list); return; }
+    if (turned) { if (tr && playing) recordFxWrite(tr, list); return; }
     restartIfPlaying();
   };
   // Send buses: a shared reverb or delay many tracks can feed by an amount (the Pro Tools "aux" idea).
@@ -343,16 +345,20 @@ export default function Workspace({ workflow }) {
   const headRef = useRef(0);
 
   const put = (s) => { sRef.current = s; setRaw(s); };
+  // One press is one step (press.js): a dragged fader is one Undo, not one for every value on the way.
+  const press = useRef(null);
+  if (!press.current) press.current = presses();
+  useEffect(() => watchPresses(press.current), []);
   const commit = useCallback((fn) => {
     const next = fn(sRef.current);
     if (next === sRef.current) return;
-    past.current = [...past.current, sRef.current].slice(-undoCapRef.current);
+    if (!press.current.joins() || !past.current.length) past.current = [...past.current, sRef.current].slice(-undoCapRef.current);
     future.current = [];
     put(next);
     bump((n) => n + 1);
   }, []);
-  const undo = () => { if (!past.current.length) return; future.current = [sRef.current, ...future.current]; put(past.current.pop()); bump((n) => n + 1); };
-  const redo = () => { if (!future.current.length) return; past.current = [...past.current, sRef.current]; put(future.current.shift()); bump((n) => n + 1); };
+  const undo = () => { press.current.forget(); if (!past.current.length) return; future.current = [sRef.current, ...future.current]; put(past.current.pop()); bump((n) => n + 1); };
+  const redo = () => { press.current.forget(); if (!future.current.length) return; past.current = [...past.current, sRef.current]; put(future.current.shift()); bump((n) => n + 1); };
 
   // ---- the device: sessions and their audio ----
   // This device's sessions, plus the ones kept on the account (made on another device, or newer there). A failed
@@ -2517,7 +2523,7 @@ export default function Workspace({ workflow }) {
                     onClick={() => commit((s) => setSession(s, { overlap: s.overlap === "top" ? "mix" : "top" }))}>
               {session.overlap === "top" ? "🗂 Top clip hides" : "🗂 Overlaps both play"}
             </button>
-            <label className="flex items-center gap-1 text-white/60">Grid
+            <label className="flex flex-wrap items-center gap-1 text-white/60">Grid
               <button type="button" aria-pressed={session.snap !== false} title="Snap clicks on the timeline and new markers to the grid"
                       className={`rounded-lg border px-2 py-1 ${session.snap !== false ? "border-mcz-cyan bg-mcz-cyan/20 text-white" : "border-white/15 text-white/55"}`}
                       onClick={() => commit((s) => setSession(s, { snap: s.snap === false }))}>🧲 Snap {session.snap !== false ? "on" : "off"}</button>
@@ -2729,6 +2735,7 @@ export default function Workspace({ workflow }) {
           </div>
         )}
         <EditWindow
+          bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
           session={session} daw={daw} zoom={zoom} onZoom={(f) => setZoom((z) => clampZoom(z * f))} trackSizeKey={trackSizeKey} punchArmed={punchOn && !!session.loop} selected={selected} onSelect={setSelected} onSeek={seekClick} onJump={seek} playhead={playhead}

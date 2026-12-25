@@ -15,6 +15,7 @@ import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
 import InsertEditor from "./InsertEditor.jsx";
+import { RackContext } from "./rackContext.js";
 import TrackPitch from "./TrackPitch.jsx";
 import { moveItem, stepItem } from "./reorder.js";
 import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
@@ -154,7 +155,7 @@ export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null, onEditNotes = null,
-  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade,
+  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade, bands,
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -215,7 +216,7 @@ export default function EditWindow({
                 </button>
                 {!dense && <div className="min-w-0 flex-1"><TonePicker compact tones={tones} inserts={t.inserts || []} onApply={(list) => onInserts(t.id, list)} trackName={t.name} statzOk={statzOk} /></div>}
                 {fx?.id === t.id && (
-                  <Popover rect={fx.rect} onClose={() => setFx(null)} label={`${t.name} effects`}>
+                  <Popover rect={fx.rect} onClose={() => setFx(null)} label={`${t.name} effects`} width={editFx?.owner === t.id ? 348 : 288}>
                     <p className="font-semibold text-white/80">{t.emoji} {t.name} effects</p>
                     {(t.inserts || []).length === 0 && <p className="text-white/60">No effects yet. Pick a preset chain below, or add one effect at a time.</p>}
                     <ul className="space-y-1">
@@ -253,7 +254,11 @@ export default function EditWindow({
                           <button type="button" className="rounded border border-white/20 px-1.5 text-[10px] text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[i.type]?.label}`} onClick={() => onInserts(t.id, t.inserts.filter((_, k) => k !== n))}>Remove</button>
                         </li>
                         {editFx?.owner === t.id && editFx?.id === i.id && (
-                          <li className="list-none"><InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} read={daw.readInsert} /></li>
+                          <li className="list-none">
+                            <RackContext.Provider value={{ tracks: session.tracks, buses: session.buses || [], own: t.id, pro: !!statzOk, movedNow: daw.movedNow }}>
+                              <InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} bands={bands} read={daw.readInsert} />
+                            </RackContext.Provider>
+                          </li>
                         )}
                         </Fragment>
                       ))}

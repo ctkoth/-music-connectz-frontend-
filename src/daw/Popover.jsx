@@ -17,10 +17,12 @@ export default function Popover({ rect, onClose, label, width = 288, room = 260,
   const vw = window.innerWidth, vh = window.innerHeight;
   const w = Math.min(width, vw - 16);
   const left = Math.max(8, Math.min(rect.left, vw - w - 8));
-  const top = Math.max(8, Math.min(rect.bottom + 4, vh - room));
+  // Under the button while there is a good stretch of room there, otherwise on whichever side has more; the whole height when neither has enough.
+  const below = vh - rect.bottom - 12, above = rect.top - 12, up = below < 440 && above > below;
+  const place = Math.max(below, above) < room ? { top: 8, maxHeight: vh - 16 } : up ? { bottom: vh - rect.top + 4, maxHeight: above } : { top: rect.bottom + 4, maxHeight: below };
   return createPortal(
     <div ref={box} role="dialog" aria-label={label} className="fixed z-[70] space-y-2 overflow-y-auto rounded-lg border border-white/20 bg-[#12121c] p-3 text-xs text-white shadow-2xl"
-         style={{ left, top, width: w, maxHeight: vh - top - 8 }}>
+         style={{ left, width: w, ...place }}>
       {children}
     </div>, document.body);
 }

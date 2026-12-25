@@ -317,9 +317,15 @@ export function chainToInserts(chain) {
   return cleanInserts((Array.isArray(chain) ? chain : []).map((c) => ({ ...c, id: newInsert(c?.type)?.id })));
 }
 
-/** What gets saved: the effects, their on/off and their settings — not the ids, which belong to a track. */
+/** What gets saved: the effects with everything inside them, not what belongs to one session: an effect's id, the shared effects a chain sends to, and
+ *  which other track a ducker or a modulator listens to (that one is asked for again: "?"). */
 export function insertsToChain(inserts) {
-  return cleanInserts(inserts).map(({ type, on, params, bands, amount, chains, patch }) => ({ type, on, params, ...(bands ? { bands } : {}), ...(chains ? { chains } : {}), ...(patch ? { patch } : {}), ...(amount != null ? { amount } : {}) }));
+  const save = ({ type, on, params, bands, amount, chains, way, strip, patch, mods, expr }) => ({
+    type, on, params, ...(bands ? { bands } : {}), ...(amount != null ? { amount } : {}), ...(expr != null ? { expr } : {}), ...(way ? { way } : {}),
+    ...(chains ? { chains: chains.map((c) => c.map(save)) } : {}), ...(strip ? { strip: strip.map(({ mute, solo }) => ({ ...(mute ? { mute } : {}), ...(solo ? { solo } : {}) })) } : {}),
+    ...(patch ? { patch: patch.map((m) => ({ ...save(m), id: m.id, from: m.from, out: m.out })) } : {}), ...(mods ? { mods: mods.map((m) => (m.src ? { ...m, src: "?" } : m)) } : {}),
+  });
+  return cleanInserts(inserts).map(save);
 }
 
 /** How one kind's ceiling reads beside its save button. Each kind (tone, fx, master) counts on its own. */

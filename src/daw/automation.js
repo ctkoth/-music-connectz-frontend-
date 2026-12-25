@@ -14,27 +14,25 @@
 // is several nodes moved by its own `update`, so it is stepped every FX_STEP seconds — live by a timer, in the bounce by
 // suspending the render at the same instants — and the value at each step is `valueAt`, straight-line between points.
 // Settings whose change rebuilds the effect (a reverb's decay or type, a tempo sync that jumps the delay time) are not offered.
-import { PLUGINS, dbToGain } from "./plugins.js";
+import { PLUGINS, STILL, dbToGain, movesItself, usedParams } from "./plugins.js";
 import { modulated } from "./lfo.js";
 
 export const PARAMS = {
   volume: { label: "Volume", min: -60, max: 12, unit: "dB", rest: 0 },
   pan: { label: "Pan", min: -1, max: 1, unit: "", rest: 0 },
 };
-export const FX_STEP = 0.025;
-const NOT_AUTOMATABLE = new Set(["decay", "type", "sync", "mode", "slope"]);
+export const FX_STEP = 0.0125;
 
 export const fxKey = (ins, p) => `fx:${ins.type}:${ins.id}:${p}`;
 /** { type, id, p } for an effect lane's key, or null for volume / pan / junk. */
 export function parseFx(key) {
   const m = /^fx:([a-z0-9]+):([^:]+):([a-zA-Z0-9]+)$/.exec(String(key || ""));
-  if (!m || !PLUGINS[m[1]]?.params?.[m[3]] || NOT_AUTOMATABLE.has(m[3])) return null;
+  if (!m || !PLUGINS[m[1]]?.params?.[m[3]] || STILL.has(m[3])) return null;
   return { type: m[1], id: m[2], p: m[3] };
 }
 /** The settings of an effect that can carry a lane: [{ key, p, label }]. */
-export const automatable = (ins) => Object.entries(PLUGINS[ins?.type]?.params || {})
-  .filter(([p]) => !NOT_AUTOMATABLE.has(p))
-  .map(([p, sp]) => ({ key: fxKey(ins, p), p, label: `${PLUGINS[ins.type].label} · ${sp.label}` }));
+export const automatable = (ins) => usedParams(ins).filter((p) => !STILL.has(p))
+  .map((p) => ({ key: fxKey(ins, p), p, label: `${PLUGINS[ins.type].label} · ${PLUGINS[ins.type].params[p].label}` }));
 /** Range and label of any lane, built-in or effect. */
 export function specOf(param) {
   if (PARAMS[param]) return PARAMS[param];
@@ -76,15 +74,14 @@ export function cleanAuto(raw, inserts = []) {
   return out;
 }
 
-/** An effect's settings at timeline second `t`: its own, with every lane that is reading put in. */
-export function fxParamsAt(track, ins, t, bpm = 120) {
+/** An effect's settings at timeline second `t`: its own, with every lane that is reading put in, and moved by its modulators. `ears` is what they hear. */
+export function fxParamsAt(track, ins, t, bpm = 120, ears = null) {
   const q = { ...(ins.params || {}) };
   for (const a of automatable(ins)) if (reads(track, a.key)) q[a.p] = valueAt(a.key, track.auto[a.key].points, t);
-  return modulated(q, ins.mods, PLUGINS[ins.type]?.params, t, bpm);   // a live LFO moves what the lane (or the knob) says
+  return modulated(q, ins.mods, PLUGINS[ins.type]?.params, t, bpm, ears);
 }
-/** Does this track have any effect lane that is reading? */
-export const readsFx = (track) => Object.keys(track?.auto || {}).some((k) => k.startsWith("fx:") && reads(track, k))
-  || (track?.inserts || []).some((i) => i?.on !== false && i?.mods?.length);
+/** Does anything on this track move an effect by itself: a lane that is reading, or a modulator, however deep it sits? */
+export const readsFx = (track) => Object.keys(track?.auto || {}).some((k) => k.startsWith("fx:") && reads(track, k)) || (track?.inserts || []).some(movesItself);
 
 export const laneOf = (track, param) => track?.auto?.[param] || { on: true, points: [] };
 /** Is this lane what the param follows right now? */

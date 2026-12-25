@@ -12,6 +12,7 @@ import { reads } from "./automation.js";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
 import InsertEditor from "./InsertEditor.jsx";
+import { RackContext } from "./rackContext.js";
 
 const fmtDb = (v) => (v <= GAIN_DB.min ? "−∞" : `${v > 0 ? "+" : ""}${v.toFixed(1)}`);
 
@@ -43,7 +44,7 @@ function Meter({ db }) {
 
 // The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "", readInsert }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "", readInsert, own = "", session = null, movedNow }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -52,8 +53,8 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
   const [fxLocked, setFxLocked] = useState(false);
   const setInsert = (next) => onInserts(inserts.map((x) => (x.id === next.id ? next : x)));
   return (
-    // A strip widens while its EQ is open: band rows need room for "2.8 kHz" and "−6.0 dB".
-    <div className={`flex ${inserts.some((x) => x.id === open && x.type === "eq") ? "w-64" : "w-36"} shrink-0 flex-col gap-1.5 rounded-xl border border-white/10 bg-black/40 p-2 text-[10px]`}>
+    // A strip widens while an effect that needs the room is open: an EQ's band rows, a split's chains, a patch, steps to draw on.
+    <div className={`flex ${inserts.some((x) => x.id === open && (["split", "grid"].includes(x.type) || x.mods?.length)) ? "w-72" : inserts.some((x) => x.id === open && x.type === "eq") ? "w-64" : "w-36"} shrink-0 flex-col gap-1.5 rounded-xl border border-white/10 bg-black/40 p-2 text-[10px]`}>
       <div className="flex items-center gap-1">
         <span className="h-3 w-1.5 rounded" style={{ background: color }} />
         <span className="truncate font-semibold text-white">{name}</span>
@@ -73,7 +74,11 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
                 <button type="button" aria-label={`Remove ${PLUGINS[ins.type].label}`} className="text-white/55 hover:text-mcz-ember"
                         onClick={() => onInserts(inserts.filter((x) => x.id !== ins.id))}><X size={11} /></button>
               </div>
-              {open === ins.id && <InsertEditor insert={ins} onChange={setInsert} onClose={() => setOpen(null)} bands={bands} read={readInsert} />}
+              {open === ins.id && (
+                <RackContext.Provider value={{ tracks: session?.tracks || [], buses: session?.buses || [], own, pro: fxOk, movedNow }}>
+                  <InsertEditor insert={ins} onChange={setInsert} onClose={() => setOpen(null)} bands={bands} read={readInsert} />
+                </RackContext.Provider>
+              )}
             </div>
           ))}
           {inserts.length < MAX_INSERTS && (
@@ -177,7 +182,7 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
           </span>
         </div>
       )}
-      <p className="text-[11px] text-white/50">Faders, pans and effect knobs move while it plays. Double-tap a fader or pan to reset it. Every effect is built in and free.</p>
+      <p className="text-[11px] text-white/50">Faders, pans and effect knobs move while it plays. Double-tap a fader or pan to reset it. Every effect is built in; the ones under StatZ are StatZ’s to add.</p>
       {onSoloMode && (
         <div className="flex flex-wrap items-center gap-2 text-[11px]" data-tour="daw-solomode">
           <span className="text-white/60">Solo</span>
@@ -194,7 +199,7 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
       <div className="flex gap-2 overflow-x-auto pb-2">
         {session.tracks.map((t) => (
           <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} vca={vcaDb(session, t)} group={t.group} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
-                 auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands} readInsert={daw.readInsert}
+                 auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands} readInsert={daw.readInsert} own={t.id} session={session} movedNow={daw.movedNow}
                  meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
                  onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
         ))}

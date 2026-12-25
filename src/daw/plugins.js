@@ -11,13 +11,48 @@
 // where they can run apart from it. The server says this to the member (`plugin_note` on /dawz/).
 
 import { curveOf, FORMULA_EXAMPLES, MAX_EXPR } from "./formula.js";
-import { cleanMods } from "./lfo.js";
+import { cleanMods, modulated } from "./lfo.js";
 import { nativeReductionDb } from "./meters.js";
 import { bandOn, cleanBands, defaultBands, slopeQs } from "../eqbands.js";
 
 export const MAX_INSERTS = 8;
 export const MAX_GRID = 6;   // modules in one Grid patch
-export const MAX_CHAIN = 4;   // effects inside one branch of a split; a split never holds another split, so nesting is one level deep
+export const MAX_CHAIN = 8;   // effects inside one chain of a split
+export const MAX_CHAINS = 4;  // chains in one split
+export const MAX_DEPTH = 3;   // a split inside a split inside a split
+export const CHAIN_NAMES = ["A", "B", "C", "D"];
+/** What a split sends down its chains. The last two are the parts of a sound, so untouched chains add back up to exactly what went in. */
+export const SPLIT_WAYS = {
+  same: { label: "The same sound down each", chains: [2, 4], why: "Every chain gets the whole sound; what comes out is all of them together." },
+  bands: { label: "Lows, mids and highs", chains: [2, 3], why: "Each chain gets one part of the range. Left empty, they add back up to the sound." },
+  ms: { label: "Middle and sides", chains: [2, 2], why: "What both speakers share, and what they don't. A mono sound has no sides, so that chain is silent for one." },
+};
+/** Ready-made splits, all from free effects: [type, settings] for each effect of each chain. */
+export const SPLIT_STARTS = [
+  { name: "Punch underneath", why: "the sound as it is, with a squashed copy under it", way: "same", mix: 35, chains: [[], [["comp", { threshold: -38, ratio: 10, attack: 3, release: 80, makeup: 12 }]]] },
+  { name: "Echo on the highs", why: "repeats that keep the low end clear", way: "bands", low: 700, chains: [[], [["delay", { sync: 0.75, feedback: 40, mix: 30 }]]] },
+  { name: "Room on the sides", why: "a stereo sound gets a room at its edges and stays close in the middle", way: "ms", chains: [[], [["reverb", { decay: 1.6, mix: 35 }]]] },
+];
+const letters = (k) => [`level${CHAIN_NAMES[k]}`, `pan${CHAIN_NAMES[k]}`];
+export function splitStart(ins, at) {
+  const x = SPLIT_STARTS[at], base = newInsert("split");
+  return cleanInsert({ ...ins, way: x.way, strip: [], params: { ...base.params, ...(x.mix != null ? { mix: x.mix } : {}), ...(x.low ? { low: x.low } : {}) }, chains: x.chains.map((c) => c.map(([type, params]) => { const e = newInsert(type); return { ...e, params: { ...e.params, ...params } }; })) });
+}
+/** Why a split can't be shared out another way just now ("" when it can): a chain there is no room for is never dropped with effects in it. */
+export function splitProblem(ins, way) {
+  const most = SPLIT_WAYS[way].chains[1], over = (ins.chains || []).findIndex((c, k) => k >= most && c.length);
+  return over < 0 ? "" : `${SPLIT_WAYS[way].label} has room for ${most} chains. Empty ${chainName(ins.way || "same", over, ins.chains.length)} first.`;
+}
+export const resplit = (ins, way) => (splitProblem(ins, way) ? ins : { ...ins, way, chains: ins.chains.slice(0, SPLIT_WAYS[way].chains[1]) });
+/** Take one chain out. The ones after it move up, and their level, pan, switches, sends and whatever moves them come along. */
+export function removeChain(ins, k) {
+  const base = newInsert("split").params, params = { ...ins.params }, to = {};
+  for (let i = k; i < MAX_CHAINS; i++) letters(i).forEach((p, j) => { params[p] = i + 1 < MAX_CHAINS ? ins.params[letters(i + 1)[j]] : base[p]; if (i > k) to[p] = letters(i - 1)[j]; });
+  const gone = new Set(letters(k)), mods = (ins.mods || []).filter((m) => !gone.has(m.p)).map((m) => (to[m.p] ? { ...m, p: to[m.p] } : m));
+  return { ...ins, params, mods, chains: ins.chains.filter((_, i) => i !== k), strip: CHAIN_NAMES.map((_, i) => ins.strip?.[i < k ? i : i + 1] || {}) };
+}
+/** What a chain is called, by what the split sends it. */
+export const chainName = (way, k, n) => (way === "bands" ? (n > 2 ? ["Lows", "Mids", "Highs"] : ["Lows", "Highs"])[k] : way === "ms" ? ["Middle", "Sides"][k] : `Chain ${CHAIN_NAMES[k]}`);
 
 const P = (label, min, max, def, unit = "", step) => ({ label, min, max, default: def, unit, step: step ?? (max - min > 50 ? 1 : 0.1) });
 
@@ -175,8 +210,13 @@ export const PLUGINS = {
     },
   },
   split: {
-    label: "Parallel split", emoji: "🔀", what: "Sends the sound down two chains at once, A and B, and blends them back together: heavy compression in A against a clean B, or a wide reverb path beside a dry one. Put effects inside each chain; the Blend slider moves from all A to all B.",
-    params: { mix: P("Blend A ↔ B", 0, 100, 50, "%"), levelA: P("Chain A volume", -60, 12, 0, "dB"), levelB: P("Chain B volume", -60, 12, 0, "dB") },
+    label: "Split into chains", emoji: "🔀", what: "Sends the sound down two to four chains of effects at once and adds them back together. The same sound down each (heavy compression beside a clean one), or its lows, mids and highs apart, or its middle and sides. Each chain has its own level, pan, mute and solo, and can hold another split.",
+    params: {
+      mix: P("Blend A ↔ B", 0, 100, 50, "%"),
+      ...Object.fromEntries(["A", "B", "C", "D"].map((n) => [`level${n}`, P(`Chain ${n} volume`, -60, 12, 0, "dB")])),
+      ...Object.fromEntries(["A", "B", "C", "D"].map((n) => [`pan${n}`, P(`Chain ${n} pan`, -100, 100, 0, "")])),
+      low: P("Lows up to", 40, 1000, 200, "Hz"), high: P("Highs from", 1000, 12000, 3000, "Hz"),
+    },
   },
   grid: {
     label: "The Grid (patch effects together)", emoji: "🕸️", what: "A small patchable rack. Add up to six effects and choose, for each, what feeds it: the input or any effect above it. So one effect can feed two, two can feed one, and each can go to the output on its own. It is a patch of effects, not oscillators or synth modules, and there are no loops back (feedback).",
@@ -217,30 +257,58 @@ export function newInsert(type) {
   return ins;
 }
 
-/** An insert with every param present and in range; an unknown type is dropped (null). */
-export function cleanInsert(raw) {
+/** Settings that rebuild the effect or switch it over when they change, so neither a lane nor a modulator can move them. */
+export const STILL = new Set(["decay", "type", "sync", "mode", "slope"]);
+/** The settings that do something on this effect as it is set up. A split's depend on how it splits, and into how many. */
+export function usedParams(ins) {
+  const all = Object.keys(PLUGINS[ins?.type]?.params || {});
+  if (ins?.type !== "split") return all;
+  const n = ins.chains?.length || 2, way = ins.way || "same", mine = CHAIN_NAMES.slice(0, n).flatMap((c) => [`level${c}`, `pan${c}`]);
+  return all.filter((p) => (p === "mix" ? way === "same" && n === 2 : p === "low" ? way === "bands" : p === "high" ? way === "bands" && n === 3 : mine.includes(p)));
+}
+/** Those a modulator can move. */
+export const movable = (ins) => usedParams(ins).filter((p) => !STILL.has(p));
+/** A setting's value as it reads: its own name where it has one (sync: "1/8"), otherwise the number and its unit. */
+export function inWords(p, v) {
+  if (p.fmt) return p.fmt(v);
+  if (p.unit === "Hz" && Math.abs(v) >= 1000) return `${+(v / 1000).toFixed(v < 9950 ? 1 : 0)} kHz`;
+  return `${+Number(v).toFixed(Math.abs(v) < 10 ? 2 : 0)}${p.unit ? ` ${p.unit}` : ""}`;
+}
+
+/** An insert with every param present and in range; an unknown type is dropped (null). `depth` is how many splits it is inside. */
+export function cleanInsert(raw, depth = 0) {
   const spec = PLUGINS[raw?.type];
   if (!spec) return null;
   const params = Object.fromEntries(Object.entries(spec.params).map(([k, p]) => [k, clamp(num(raw.params?.[k], p.default), p.min, p.max)]));
   const out = { id: String(raw.id || newInsert(raw.type).id), type: raw.type, on: raw.on !== false, params };
   if (raw.type === "duck" && raw.source) out.source = String(raw.source).slice(0, 40);      // the track whose level triggers it
   if (raw.type === "eq") out.bands = cleanBands(Array.isArray(raw.bands) ? raw.bands : legacyEqBands(raw.params), { gain: EQ_GAIN });
-  if (raw.type === "split") out.chains = cleanChains(raw.chains);
+  if (raw.type === "split") {
+    const way = raw.way in SPLIT_WAYS ? raw.way : "same", strip = cleanStrip(raw.strip);
+    out.chains = cleanChains(raw.chains, way, depth);
+    if (way !== "same") out.way = way;
+    if (strip.some((x) => Object.keys(x).length)) out.strip = strip;
+  }
   if (raw.type === "grid") out.patch = cleanPatch(raw.patch);
   if (raw.type === "formula") out.expr = String(raw.expr ?? FORMULA_EXAMPLES[0].expr).slice(0, MAX_EXPR);
-  { const mods = cleanMods(raw.mods, spec.params); if (mods.length) out.mods = mods; }
+  { const mods = cleanMods(raw.mods, Object.fromEntries(Object.entries(spec.params).filter(([p]) => !STILL.has(p)))); if (mods.length) out.mods = mods; }
   // StatZ's blend for every effect that has no mix of its own: how much of it is heard against the untouched sound.
   const amt = clamp(num(raw.amount, 100), 0, 100);
   if (amt < 100) out.amount = amt;
   return out;
 }
 
-/** The two branches of a split: known effects only, no split inside a split, no sidechain ducker (it needs another track), at most MAX_CHAIN each. */
-export function cleanChains(raw) {
-  const two = Array.isArray(raw) ? raw : [];
-  return [0, 1].map((k) => (Array.isArray(two[k]) ? two[k] : [])
-    .filter((x) => x?.type !== "split" && x?.type !== "duck").map(cleanInsert).filter(Boolean).slice(0, MAX_CHAIN));
+/** A split's chains: as many as its way of splitting allows, known effects only, at most MAX_CHAIN in each, and splits only down to MAX_DEPTH. */
+export function cleanChains(raw, way = "same", depth = 0) {
+  const [least, most] = SPLIT_WAYS[way].chains, list = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: clamp(list.length, least, most) }, (_, k) => (Array.isArray(list[k]) ? list[k] : [])
+    .filter((x) => x?.type !== "split" || depth + 1 < MAX_DEPTH).map((x) => cleanInsert(x, depth + 1)).filter(Boolean).slice(0, MAX_CHAIN));
 }
+/** Each chain's switches and sends. Its level and pan are settings of the split, so a lane or a modulator can move them. */
+const cleanStrip = (raw) => CHAIN_NAMES.map((_, k) => {
+  const x = (Array.isArray(raw) ? raw : [])[k] || {}, sends = Object.fromEntries(Object.entries(x.sends || {}).filter(([, v]) => num(v, 0) > 0).slice(0, 8).map(([id, v]) => [String(id).slice(0, 40), clamp(num(v, 0), 0, 100)]));
+  return { ...(x.mute ? { mute: true } : {}), ...(x.solo ? { solo: true } : {}), ...(Object.keys(sends).length ? { sends } : {}) };
+});
 
 /** A Grid patch: up to MAX_GRID effects (never another Grid, a split or a ducker). Each takes its sound from "in" or from a module ABOVE it, so a patch
  *  can branch and merge but can never loop back on itself. `out` marks the modules that reach the output; with none marked the last one does. */
@@ -257,7 +325,7 @@ export function cleanPatch(raw) {
   return out;
 }
 
-export const cleanInserts = (list) => (Array.isArray(list) ? list : []).map(cleanInsert).filter(Boolean).slice(0, MAX_INSERTS);
+export const cleanInserts = (list) => (Array.isArray(list) ? list : []).map((x) => cleanInsert(x)).filter(Boolean).slice(0, MAX_INSERTS);
 
 export const dbToGain = (db) => (db <= -60 ? 0 : 10 ** (db / 20));
 
@@ -280,12 +348,56 @@ export const delaySeconds = (params, bpm) => (params.sync > 0 ? (60 / bpm) * par
 
 // ---- Web Audio -------------------------------------------------------------------------------
 
+// Lanes and modulators say where a setting is every FX_STEP. Jumping to each new value is heard as a buzz (24 dB under a tone, for a gain that
+// swings), so every node ramps to its next value over the step instead, and the ramps are laid out ahead of the sound. `gliding` is one step
+// being laid out: { from, to } on the context's clock, `first` when what was laid out after `from` is to be laid out again. `shapes` asks for
+// the opposite: only the settings that are a curve and can't ramp. Outside both, a setting is simply set.
+//
+// A ramp that has begun is never cut into: a browser asked to hold one halfway gives back the wrong value now and then, heard as a drop-out.
+let step = null;
+const lines = new WeakMap();                      // for each param, the points its ramps go through: [[when, value], …] (when 0: it was simply set)
+export function gliding(how, fn) { step = how; try { fn(); } finally { step = null; } }
+/** A filter that moves is worked out again for every block of 128 samples rather than every sample: a tenth of the work, and no difference to hear. */
+const easy = (filter) => { for (const k of ["frequency", "Q", "gain", "detune"]) try { filter[k].automationRate = "k-rate"; } catch { /* an older browser: it works harder */ } return filter; };
+const SAME_TIME = 1e-6;
+function put(v, ...params) {
+  if (step?.shapes) return;
+  for (const param of params) {
+    let line = lines.get(param);
+    if (!step) {
+      if (line && line[line.length - 1][0]) param.cancelScheduledValues(0);
+      param.value = v; lines.set(param, [[0, v]]);
+      continue;
+    }
+    if (!line) lines.set(param, line = [[0, param.value]]);
+    if (step.first && line[line.length - 1][0] > step.from + SAME_TIME) {
+      while (line.length > 1 && line[line.length - 1][0] > step.from + SAME_TIME) line.pop();
+      param.cancelScheduledValues(step.from + (step.to - step.from) / 2);
+    }
+    const [when, was] = line[line.length - 1];
+    if (Math.abs(was - v) < 1e-9) continue;                                                    // there already, and staying
+    if (Math.abs(when - step.from) > SAME_TIME) param.setValueAtTime(was, step.from);
+    param.linearRampToValueAtTime(v, step.to);
+    line.push([step.to, v]);
+    if (line.length > 80) line.splice(0, 40);
+  }
+}
+/** For a setting that is a curve: left alone while ramps are being laid out ahead of time in a bounce. */
+const shape = (fn) => { if (!step?.ahead) fn(); };
+/** The effects with such a setting: a bounce steps these as it goes. */
+export const hasShape = (ins) => ins.type === "formula" || ins.type === "prodelay";
+
+/** An effect inside another one, with its own modulators applied: `at` is { sec, bpm, ears }. */
+const movedParams = (ins, at) => modulated(ins.params, ins.mods, PLUGINS[ins.type]?.params, at?.sec || 0, at?.bpm, at?.ears);
+/** Whether anything in an effect moves by itself, at any depth. */
+export const movesItself = (ins) => ins?.on !== false && (!!ins?.mods?.length || (ins?.chains || []).some((c) => c.some(movesItself)) || (ins?.patch || []).some(movesItself));
+
 function wetDry(ctx, input, output, wetPath, mix) {
   const dry = ctx.createGain(); const wet = ctx.createGain();
   input.connect(dry).connect(output);
   wetPath.out.connect(wet).connect(output);
   input.connect(wetPath.in);
-  const set = (m) => { dry.gain.value = 1 - m / 100; wet.gain.value = m / 100; };
+  const set = (m) => { put(1 - m / 100, dry.gain); put(m / 100, wet.gain); };
   set(mix);
   return set;
 }
@@ -293,7 +405,8 @@ function wetDry(ctx, input, output, wetPath, mix) {
 /** Nodes for one insert: `{ input, output, update(params) }`. A bypassed insert is a straight wire. */
 /** `amount` (0-100, StatZ) blends an effect with the untouched sound, for the effects that have no mix of their own.
  *  50 is half as present. Effects with a mix control are blended by that control instead, so nothing is applied twice. */
-export function buildInsert(ctx, insert, opts = {}) {      // opts: { bpm, sidechain: the node carrying the sidechain track's signal }
+// opts: { bpm, live, sums: each track's sound before its effects (for a ducker), buses: the shared effects' inputs (for a chain's sends), at: { sec, bpm, ears } }
+export function buildInsert(ctx, insert, opts = {}) {
   const core = buildCore(ctx, insert, opts);
   const a = Number.isFinite(Number(insert.amount)) ? clamp(Number(insert.amount) / 100, 0, 1) : 1;
   if (a >= 1 || !insert.on || PLUGINS[insert.type]?.params?.mix) return core;
@@ -304,7 +417,38 @@ export function buildInsert(ctx, insert, opts = {}) {      // opts: { bpm, sidec
   return { ...core, input, output };
 }
 
-function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = {}) {
+/** Whether a split's chains need a pan at all. Panning makes a mono sound stereo, which moves its level by 3 dB for whatever comes after, so a split
+ *  that pans nothing is left without one. */
+const usesPans = (ins, auto) => CHAIN_NAMES.some((n) => num(ins?.params?.[`pan${n}`], 0)) || !!ins?.mods?.some((m) => m.p.startsWith("pan")) || Object.keys(auto || {}).some((k) => k.startsWith(`fx:split:${ins.id}:pan`));
+
+/** A sound in two or three bands that add back up to it: fourth-order crossovers, with the low band given the turn of phase the upper one makes. */
+function bandParts(ctx, input, n) {
+  const f = (type) => { const x = easy(ctx.createBiquadFilter()); x.type = type; x.Q.value = type === "allpass" ? Math.SQRT1_2 : cutQ(Math.SQRT1_2); return x; }, line = (...types) => types.map(f);
+  const lows = line("lowpass", "lowpass"), rest = line("highpass", "highpass"), mids = n > 2 ? line("lowpass", "lowpass") : [], highs = n > 2 ? line("highpass", "highpass") : [], turn = n > 2 ? line("allpass") : [];
+  const wire = (from, nodes) => nodes.reduce((a, b) => { a.connect(b); return b; }, from), above = wire(input, rest);
+  const feeds = n > 2 ? [wire(input, [...lows, ...turn]), wire(above, mids), wire(above, highs)] : [wire(input, lows), above];
+  const cross = (q) => {
+    const lo = clamp(num(q.low, 200), 20, 20000), hi = clamp(Math.max(lo * 1.1, num(q.high, 3000)), 20, ctx.sampleRate * 0.45);
+    put(lo, ...[...lows, ...rest].map((x) => x.frequency));
+    put(hi, ...[...mids, ...highs, ...turn].map((x) => x.frequency));
+  };
+  return { feeds, cross };
+}
+/** The middle of a stereo sound (what both sides share) and its sides (what they don't). Added together they are the sound again. */
+function midSideParts(ctx, input) {
+  const split = ctx.createChannelSplitter(2), g = (v) => { const x = ctx.createGain(); x.gain.value = v; return x; }, half = [g(0.5), g(0.5), g(0.5), g(-0.5), g(-1)], mid = ctx.createChannelMerger(2), side = ctx.createChannelMerger(2), sum = g(1), diff = g(1), wide = ctx.createGain();
+  wide.channelCount = 2; wide.channelCountMode = "explicit";                       // a mono sound is the same on both sides, not only on the left
+  input.connect(wide).connect(split);
+  split.connect(half[0], 0); split.connect(half[1], 1); half[0].connect(sum); half[1].connect(sum); sum.connect(mid, 0, 0); sum.connect(mid, 0, 1);
+  split.connect(half[2], 0); split.connect(half[3], 1); half[2].connect(diff); half[3].connect(diff); diff.connect(side, 0, 0); diff.connect(half[4]).connect(side, 0, 1);
+  return { feeds: [mid, side], cross() {} };
+}
+
+/** Finds an effect by its id among the ones inside another, at any depth. */
+const inside = (kids) => (id) => kids.find(([k]) => k === id)?.[1] || kids.map(([, n]) => n.inside?.(id)).find(Boolean) || null;
+
+function buildCore(ctx, insert, opts = {}) {
+  const { bpm = 120, live = false } = opts, sidechain = opts.sums?.[insert.source] || null;
   const input = ctx.createGain();
   const output = ctx.createGain();
   if (!insert.on) { input.connect(output); return { input, output, update() {} }; }
@@ -318,10 +462,10 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       for (const b of cleanBands(insert.bands ?? legacyEqBands(p), { gain: EQ_GAIN }).filter(bandOn)) {
         // A cut is one filter at 12 dB/oct, or two in series at 24 (the same Butterworth Qs the strip uses, so both engines agree).
         if (b.type === "highpass" || b.type === "lowpass") {
-          for (const q of slopeQs(b.slope)) { const f = ctx.createBiquadFilter(); f.type = b.type; f.frequency.value = Math.min(b.f, nyq); f.Q.value = cutQ(q); at.connect(f); at = f; }
+          for (const q of slopeQs(b.slope)) { const f = easy(ctx.createBiquadFilter()); f.type = b.type; f.frequency.value = Math.min(b.f, nyq); f.Q.value = cutQ(q); at.connect(f); at = f; }
           continue;
         }
-        const f = ctx.createBiquadFilter();
+        const f = easy(ctx.createBiquadFilter());
         f.type = b.type; f.frequency.value = Math.min(b.f, nyq); f.gain.value = b.gain;
         if (b.type === "peaking" || b.type === "notch") f.Q.value = b.q;
         at.connect(f); at = f;
@@ -335,8 +479,8 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const c = ctx.createDynamicsCompressor(); const mk = ctx.createGain();
       input.connect(c).connect(mk).connect(output);
       const update = (q) => {
-        c.threshold.value = q.threshold; c.ratio.value = q.ratio; c.knee.value = q.knee;
-        c.attack.value = q.attack / 1000; c.release.value = q.release / 1000; mk.gain.value = dbToGain(q.makeup);
+        put(q.threshold, c.threshold); put(q.ratio, c.ratio); put(q.knee, c.knee);
+        put(q.attack / 1000, c.attack); put(q.release / 1000, c.release); put(dbToGain(q.makeup), mk.gain);
       };
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
@@ -345,7 +489,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const d = ctx.createDelay(4); const fb = ctx.createGain();
       d.connect(fb).connect(d);
       const setMix = wetDry(ctx, input, output, { in: d, out: d }, p.mix);
-      const update = (q) => { d.delayTime.value = Math.min(4, delaySeconds(q, bpm)); fb.gain.value = q.feedback / 100; setMix(q.mix); };
+      const update = (q) => { put(Math.min(4, delaySeconds(q, bpm)), d.delayTime); put(q.feedback / 100, fb.gain); setMix(q.mix); };
       update(p);
       return { input, output, update };
     }
@@ -361,19 +505,19 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       room(p.decay);
       let lastDecay = p.decay;
       const setMix = wetDry(ctx, input, output, { in: pre, out: conv }, p.mix);
-      const update = (q) => { pre.delayTime.value = q.predelay / 1000; setMix(q.mix); if (q.decay !== lastDecay) { lastDecay = q.decay; room(q.decay); } };
+      const update = (q) => { put(q.predelay / 1000, pre.delayTime); setMix(q.mix); if (q.decay !== lastDecay) { lastDecay = q.decay; room(q.decay); } };
       update(p);
       return { input, output, update };
     }
     case "filter": {
       // 12 dB/oct is one filter; 24 is two in series. A slope change rebuilds the graph (it is a choice, not a lane).
-      const sections = (Number(p.slope) === 24 ? [0, 1] : [0]).map(() => ctx.createBiquadFilter());
+      const sections = (Number(p.slope) === 24 ? [0, 1] : [0]).map(() => easy(ctx.createBiquadFilter()));
       let at = input;
       for (const f of sections) { at.connect(f); at = f; }
       at.connect(output);
       const update = (q) => {
         const qs = slopeQs(q.slope, q.q);
-        sections.forEach((f, i) => { f.type = q.mode >= 0.5 ? "highpass" : "lowpass"; f.frequency.value = q.freq; f.Q.value = cutQ(qs[i]); });
+        sections.forEach((f, i) => { f.type = q.mode >= 0.5 ? "highpass" : "lowpass"; put(q.freq, f.frequency); put(cutQ(qs[i]), f.Q); });
       };
       update(p);
       return { input, output, update };
@@ -381,7 +525,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
     case "gain": {
       const g = ctx.createGain();
       input.connect(g).connect(output);
-      const update = (q) => { g.gain.value = dbToGain(q.db); };
+      const update = (q) => { put(dbToGain(q.db), g.gain); };
       update(p);
       return { input, output, update };
     }
@@ -390,12 +534,17 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const pre = ctx.createGain(), shaper = ctx.createWaveShaper(), post = ctx.createGain();
       shaper.oversample = "4x"; pre.connect(shaper).connect(post);
       const setMix = wetDry(ctx, input, output, { in: pre, out: post }, p.mix);
-      const update = (q) => { try { shaper.curve = curveOf(insert.expr ?? FORMULA_EXAMPLES[0].expr, q.a, q.b); } catch { shaper.curve = null; } setMix(q.mix); };
+      let drawn = "";
+      const update = (q, ins = insert) => {
+        const expr = ins.expr ?? FORMULA_EXAMPLES[0].expr, now = `${q.a}|${q.b}|${expr}`;
+        if (now !== drawn) shape(() => { drawn = now; try { shaper.curve = curveOf(expr, q.a, q.b); } catch { shaper.curve = null; } });
+        setMix(q.mix);
+      };
       update(p);
       return { input, output, update };
     }
     case "saturate": {
-      const pre = ctx.createGain(); const shaper = ctx.createWaveShaper(); const toneLp = ctx.createBiquadFilter(); const comp = ctx.createGain();
+      const pre = ctx.createGain(); const shaper = ctx.createWaveShaper(); const toneLp = easy(ctx.createBiquadFilter()); const comp = ctx.createGain();
       toneLp.type = "lowpass";
       const curve = new Float32Array(2048);
       for (let i = 0; i < curve.length; i++) { const x = (i / (curve.length - 1)) * 2 - 1; curve[i] = Math.tanh(x * 1.5) / Math.tanh(1.5); }
@@ -403,7 +552,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       pre.connect(shaper).connect(toneLp).connect(comp);
       const setMix = wetDry(ctx, input, output, { in: pre, out: comp }, p.mix);
       // Drive goes in, the same amount comes back off, so turning it up adds colour rather than just level.
-      const update = (q) => { pre.gain.value = dbToGain(q.drive); comp.gain.value = dbToGain(-q.drive * 0.7); toneLp.frequency.value = Math.min(q.tone, ctx.sampleRate * 0.45); setMix(q.mix); };
+      const update = (q) => { put(dbToGain(q.drive), pre.gain); put(dbToGain(-q.drive * 0.7), comp.gain); put(Math.min(q.tone, ctx.sampleRate * 0.45), toneLp.frequency); setMix(q.mix); };
       update(p);
       return { input, output, update };
     }
@@ -416,20 +565,20 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const tap = ctx.createGain(); tap.connect(split);
       const setMix = wetDry(ctx, input, output, { in: tap, out: wet }, p.mix);
       // The two sides wobble in opposite directions, which is what makes it sound wide rather than seasick.
-      const update = (q) => { lfo.frequency.value = q.rate; const d = q.depth / 1000; dl.delayTime.value = 0.012 + d; dr.delayTime.value = 0.012 + d; depth.gain.value = d; depthR.gain.value = -d; setMix(q.mix); };
+      const update = (q) => { put(q.rate, lfo.frequency); const d = q.depth / 1000; put(0.012 + d, dl.delayTime); put(0.012 + d, dr.delayTime); put(d, depth.gain); put(-d, depthR.gain); setMix(q.mix); };
       update(p); lfo.start();
       return { input, output, update };
     }
     case "deess": {
       // A split-band de-esser: the top band (above `freq`) goes through its own fast compressor, the rest passes
       // untouched, and the two are summed. Linkwitz-Riley-style pairs keep the sum flat when nothing is compressed.
-      const lo1 = ctx.createBiquadFilter(), lo2 = ctx.createBiquadFilter(), hi1 = ctx.createBiquadFilter(), hi2 = ctx.createBiquadFilter();
+      const lo1 = easy(ctx.createBiquadFilter()), lo2 = easy(ctx.createBiquadFilter()), hi1 = easy(ctx.createBiquadFilter()), hi2 = easy(ctx.createBiquadFilter());
       [lo1, lo2].forEach((f) => { f.type = "lowpass"; f.Q.value = Math.SQRT1_2; });
       [hi1, hi2].forEach((f) => { f.type = "highpass"; f.Q.value = Math.SQRT1_2; });
       const c = ctx.createDynamicsCompressor(); c.knee.value = 3; c.attack.value = 0.001; c.release.value = 0.05;
       input.connect(lo1).connect(lo2).connect(output);
       input.connect(hi1).connect(hi2).connect(c).connect(output);
-      const update = (q) => { const f = Math.min(q.freq, ctx.sampleRate * 0.45); [lo1, lo2, hi1, hi2].forEach((x) => { x.frequency.value = f; }); c.threshold.value = q.threshold; c.ratio.value = q.ratio; };
+      const update = (q) => { const f = Math.min(q.freq, ctx.sampleRate * 0.45); [lo1, lo2, hi1, hi2].forEach((x) => { put(f, x.frequency); }); put(q.threshold, c.threshold); put(q.ratio, c.ratio); };
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
@@ -444,9 +593,9 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
         let gr = 0;   // the worklet posts how far it is limiting, about 20 times a second (dB, positive)
         node.port.onmessage = (e) => { if (typeof e.data?.gr === "number") gr = e.data.gr; };
         const update = (q) => {
-          node.parameters.get("drive").value = dbToGain(q.drive);
-          node.parameters.get("ceiling").value = dbToGain(q.ceiling);
-          node.parameters.get("release").value = q.release;
+          put(dbToGain(q.drive), node.parameters.get("drive"));
+          put(dbToGain(q.ceiling), node.parameters.get("ceiling"));
+          put(q.release, node.parameters.get("release"));
         };
         update(p);
         // `dispose` ends the processor. Without it every Play left one more limiter running in the audio thread, and after a few presses
@@ -461,48 +610,64 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       input.connect(drive).connect(c).connect(ceil).connect(pre4).connect(stop).connect(post4).connect(output);
       let lastCeil = null;
       const update = (q) => {
-        drive.gain.value = dbToGain(q.drive); c.threshold.value = q.ceiling; c.release.value = q.release / 1000; ceil.gain.value = 1;
+        put(dbToGain(q.drive), drive.gain); put(q.ceiling, c.threshold); put(q.release / 1000, c.release); put(1, ceil.gain);
         if (q.ceiling !== lastCeil) {
           lastCeil = q.ceiling;
           const lim = dbToGain(q.ceiling), n = 8193, curve = new Float32Array(n);
           for (let i = 0; i < n; i++) { const x = ((i / (n - 1)) * 2 - 1) * 4; curve[i] = Math.max(-lim, Math.min(lim, x)); }
           stop.curve = curve;
-          pre4.gain.value = 0.25; post4.gain.value = 1;   // the curve spans ±4, so a quarter in maps straight to the clamp
+          put(0.25, pre4.gain); put(1, post4.gain);   // the curve spans ±4, so a quarter in maps straight to the clamp
         }
       };
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "split": {
-      const gA = ctx.createGain(), gB = ctx.createGain();
-      const kids = [];
-      [0, 1].forEach((k) => {
-        let tail = input;
-        for (const c of insert.chains?.[k] || []) {
-          const n = buildInsert(ctx, c, { bpm, live });
-          tail.connect(n.input); tail = n.output; kids.push(n);
-        }
-        tail.connect(k === 0 ? gA : gB);
+      const chains = insert.chains || [[], []], way = insert.way || "same", kids = [], strips = [];
+      const parts = way === "bands" ? bandParts(ctx, input, chains.length) : way === "ms" ? midSideParts(ctx, input) : { feeds: chains.map(() => input), cross() {} };
+      chains.forEach((list, k) => {
+        let end = parts.feeds[k];
+        list.forEach((c, j) => { const node = buildInsert(ctx, c, opts); end.connect(node.input); end = node.output; kids.push({ k, j, node }); });
+        const level = ctx.createGain(), pan = usesPans(insert, opts.auto) ? ctx.createStereoPanner() : null, last = pan || level;
+        end.connect(level); if (pan) level.connect(pan);
+        last.connect(output);
+        // A chain's own sends, after its level and pan, into the session's shared effects.
+        for (const [id, amount] of Object.entries(insert.strip?.[k]?.sends || {})) if (opts.buses?.[id]) { const g = ctx.createGain(); g.gain.value = amount / 100; last.connect(g).connect(opts.buses[id]); }
+        strips.push({ level, pan });
       });
-      gA.connect(output); gB.connect(output);
-      const update = (q) => { const m = clamp(num(q.mix, 50), 0, 100) / 100; gA.gain.value = (1 - m) * dbToGain(num(q.levelA, 0)); gB.gain.value = m * dbToGain(num(q.levelB, 0)); };
-      update(p);
-      return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
+      const update = (q, ins = insert, at) => {
+        const strip = ins.strip || [], alone = strip.some((x) => x?.solo), blend = clamp(num(q.mix, 50), 0, 100) / 100;
+        parts.cross(q);
+        strips.forEach((x, k) => {
+          const L = CHAIN_NAMES[k], heard = !strip[k]?.mute && (!alone || strip[k]?.solo);
+          // The same sound down every chain is shared out so that empty chains add back up to it; bands and middle/sides are each a part of it already.
+          const share = way !== "same" ? 1 : chains.length === 2 ? (k ? blend : 1 - blend) : 1 / chains.length;
+          put(heard ? share * dbToGain(num(q[`level${L}`], 0)) : 0, x.level.gain);
+          if (x.pan) put(clamp(num(q[`pan${L}`], 0) / 100, -1, 1), x.pan.pan);
+        });
+        for (const { k, j, node } of kids) { const c = ins.chains?.[k]?.[j]; if (c) node.update(movedParams(c, at), c, at); }
+      };
+      update(p, insert, opts.at);
+      return { input, output, update, inside: inside(kids.map(({ k, j, node }) => [chains[k][j].id, node])), dispose: () => kids.forEach(({ node }) => node.dispose?.()) };
     }
     case "grid": {
       const outGain = ctx.createGain();
-      const update = (q) => { outGain.gain.value = dbToGain(num(q.level, 0)); };
-      update(p); outGain.connect(output);
+      outGain.connect(output);
       const made = {}, kids = [];
       const patch = insert.patch || [];
       if (!patch.length) input.connect(outGain);
       for (const m of patch) {
-        const n = buildInsert(ctx, m, { bpm, live });
+        const n = buildInsert(ctx, m, opts);
         (made[m.from] || (m.from === "in" ? input : null) || input).connect?.(n.input);
         made[m.id] = n.output; kids.push(n);
         if (m.out) n.output.connect(outGain);
       }
-      return { input, output, update, dispose: () => kids.forEach((n) => n.dispose?.()) };
+      const update = (q, ins = insert, at) => {
+        put(dbToGain(num(q.level, 0)), outGain.gain);
+        kids.forEach((n, i) => { const m = ins.patch?.[i]; if (m) n.update(movedParams(m, at), m, at); });
+      };
+      update(p, insert, opts.at);
+      return { input, output, update, inside: inside(kids.map((n, i) => [patch[i].id, n])), dispose: () => kids.forEach((n) => n.dispose?.()) };
     }
     case "duck": {
       // Needs the worklet module on this context (`loadDsp`) and a sidechain track; without either it passes the sound
@@ -513,7 +678,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       let gr = 0;   // how far the sidechain is turning this track down, posted by the worklet (dB, positive)
       node.port.onmessage = (e) => { if (typeof e.data?.gr === "number") gr = e.data.gr; };
       const update = (q) => {
-        for (const k of ["threshold", "ratio", "attack", "release", "depth"]) node.parameters.get(k).value = q[k];
+        for (const k of ["threshold", "ratio", "attack", "release", "depth"]) put(q[k], node.parameters.get(k));
       };
       update(p);
       return { input, output, update, reduction: () => gr, dispose: () => { try { node.port.postMessage("stop"); node.disconnect(); } catch { /* already gone */ } } };
@@ -522,14 +687,14 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const c = ctx.createDynamicsCompressor(); const mk = ctx.createGain(); c.knee.value = 6;
       const tap = ctx.createGain(); tap.connect(c).connect(mk);
       const setMix = wetDry(ctx, input, output, { in: tap, out: mk }, p.mix);
-      const update = (q) => { c.threshold.value = q.threshold; c.ratio.value = q.ratio; c.attack.value = q.attack / 1000; c.release.value = q.release / 1000; mk.gain.value = dbToGain(q.makeup); setMix(q.mix); };
+      const update = (q) => { put(q.threshold, c.threshold); put(q.ratio, c.ratio); put(q.attack / 1000, c.attack); put(q.release / 1000, c.release); put(dbToGain(q.makeup), mk.gain); setMix(q.mix); };
       update(p);
       return { input, output, update, reduction: () => nativeReductionDb(c.reduction) };
     }
     case "proverb": {
       // The same seeded room as the free reverb (so preview = bounce), shaped by type: a plate is dense and bright
       // with no early gap, a hall slower to build. Damping darkens the tail; width is mid/side on the wet signal.
-      const pre = ctx.createDelay(1), conv = ctx.createConvolver(), damp = ctx.createBiquadFilter();
+      const pre = ctx.createDelay(1), conv = ctx.createConvolver(), damp = easy(ctx.createBiquadFilter());
       damp.type = "lowpass";
       const split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
       const mid = ctx.createGain(), side = ctx.createGain(), sideAmt = ctx.createGain(), neg = ctx.createGain();
@@ -549,7 +714,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       const setMix = wetDry(ctx, input, output, { in: pre, out: merge }, p.mix);
       const update = (q) => {
         const key = `${Math.round(q.type)}|${q.decay}`; if (key !== last) { last = key; shape(Math.round(q.type), q.decay); }
-        pre.delayTime.value = q.predelay / 1000; damp.frequency.value = Math.min(q.damp, ctx.sampleRate * 0.45); sideAmt.gain.value = q.width / 100; setMix(q.mix);
+        put(q.predelay / 1000, pre.delayTime); put(Math.min(q.damp, ctx.sampleRate * 0.45), damp.frequency); put(q.width / 100, sideAmt.gain); setMix(q.mix);
       };
       update(p);
       return { input, output, update };
@@ -568,8 +733,8 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       split.connect(lIn, 0); split.connect(rIn, 1);
       lIn.connect(selfL).connect(dlIn); lIn.connect(sumL).connect(dlIn); rIn.connect(sumR).connect(dlIn); rIn.connect(selfR).connect(drIn);
       dlIn.connect(dl); drIn.connect(dr);
-      const hpL = mo(ctx.createBiquadFilter()), lpL = mo(ctx.createBiquadFilter()), satL = mo(ctx.createWaveShaper());
-      const hpR = mo(ctx.createBiquadFilter()), lpR = mo(ctx.createBiquadFilter()), satR = mo(ctx.createWaveShaper());
+      const hpL = mo(easy(ctx.createBiquadFilter())), lpL = mo(easy(ctx.createBiquadFilter())), satL = mo(ctx.createWaveShaper());
+      const hpR = mo(easy(ctx.createBiquadFilter())), lpR = mo(easy(ctx.createBiquadFilter())), satR = mo(ctx.createWaveShaper());
       hpL.type = hpR.type = "highpass"; lpL.type = lpR.type = "lowpass";
       const fbSelfL = mo(ctx.createGain()), fbCrossL = mo(ctx.createGain()), fbSelfR = mo(ctx.createGain()), fbCrossR = mo(ctx.createGain());
       dl.connect(merge, 0, 0); dr.connect(merge, 0, 1);
@@ -581,18 +746,19 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       lfoL.frequency.value = 0.9; lfoR.frequency.value = 1.3;
       lfoL.connect(wobL).connect(dl.delayTime); lfoR.connect(wobR).connect(dr.delayTime);
       const setMix = wetDry(ctx, input, output, { in: split, out: merge }, p.mix);
+      let driven = null;
       const update = (q) => {
         const { left, right } = prodelayTimes(q, bpm);
-        dl.delayTime.value = left; dr.delayTime.value = right;
+        put(left, dl.delayTime); put(right, dr.delayTime);
         const bounce = clamp(q.pingpong / 100, 0, 1), fb = clamp(q.feedback / 100, 0, 1);
-        selfL.gain.value = selfR.gain.value = 1 - bounce;
-        sumL.gain.value = sumR.gain.value = 0.5 * bounce;
-        fbSelfL.gain.value = fbSelfR.gain.value = fb * (1 - bounce);
-        fbCrossL.gain.value = fbCrossR.gain.value = fb * bounce;
-        hpL.frequency.value = hpR.frequency.value = q.lowcut;
-        lpL.frequency.value = lpR.frequency.value = Math.min(q.highcut, ctx.sampleRate * 0.45);
-        satL.curve = satR.curve = driveCurve(q.drive / 100);
-        wobL.gain.value = wobR.gain.value = (q.wobble / 100) * 0.006;   // up to 6 ms of tape drift
+        put(1 - bounce, selfL.gain, selfR.gain);
+        put(0.5 * bounce, sumL.gain, sumR.gain);
+        put(fb * (1 - bounce), fbSelfL.gain, fbSelfR.gain);
+        put(fb * bounce, fbCrossL.gain, fbCrossR.gain);
+        put(q.lowcut, hpL.frequency, hpR.frequency);
+        put(Math.min(q.highcut, ctx.sampleRate * 0.45), lpL.frequency, lpR.frequency);
+        if (q.drive !== driven) shape(() => { driven = q.drive; satL.curve = satR.curve = driveCurve(q.drive / 100); });
+        put((q.wobble / 100) * 0.006, wobL.gain, wobR.gain);   // up to 6 ms of tape drift
         setMix(q.mix);
       };
       update(p);
@@ -612,7 +778,7 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
       mid.connect(merge, 0, 0); mid.connect(merge, 0, 1);
       sideAmt.connect(merge, 0, 0); sideAmt.connect(sideNeg).connect(merge, 0, 1);
       merge.connect(output);
-      const update = (q) => { sideAmt.gain.value = q.width / 100; };
+      const update = (q) => { put(q.width / 100, sideAmt.gain); };
       update(p);
       return { input, output, update };
     }
@@ -622,14 +788,20 @@ function buildCore(ctx, insert, { bpm = 120, sidechain = null, live = false } = 
   }
 }
 
-/** True when two insert lists differ only in their settings (same effects, same order, same on/off, bands, blend and
- *  sidechain): then a playing session takes the change through each effect's own `update`, with no restart. */
+/** True when two insert lists differ only in their settings, at any depth (same effects, same order, same on/off, bands, blend and sidechain): then
+ *  a playing session takes the change through each effect's own `update`, with no restart. */
 export function onlySettingsChanged(prev, next) {
-  const a = Array.isArray(prev) ? prev : [], b = Array.isArray(next) ? next : [];
-  if (a.length !== b.length) return false;
-  const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length, i?.patch || null, i?.expr || ""]);
-  return a.every((x, k) => shape(x) === shape(b[k]));
+  const shape = (i) => [i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, !!i?.mods?.length, i?.expr || "",
+    i?.way || "", i?.type === "split" && usesPans(i), (i?.chains || []).map((c) => c.map(shape)), (i?.strip || []).flatMap((x, k) => (x?.sends ? [[k, x.sends]] : [])), (i?.patch || []).map((m) => [m.from, !!m.out, shape(m)])];
+  const all = (list) => JSON.stringify((Array.isArray(list) ? list : []).map(shape));
+  return all(prev) === all(next);
 }
+/** The shared effects the chains of a split (at any depth) send to. */
+export const chainSends = (ins) => (!ins || ins.on === false ? [] : [...(ins.strip || []).slice(0, ins.chains?.length || 0).flatMap((c) => Object.keys(c.sends || {})), ...(ins.chains || []).flat().flatMap(chainSends)]);
+/** The tracks an effect listens to through a sidechain, at any depth. */
+export const sidechainsOf = (ins) => (ins?.on === false ? [] : [...(ins?.type === "duck" && ins.source ? [ins.source] : []), ...[...(ins?.chains || []).flat(), ...(ins?.patch || [])].flatMap(sidechainsOf)]);
+/** Every effect in a list with everything inside it, for whatever has to be loaded before any of it is built. */
+export const everyInsert = (list) => (list || []).flatMap((i) => [i, ...everyInsert((i?.chains || []).flat()), ...everyInsert(i?.patch)]);
 
 /** True when a graph built for one session can go on following the other: the same tracks, effects, sends, stacks, buses and master effects.
  *  Only faders, pans and the settings of the tracks' own effects reach a running graph, so anything else means building it again. */

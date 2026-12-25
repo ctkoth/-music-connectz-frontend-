@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STARTERS, startersFor, chainToInserts, insertsToChain, presetRoom } from "./tonePresets.js";
-import { PLUGINS, cleanInserts } from "./plugins.js";
+import { PLUGINS, cleanInserts, newInsert } from "./plugins.js";
+import { newMod } from "./lfo.js";
 
 test("every starter is made of built-in effects with every value inside its range", () => {
   for (const s of STARTERS) {
@@ -139,4 +140,29 @@ test("every string instrument has arco, pizzicato, staccato and tremolo, and piz
     assert.ok(room(get("tremolo")).decay > room(get("arco")).decay, `${sk}: tremolo has the longest tail`);
     assert.ok(get("pizzicato")[0].params.freq > get("arco")[0].params.freq, `${sk}: pizzicato cuts higher, so the pluck isn't muddy`);
   }
+});
+
+// The server keeps a preset's numbers by name (`PARAMS` in apps/economy/tonez.py) and drops any it was never told about, without a word. This is that
+// list. A new effect or control goes in both places, or a saved tone comes back without it.
+const SERVER_KEEPS = {
+  comp: "threshold ratio attack release knee makeup", delay: "time sync feedback mix", reverb: "decay predelay mix", filter: "mode freq q slope", gain: "db",
+  saturate: "drive tone mix", chorus: "rate depth mix", deess: "freq threshold ratio", limiter: "drive ceiling release", glue: "threshold ratio attack release makeup mix",
+  proverb: "type decay predelay damp width mix", prodelay: "time sync offset pingpong feedback lowcut highcut drive wobble mix", widen: "width",
+  duck: "threshold ratio attack release depth", formula: "a b mix", split: "mix levelA levelB levelC levelD panA panB panC panD low high", grid: "level", eq: "",
+};
+test("the server keeps every control of every effect", () => {
+  for (const [type, spec] of Object.entries(PLUGINS)) assert.deepEqual(Object.keys(spec.params).sort(), (SERVER_KEEPS[type] ?? "missing").split(" ").filter(Boolean).sort(), type);
+});
+
+test("a saved tone keeps what its effects hold, and nothing that belongs to one session", () => {
+  const verb = newInsert("reverb"), inner = { ...newInsert("split"), way: "bands", chains: [[], [verb]] }, formula = { ...newInsert("formula"), expr: "sin(x)" };
+  const split = { ...newInsert("split"), chains: [[inner], []], strip: [{ mute: true, sends: { b1: 30 } }] }, grid = { ...newInsert("grid"), patch: [{ ...newInsert("filter"), id: "f1", from: "in", out: true }] };
+  const filter = { ...newInsert("filter"), mods: [{ ...newMod("follow", "freq"), src: "t9" }, newMod("lfo", "q", { taken: ["m1"] })] };
+  const saved = JSON.parse(JSON.stringify(insertsToChain([split, grid, formula, filter]))), back = chainToInserts(saved);
+  assert.equal(back[0].chains[0][0].chains[1][0].type, "reverb");
+  assert.deepEqual([back[0].chains[0][0].way, back[0].strip[0]], ["bands", { mute: true }]);
+  assert.deepEqual([back[1].patch[0].type, back[1].patch[0].out], ["filter", true]);
+  assert.equal(back[2].expr, "sin(x)");
+  assert.deepEqual(back[3].mods.map((m) => [m.p, m.src]), [["freq", "?"], ["q", undefined]]);            // which track it follows is asked for again
+  assert.equal(JSON.stringify(saved).includes("b1"), false);
 });
