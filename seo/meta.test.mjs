@@ -11,7 +11,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   MARK_END, MARK_START, absolute, clamp, escapeHtml, htmlFor, injectMeta,
-  metaFor, routeFor,
+  metaFor, STATIC_PAGES, routeFor,
 } from "./meta.mjs";
 
 const SHELL = `<!doctype html><html><head>${MARK_START}<title>Music ConnectZ</title>${MARK_END}</head><body><div id="root"></div></body></html>`;
@@ -275,6 +275,12 @@ test("/book tells a crawler with no JavaScript about books, lists them, and esca
   const down = await htmlFor("/book", { getShell, fetchImpl: async () => { throw new Error("down"); } });
   assert.match(down, /<h1>BookZ: book summaries/);
   assert.ok(!down.includes("AI Vocal Coaching"));
+});
+
+test("every page with its own title is let through the front door", async () => {
+  const { readFileSync } = await import("node:fs");
+  const list = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
+  for (const p of Object.keys(STATIC_PAGES)) assert.ok(list.includes(`"${p}"`) || list.includes(`"${p.replace(/\/[^/]+$/, "/:key")}"`), `${p} is missing from middleware.js`);
 });
 
 test("both edge adapters reach /book", async () => {
