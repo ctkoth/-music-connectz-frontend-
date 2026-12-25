@@ -4946,7 +4946,7 @@ One engine, so all eight DAWs gained them. `compare.js` has the rows; the Grid i
 
 ## BreathZ wave: a sound to follow, your own patterns, and a breath that is really measured (against Breathwrk)
 
-Backend first (`breathz_mine.py`, migration 0342; its CLAUDE.md has the rules). `breathCues.js`, `breathTest.js`, `breathDays.js` are pure and tested; `components/BreathTest.jsx` is the measured part.
+Backend first (`breathz_mine.py`, migration 0343; its CLAUDE.md has the rules). `breathCues.js`, `breathTest.js`, `breathDays.js` are pure and tested; `components/BreathTest.jsx` is the measured part.
 
 - **One clock** (`performance.now()` from Start) drives the circle, the count, the sound and the buzz. The old chain of timeouts drifted over a session. The sounds are booked for the whole session at the start. iPhones can't buzz from a page, so the box isn't shown there.
 - **How long is your breath?** One long note or one long hiss, timed by the microphone: it listens to the room for 0.8 s first, and starts and stops by itself. Singing on the hiss, or hissing on the note, is said and not kept. The sound is dropped once read; only the length and how level it was are sent.

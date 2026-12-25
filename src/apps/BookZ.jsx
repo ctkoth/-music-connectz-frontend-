@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Bookmark, Headphones, Loader2, Pause, Play, Search, SkipBack, SkipForward } from "lucide-react";
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { chapterAt, clampLine, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken, startsRecorded } from "../bookPlayer.js";
+import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken, startsRecorded } from "../bookPlayer.js";
 import { COACH_BOOKS, coachShelves, personaShelves, shelfSpot, topicShelves } from "../bookSkills.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
@@ -196,11 +196,11 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
   // Two readers with one shape: a person's recorded voice when the server has one for this summary, or this device's.
   const person = sum?.narration;
   const [recorded, setRecorded] = useState(() => startsRecorded(person, stored("mcz_bookz_sound")));
-  const spoken = useNarrator({ lines, start, rate, voiceName, voices, ...told });
+  const device = useNarrator({ lines, start, rate, voiceName, voices, ...told });
   const about = useMemo(() => ({ title: book.title, artist: `BookZ, read by ${person?.by || "BookZ"}`, album: book.author || "BookZ",
                                  artwork: book.cover ? [{ src: coverUrl(book, "L"), type: "image/jpeg" }] : [] }), [book, person?.by]);
   const played = useRecording({ lines, start, rate, rec: recorded ? person : null, about, ...told });
-  const n = recorded ? played : spoken;
+  const n = recorded ? played : device;
   const row = useRef(null);
   const { line } = n.at;
   const { speak } = n;
