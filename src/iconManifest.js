@@ -61,6 +61,8 @@ export const ICON_DEFAULTS = {
   "messagez.png": "/icons/messagez.png",
   "nationalitiez.png": "/icons/nationalitiez.png",
   "opportunitiez.png": "/icons/opportunitiez.png",
+  "personaz_actor.png": "/icons/personaz.actor.jpg",
+  "personaz_actress.png": "/icons/personaz.actress.jpg",
   "personaz_coach.jpg": "/icons/personaz.coach.jpg",
   "personaz_developer.png": "/icons/personaz.developer.png",
   "personaz.png": "/icons/personaz.jpg",
@@ -80,6 +82,7 @@ export const ICON_DEFAULTS = {
   "journalz.jpg": "/icons/toolz.journalz.jpg",
   "metz.jpg": "/icons/toolz.metz.jpg",
   "tunerz.jpg": "/icons/toolz.tunerz.jpg",
+  "xp.png": "/icons/xp.jpg",
   "venuez.png": "/icons/venuez.png",
   "videoconnectz.png": "/icons/intelligence.videoconz.png",
   "mixconnectz.png": "/icons/intelligence.mixconz.png",
@@ -100,6 +103,8 @@ export const ICON_DEFAULTS = {
   "ratez.png": "/icons/intelligence.ratez.jpg",
   "animeconnectz.png": "/icons/intelligencez.animeconnectz.jpg",
   "lilith_anytime.png": "/icons/lilith.anytime.png",
+  "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
+  "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   "personaz_designer.png": "/icons/personaz.designer.jpg",
   "personaz_producer.png": "/icons/personaz.producer.png",
   "personaz_weightlifter.png": "/icons/personaz.weightlifter.png",
@@ -108,6 +113,7 @@ export const ICON_DEFAULTS = {
   "zodiacz.png": "/icons/profilez.zodiacz.jpg",
   "personalitiez.png": "/icons/socializez.personalitiez.png",
   "mixez.png": "/icons/studioz.mixez.jpg",
+  "videoz.png": "/icons/toolz.videoz.png",
   "skillz.png": "/icons/skillz.png",
   "directz.png": "/icons/directz.png",
   "callz.png": "/icons/callz.png",
@@ -128,13 +134,13 @@ export const ICON_DEFAULTS = {
   "onboardz.png": "/icons/onboardz.png",
   "postz.png": "/icons/postz.png",
   "personaz_director.webp": "/icons/personaz_director.png",
-  "producez.png": "/icons/producez.png",
   "royaltiez.png": "/icons/royaltiez.png",
+  "producez.png": "/icons/producez.png",
   "playlistz.png": "/icons/playlistz.png",
   "habitz.png": "/icons/habitz.png",
   "onboardz.jpg": "/icons/onboardz.png",
-  "sentencez_editor.png": "/icons/sentencez_editor.png",
-  "videoz.png": "/icons/videoz.png"
+  "journalz.png": "/icons/journalz.png",
+  "sentencez_editor.png": "/icons/sentencez_editor.png"
 };
 
 // BodieZ muscle group -> supplied art, for the picker that reads it directly.
@@ -1299,9 +1305,9 @@ export const ICON_TREE = [
         "label": "Actor",
         "file": "personaz.actor.jpg",
         "art": "/icons/personaz.actor.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "Actor is not one of the 11 PersonaZ in personas.py or the registry",
+        "key": "personaz_actor.png",
+        "status": "live",
+        "note": "",
         "also": []
       },
       {
@@ -1309,9 +1315,9 @@ export const ICON_TREE = [
         "label": "Actress",
         "file": "personaz.actress.jpg",
         "art": "/icons/personaz.actress.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "Actress is not one of the 11 PersonaZ in personas.py or the registry",
+        "key": "personaz_actress.png",
+        "status": "live",
+        "note": "",
         "also": []
       },
       {
@@ -1329,8 +1335,18 @@ export const ICON_TREE = [
         "label": "DancerZ",
         "file": "personaz.dancerz.jpg",
         "art": "/icons/personaz.dancerz.jpg",
-        "key": null,
-        "status": "unplaced",
+        "key": "personaz_dancer.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "deejay",
+        "label": "Deejay",
+        "file": "personaz.deejay.jpg",
+        "art": "/icons/personaz.deejay.jpg",
+        "key": "personaz_deejay.png",
+        "status": "live",
         "note": "",
         "also": []
       },
@@ -1809,9 +1825,9 @@ export const ICON_TREE = [
         "label": "VideoZ",
         "file": "toolz.videoz.png",
         "art": "/icons/toolz.videoz.png",
-        "key": null,
-        "status": "fallback",
-        "note": "current art for registry key videoz.png, kept as the fallback",
+        "key": "videoz.png",
+        "status": "live",
+        "note": "",
         "also": []
       }
     ]
@@ -1920,9 +1936,9 @@ export const ICON_TREE = [
     "root": {
       "file": "xp.jpg",
       "art": "/icons/xp.jpg",
-      "key": null,
-      "status": "unplaced",
-      "note": "XP is an emoji resource (⭐ in src/resources.js); no screen draws an icon for it"
+      "key": "xp.png",
+      "status": "live",
+      "note": ""
     },
     "extra": [],
     "children": []
@@ -2098,6 +2114,5 @@ export const TAB_ICONS_WITHOUT_ART = [
   "soundz.png",
   "specz.png",
   "studiodragon.png",
-  "videoz.png",
   "violinz.png"
 ];

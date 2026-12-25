@@ -16,8 +16,10 @@
 // deliberate act with a reason attached; forgetting to is a failing test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { PERSONAS, PERSONA_READ } from "./personaVoice.js";
+import { PERSONA_LABELS, PERSONA_SKILLS } from "./personaSkills.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const APP = ["src/App.jsx", "src/IconImg.jsx"].map((p) => readFileSync(join(ROOT, p), "utf8")).join("\n")  /* the registry moved to IconImg.jsx; App.jsx still holds TABS */;
@@ -142,4 +144,21 @@ test("every icon name a component asks for is in the registry", () => {
   const asked = new Set([...APP.matchAll(/icon:\s*"([^"]+)"/g)].map((m) => m[1]));
   const unknown = [...asked].filter((name) => !(name in reg));
   assert.deepEqual(unknown, [], `Tab icons with no registry entry: ${unknown}`);
+});
+
+test("every icon named anywhere in src has art, not only the tabs", () => {
+  // Actor, Actress, Dancer and JournalZ's own header each wore the MCZ logo for weeks: their names were typed in
+  // files the test above does not read.
+  const reg = registry();
+  const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(join(dir, e.name))
+    : /\.jsx?$/.test(e.name) && e.name !== "iconManifest.js" ? [join(dir, e.name)] : []);
+  const bad = files(join(ROOT, "src")).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bicon[=:]\s*"([^"/]+\.(?:png|jpe?g|webp|svg))"/g)]
+    .filter((m) => !(m[1] in reg)).map((m) => `${f.slice(ROOT.length)}: ${m[1]}`));
+  assert.deepEqual(bad, [], `\nThese render the MCZ logo:\n  ${bad.join("\n  ")}\n`);
+});
+
+test("every persona has its own picture and a read", () => {
+  const reg = registry();
+  assert.deepEqual(PERSONAS.map(([k]) => k).sort(), Object.keys(PERSONA_LABELS).sort());
+  assert.deepEqual(PERSONAS.filter(([k, , icon]) => !reg[icon] || !PERSONA_READ[k]?.plain || !PERSONA_SKILLS[k]).map(([k]) => k), []);
 });

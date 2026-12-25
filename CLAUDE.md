@@ -4852,4 +4852,10 @@ Backend `whatsnew.py`. **When you ship a new app or a big feature, add its row t
 - Driven at 412px and 320px on the browser's private file system: filters, a kept session, a file changed after the scan, duplicates removed with the originals left. **Not checked:** a real disk, the Windows app, a very large folder.
 - Not built: empty folders, browser caches and cookies (a page cannot reach them), startup programs, similar-but-not-identical pictures.
 
-The same menu lists the SkillZ coaches (`COACH_BOOKS`), what LessonZ teaches that is nobody's persona skill (DJ), and the server's `topics` (faiths, politics, college courses). **Apps for you** has a button for every genre of every PersonaZ (`PersonaBooks.jsx`), the member's own first; each lands on that shelf's heading (`shelfSpot`), not the shelf, because a jump centres its target and a shelf is taller than a phone. A new coach or lesson skill without a book fails a test.
+The same menu lists the SkillZ coaches (`COACH_BOOKS`), DJ, which LessonZ teaches and SkillZ has no coach for, and the server's `topics` (faiths, politics, college courses). **Apps for you** has a button for every genre of every PersonaZ (`PersonaBooks.jsx`), the member's own first; each lands on that shelf's heading (`shelfSpot`), not the shelf, because a jump centres its target and a shelf is taller than a phone. A new coach or lesson skill without a book fails a test.
+
+## Every icon asked for has art
+
+An icon name nothing registers draws the MCZ logo, which looks deliberate. Actor, Actress, Dancer and JournalZ's header did that for weeks; `icons.test.mjs` now reads every `icon="…"` in `src`, and checks each PersonaZ has a picture, a read and skills. VideoZ wore a Video ConnectZ sign because the manifest adopts a file with the key's own name: when that file is the wrong picture, name the right one in `KEYS`. Server icons are not covered by that test (`badge_beat_makerz`, `badge_replay_valuez` and `thorough` were missing). OCC's own tabs show their emoji on purpose, and so does PromptZ, which has no art.
+
+A new persona goes in `personaSkills.js` (skills and label), `personaVoice.js`, `bookSkills.js` (books and `NAMED`), `beginnerApps.js`, `IntentPicker.jsx`, the icon registry, and the backend's `personaz._ROLES` and `lilith_suggest.py`.

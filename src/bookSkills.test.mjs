@@ -54,7 +54,7 @@ test("a topic shows its rows in the server's order and leaves out a row with not
   assert.deepEqual(topicShelves(t, [{ key: "the-jains" }]), [{ category: "Jain", books: [{ book: { key: "the-jains" }, skills: [] }] }]);
 });
 
-// LessonZ teaches some skills that are nobody's PersonaZ skill (DJ), under names of its own.
+// LessonZ teaches some skills under names of its own.
 const LESSON_AS = { mimez: "mime", directz: "director", dawz: "producer", designz: "designer", shotz: "videographer", writez: "ghostwriter",
   guitar: "guitarz", piano: "keyz", vocals: "singz", drums: "drumz", bass: "bassz", violin: "violinz", saxophone: "saxz" };
 test("everything LessonZ teaches has a book", () => {

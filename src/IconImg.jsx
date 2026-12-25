@@ -32,7 +32,6 @@ import { ICON_DEFAULTS } from "./iconManifest.js";
 export const CUSTOM_ICONS = {
   "arsenal.png": "/icons/arsenal.png",
   "azrael.png": "/icons/azrael.png",
-  "trump_toupee.png": "/icons/trump_toupee.png",
   // Studio Dragon has no art of its own yet; it wears the DawZ mark rather than falling back to the app logo, until Corey draws one.
   "studiodragon.png": "/icons/dawz.png",
   "background.png": "/icons/background.png",
@@ -86,7 +85,6 @@ export const CUSTOM_ICONS = {
   "dawz.png": "/icons/dawz.png",
   "dawz_formulawon.png": "/icons/dawz_formulawon.png",
   "designz.png": "/icons/designz.png",
-  "mixez.png": "/icons/studioz.mixez.jpg",
   "developz.png": "/icons/developz.png",
   "instrumentz.png": "/icons/instrumentz.png",
   "drumz.png": "/icons/drumz-neon.svg",
@@ -178,7 +176,6 @@ export const CUSTOM_ICONS = {
   "personaz_videographer.png": "/icons/personaz_videographer.png",
   "pickconz.png": "/icons/pickconz.png",
   "preferencez.png": "/icons/preferencez.png",
-  "producez.png": "/icons/producez.png",
   "rapz.png": "/icons/rapz-neon.svg",
   "ratez.png": "/icons/ratez.png",
   "royaltiez.png": "/icons/royaltiez-neon.svg",
@@ -260,6 +257,17 @@ export const CUSTOM_ICONS = {
   "moodz.png": "/icons/moodz.png",
   "onboardz.jpg": "/icons/onboardz-neon.svg",
   "parcel.png": "/icons/parcel.png",
+  "personaz_actor.png": "/icons/personaz.actor.jpg",
+  "personaz_actress.png": "/icons/personaz.actress.jpg",
+  "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
+  "personaz_deejay.png": "/icons/personaz.deejay.jpg",
+  // Two spellings of one app: the tab asks for the .jpg, JournalZ's own header and LogicZ for the .png.
+  "journalz.png": "/icons/toolz.journalz.jpg",
+  "xp.png": "/icons/xp.jpg",
+  // ClassZ names the class, not the badge; it is the same rung and the same art.
+  "thorough.png": "/icons/badge_thorough.jpg",
+  "badge_beat_makerz.png": "/icons/badge_beat_makerz-neon.svg",
+  "badge_replay_valuez.png": "/icons/badge_replay_valuez-neon.svg",
   "personaz_weightlifter.png": "/icons/personaz_weightlifter.png",
   "preferencez_partner.jpg": "/icons/preferencez_partner.jpg",
   "sentencez_editor.png": "/icons/toolz.sentencez.jpg",

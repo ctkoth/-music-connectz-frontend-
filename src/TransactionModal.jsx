@@ -10,7 +10,6 @@ const RESOURCE_ICONS = {
   "money": "money.png",
   "spinaz": "spinaz.png",
   "energy": "energy.png",
-  "promptz": "promptz.png",
   "xp": "xp.png",
 };
 

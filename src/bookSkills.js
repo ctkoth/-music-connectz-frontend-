@@ -120,6 +120,17 @@ export const SKILL_BOOKS = {
       teaching: ["dance-teaching-methods-and-curriculum-design"],
     },
   },
+  deejay: {
+    "DJ Craft": {
+      "*": ["how-to-dj-right"], any_deejay: ["djing-for-dummies", "how-to-dj-right", "rock-the-dancefloor"], beatmatching: ["djing-for-dummies"], harmonic_mixing: ["music-theory-for-dummies"],
+      scratching: ["groove-music"], beat_juggling: ["groove-music"], crate_digging: ["dust-grooves", "last-night-a-dj-saved-my-life"], set_planning: ["rock-the-dancefloor"],
+      crowd_reading: ["last-night-a-dj-saved-my-life"], live_remixes: ["making-beats"], deejay_hosting: ["the-mobile-dj-handbook"],
+    },
+    "DJ Gear": { "*": ["djing-for-dummies"], turntables: ["groove-music", "dust-grooves"], cdjs: ["how-to-dj-right"], dj_controller: ["rock-the-dancefloor"] },
+    "DJ Sets": {
+      "*": ["rock-the-dancefloor"], any_deejay_set: ["how-to-dj-right"], club_sets: ["last-night-a-dj-saved-my-life"], wedding_sets: ["the-mobile-dj-handbook"],
+    },
+  },
   mime: {
     "Performance": {
       "*": ["mime-spoken-here"], lipsync: ["acting-in-film"], selfie: ["read-this-if-you-want-to-take-great-photographs"], dance: ["the-creative-habit"], drama: ["an-actor-prepares"],
@@ -171,7 +182,7 @@ export const COACH_BOOKS = {
   clarinetz: ["🎶 ClarinetZ", ["the-art-of-clarinet-playing", "the-clarinet"]],
   trumpetz: ["🎺 TrumpetZ", ["trumpet-for-dummies", "the-art-of-trumpet-playing"]],
   producez: ["🎚️ ProduceZ", ["the-music-producer-s-handbook", "making-beats", "dilla-time", "making-music", "mixing-secrets-for-the-small-studio", "mixing-audio"]],
-  dj: ["🎧 DJ", ["djing-for-dummies", "how-to-dj-right", "last-night-a-dj-saved-my-life"]],
+  dj: ["🎧 DJ", ["djing-for-dummies", "how-to-dj-right", "rock-the-dancefloor", "last-night-a-dj-saved-my-life", "groove-music", "the-mobile-dj-handbook", "dust-grooves"]],
   songz: ["🎼 SongZ", ["writing-better-lyrics", "how-to-write-one-song", "tunesmith", "melody-in-songwriting", "the-song-machine"]],
 };
 
@@ -180,7 +191,7 @@ export const shelfSpot = (category) => `bookz-for-${category.toLowerCase().repla
 
 // A saved PersonaZ carries the NAME it had when it was picked ("Producer", "Beat Producer", "GhostWriter"), not the key.
 const NAMED = [["indieartist", /artist|rapper|singer/], ["mixengineer", /mix|master/], ["producer", /producer|beat/], ["ghostwriter", /writer/], ["designer", /design/],
-  ["videographer", /video/], ["developer", /develop|coder/], ["actress", /actress/], ["actor", /actor/], ["dancer", /danc/], ["mime", /mime/], ["director", /director/],
+  ["videographer", /video/], ["developer", /develop|coder/], ["actress", /actress/], ["actor", /actor/], ["dancer", /danc/], ["deejay", /deejay|\bdj\b/], ["mime", /mime/], ["director", /director/],
   ["manager", /manager/], ["arscout", /scout|a&r/], ["weightlifter", /lift/]];
 export function personaKeyFor(name) {
   const n = String(name || "").toLowerCase();

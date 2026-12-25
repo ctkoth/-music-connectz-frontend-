@@ -341,6 +341,39 @@ export const PERSONA_SKILLS = {
     },
   },
 
+  deejay: {
+    "DJ Craft": {
+      any_deejay: "Any DJ Skill 🎧",
+      beatmatching: "Beatmatching 🎧",
+      harmonic_mixing: "Harmonic Mixing 🎼",
+      scratching: "Scratching 💿",
+      beat_juggling: "Beat Juggling 🤹",
+      crate_digging: "Crate Digging 📦",
+      set_planning: "Set Planning 🗒️",
+      crowd_reading: "Crowd Reading 👀",
+      live_remixes: "Live Remixes 🔁",
+      deejay_hosting: "Hosting / Hype 📣",
+    },
+    "DJ Gear": {
+      any_deejay_gear: "Any DJ Gear 🎚️",
+      turntables: "Turntables / Vinyl 💿",
+      cdjs: "CDJs 💽",
+      dj_controller: "DJ Controller 🎛️",
+      serato: "Serato DJ 🟦",
+      rekordbox: "rekordbox 🎚️",
+      traktor: "Traktor 🎛️",
+      virtualdj: "VirtualDJ 💻",
+    },
+    "DJ Sets": {
+      any_deejay_set: "Any DJ Set 🪩",
+      club_sets: "Club Sets 🪩",
+      wedding_sets: "Weddings & Parties 💒",
+      festival_sets: "Festival Sets 🎪",
+      radio_sets: "Radio Shows 📻",
+      livestream_sets: "Livestream Sets 🔴",
+    },
+  },
+
   mime: {
     "Performance": {
       any_mime: "Any Mime Skill 🤫",
@@ -508,6 +541,7 @@ export const PERSONA_LABELS = {
   actor: "🎭 Actor",
   actress: "🎭 Actress",
   dancer: "💃 Dancer",
+  deejay: "🎧 DeeJay",
   mime: "🤡 Mime",
   director: "🎬 Director",
   manager: "📋 Manager",

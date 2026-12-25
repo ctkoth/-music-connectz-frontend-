@@ -3,6 +3,7 @@
 // Every key is a real tab (beginnerApps.test.mjs reads them against App.jsx).
 const BY_PERSONA = [
   [/artist|rapper|singer/, [["singz", "Get your voice scored in a minute"], ["rapz", "Get your bars scored"], ["sentenceconnectz", "Write lyrics with help"], ["postz", "Put your work where people can rate it"]]],
+  [/deejay|\bdj\b/, [["dawz", "Build an edit or a remix on the device, free"], ["playlistz", "Line up a set"], ["postz", "Post a set for ratings"], ["venuez", "Find a room to play"]]],
   [/producer|beat/, [["dawz", "Build a track on the device, free"], ["mixconnectz", "Master it to a loudness and tone"], ["postz", "Post the result for ratings"]]],
   [/mix engineer|engineer/, [["mixconnectz", "Mix and master a song"], ["dawz", "A full studio on the device"], ["postz", "Show your work"]]],
   [/ghost|writer/, [["sentenceconnectz", "Write with help, in your own voice"], ["sentencez", "A notebook that keeps every draft"], ["postz", "Share a finished piece"]]],

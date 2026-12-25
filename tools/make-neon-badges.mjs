@@ -34,6 +34,8 @@ export const MEDALS = [
   ["smooth_saxz", "Smooth SaxZ", "🎷", C.gold],
   ["reed_tonez", "Reed ToneZ", "🎼", C.purple],
   ["brass_blastz", "Brass BlastZ", "🎺", C.gold],
+  ["beat_makerz", "Beat MakerZ", "🎚️", C.pink],
+  ["replay_valuez", "Replay ValueZ", "🧠", C.cyan],
   ["royal_ratingz", "Royal RatingZ", "💰", C.emerald],
   ["cut_royaltiez", "Cut RoyaltieZ", "✂️", C.ember],
   ["acceptable", "Acceptable", "👍", C.ember],
