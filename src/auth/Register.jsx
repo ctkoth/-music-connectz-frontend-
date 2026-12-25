@@ -202,8 +202,11 @@ export default function Register() {
       )}
 
       <form onSubmit={submit} className="space-y-3">
+        {/* Visible labels sit above every field. A placeholder vanishes as soon as
+            someone types, so it is only an example here, never the name of the field. */}
         <div>
-          <Field icon={User} placeholder="Username" value={form.username}
+          <label className="mb-1 block text-xs text-white/70" htmlFor="reg-username">Username</label>
+          <Field id="reg-username" icon={User} placeholder="3–20 letters, numbers or _" value={form.username}
                  onChange={(e) => { setHandle(null); set("username")(e); }}
                  onBlur={checkHandle} autoComplete="username" />
           {/* The server's sentence, never a reworded one — it is the same
@@ -216,17 +219,26 @@ export default function Register() {
           )}
           {!handle && handleRule && <p className="mt-1 text-[11px] text-white/50">{handleRule}</p>}
         </div>
-        <Field icon={AtSign} type="email" placeholder="Email" value={form.email} onChange={set("email")} autoComplete="email" />
-        <PasswordField placeholder="Password (8+ characters)" value={form.password} onChange={set("password")} autoComplete="new-password" />
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="reg-email">Email</label>
+          <Field id="reg-email" icon={AtSign} type="email" placeholder="you@example.com" value={form.email} onChange={set("email")} autoComplete="email" />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="reg-password">Password (8 characters or more)</label>
+          <PasswordField id="reg-password" placeholder="At least 8 characters" value={form.password} onChange={set("password")} autoComplete="new-password" />
+        </div>
 
         {/* Optional, so folded: five fields looked like twice the work. */}
         {showOptional ? (
           <div className="space-y-3">
-        <Field icon={Phone} type="tel" placeholder="Phone number (optional)" value={form.phone} onChange={set("phone")} autoComplete="tel" required={false} />
-        <div className="relative">
-          <input type="date" className="neon-input" value={form.birthday} onChange={set("birthday")}
-                 aria-label="Birthday (for ZodiacZ)" />
-          <p className="mt-1 text-[11px] text-white/50">{STANDALONE ? "Birthday (optional)" : "Birthday (optional) — unlocks your ZodiacZ sign"}</p>
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="reg-phone">Phone number (optional)</label>
+          <Field id="reg-phone" icon={Phone} type="tel" placeholder="Include the country code" value={form.phone} onChange={set("phone")} autoComplete="tel" required={false} />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-white/70" htmlFor="reg-birthday">Birthday (optional)</label>
+          <input id="reg-birthday" type="date" className="neon-input" value={form.birthday} onChange={set("birthday")} />
+          {!STANDALONE && <p className="mt-1 text-[11px] text-white/50">Unlocks your ZodiacZ sign.</p>}
         </div>
           </div>
         ) : (
