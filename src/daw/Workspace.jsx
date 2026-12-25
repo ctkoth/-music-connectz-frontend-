@@ -28,7 +28,6 @@ import PitchEditorPanel from "./PitchEditorPanel.jsx";
 import ShowPage from "./ShowPage.jsx";
 import VideoPanel from "./VideoPanel.jsx";
 import StemSplitPanel from "./StemSplitPanel.jsx";
-import { listOwnClips } from "./ownClips.js";
 import EditWindow from "./EditWindow.jsx";
 import { PCT_MAX, PCT_MIN, TRACK_SIZES, ZOOM_MAX, ZOOM_MIN, clampZoom, zoomFromPct, zoomPct } from "./view.js";
 import SynthEditor from "./synth/SynthEditor.jsx";
@@ -1228,6 +1227,10 @@ export default function Workspace({ workflow }) {
   const [unsaved, setUnsaved] = useState(false);
   useRecordingHold({ recording: recording || unsaved, label: `a take in ${workflow.name}`, stop: () => { if (recording) record(); } });
   const onScreen = useTabActive();
+
+  const [padsLive, setPadsLive] = useState(false), stopPads = useRef(null);
+  // What a launcher pad can be filled with: every clip on the tracks, as it is now.
+  const padClips = useMemo(() => session.tracks.flatMap((track) => regionsOf(track).map((region) => ({ region, track }))), [session.tracks]);
 
   // ---- getting audio in ----
   const targetTrack = (s) => {
@@ -2541,6 +2544,26 @@ export default function Workspace({ workflow }) {
         )}
       </div>
 
+      {/* The launcher goes on playing behind the other windows, so its pads can be mixed while they run; a bar says so and can stop them. */}
+      {(view === "perform" || padsLive) && (
+        <div className={view === "perform" ? "" : "hidden"}>
+          <PerformancePanel onRunning={setPadsLive} stopRef={stopPads} launcher={!!workflow.launcher} daw={daw} session={session} bpm={bpmHere} playhead={playhead} busy={busy} clips={padClips}
+                            onLauncher={(fn, meta) => commit((s) => ({ ...(meta ? addSource(s, meta) : s), launcher: fn(s.launcher || null) }))}
+                            onTake={async (blob, name) => {
+                              const meta = await daw.decode(await blob.arrayBuffer(), name);
+                              try { await putSource(meta.id, blob); } catch { setStoreErr("That take couldn't be kept on the device. It plays now but won't be here after the tab closes."); }
+                              return meta;
+                            }}
+                            onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
+        </div>
+      )}
+      {padsLive && view !== "perform" && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-300/10 px-3 py-2 text-xs" data-tour="daw-pads-playing">
+          The pads are playing.
+          <button type="button" className="re-link" onClick={() => setView("perform")}>Back to it</button>
+          <button type="button" className="re-link" onClick={() => stopPads.current?.()}>Stop it</button></p>
+      )}
+
       {view === "show" ? (
         <ShowPage session={session} playhead={playhead} playing={playing} busy={busy}
                   onGo={(t, forcePlay) => { if (forcePlay) startPlay(t); else seek(t); }} onStop={stopPlay} />
@@ -2557,8 +2580,7 @@ export default function Workspace({ workflow }) {
                      selectedClip={() => { const h = selected && findRegion(sRef.current, selected); const b = h && daw.buffer(h.region.src); return b ? { buffer: b, from: h.region.in, to: h.region.out, name: h.region.name } : null; }}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />
       ) : view === "perform" ? (
-        <PerformancePanel launcher={!!workflow.launcher} daw={daw} bpm={bpmHere} sessionKey={session.key} playhead={playhead} busy={busy} ownClips={listOwnClips(session, playlistOf)}
-                          onPlace={async (blob, name, at, trackId) => (await bring([{ name, blob }], { own: true, at, trackId }))[0] || null} />
+        null
       ) : view === "loops" ? (
         <LoopLibrary daw={daw} bpm={bpmHere} busy={busy}
                      onSend={async (blob, name) => { await bring([{ name, blob }], { own: true }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead.`); }} />

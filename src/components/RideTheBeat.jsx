@@ -5,7 +5,7 @@ import { Loader2, Mic, Play, Square, Upload } from "lucide-react";
 import { api } from "../api.js";
 import { renderBars } from "../daw/rack.js";
 import { encodeWav } from "../mastering/wav.js";
-import { captureMic } from "../micCapture.js";
+import { captureMic, DELAY_KEY } from "../micCapture.js";
 import { holdScreen, mediaError, micWords, openPlainMic } from "../recorder.js";
 import { handOff } from "../handoff.js";
 import { goToSpot } from "../goto.js";
@@ -16,7 +16,7 @@ import {
 import { BARS, MAX_BPM, MIN_BPM, RAP_BEATS, atRate, beatBars, beatOf, fitBeat, freestyleWords, lyricLines, openingBpm, patternsFor } from "../rapBeats.js";
 
 const FILE_MAX = 100 * 1024 * 1024, FILE_SECONDS = 180;
-const DELAY_KEY = "mcz_beat_delay", LAST_KEY = "mcz_ridethebeat", LYRICS_KEY = "mcz_rap_lyrics", PAD_KEY = "mcz_rhyme_pad";
+const LAST_KEY = "mcz_ridethebeat", LYRICS_KEY = "mcz_rap_lyrics", PAD_KEY = "mcz_rhyme_pad";
 const TEST_TICKS = [0.1, 0.65, 1.25, 1.8, 2.45, 3, 3.65, 4.2];
 const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage is blocked: it is simply not remembered */ } };

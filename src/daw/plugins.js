@@ -630,3 +630,10 @@ export function onlySettingsChanged(prev, next) {
   const shape = (i) => JSON.stringify([i?.id, i?.type, i?.on !== false, i?.amount ?? 100, i?.source || "", i?.bands || null, i?.chains || null, !!i?.mods?.length, i?.patch || null, i?.expr || ""]);
   return a.every((x, k) => shape(x) === shape(b[k]));
 }
+
+/** True when a graph built for one session can go on following the other: the same tracks, effects, sends, stacks, buses and master effects.
+ *  Only faders, pans and the settings of the tracks' own effects reach a running graph, so anything else means building it again. */
+export function sameWiring(a, b) {
+  const ways = (s) => JSON.stringify([s?.tracks?.map((t) => [t.id, t.out || "", t.sends || {}]), s?.buses || [], s?.masterInserts || [], s?.bpm]);
+  return ways(a) === ways(b) && (a?.tracks || []).every((t, i) => onlySettingsChanged(t.inserts, b.tracks[i].inserts));
+}

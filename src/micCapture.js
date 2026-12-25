@@ -11,10 +11,27 @@ class Mic extends AudioWorkletProcessor {
 }
 registerProcessor("mcz-mic", Mic);`;
 
-/** Listen to `stream`. -> { begin(at): keep everything from `at` (seconds on ctx's clock), stop() -> Float32Array from there, level() 0..1, latency } */
+/** How long sound takes to get out of this device and back in, in seconds: as measured by RapZ's "Measure it" when it has been, otherwise as the
+ *  browser reports it. -> { secs, measured } */
+export const DELAY_KEY = "mcz_beat_delay";
+export function deviceDelay(ctx, mic) {
+  let kept = 0;
+  try { kept = Number(localStorage.getItem(DELAY_KEY)); } catch { /* storage blocked */ }
+  if (kept > 0 && kept < 1) return { secs: kept, measured: true };
+  return { secs: (Number(ctx.outputLatency) || 0) + (Number(ctx.baseLatency) || 0) + (mic?.latency || 0), measured: false };
+}
+
+/** Listen to `stream`. -> { begin(at): keep everything from `at` (seconds on ctx's clock), soFar() and stop() -> Float32Array from there,
+ *  level() 0..1, latency } */
 export async function captureMic(ctx, stream) {
   const blocks = [];
   let node, now = 0, from = Infinity;
+  const heard = () => {
+    if (!Number.isFinite(from)) return new Float32Array(0);
+    const end = blocks.reduce((m, b) => Math.max(m, b.frame + b.data.length), from), out = new Float32Array(end - from);
+    for (const { frame, data } of blocks) for (let i = Math.max(0, from - frame); i < data.length; i++) out[frame + i - from] = data[i];
+    return out;
+  };
   const got = (frame, data) => {
     let m = 0;
     for (let i = 0; i < data.length; i += 4) m = Math.max(m, Math.abs(data[i]));
@@ -38,11 +55,10 @@ export async function captureMic(ctx, stream) {
     latency: Number(stream.getAudioTracks()[0]?.getSettings?.().latency) || 0,
     level: () => now,
     begin(at) { from = Math.round(at * ctx.sampleRate); },
+    soFar: heard,
     stop() {
       try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch { /* already gone */ }
-      if (!Number.isFinite(from)) return new Float32Array(0);
-      const end = blocks.reduce((m, b) => Math.max(m, b.frame + b.data.length), from), out = new Float32Array(end - from);
-      for (const { frame, data } of blocks) for (let i = Math.max(0, from - frame); i < data.length; i++) out[frame + i - from] = data[i];
+      const out = heard();
       blocks.length = 0;
       return out;
     },

@@ -1,7 +1,7 @@
 // Trump Toupee 🤵🏼‍♂️ — DawZ's Bitwig-style DAW. Same engine, session and windows as every DAW in src/daw/;
 // what it adds is only what the engine really has: edit, mix and bounce, MIDI, and automation lanes you draw
 // on any track (StatZ's), and a clip launcher: a grid of loops in the session's key and tempo, scenes that launch a row, one clip a
-// column, everything landing on the bar. It launches loops the engine makes, not the member's own recorded clips, and a modulation
+// column, everything landing on the bar, or a clip of the member's own, or a take recorded into the pad (launcher.js). A modulation
 // matrix is NOT built — a DAW's description is a claim about the code.
 import Workspace from "../daw/Workspace.jsx";
 

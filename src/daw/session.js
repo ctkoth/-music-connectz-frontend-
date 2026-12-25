@@ -22,6 +22,7 @@
 // (Spot — typing an exact start — is the region editor's field, available in every mode.)
 
 import { cleanMidiClip } from "./midiClip.js";
+import { cleanLauncher, padSounds } from "./launcher.js";
 import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
 import { PARAMS, cleanAuto, cleanLane } from "./automation.js";
 import { cleanPat, cleanSnapshots } from "./patlink.js";
@@ -521,7 +522,7 @@ export function addSource(s, { id, name, duration, channels = 2, rate = 48000 })
 
 /** Drop sources no region on any playlist points at — a deleted take should not haunt the session. */
 export function pruneSources(s) {
-  const used = new Set();
+  const used = new Set(padSounds(s));        // a launcher pad is a clip of its own, wherever else its recording is used
   s.tracks.forEach((t) => t.playlists.forEach((p) => p.regions.forEach((r) => used.add(r.src))));
   // A scratch pad holds a whole arrangement, so the sound it plays must outlive edits to the live one.
   (Array.isArray(s.pads) ? s.pads : []).forEach((pd) => (pd?.snap?.tracks || []).forEach((tr) => (tr.playlists || []).forEach((pl) => (pl.regions || []).forEach((r) => used.add(r.src)))));
@@ -1031,7 +1032,8 @@ export function cleanSession(raw) {
     if (num(t?.semis, 0)) cleaned.semis = clamp(Math.round(num(t.semis, 0) * 100) / 100, -12, 12); else delete cleaned.semis;
     return cleaned;
   });
-  return { ...base, patterns: snaps, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop), ...(Array.isArray(raw.pads) && raw.pads.length ? { pads: cleanPads(raw.pads) } : {}) };
+  const launcher = cleanLauncher(raw.launcher, base.sources, tracks), { launcher: _was, ...rest } = base;
+  return { ...rest, patterns: snaps, tracks: tracks.length ? tracks : [newTrack(1)], markers: cleanMarkers(raw.markers), sections: cleanSections(raw.sections), loop: cleanLoop(raw.loop), ...(Array.isArray(raw.pads) && raw.pads.length ? { pads: cleanPads(raw.pads) } : {}), ...(launcher ? { launcher } : {}) };
 }
 
 // ---- Razor edits (Reaper's signature): one rectangle across time AND tracks ----

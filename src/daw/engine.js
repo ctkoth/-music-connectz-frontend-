@@ -447,29 +447,29 @@ export function createDaw() {
   /** Move faders and pans of a playing session without restarting it. */
   function setLive(session) {
     if (loopCtl) { loopCtl.session = session; loopCtl.loop = session.loop; loopCtl.queue.forEach((q) => { q.graph.session = session; }); }
-    if (!graph) return;
-    graph.session = session;                        // the effect-lane timer reads this, so a lane drawn while it plays is heard
-    {
-      // Effect settings reach a playing session through each effect's own update (Workspace skips the restart when only
-      // settings changed); a reading lane wins over the knob, as a fader lane wins over the fader.
-      const pos = position() ?? 0;
-      for (const t of session.tracks) {
-        for (const { id, node } of graph.tracks[t.id]?.fx || []) {
-          const ins = (t.inserts || []).find((i) => i.id === id);
-          if (ins) node.update(readsFx(t) ? fxParamsAt(t, ins, pos, session.bpm) : ins.params);
-        }
+    if (graph) follow(graph, session, position() ?? 0);
+    if (strips) follow(strips, bare(session), ctx.currentTime - strips.t0);
+  }
+  /** Bring one graph in line with the session as it is now, `pos` seconds into it. */
+  function follow(g, session, pos) {
+    g.session = session;                            // the effect-lane timer reads this, so a lane drawn while it plays is heard
+    // Effect settings reach a playing session through each effect's own update (Workspace skips the restart when only
+    // settings changed); a reading lane wins over the knob, as a fader lane wins over the fader.
+    for (const t of session.tracks) {
+      for (const { id, node } of g.tracks[t.id]?.fx || []) {
+        const ins = (t.inserts || []).find((i) => i.id === id);
+        if (ins) node.update(readsFx(t) ? fxParamsAt(t, ins, pos, session.bpm) : ins.params);
       }
     }
     const heard = new Set(audible(session).map((t) => t.id));
-    const lis = listening(session);
-    graph.master.gain.setTargetAtTime(dbToGain(session.master + recBoost), ctx.currentTime, 0.01);
-    if (graph.mainGate) graph.mainGate.gain.setTargetAtTime(lis ? 0 : 1, ctx.currentTime, 0.01);
+    const lis = listening(session), now = ctx.currentTime;
+    g.master.gain.setTargetAtTime(dbToGain(session.master + recBoost), now, 0.01);
+    if (g.mainGate) g.mainGate.gain.setTargetAtTime(lis ? 0 : 1, now, 0.01);
     for (const t of session.tracks) {
-      const n = graph.tracks[t.id];
+      const n = g.tracks[t.id];
       if (!n) continue;
       // An automated param is re-laid from where playback is now, so a point drawn or a lane
       // switched off while it plays is heard at once; the rest glide to their static value.
-      const now = ctx.currentTime, pos = position() ?? 0;
       if (reads(t, "volume")) schedule(n.fader.gain, "volume", laneOf(t, "volume"), pos, now, heard.has(t.id) ? dbToGain(vcaDb(session, t)) : 0);
       else { hold(n.fader.gain, now); n.fader.gain.setTargetAtTime(heard.has(t.id) ? dbToGain(faderDb(session, t)) : 0, now, 0.01); }
       if (n.afl) n.afl.gain.setTargetAtTime(lis && lis.mode === "afl" && lis.ids.has(t.id) ? 1 : 0, now, 0.01);
@@ -479,6 +479,24 @@ export function createDaw() {
       else { hold(n.pan.pan, now); n.pan.pan.setTargetAtTime(t.pan, now, 0.01); }
     }
   }
+
+  // The launcher's way through the mixer: the same graph with nothing on its tracks, beside the song's own, on the same clock and out of the
+  // same device. A pad put through a track gets that track's effects, fader, pan and sends, so it sounds as it will on the timeline. Lanes
+  // belong to the timeline, so a pad follows the faders and not the lanes.
+  let strips = null;
+  const bare = (session) => ({ ...session, tracks: session.tracks.map((t) => ({ ...t, auto: {}, playlists: [{ id: "pads", regions: [] }], active: 0 })) });
+  /** -> (trackId) => the node a sound for that track goes into; no track, or one that is gone, is the master. Called again it is built again, and
+   *  what the old one is still ringing out is let finish. */
+  async function openStrips(session) {
+    const c = audio();
+    await ensureRunning(c);
+    await loadDsp(c, session);
+    const old = strips, made = buildGraph(c, bare(session), buffers, { from: 0, t0: c.currentTime, live: true });
+    strips = made;
+    if (old) setTimeout(() => disposeGraph(old), 1500);
+    return (trackId) => made.tracks[trackId]?.sum || made.master;
+  }
+  function closeStrips() { const old = strips; strips = null; disposeGraph(old); }
 
   // The loudest single sample the master has played since Play, in dBFS. Above 0 the output clips, and a whole
   // song clipping sounds like static, not like music — the member hears noise and blames the DAW.
@@ -771,7 +789,7 @@ export function createDaw() {
   const outputCanChange = () => typeof (typeof AudioContext !== "undefined" ? AudioContext.prototype.setSinkId : undefined) === "function";
   return {
     inputMeter, monitorOn, monitorOff, setOutput, setLatencyMode, latencyMode, outputCanChange, audioInfo, testTone, context: () => audio(),
-    decode, adopt, countIn, play, stop, position, setLive, meters, readInsert, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
+    decode, adopt, countIn, play, stop, position, setLive, openStrips, closeStrips, meters, readInsert, peak, resetPeak, openMic, startRecording, stopRecording, bounce, toWav, destroy,
     buffer: (id) => buffers.get(id), peaks: (id) => peaks.get(id), isPlaying: () => !!playing, isRecording: () => !!rec?.parts,
     sampleRate: () => ctx?.sampleRate || 48000,
   };
