@@ -156,7 +156,7 @@ export const ABOUT = {
     next: ["voicez", "journalz"],
   },
   breathz: {
-    does: "Guided breathing patterns for singers and rappers.",
+    does: "Guided breathing patterns for singers and rappers, with a sound to follow, and a test of how long your breath lasts.",
     gets: "Experience points for turning up. It never changes a rating: only your coach's Breath score does that.",
     cost: "Free.",
     next: ["singz", "rapz"],

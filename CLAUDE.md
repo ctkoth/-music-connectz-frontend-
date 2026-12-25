@@ -4943,3 +4943,12 @@ One engine, so all eight DAWs gained them. `compare.js` has the rows; the Grid i
 - One press is one Undo here too (`daw/press.js`).
 - Driven at 1280 and 320px with a fake microphone: a reload, a second video, an exported file whose bars move on the beat. **Not checked:** a real voice or phone, Safari, a very large video, running out of space.
 - Not built: reverse playback, loudness-based ducking, captions by AI, word-by-word highlighting, the same video on another device.
+
+## BreathZ wave: a sound to follow, your own patterns, and a breath that is really measured (against Breathwrk)
+
+Backend first (`breathz_mine.py`, migration 0342; its CLAUDE.md has the rules). `breathCues.js`, `breathTest.js`, `breathDays.js` are pure and tested; `components/BreathTest.jsx` is the measured part.
+
+- **One clock** (`performance.now()` from Start) drives the circle, the count, the sound and the buzz. The old chain of timeouts drifted over a session. The sounds are booked for the whole session at the start. iPhones can't buzz from a page, so the box isn't shown there.
+- **How long is your breath?** One long note or one long hiss, timed by the microphone: it listens to the room for 0.8 s first, and starts and stops by itself. Singing on the hiss, or hissing on the note, is said and not kept. The sound is dropped once read; only the length and how level it was are sent.
+- **There is no breath-HOLDING test, on purpose** (people faint competing with themselves), and the test never moves a rating or earns XP.
+- Driven at 412 and 320px with a synthesised voice as the microphone. **Not checked:** a real breath, a real phone, Safari, following the sound by ear.
