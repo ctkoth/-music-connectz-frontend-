@@ -56,7 +56,7 @@ export default function MyBeats({ meta, me, onEdit, onSell, fresh }) {
           {b.audio_url && <audio controls preload="none" src={b.audio_url} className="w-full" />}
           {b.audio_url && !b.protected && <p className="text-xs text-amber-300">This is the whole untagged beat, and anybody can keep it. Press Change it and give the file again: buyers will hear a tagged preview instead.</p>}
           {b.missing.map((m) => <p key={m.option} className="text-xs text-amber-300">{meta.licenses.find((l) => l.kind === m.option)?.label} still needs {m.needs === "stems" ? "its stems (.zip)" : `the ${m.needs.toUpperCase()}`}.</p>)}
-          {b.files.length > 0 && <p className="text-xs text-white/60">{b.files.map((x) => <a key={x.kind} className="mr-3 inline-block py-1 underline" href={x.url} target="_blank" rel="noreferrer">{x.label} · {sizeText(x.size_bytes)}</a>)}</p>}
+          {b.files.length > 0 && <p className="text-xs text-white/60">{b.files.map((x) => <a key={x.kind} className="mr-3 inline-block py-1 underline" href={`${x.url}?dl=1`} target="_blank" rel="noreferrer">{x.label} · {sizeText(x.size_bytes)}</a>)}</p>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {!b.taken && <button type="button" className="re-btn !w-auto px-4" disabled={busy === b.id} onClick={() => onEdit(b)}>Change it</button>}
             {!b.taken && (b.listed ? <button type="button" className="re-link py-2" disabled={busy === b.id} onClick={() => sale(b, false)}>Take off sale</button> : <button type="button" className="re-link py-2" disabled={busy === b.id} onClick={() => sale(b, true)}>Put on sale</button>)}

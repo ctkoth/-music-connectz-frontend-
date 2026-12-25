@@ -49,7 +49,7 @@ export default function Licensed({ onBrowse, fresh }) {
             </div>
             {l.files.length ? (
               <div className="flex flex-wrap gap-2">
-                {l.files.map((f) => <a key={f.kind} href={f.url} target="_blank" rel="noreferrer" className="re-btn !w-auto px-4"><Download size={14} className="mr-1.5" />{f.label} · {sizeText(f.size_bytes)}</a>)}
+                {l.files.map((f) => <a key={f.kind} href={`${f.url}?dl=1`} target="_blank" rel="noreferrer" className="re-btn !w-auto px-4"><Download size={14} className="mr-1.5" />{f.label} · {sizeText(f.size_bytes)}</a>)}
               </div>
             ) : <p className="text-xs text-mcz-ember">{l.gone}</p>}
             <ul className="list-disc space-y-0.5 pl-4 text-xs text-white/70">{l.lines.map((x) => <li key={x}>{x}</li>)}</ul>
