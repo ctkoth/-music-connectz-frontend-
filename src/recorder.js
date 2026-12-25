@@ -101,3 +101,28 @@ export function releaseRecorder(mr) {
   try { if (mr.state && mr.state !== "inactive") mr.stop(); } catch { /* already stopped */ }
   try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* already released */ }
 }
+
+/** The same answer for a practice screen, which has nothing to upload instead. `why` is mediaError's. */
+export const micWords = (why) => ({
+  denied: "The microphone is blocked. Allow it from the icon beside the address, then press Start again.",
+  notfound: "No microphone was found on this device.",
+  inuse: "Something else is using the microphone, like a call or another tab. Close it, then press Start again.",
+}[why] || "The microphone didn't start. Check it's connected, then press Start again.");
+
+/** The microphone as it is: no echo cancelling, noise removal or automatic volume, which all change what is being measured. */
+export async function openPlainMic() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    if (mediaError(e).retry) return navigator.mediaDevices.getUserMedia({ audio: true });
+    throw e;
+  }
+}
+
+/** Keep a phone's screen on through a run that is timed to the second. -> a function that lets it go. */
+export function holdScreen() {
+  let lock = null, over = false;
+  navigator.wakeLock?.request("screen").then((l) => { if (over) l.release().catch(() => {}); else lock = l; }).catch(() => { /* hidden, or refused: the screen follows its own timer */ });
+  return () => { over = true; lock?.release().catch(() => {}); lock = null; };
+}

@@ -4862,7 +4862,7 @@ A new persona goes in `personaSkills.js` (skills and label), `personaVoice.js`, 
 
 ## SingZ wave 2: Sing along — the melody scrolls, your pitch is drawn on it (against Smule and Yousician)
 
-`src/singAlong.js` (pure, `singAlong.test.mjs`), `components/SingAlong.jsx`, opened from `SingAlongCard.jsx` on SingZ (`data-tour="singz-singalong"`), which loads it only when opened because every instrument shares that screen's code. On the device, free at every tier, no backend change.
+`src/singAlong.js` (pure, `singAlong.test.mjs`), `components/SingAlong.jsx`, opened from `PracticeCard.jsx` on SingZ (`data-tour="singz-singalong"`), which loads it only when opened because every instrument shares that screen's code. On the device, free at every tier, no backend change.
 
 - **It measures one run and never rates**: a note counts when it was on pitch (within 50¢, any octave) for at least half its length. A note under 0.18 s is drawn and not judged. No XP, nothing stored but the last whole run per tune and speed, on the device.
 - **The melody is one of three old tunes, or the member's own file with ONE voice or instrument in it.** It is read by Audio to MIDI's own reader, a few seconds at a time so the page keeps moving (`trackInPieces`, tested equal to one long read), its first 3 minutes. A full mix is refused with what it needs. **A file's own tuning is measured** (`tuningOffset`) and the singer is held to that, not to a piano: an unaccompanied voice 45¢ sharp of A=440 is not wrong.
@@ -4872,3 +4872,19 @@ A new persona goes in `personaSkills.js` (skills and label), `personaVoice.js`, 
 - A hidden tab ends the run and says why (a browser slows a hidden page). Closing the card or leaving lets go of the microphone.
 - Driven at 412px and 320px with a synthesised voice as the microphone: 5 notes sung wrong on purpose were the 5 it named, with their cents; own melody, two refused files, no microphone, the guide through a "speaker", Stop, a hidden tab, closing mid-run. **Not checked:** a real voice, a real phone's microphone, Bluetooth headphones, Safari.
 - Not built: lyrics on the notes, duets, more tunes than the three, choosing the practise part by hand.
+
+## RapZ wave: Ride the beat — rap over a beat, and where every syllable landed (against Rapchat, RapPad and Voloco)
+
+`src/rapFlow.js` (the measuring) and `src/rapBeats.js` (beats, a member's own beat, freestyle words) are pure, `rapFlow.test.mjs`; `components/RideTheBeat.jsx`, opened from `PracticeCard.jsx` on RapZ (`data-tour="rapz-ridethebeat"`); `src/micCapture.js`. On the device, free at every tier, no backend change.
+
+- **It measures one run and never rates.** Where a flow sits is the rapper's choice, so it finds the run's OWN pocket first (behind, on or ahead of the beat) and counts the syllables that landed in it. Triplets, double time and a swung feel are read as what they are, bar by bar.
+- **It says what chance would give** ("talking over the beat would put about 34 of 85 there"), and a run no better than that is told it has no steady pocket (`SURE`, Rayleigh's test). A first cut called aimless speech steady one time in four; now 0 in 400.
+- **A syllable is a peak in the vowel band**, timed where it reaches half its height. Checked on 2,355 synthesised syllables with known times: 98% found, four in five within 25 ms. The pocket reads 4 to 12 ms early, so it is said to the nearest 5 ms and the screen says nobody reads 0.
+- **The device's delay is measured, not trusted**: "Measure it" plays eight ticks and listens for them (an earpiece held to the mic). Until then the browser's own figure is used and the sentence says so. Bluetooth makes that figure badly wrong.
+- **A beat heard by the microphone is refused**, caught in the count-in (`beatLeaked`), because its drums would be counted as syllables.
+- **The member's own beat** is lined up to a hundredth of a BPM (`fitBeat`): a third of a BPM off is a sixteenth late by the end of a verse. Which beat is the "one" can't be heard for certain, so it can be moved and the preview ticks it.
+- The opening tempo respects RapZ's "BPM comfort", which nothing used before. Freestyle words are hand-written families, checked against the dictionary, so nothing shown needs a filter.
+- The take leaves with the beat in it for the coach (its timing can't be heard without one), or as two tracks for Mix ConnectZ (`about` on that hand-off words the note).
+- `openPlainMic`, `micWords` and `holdScreen` in `recorder.js` are shared with Sing along.
+- Driven at 412, 360 and 320px with a simulated device: known lateness read back, own beat, leak, stop early, loop the loosest bars, no microphone, both hand-offs. **Not checked:** a real rapper, a real phone, Bluetooth, Safari.
+- Not built: autotune while you rap, beats with a hook section, rapping against somebody else's verse.

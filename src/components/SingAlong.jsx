@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Mic, Square, Upload } from "lucide-react";
 import { autoCorrelate } from "../pitch.js";
-import { bestMime, mediaError, releaseRecorder } from "../recorder.js";
+import { bestMime, holdScreen, mediaError, micWords, openPlainMic, releaseRecorder } from "../recorder.js";
 import { handOff } from "../handoff.js";
 import { IN_SHELL } from "../standalone.js";
 import { nameOfMidi } from "../scaleTrainer.js";
 import {
-  FILE_SECONDS, LEAD_IN, MIC_DELAY, SPEEDS, TUNES, againstLast, drawnMidi, hardest, heardTheGuide, judgeRun, leanLine, melodyOf, melodyProblem, micWords, missLabel, noteAt,
+  FILE_SECONDS, LEAD_IN, MIC_DELAY, SPEEDS, TUNES, againstLast, drawnMidi, hardest, heardTheGuide, judgeRun, leanLine, melodyOf, melodyProblem, missLabel, noteAt,
   runLength, runOf, sumLine, sumUp, targetHz, trackInPieces, tuneNotes,
 } from "../singAlong.js";
 
@@ -184,11 +184,11 @@ export default function SingAlong({ appKey = "singz" }) {
     if (live.current) return;
     setPart(which); setErr(""); setOut(null); setTake(null); setPhase("asking");
     const theRun = runOf(notes, { ...(which || {}), shift, speed }), length = runLength(theRun);
-    const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     let stream = null, ctx = null, mr = null, raf = 0, tick = 0, done = false;
+    const letGo = holdScreen();
     const drop = () => {
       done = true; live.current = null;
-      cancelAnimationFrame(raf); clearInterval(tick);
+      cancelAnimationFrame(raf); clearInterval(tick); letGo();
       document.removeEventListener("visibilitychange", hidden);
       releaseRecorder(mr);
       stream?.getTracks().forEach((x) => x.stop());
@@ -198,11 +198,7 @@ export default function SingAlong({ appKey = "singz" }) {
     let finish = () => {};
     live.current = { drop, finish: () => finish() };
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: "NotFoundError" });
-      stream = await navigator.mediaDevices.getUserMedia({ audio: plain }).catch((x) => {
-        if (mediaError(x).retry) return navigator.mediaDevices.getUserMedia({ audio: true });
-        throw x;
-      });
+      stream = await openPlainMic();
       if (done) { stream.getTracks().forEach((x) => x.stop()); return; }
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       await ctx.resume();

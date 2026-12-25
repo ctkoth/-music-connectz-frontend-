@@ -106,13 +106,6 @@ export function drawnMidi(hz, midi, offset = 0) {
 /** The note being sung at `t`, or the next one; null after the last. */
 export const noteAt = (run, t) => run.find((n) => t < n.at + n.len) || null;
 
-/** Why the microphone did not open, in words for this screen. `why` is recorder.js's own answer. */
-export const micWords = (why) => ({
-  denied: "The microphone is blocked. Allow it from the icon beside the address, then press Start again.",
-  notfound: "No microphone was found on this device.",
-  inuse: "Something else is using the microphone, like a call or another tab. Close it, then press Start again.",
-}[why] || "The microphone didn't start. Check it's connected, then press Start again.");
-
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
 /**

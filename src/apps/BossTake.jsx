@@ -539,11 +539,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   useEffect(() => {
     if (trial) return undefined;
     return onHandoff(appKey, (h) => {
-      // A recording made elsewhere on this screen (Sing along), still in the tab's memory: it lands in the recorder exactly as
+      // A recording made elsewhere on this screen (Sing along, Ride the beat), still in the tab's memory: it lands in the recorder exactly as
       // one made here does, and nothing is sent until Send. A tab that reloaded in between has lost it, and says so.
       if (h?.kind === "clip" && String(h.url || "").startsWith("blob:")) {
         fetch(h.url).then((r) => r.blob()).then((b) => { setMode("take"); attachRef.current(b, h.name || "take.webm", false, true); })
-          .catch(() => setMsg("That recording is no longer in this tab. Sing it again, or record it here."));
+          .catch(() => setMsg("That recording is no longer in this tab. Do it again, or record it here."));
         return;
       }
       // A post, or a page of the member's own diary — a voice note kept in

@@ -292,7 +292,7 @@ export default function MixConnectZ() {
   // Stems from the DAW: the first is the song (track 1); the rest arrive as TrackZ tracks at 0 dB and centre, exactly as they
   // sounded in the DAW, up to the tier's track count. A stem is { title, blob } when it is kept on this device, or { title, url }
   // when it is still in the tab that made it.
-  async function loadStems(stems, { title, of, batch = null, notKept = false }) {
+  async function loadStems(stems, { title, of, batch = null, notKept = false, about = "" }) {
     setErr(""); setStemNote("");
     const l = await loadLimits().catch(() => null);
     const cap = l && "imagez_layers" in l ? l.imagez_layers : null;
@@ -314,7 +314,7 @@ export default function MixConnectZ() {
     setExtra(rest);
     setStemBatch(batch);
     const total = of || stems.length;
-    setStemNote(`${list.length} stems from ${title || "your session"}, each at 0 dB and centre — together they are exactly your DAW mix. Rebalance them below, then master.${list.length < total ? ` Your plan mixes ${cap} tracks, so ${total - list.length} stayed in the DAW.` : ""}${notKept ? " They're only in this tab for now: save the master before you reload." : ""}`);
+    setStemNote(`${list.length} stems from ${title || "your session"}, each at 0 dB and centre — ${about || "together they are exactly your DAW mix"}. Rebalance them below, then master.${list.length < total ? ` Your plan mixes ${cap} tracks, so ${total - list.length} stayed ${about ? "behind" : "in the DAW"}.` : ""}${notKept ? " They're only in this tab for now: save the master before you reload." : ""}`);
     refreshKept();
   }
   // Stems kept on this device (src/daw/store.js), listed here so a reload or a closed tab is never the end of them.
@@ -344,10 +344,10 @@ export default function MixConnectZ() {
       try {
         const batch = p.batch ? await loadStemBatch(p.batch) : null;
         if (p.batch && !batch) throw new Error("gone");
-        await loadStems(batch ? batch.stems : p.stems, { title: p.title, of: p.of, batch: p.batch || null, notKept: p.kept === false });
+        await loadStems(batch ? batch.stems : p.stems, { title: p.title, of: p.of, batch: p.batch || null, notKept: p.kept === false, about: p.about });
       } catch (e) {
         setErr(e.message === "gone" ? "Those stems are no longer on this device — send them again from the DAW."
-          : /fetch|Failed/i.test(e.message) ? "The stems were made in a tab that has since reloaded, so they're gone — send them again from the DAW." : e.message);
+          : /fetch|Failed/i.test(e.message) ? p.about ? "Those tracks were made in a tab that has since reloaded, so they're gone — make them again." : "The stems were made in a tab that has since reloaded, so they're gone — send them again from the DAW." : e.message);
       } finally { setBusy(""); }
       return;
     }
