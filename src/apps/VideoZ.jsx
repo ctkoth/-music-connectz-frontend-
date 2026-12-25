@@ -12,7 +12,7 @@
 // the drawing is render.js's. This file is wiring and words.
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, ClipboardPaste, Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload, X } from "lucide-react";
+import { AudioLines, Bookmark, ClipboardPaste, Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload, X } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
@@ -28,9 +28,15 @@ import CaptionsPanel from "../videoedit/Captions.jsx";
 import {
   ASPECTS, MAX_CLIPS, MAX_MARKERS, MAX_SECONDS, addClips, addMarker, addTrack, canAddTrack, blockedReason, clipsOn, clock, closeGaps, defaultTrack, detachAudio, duplicateClip, freezeFrame, freezeProblem,
   kindOfFile, lengthOf, moveClip, moveTrack, newProject, orderByTaken, pasteClip, removeClip, removeMarker, removeTrack, renameMarker, rippleDelete,
-  setTrack, splitAll, splitClip, stepMarker, trackName, trimClip, uid, updateClip,
+  cleanProject, lenOf, setTrack, splitAll, splitClip, stepMarker, trackName, trimClip, uid, updateClip,
 } from "../videoedit/project.js";
 import { canRecord, createEngine, fetchAsLocal, grabFrame, probeMedia, recordType } from "../videoedit/render.js";
+import Shelf from "../videoedit/Shelf.jsx";
+import VoiceOver from "../videoedit/VoiceOver.jsx";
+import { loadSound, onSounds, soundsFor } from "../videoedit/wave.js";
+import { idOf, keepFile, listProjects, openProject, pack, removeProject, saveProject, sweepFiles } from "../videoedit/store.js";
+import { askToKeep } from "../daw/store.js";
+import { presses, watchPresses } from "../daw/press.js";
 import { DEFAULT_BOX, loadVoice, onVoices } from "../videoedit/lipsync.js";
 
 const HISTORY = 100;
@@ -140,11 +146,15 @@ export default function VideoZ() {
   // state updater (React may run those twice, and history would double up).
   const pRef = useRef(project);
   const put = (next) => { pRef.current = next; setProjectRaw(next); };
+  // One press is one step: a dragged slider is one Undo, not one for every value on the way.
+  const press = useRef(null);
+  if (!press.current) press.current = presses();
+  useEffect(() => watchPresses(press.current), []);
   const commit = useCallback((fn) => {
     const p = pRef.current;
     const next = typeof fn === "function" ? fn(p) : fn;
     if (next === p) return p;
-    past.current = [...past.current.slice(-HISTORY + 1), p];
+    if (!press.current.joins() || !past.current.length) past.current = [...past.current.slice(-HISTORY + 1), p];
     future.current = [];
     bumpHistory((n) => n + 1);
     put(next);
@@ -164,17 +174,67 @@ export default function VideoZ() {
     }
   };
   const undo = () => {
+    press.current.forget();
     if (!past.current.length) return;
     future.current = [pRef.current, ...future.current];
     put(past.current.pop());
     bumpHistory((n) => n + 1);
   };
   const redo = () => {
+    press.current.forget();
     if (!future.current.length) return;
     past.current = [...past.current, pRef.current];
     put(future.current.shift());
     bumpHistory((n) => n + 1);
   };
+
+  // ---- kept on this device (store.js) ----
+  const [shelf, setShelf] = useState([]);
+  const [vid, setVid] = useState(() => ({ id: uid("v"), name: "Untitled video" }));
+  const vidRef = useRef(vid);
+  const renameTo = (next) => { vidRef.current = next; setVid(next); };
+  const [kept, setKept] = useState({ at: 0, saving: false, err: "" });
+  const dirty = useRef(false);
+  const arrived = useRef(false);                    // something was handed over as this screen opened: it gets a video of its own
+  const refresh = () => listProjects().then(setShelf).catch(() => {});
+  const keep = useCallback(async () => {
+    const p = pRef.current, v = vidRef.current;
+    if (!dirty.current || !p.clips.length) return;
+    dirty.current = false; setKept((k) => ({ ...k, saving: true }));
+    try {
+      for (const c of p.clips) if (c.src) await keepFile(c.src);
+      let thumb = "";
+      try { const s = document.createElement("canvas"), big = canvasRef.current; if (big) { s.width = 112; s.height = Math.round((112 * big.height) / big.width); s.getContext("2d").drawImage(big, 0, 0, s.width, s.height); thumb = s.toDataURL("image/jpeg", 0.6); } } catch { /* no picture on the shelf, then */ }
+      await saveProject({ id: v.id, name: v.name.trim() || "Untitled video", project: pack(p, idOf), length: lengthOf(p), thumb, updated: Date.now() });
+      if (vidRef.current.id === v.id) setKept({ at: Date.now(), saving: false, err: "" });
+      if (!asked.current) { asked.current = true; askToKeep(); }
+      refresh();
+    } catch (e) { dirty.current = true; setKept({ at: 0, saving: false, err: e?.name === "QuotaExceededError" ? "this device is out of space." : e?.message || "this browser isn't keeping files for this site." }); }
+  }, []);
+  const asked = useRef(false);
+  const openedRef = useRef(null);                   // the project as it was opened: opening one is not an edit of it
+  useEffect(() => {
+    if (openedRef.current === project) return undefined;
+    dirty.current = true;
+    const timer = setTimeout(keep, 900);
+    return () => clearTimeout(timer);
+  }, [project, vid, keep]);
+  useEffect(() => {
+    const away = () => { if (document.hidden) keep(); };
+    window.addEventListener("pagehide", keep); document.addEventListener("visibilitychange", away);
+    return () => { window.removeEventListener("pagehide", keep); document.removeEventListener("visibilitychange", away); keep(); };
+  }, [keep]);
+  const show = (p, v) => { past.current = []; future.current = []; press.current.forget(); openedRef.current = p; dirty.current = false; put(p); renameTo(v); setSelected(null); tRef.current = 0; setT(0); setResult(null); setSaved(null); bumpHistory((n) => n + 1); };
+  const openKept = async (id) => {
+    await keep(); setBusy("Opening your video…"); setErr("");
+    try { const { row, project: p, lost } = await openProject(id); show(cleanProject(p), { id: row.id, name: row.name }); setKept({ at: row.updated, saving: false, err: "" }); if (lost.length) setErr(`${lost.length === 1 ? `“${lost[0]}” isn't` : `${lost.length} files aren't`} on this device any more. Everything else is as you left it.`); }
+    catch (e) { setErr(e.message); } finally { setBusy(""); }
+  };
+  const startNew = async () => { await keep(); show(newProject(), { id: uid("v"), name: "Untitled video" }); setKept({ at: 0, saving: false, err: "" }); };
+  useEffect(() => {
+    listProjects().then((rows) => { setShelf(rows); if (rows[0] && !arrived.current && !pRef.current.clips.length) openKept(rows[0].id); sweepFiles().catch(() => {}); })
+      .catch(() => setKept({ at: 0, saving: false, err: "this browser isn't keeping files for this site (a private window, or blocked site data)." }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the engine ----
   useEffect(() => {
@@ -189,6 +249,8 @@ export default function VideoZ() {
     redraw();
   }, [project, lipAllowed, redraw]);
   useEffect(() => onVoices(redraw), [redraw]);
+  useEffect(() => onSounds(redraw), [redraw]);
+  useEffect(() => { soundsFor(project).forEach(loadSound); }, [project]);
   // Read every voice a lip-synced photo follows, once per file.
   useEffect(() => {
     const lips = project.clips.filter((c) => c.kind === "image" && c.lip?.on);
@@ -255,6 +317,7 @@ export default function VideoZ() {
   };
   // A finished video handed over from Video ConnectZ (or anywhere with an "Edit in VideoZ").
   useEffect(() => onHandoff("videoz", (p) => {
+    if (p) arrived.current = true;
     // MangaZ hands over a page's drawn panels in reading order (a motion comic); others hand one file.
     if (Array.isArray(p?.items) && p.items.length) {
       // A clip made for a phone screen (Song map) says so; a project already under way keeps the shape it has.
@@ -282,6 +345,22 @@ export default function VideoZ() {
     const id = uid();
     commit((p) => addClips(p, [{ id, kind: "text", text: "Your title", seconds: 3 }], { track: defaultTrack(p, "text"), at: tRef.current }));
     setSelected(id);
+  };
+
+  // A visualizer runs from the playhead to the end of the video (or half a minute, when there is nothing yet), over everything.
+  const addVisualizer = () => {
+    const id = uid(), at = tRef.current >= length - 0.5 ? 0 : tRef.current;
+    commit((p) => { const top = p.tracks.find((x) => x.kind === "video"), over = clipsOn(p, top.id).length && canAddTrack(p, count) ? addTrack(p, "video") : p; return addClips(over, [{ id, kind: "wave", color: "#22e6ff", seconds: length ? Math.max(1, length - at) : 30 }], { track: over.tracks.find((x) => x.kind === "video").id, at }); });
+    setSelected(id);
+  };
+  const [talking, setTalking] = useState(false);
+  const addTalk = async (blob, at) => {
+    const src = URL.createObjectURL(blob), { duration } = await probeMedia(src, "audio"), id = uid();
+    let next = pRef.current, room = next.tracks.find((x) => x.kind === "audio" && !clipsOn(next, x.id).some((c) => c.at < at + duration && c.at + lenOf(c) > at));
+    if (!room && canAddTrack(next, count)) { next = addTrack(next, "audio"); room = next.tracks.filter((x) => x.kind === "audio").at(-1); }
+    commit(() => addClips(next, [{ id, kind: "audio", name: "Voice-over", src, duration }], { track: room?.id, at }));
+    setSelected(id); seek(at);
+    setNote(`Your voice-over is on ${trackName(pRef.current, pRef.current.clips.find((c) => c.id === id)?.track)} from ${clock(at, true)}. To bring the music down under it, open “Lower the music under a voice” below the timeline.`);
   };
 
   // ---- selection and keys ----
@@ -407,8 +486,9 @@ export default function VideoZ() {
       <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
         <span className="text-emerald-300">Free.</span> Everything runs on your device and nothing is uploaded until you press Save to FileZ
         {storage?.storage_free_mb != null ? <> (counts against your storage — {storage.storage_free_mb} MB free)</> : " (counts against your storage)"}.
-        This edit lives in this tab until you export it.
       </p>
+      <Shelf name={vid.name} onName={(name) => renameTo({ ...vidRef.current, name })} state={kept} rows={shelf} current={vid.id} busy={!!busy || !!exp || talking} onOpen={openKept} onNew={startNew}
+        onRemove={(id) => removeProject(id).then(refresh).catch((e) => setErr(e.message))} />
 
       {/* Add */}
       <div className="flex flex-wrap items-center gap-2" data-tour="videoz-add">
@@ -418,6 +498,7 @@ export default function VideoZ() {
         </label>
         <button className="re-btn !w-auto px-3" onClick={() => setLib(true)}><FolderOpen size={14} /> From FileZ / Video ConnectZ</button>
         <button className="re-btn !w-auto px-3" onClick={addTitle}><Type size={14} /> Title at playhead</button>
+        <button className="re-btn !w-auto px-3" onClick={addVisualizer} title="A picture that moves with your sound. Free."><AudioLines size={14} /> Visualizer · free</button>
         <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("video")}>+ Video track</button>
         <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("audio")}>+ Audio track</button>
         {busy && <span className="text-xs text-white/55"><Loader2 size={12} className="mr-1 inline animate-spin" />{busy}</span>}
@@ -478,6 +559,7 @@ export default function VideoZ() {
 
       <Timeline project={project} t={t} zoom={zoom} selected={selected} snapOn={snapOn} length={length}
         onSelect={setSelected} onSeek={seek} onClipDrag={onClipDrag} onClipDone={settle} onTrack={onTrack} />
+      <VoiceOver engine={engine} from={Math.min(t, length)} length={length} disabled={!!busy || !!exp || playing} onTick={(now) => { tRef.current = now; setT(now); }} onTake={addTalk} onBusy={setTalking} />
       <CaptionsPanel project={project} t={t} length={length} playing={playing} getTime={() => tRef.current}
         onChange={(fn) => commit(fn)} onSeek={seek} onPlay={play} />
       <DuckPanel project={project} onChange={(fn) => commit(fn)} />

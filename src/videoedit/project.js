@@ -19,6 +19,7 @@
 // The engine (render.js) asks `activeAt(project, t)` what is on screen and in
 // the speakers at time t, and draws exactly that — preview and export are the
 // same schedule.
+import { cleanWave } from "./wave.js";
 import { FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { cleanLip } from "./lipsync.js";
 import { cleanChroma } from "./chroma.js";
@@ -58,7 +59,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 let seq = 0;
 export const uid = (p = "c") => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export const isVisual = (kind) => kind === "video" || kind === "image" || kind === "text";
+export const isVisual = (kind) => kind === "video" || kind === "image" || kind === "text" || kind === "wave";
 export const trackKindFor = (clipKind) => (clipKind === "audio" ? "audio" : "video");
 const isMedia = (kind) => kind === "video" || kind === "audio";
 
@@ -74,6 +75,12 @@ export function newProject() {
   };
 }
 
+/** A project from this device's storage: every clip cleaned, on a track that exists. */
+export function cleanProject(raw) {
+  const base = newProject(), tracks = (Array.isArray(raw?.tracks) && raw.tracks.some((t) => t?.kind === "video") ? raw.tracks : base.tracks).slice(0, MAX_TRACKS), on = new Set(tracks.map((t) => t.id));
+  return { ...base, ...raw, aspect: ASPECTS[raw?.aspect] ? raw.aspect : base.aspect, tracks, clips: (raw?.clips || []).filter((c) => on.has(c?.track)).slice(0, MAX_CLIPS).map(cleanClip) };
+}
+
 /** "Video 1" is the top video track; names follow position so they never disagree with it. */
 export function trackName(p, id) {
   const t = p.tracks.find((x) => x.id === id);
@@ -82,9 +89,19 @@ export function trackName(p, id) {
   return `${t.kind === "video" ? "Video" : "Audio"} ${same.indexOf(t) + 1}`;
 }
 
+/** How long a clip with no file of its own may be: a visualizer lasts as long as a song, a photo or a title does not. */
+export const longest = (kind) => (kind === "wave" ? MAX_SECONDS : STILL_SECONDS.max);
+/** What is cut off each edge, in percent, or null for nothing. At least a tenth of the picture is always left. */
+export const CROP_MAX = 90;
+export function cleanCrop(c) {
+  const [l, r] = pair(c?.l, c?.r), [t, b] = pair(c?.t, c?.b);
+  return l || r || t || b ? { l, r, t, b } : null;
+}
+const pair = (a, b) => { const x = clamp(num(a, 0), 0, CROP_MAX), y = clamp(num(b, 0), 0, CROP_MAX); return x + y > CROP_MAX ? [x, CROP_MAX - x] : [x, y]; };
+
 /** A clip with every field present and in range. */
 export function cleanClip(c) {
-  const kind = ["video", "image", "audio", "text"].includes(c?.kind) ? c.kind : "video";
+  const kind = ["video", "image", "audio", "text", "wave"].includes(c?.kind) ? c.kind : "video";
   const out = {
     id: c?.id || uid(), track: c?.track, kind, name: String(c?.name || "").slice(0, 120), src: c?.src || "",
     taken: num(c?.taken, 0),
@@ -113,6 +130,10 @@ export function cleanClip(c) {
   // Green screen (chroma.js). Only a picture has one, and a clip without it carries no key at all.
   const chroma = kind === "video" || kind === "image" ? cleanChroma(c?.chroma) : null;
   if (chroma) out.chroma = chroma;
+  const crop = kind === "video" || kind === "image" ? cleanCrop(c?.crop) : null;
+  if (crop) out.crop = crop;
+  if (kind === "wave") out.wave = cleanWave(c?.wave);
+  if (c?.lost) out.lost = String(c.lost).slice(0, 40);          // its file isn't on this device any more (store.js)
   if (isMedia(kind)) {
     const dur = Math.max(0, num(c?.duration, 0));
     out.duration = dur;
@@ -121,7 +142,7 @@ export function cleanClip(c) {
     out.seconds = (out.out - out.in) / out.speed;
   } else {
     out.duration = 0;
-    out.seconds = clamp(num(c?.seconds, STILL_SECONDS.default), STILL_SECONDS.min, STILL_SECONDS.max);
+    out.seconds = clamp(num(c?.seconds, STILL_SECONDS.default), STILL_SECONDS.min, longest(kind));
     out.in = 0;
     out.out = out.seconds;
   }
@@ -299,7 +320,7 @@ export const setTrack = (p, id, patch) => ({ ...p, tracks: p.tracks.map((t) => (
 export function defaultTrack(p, clipKind) {
   const ts = p.tracks.filter((t) => t.kind === trackKindFor(clipKind));
   if (!ts.length) return null;
-  return clipKind === "text" ? ts[0].id : ts[ts.length - 1].id;
+  return clipKind === "text" || clipKind === "wave" ? ts[0].id : ts[ts.length - 1].id;
 }
 
 /** Add clips end to end, in the order given, after whatever is already on the track (or from `at`). */
@@ -350,7 +371,7 @@ export function trimClip(p, id, edge, t) {
       const at = clamp(t, Math.max(0, lo), end - MIN_LEN);
       return updateClip(p, id, { at, in: c.in + (at - c.at) * c.speed, keys: rebaseKeys(c, at - c.at) });
     }
-    const at = clamp(t, Math.max(0, end - STILL_SECONDS.max), end - STILL_SECONDS.min);
+    const at = clamp(t, Math.max(0, end - longest(c.kind)), end - STILL_SECONDS.min);
     return updateClip(p, id, { at, seconds: end - at, keys: rebaseKeys(c, at - c.at) });
   }
   if (isMedia(c.kind)) {
@@ -358,7 +379,7 @@ export function trimClip(p, id, edge, t) {
     const e = clamp(t, c.at + MIN_LEN, hi);
     return updateClip(p, id, { out: c.in + (e - c.at) * c.speed });
   }
-  return updateClip(p, id, { seconds: clamp(t - c.at, STILL_SECONDS.min, STILL_SECONDS.max) });
+  return updateClip(p, id, { seconds: clamp(t - c.at, STILL_SECONDS.min, longest(c.kind)) });
 }
 
 /** Cut a clip in two at `t` (Vegas's S). Nothing happens unless `t` is inside it. */

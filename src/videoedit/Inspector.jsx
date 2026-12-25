@@ -7,9 +7,11 @@ import { Copy, Diamond, Scissors, Trash2 } from "lucide-react";
 import { ADJUST, FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { TRANSITIONS } from "./project.js";
 import { FIELDS, MAX_KEYS, animAt, freezeAt, keyIndexAt, removeKeyAt, setKeyAt } from "./keys.js";
-import { FADE_MAX, FREEZE_SECONDS, SPEEDS, STILL_SECONDS, cleanFreezeSeconds, detachProblem, endOf, freezeProblem, lenOf, trackName } from "./project.js";
+import { FADE_MAX, FREEZE_SECONDS, lengthOf, SPEEDS, STILL_SECONDS, cleanFreezeSeconds, detachProblem, endOf, freezeProblem, lenOf, trackName } from "./project.js";
 import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lipsync.js";
 import GreenScreen from "./GreenScreen.jsx";
+import { CROP_MAX, longest } from "./project.js";
+import { WAVE_LOOKS, onSounds, soundsFor, sounds } from "./wave.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 
 function Slider({ label, value, min, max, step = 1, unit = "", onChange }) {
@@ -55,6 +57,47 @@ function MouthBox({ src, box, onChange }) {
         <div className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-mcz-ember" onPointerDown={(e) => drag(e, "size")} />
       </div>
     </div>
+  );
+}
+
+/** The visualizer's look, its colours and what it moves to. */
+function WaveSection({ project, clip: c, set }) {
+  const [, bump] = useState(0);
+  useEffect(() => onSounds(() => bump((n) => n + 1)), []);
+  const from = project.clips.filter((x) => x.kind === "video" || x.kind === "audio"), st = soundsFor({ clips: [...from, c] }).map((s) => sounds.get(s)), bad = st.find((x) => x?.state === "error");
+  return (
+    <Section title="Visualizer 🎶" tour="videoz-wave">
+      <div className="flex flex-wrap gap-1">
+        {Object.entries(WAVE_LOOKS).map(([k, label]) => (
+          <button key={k} aria-pressed={c.wave.look === k} onClick={() => set({ wave: { ...c.wave, look: k } })} className={`rounded-full border px-2 py-0.5 text-xs ${c.wave.look === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>{label}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-white/60">
+        <label className="flex items-center gap-1">From <input type="color" value={c.color} onChange={(e) => set({ color: e.target.value })} /></label>
+        <label className="flex items-center gap-1">to <input type="color" value={c.wave.color2} onChange={(e) => set({ wave: { ...c.wave, color2: e.target.value } })} /></label>
+      </div>
+      <label className="flex items-center gap-2 text-xs"><span className="w-24 text-white/60">Moves to</span>
+        <select data-nomemo="true" className="neon-input flex-1 py-1 text-xs" value={c.wave.source} onChange={(e) => set({ wave: { ...c.wave, source: e.target.value } })}>
+          <option value="mix">Everything you hear at that moment</option>
+          {from.map((x) => <option key={x.id} value={x.id}>{x.name || x.kind} · {trackName(project, x.track)}</option>)}
+        </select>
+      </label>
+      {!from.length && <p className="text-xs text-mcz-gold">Add a song or a video with sound: it has nothing to move to yet.</p>}
+      {st.some((x) => x?.state === "loading") && <p className="text-xs text-white/50" role="status">Listening to the sound…</p>}
+      {bad && <p className="text-xs text-mcz-ember">{bad.error}</p>}
+      <p className="text-[11px] text-white/55">Free, and the export moves exactly as it does here. It follows the sound itself; it doesn&apos;t know the words or the genre.</p>
+    </Section>
+  );
+}
+
+/** Take the edges off a picture. */
+function CropSection({ clip: c, set }) {
+  const k = c.crop || { l: 0, r: 0, t: 0, b: 0 }, edge = (p, v) => { const o = { l: "r", r: "l", t: "b", b: "t" }[p]; set({ crop: { ...k, [p]: Math.min(v, CROP_MAX - k[o]) } }); };
+  return (
+    <Section title="Crop ✂️" tour="videoz-crop">
+      {[["l", "Left"], ["r", "Right"], ["t", "Top"], ["b", "Bottom"]].map(([p, label]) => <Slider key={p} label={label} value={Math.round(k[p])} min={0} max={CROP_MAX} unit="%" onChange={(v) => edge(p, v)} />)}
+      <p className="text-[11px] text-white/55">{c.crop ? <button className="re-link" onClick={() => set({ crop: null })}>Bring the whole picture back</button> : "Free. What is left is fitted to the frame. Handy when a green screen doesn't reach the edges."}</p>
+    </Section>
   );
 }
 
@@ -113,7 +156,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="truncate text-sm font-semibold">{c.kind === "text" ? "Title" : c.name || c.kind} <span className="text-xs font-normal text-white/60">· {trackName(project, c.track)}</span></p>
+        <p className="truncate text-sm font-semibold">{c.kind === "text" ? "Title" : c.kind === "wave" ? "Visualizer" : c.name || c.kind} <span className="text-xs font-normal text-white/60">· {trackName(project, c.track)}</span></p>
         <div className="flex gap-1">
           <button className="re-btn !w-auto px-2 py-1 text-xs" disabled={!inside} onClick={onSplit} title="Split at the playhead (S)"><Scissors size={12} /> Split</button>
           <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onDuplicate} title="Duplicate"><Copy size={12} /></button>
@@ -130,7 +173,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
 
       <Section title="Timing">
         <p className="text-xs text-white/55">Starts {c.at.toFixed(2)}s · lasts {lenOf(c).toFixed(2)}s{media ? ` · from ${c.in.toFixed(2)}s to ${c.out.toFixed(2)}s of the file` : ""}</p>
-        {!media && <Slider label="Length" value={Number(c.seconds.toFixed(1))} min={STILL_SECONDS.min} max={STILL_SECONDS.max} step={0.1} unit="s" onChange={(x) => set({ seconds: x })} />}
+        {!media && <Slider label="Length" value={Number(c.seconds.toFixed(1))} min={STILL_SECONDS.min} max={c.kind === "wave" ? Math.min(longest("wave"), Math.max(60, Math.ceil(c.seconds), Math.ceil(lengthOf(project)))) : STILL_SECONDS.max} step={0.1} unit="s" onChange={(x) => set({ seconds: x })} />}
         {media && (
           <div className="flex flex-wrap items-center gap-1 text-xs">
             <span className="w-24 text-white/60">Speed</span>
@@ -155,7 +198,10 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
         <p className="text-[11px] text-white/55">A transition plays where this clip overlaps the one before it on the same track — drag it onto that clip&apos;s end.</p>
       </Section>
 
-      {visual && c.kind !== "text" && (
+      {c.lost && <p className="rounded-lg border border-mcz-ember/50 p-2 text-xs text-mcz-ember">This clip&apos;s file isn&apos;t on this device any more, so it plays as nothing. Add the file again and put it in its place.</p>}
+      {c.kind === "wave" && <WaveSection project={project} clip={c} set={set} />}
+
+      {(c.kind === "video" || c.kind === "image") && (
         <Section title="Look — filters and FX">
           <div className="flex flex-wrap gap-1">
             {Object.entries(FILTERS).map(([k, f], i) => {
@@ -181,19 +227,21 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
         </Section>
       )}
 
-      {visual && c.kind !== "text" && (
+      {(c.kind === "video" || c.kind === "image") && <CropSection clip={c} set={set} />}
+
+      {(c.kind === "video" || c.kind === "image") && (
         <Section title="Green screen 🟩" tour="videoz-chroma">
           <GreenScreen key={c.id} project={project} clip={c} t={t} onChange={set} Slider={Slider} />
         </Section>
       )}
 
       {visual && (
-        <Section title={c.kind === "text" ? "Position" : "Picture-in-picture"}>
+        <Section title={c.kind === "text" || c.kind === "wave" ? "Size and place" : "Picture-in-picture"}>
           <Slider label="Size" value={keyPoint("scale")} min={5} max={c.kind === "text" ? 300 : 200} unit="%" onChange={(x) => pip("scale", x)} />
           <Slider label="Left / right" value={keyPoint("x")} min={-100} max={100} unit="%" onChange={(x) => pip("x", x)} />
           <Slider label="Up / down" value={keyPoint("y")} min={-100} max={100} unit="%" onChange={(x) => pip("y", x)} />
           <Slider label="Opacity" value={keyPoint("opacity")} min={0} max={100} unit="%" onChange={(x) => pip("opacity", x)} />
-          {c.kind !== "text" && <p className="text-[11px] text-white/55">On an upper track, a smaller size makes a picture-in-picture over the tracks below.</p>}
+          {c.kind !== "text" && c.kind !== "wave" && <p className="text-[11px] text-white/55">On an upper track, a smaller size makes a picture-in-picture over the tracks below.</p>}
         </Section>
       )}
 
@@ -237,7 +285,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
         </Section>
       )}
 
-      {visual && (
+      {visual && c.kind !== "wave" && (
         <Section title={c.kind === "text" ? "Title" : "Words on it"}>
           <input className="neon-input w-full" maxLength={TEXT_MAX} value={c.text} placeholder={c.kind === "text" ? "Your title" : "A caption (optional)"}
             aria-label="Text" onChange={(e) => set({ text: e.target.value })} />

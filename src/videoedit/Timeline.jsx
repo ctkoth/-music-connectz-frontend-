@@ -4,7 +4,7 @@
 // click empty space or the ruler to move the playhead. Every edit is the
 // project's (project.js); this only turns pointer moves into times.
 import { useRef } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Film, Headphones, Image as ImageIcon, Music, Trash2, Type, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, AudioLines, Eye, EyeOff, Film, Headphones, Image as ImageIcon, Music, Trash2, Type, Volume2, VolumeX } from "lucide-react";
 import { clipsOn, endOf, lenOf, snap, trackKindFor, trackName } from "./project.js";
 import { duckLine } from "./Duck.jsx";
 import { CaptionLane } from "./Captions.jsx";
@@ -15,6 +15,7 @@ const KIND = {
   video: { Icon: Film, cls: "border-mcz-cyan/70 bg-mcz-cyan/20" },
   image: { Icon: ImageIcon, cls: "border-fuchsia-400/70 bg-fuchsia-400/20" },
   text: { Icon: Type, cls: "border-mcz-gold/70 bg-mcz-gold/20" },
+  wave: { Icon: AudioLines, cls: "border-mcz-pink/70 bg-mcz-pink/20" },
   audio: { Icon: Music, cls: "border-emerald-400/70 bg-emerald-400/20" },
 };
 
@@ -157,7 +158,7 @@ export default function Timeline({ project, t, zoom, selected, snapOn, onSelect,
                       title={`${c.name || c.text || c.kind} · ${lenOf(c).toFixed(1)}s`}>
                       <div className="flex items-center gap-1 truncate px-2 pt-1 font-semibold">
                         <K.Icon size={10} className="shrink-0" />
-                        <span className="truncate">{c.kind === "text" ? c.text || "Title" : c.name || c.kind}</span>
+                        <span className="truncate">{c.kind === "text" ? c.text || "Title" : c.kind === "wave" ? "Visualizer" : c.name || c.kind}{c.lost ? " · file missing" : ""}</span>
                         {c.lip?.on && <span title="Lip-synced">👄</span>}
                         {c.speed !== 1 && <span className="text-white/60">{c.speed}×</span>}
                       </div>

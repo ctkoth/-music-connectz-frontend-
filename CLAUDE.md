@@ -4931,3 +4931,15 @@ One engine, so all eight DAWs gained them. `compare.js` has the rows; the Grid i
 - **One press is one step of Undo** (`press.js`). Every value of a dragged slider was a step, and Free keeps 20.
 - A change to `plugins.js` is worth cancelling against the old file (render both, subtract): all 18 effects came out identical, mono and stereo.
 - Not checked: a real microphone, a real MIDI controller, a real phone, Safari, by ear on real music.
+
+## VideoZ wave: videos kept on the device, a visualizer, voice-over and crop
+
+`src/videoedit/store.js`, `Shelf.jsx`, `wave.js`, `VoiceOver.jsx`, `cleanProject` / `cleanCrop` in `project.js`. Free at every tier, no backend change.
+
+- **Closing the tab used to lose the whole video.** Every file is kept once (IndexedDB `mcz_videoz`) and a project names its files; it saves 0.9 s after the last edit and when the tab is hidden, closed or left. The last video opens by itself, except when something was handed over (that gets a video of its own). A file that has gone is said, its clip stays, and it keeps its id. It is this device only; the shelf says so.
+- **The visualizer reads the sound into a table once per file** (48 bands, 30 a second), never an analyser on live sound, so scrubbing, playing and exporting draw the same frame. Each band is measured against its own loudest, or a bass would hide everything else. It is a clip (`kind: "wave"`) and may be as long as a song. Code that means "has a picture file" must ask for video or image, not "not text".
+- **Voice-over is captured on the audio clock** (`micCapture.js`), so it lands where the playhead was. Without headphones the video is silent while recording, or the microphone would record it too.
+- A crop is taken before fitting, green screen included, and always leaves a tenth of the picture.
+- One press is one Undo here too (`daw/press.js`).
+- Driven at 1280 and 320px with a fake microphone: a reload, a second video, an exported file whose bars move on the beat. **Not checked:** a real voice or phone, Safari, a very large video, running out of space.
+- Not built: reverse playback, loudness-based ducking, captions by AI, word-by-word highlighting, the same video on another device.

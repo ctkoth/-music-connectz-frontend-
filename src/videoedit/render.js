@@ -17,6 +17,7 @@ import { ASPECTS, FPS, activeAt, extFor, lengthOf, pickRecordType } from "./proj
 import { mouthFor, voices } from "./lipsync.js";
 import { chromaProblem, keyPixels } from "./chroma.js";
 import { drawCaption } from "./captions.js";
+import { bandsAt, drawWave, sounds } from "./wave.js";
 
 export const canFilter = () =>
   typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
@@ -280,7 +281,7 @@ export function createEngine(canvas) {
     let it = items.get(c.id);
     if (it && it.src === c.src) return it;
     if (it) drop(c.id);
-    if (c.kind === "text" || !c.src) { it = { src: c.src, el: null, ready: Promise.resolve() }; items.set(c.id, it); return it; }
+    if (c.kind === "text" || c.kind === "wave" || !c.src) { it = { src: c.src, el: null, ready: Promise.resolve() }; items.set(c.id, it); return it; }
     if (c.kind === "image") {
       const img = new Image();
       img.src = c.src;
@@ -338,11 +339,15 @@ export function createEngine(canvas) {
       const lc = layerCanvas(i);
       const lx = lc.getContext("2d", { willReadFrequently: !filterOK });
       lx.clearRect(0, 0, W, H);
-      if (c.kind !== "text") {
+      if (c.kind === "wave") drawWave(lx, W, H, c, L.anim || c, bandsAt(c.wave.source, state.audio, sounds));
+      else if (c.kind !== "text") {
         const el = items.get(c.id)?.el;
         if (!el) return;
         const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
-        const r = placeRect(fitRect(iw, ih, W, H, project.fit, zoomAt(c.motion, L.into, c.seconds)), L.anim || c, W, H);
+        // A crop takes its edges off first; what is left is fitted, placed and coloured as if it were the whole picture.
+        const cr = c.crop || { l: 0, r: 0, t: 0, b: 0 }, fw = 1 - (cr.l + cr.r) / 100, fh = 1 - (cr.t + cr.b) / 100;
+        const show = (p, x) => { const pw = p.videoWidth || p.naturalWidth || p.width, ph = p.videoHeight || p.naturalHeight || p.height; if (c.crop) lx.drawImage(p, (pw * cr.l) / 100, (ph * cr.t) / 100, pw * fw, ph * fh, x.x, x.y, x.w, x.h); else lx.drawImage(p, x.x, x.y, x.w, x.h); };
+        const r = placeRect(fitRect(iw * fw, ih * fh, W, H, project.fit, zoomAt(c.motion, L.into, c.seconds)), L.anim || c, W, H);
         const look = lookOf(c);
         const tint = warmthTint(look.warmth);
         let pic = el, cut = null;
@@ -354,10 +359,13 @@ export function createEngine(canvas) {
         const cutLast = cut && (tint || look.vignette);
         if (cutLast) cut.solid();
         if (filterOK) lx.filter = cssFilter(look);
-        try { lx.drawImage(pic, r.x, r.y, r.w, r.h); } catch { /* a frame not decoded yet draws as nothing */ }
+        try { show(pic, r); } catch { /* a frame not decoded yet draws as nothing */ }
         lx.filter = "none";
         if (lipAllowed && c.kind === "image" && c.lip?.on) {
-          drawMouth(lx, pic, r, c.lip.box, mouthFor(c.lip.source, state.audio, voices), filterOK ? cssFilter(look) : "");
+          const whole = { w: r.w / fw, h: r.h / fh }; whole.x = r.x - (whole.w * cr.l) / 100; whole.y = r.y - (whole.h * cr.t) / 100;
+          lx.save(); lx.beginPath(); lx.rect(r.x, r.y, r.w, r.h); lx.clip();
+          drawMouth(lx, pic, whole, c.lip.box, mouthFor(c.lip.source, state.audio, voices), filterOK ? cssFilter(look) : "");
+          lx.restore();
         }
         if (!filterOK) {
           const img = lx.getImageData(0, 0, W, H);
@@ -375,7 +383,7 @@ export function createEngine(canvas) {
           cut.cut();
           lx.globalCompositeOperation = "destination-in";
           if (filterOK && look.blur) lx.filter = `blur(${look.blur}px)`;
-          lx.drawImage(cut.canvas, r.x, r.y, r.w, r.h);
+          show(cut.canvas, r);
           lx.filter = "none";
           lx.globalCompositeOperation = "source-over";
         }
@@ -510,6 +518,7 @@ export function createEngine(canvas) {
   return {
     setProject, drawAt, play, stop, isPlaying, destroy,
     setMonitor: (on) => { monitor.gain.value = on ? 1 : 0; },
+    context: () => ac,
     setLipAllowed: (on) => { lipAllowed = !!on; },
   };
 }
