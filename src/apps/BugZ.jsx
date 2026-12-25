@@ -17,6 +17,9 @@ import { playSound } from "../sound.js";
 import { IconImg } from "../IconImg.jsx";
 import { SPINAZ } from "../resources.js";
 import { asList } from "../shape.js";
+import { goToSpot, openMember } from "../goto.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import DateLink from "../components/DateLink.jsx";
 
 const STATUS_STYLE = {
   open: "!text-mcz-cyan", in_progress: "!text-mcz-gold", squashed: "!text-emerald-300",
@@ -26,7 +29,10 @@ export default function BugZ() {
   const talk = useSay();
   const [bugs, setBugs] = useState(null);
   const [meta, setMeta] = useState(null);
-  const [form, setForm] = useState({ title: "", body: "" });
+  const [form, setForm] = useState({ title: "", body: "", app_key: "" });
+  const [tabs, setTabs] = useState([]);           // every app, so a report can say where it happened
+  useEffect(() => { import("../App.jsx").then((m) => setTabs(m.tabIndex())).catch(() => {}); }, []);
+  const { user } = useAuth();
   // The evidence: one file, image or video. Kept with its object URL so the
   // reporter can see what they're about to send.
   const [shot, setShot] = useState(null);
@@ -68,6 +74,16 @@ export default function BugZ() {
     setShot(null); setShotUrl("");
   }
 
+  // The owner moves a report along. Reaching "squashed" pays the reporter, once; the server decides both.
+  async function move(b, status) {
+    if (status === "squashed" && !b.paid && !window.confirm(`Mark "${b.title}" fixed? @${b.reporter} gets +${b.bounty_spinaz} ${SPINAZ}. It is paid once and can't be taken back here.`)) return;
+    try {
+      const r = await api(`/api/economy/bugz/${b.id}/`, { method: "PATCH", body: { status } });
+      setBugs((l) => l.map((x) => (x.id === b.id ? r : x)));
+      setMsg(r.just_paid ? `Fixed. @${b.reporter} was paid +${r.bounty_spinaz} ${SPINAZ}.` : "");
+    } catch (err) { setMsg(err.message); }
+  }
+
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setMsg("");
@@ -79,10 +95,11 @@ export default function BugZ() {
         body = new FormData();
         body.append("title", form.title);
         body.append("body", form.body);
+        body.append("app_key", form.app_key);
         body.append("shot", shot, shot.name);
       }
       await api("/api/economy/bugz/", { method: "POST", body });
-      setForm({ title: "", body: "" });
+      setForm({ title: "", body: "", app_key: "" });
       dropShot();
       // Sent, not paid. The bounty lands if and when it's squashed, so this
       // is the message sound — playing the coin here would promise in audio
@@ -111,6 +128,15 @@ export default function BugZ() {
                onChange={(e) => setForm({ ...form, title: e.target.value })} required />
         <textarea className="neon-input" rows={3} placeholder="Steps to reproduce, what you expected, what happened…"
                   value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+
+        {tabs.length > 0 && (
+          <label className="block text-xs text-white/60">Which app? (optional)
+            <select className="neon-input mt-1" data-nomemo="true" value={form.app_key} onChange={(e) => setForm({ ...form, app_key: e.target.value })}>
+              <option value="">Not sure, or everywhere</option>
+              {tabs.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </label>
+        )}
 
         {/* A picture of the broken thing beats a paragraph about it. */}
         <div className="flex flex-wrap items-center gap-2">
@@ -150,23 +176,33 @@ export default function BugZ() {
         <div className="neon-frame divide-y divide-white/5">
           {bugs.length === 0 && <p className="p-4 text-sm text-white/60">No reports yet — the app is either perfect or unexplored. 😄</p>}
           {bugs.map((b) => (
-            <div key={b.id} className="flex items-start justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{b.title}</p>
-                {b.body && <p className="text-xs text-white/50">{b.body}</p>}
+            <div key={b.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="break-words text-sm font-medium">{b.title}</p>
+                {b.body && <p className="break-words text-xs text-white/60">{b.body}</p>}
                 {/* The evidence, on the row. A report whose screenshot you have
                     to go looking for is a report nobody looks at. */}
                 {b.shot_url && (
                   b.shot_type === "video"
                     ? <video src={b.shot_url} controls playsInline className="mt-2 max-h-40 rounded-lg" />
-                    : <img src={b.shot_url} alt="" className="mt-2 max-h-40 rounded-lg object-contain" />
+                    : <a href={b.shot_url} target="_blank" rel="noreferrer" title="See it full size"><img src={b.shot_url} alt={`Screenshot for ${b.title}`} className="mt-2 max-h-40 rounded-lg object-contain" /></a>
                 )}
-                <p className="mt-1 text-[11px] text-white/50">
-                  by {b.reporter}
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-white/60">
+                  by <button type="button" className="text-mcz-cyan hover:underline" onClick={() => openMember(b.reporter)}>@{b.reporter}</button>
+                  · <DateLink day={b.created_at} />
+                  {tabs.some((t) => t.key === b.open_in) && (
+                    <button type="button" className="text-mcz-cyan hover:underline" onClick={() => goToSpot(b.open_in, "")}>Open {tabs.find((t) => t.key === b.open_in).label} →</button>
+                  )}
                   {b.paid && <span className="ml-2 text-emerald-300">+{b.bounty_spinaz} {SPINAZ} paid</span>}
                 </p>
               </div>
               <span className={`pill whitespace-nowrap ${STATUS_STYLE[b.status] || ""}`}>{b.status.replace("_", " ")}</span>
+              {user?.is_owner && !b.paid && (
+                <div className="flex w-full flex-wrap gap-2 text-[11px]">
+                  {b.status === "open" && <button type="button" className="pill" onClick={() => move(b, "in_progress")}>I'm on it</button>}
+                  <button type="button" className="pill" onClick={() => move(b, "squashed")}>Fixed · pays @{b.reporter} <span className="text-emerald-300">+{b.bounty_spinaz} {SPINAZ}</span></button>
+                </div>
+              )}
             </div>
           ))}
         </div>

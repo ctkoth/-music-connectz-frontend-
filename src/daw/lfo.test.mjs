@@ -134,3 +134,14 @@ test("two modulators on one setting are shown as far as they reach together, and
   assert.deepEqual(spanOf([{ ...newMod("steps", "mix"), depth: 50, steps: [0, 40, 100] }], "mix", 20, specs.mix), [20, 70]);
   assert.deepEqual(spanOf([a], "freq", 640, specs.freq), [640, 640]);
 });
+
+test("an old modulator on a setting that can't move is named, wherever it sits, and a good one is not", async () => {
+  const { cleanInserts, newInsert, stillMods } = await import("./plugins.js");
+  const verb = { ...newInsert("reverb"), mods: [{ p: "decay", shape: "sine", beats: 4, depth: 20 }, { p: "mix", shape: "sine", beats: 4, depth: 20 }] };
+  const split = { ...newInsert("split"), chains: [[verb], []] };
+  assert.deepEqual(stillMods([verb]), stillMods([split]));
+  assert.equal(stillMods([verb]).length, 1);
+  assert.match(stillMods([verb])[0], /Decay/i);
+  assert.deepEqual(stillMods(cleanInserts([verb, split])), []);
+  assert.deepEqual([stillMods(null), stillMods([null, { type: "gone", mods: [{ p: "decay" }] }])], [[], []]);
+});

@@ -119,7 +119,7 @@ the code that owns it, and `recount-numbers.py` fails when one of them moves:
 |---|---|
 | 3 free prompts a day | `PROMPT_ALLOWANCE["free"]`, `apps/economy/models.py` |
 | 3,000 characters (the Write brief) | `WRITER_BRIEF_CHARS["free"]`, `catalog.py` |
-| 500 MB of storage | `TIER_LIMITS["free"]["storage_mb"]`, `catalog.py` |
+| 2 GB of storage (2,048 MB) | `TIER_LIMITS["free"]["storage_mb"]`, `catalog.py` |
 | four or eight bars; up to six instruments | `BARS`, `MAX_TRACKS`, `instrumentalz.py` |
 | up to 15 minutes of audio | `MAX_SECONDS`, `src/mastering/client.js` |
 | eight kinds of writing | `sentencez.KINDS` without the persona-gated agreements |

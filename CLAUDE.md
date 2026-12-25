@@ -55,6 +55,23 @@ audited, not cleared. Check the actual button before assuming.
 
 ---
 
+## The plan numbers as they are now (Dec 25, 2026) — a number quoted lower down is what it was when that section was written
+
+Corey raised the ladders in December. **Read the constant, or `/api/economy/ladders/`, before quoting any of these.** Most
+sections below still say "Free 3, Premium 6, StatZ 12"; the RULES in them stand, the figures are history.
+
+- **6 / 12 / 24**: journals, journal templates, note folders, note links, note versions, Parcel templates and groups, budget
+  goals, category rules, breath patterns, widgets open, embeds a post, custom groups.
+- **6 / 12 / unlimited**: DAW tracks and ImageZ layers (`imagez_layers`), fonts, PaneZ opens, BodieZ on screen and auto-trim, Pro
+  Tools edits, pitch changes, duplicate scans.
+- **Still 3 / 6 / 12**: daily free prompts, releases a month, FaceZ faces, saved tones, characters, Sonday boards, fields and forms,
+  Lilith routines and what follows them (repeating tasks, reminders, projects, areas).
+- **Their own**: dock 5 / 10 / 20, EQ bands 5 / 10 / unlimited, glow colours 5 / 8 / unlimited, album songs 12 / 16 / unlimited, anime
+  shots 3 / 6 / unlimited, BookZ minutes 5 / 10 / 15, characters in a post 1,000 / 3,000 / unlimited, one upload 300 MB / 1 GB / 10 GB, storage
+  2 / 10 / 100 GB.
+
+---
+
 ---
 
 ## Cross-pollination (Corey's crux — applies to everything)
@@ -4395,9 +4412,8 @@ The test asks for `?persona=` (a logged-in member's first declared persona, or `
 A row that states a fact and goes nowhere is the dead end this file keeps naming. The profile checklist showed ticked items with no way back to edit
 them and unticked ones with a button only; **every row is one tap now** (the whole row, "Add it →" or "Edit →", landing on the control). Also done:
 MembershipZ's "App by app" names open that app, CallZ's recent calls open the other member, JournalZ's On this day rows open that day's entries.
-**The audit is NOT finished.** A scan of every rendered list found ~255 candidates (about half are dropdown options or chart ticks); the real ones still
-without a tap include BugZ rows, FunnelZ rows, SpecZ's stranded list, BudgetTrends categories, SentenceZ's "Your reads", MetricZ cards, DupeZ groups and
-BodieZ's muscle and step lists. Rule for new screens: a list row is a button to where its thing lives.
+Closed on Dec 25, 2026: BugZ (reporter, day, app, full-size picture), FunnelZ's doors, SpecZ's old list (fills the form), BudgetZ months and
+categories, SentenceZ's "Your reads", DupeZ handles, LogZ and BudgetZ dates. FunnelZ's step rows are counts of anonymous browsers and open nothing. Rule for new screens: a list row is a button to where its thing lives.
 
 ### Any date opens CalendarZ (Corey, Dec 2026)
 
@@ -4425,7 +4441,7 @@ cast from it — never from `characters` (own only) or their own query. A charac
 interests, dislikes, secrets, relationship, age, religion, politics, languages, substances), declared and never scored; the options are the
 server's (`details_options`). `secrets` shape what the writer knows and hides and are never sent to the people a character is shared with.
 
-and the owner's TabOpens list all open what they list. Later in the pass: BodieZ session rows and muscle "last trained", weight logs, Measurements, Parcel Primate sent and scheduled dates. **Still plain text:** LogZ rows, BudgetZ lines, and any date typed into a sentence string (a `DateLink` is a button, so it cannot sit inside a template literal or inside another button).
+and the owner's TabOpens list all open what they list. Later in the pass: BodieZ session rows and muscle "last trained", weight logs, Measurements, Parcel Primate sent and scheduled dates. **Still plain text:** any date typed into a sentence string (a `DateLink` is a button, so it cannot sit inside a template literal or inside another button).
 
 ## DAW wave 8: the Pitch Editor — Melodyne's idea for one voice, on Autotune's own pitch reader (Dec 2026)
 
@@ -4965,3 +4981,12 @@ Backend first (its CLAUDE.md has the rules, and what the old one gave away). `ap
 - **`AddMoney.jsx` is the only way to put money in a wallet in the live app** (there was none; PostZ and MerchZ said "top up in your wallet first" and pointed nowhere). It states the fee, what arrives and the ⚡ before the card page opens. Use it wherever somebody is short. Hidden on iOS with every other purchase.
 - Driven at 1280 and 320px: listed from one WAV, tag recorded, bought, the buyer's WAV byte for byte the producer's, offer, agreed price, edit, public pages. **Not checked:** a real card payment, a real voice tag, a phone, Safari, a large stems file.
 
+## Loose ends closed on Dec 25, 2026
+
+- **BugZ asks which app** (optional), so a report opens the screen it is about, and the owner's **Fixed · pays @name** is what pays the bounty.
+  Before it the bounty could not be paid from the app at all.
+- **LogZ's date sits BESIDE the row's button** (a button in a button opens both). The same goes for any row that is itself a button.
+- **The plan table sold two things that were not true**: unlimited dock pins, and "release as many as you make" on StatZ (12 a month). `TIER_MATRIX` is
+  only for gates `/ladders/` does not carry; never add a count to it.
+- **A session that loses an old modulator says so once** (`stillMods`), because settings in `STILL` stopped taking one.
+- **"Take back" in FunnelZ** asks first, sends the exact figure on the button, and shows the server's new list whatever happened.

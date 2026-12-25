@@ -14,7 +14,7 @@
 import DateLink from "../components/DateLink.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
-  Calendar, Clock, Download, Loader2, Lock, MapPin, Pencil, Plus, RefreshCw, Search,
+  Calendar, Download, Loader2, Lock, MapPin, Pencil, Plus, RefreshCw, Search,
   Send, Star, Tag, Trash2, Users, X as XIcon,
 } from "lucide-react";
 import { api } from "../api.js";
@@ -212,10 +212,8 @@ export default function JournalZ() {
   const composerRef = useRef(null);
   const entriesRef = useRef(null);
 
-  // Share, On This Day, export.
+  // Share, export.
   const [quote, setQuote] = useState(null);         // {entry, ...server quote}
-  const [look, setLook] = useState(null);
-  const [lookGate, setLookGate] = useState(null);
   const [exportGate, setExportGate] = useState(null);
 
   const cl = useCharLimit();
@@ -398,12 +396,6 @@ export default function JournalZ() {
       });
       flash(`Waiting for you in ${d.app.toUpperCase()}.`);
     } catch (x) { flash(x.message); } finally { setOpening(""); }
-  }
-
-  async function lookback() {
-    setLook(null); setLookGate(null);
-    try { setLook(await api("/api/economy/journalz/lookback/")); }
-    catch (e) { setLookGate(e.data || { detail: e.message }); }
   }
 
   async function toggleStar(e) {
@@ -628,35 +620,13 @@ export default function JournalZ() {
         ) : null}
       </div>
 
-      {/* ---- the two Premium doors, as offers rather than walls ----------- */}
+      {/* ---- the Premium door, as an offer rather than a wall. On this day is a free tab in the calendar section below. */}
       <div className="flex flex-wrap gap-2">
-        <button className="pill text-[11px]" onClick={lookback} data-tour="journalz-lookback">
-          <Clock size={11} className="mr-1 inline" /> On This Day
-        </button>
         <button className="pill text-[11px]" onClick={exportJournal} data-tour="journalz-export">
           <Download size={11} className="mr-1 inline" /> Export the journal
         </button>
       </div>
-      {lookGate && <Gate gate={lookGate} />}
       {exportGate && <Gate gate={exportGate} />}
-      {look && (
-        <div className="neon-frame space-y-2 p-3">
-          <p className="text-[11px] uppercase tracking-widest text-white/60">
-            On this day · {look.count} {look.count === 1 ? "year" : "years"}
-          </p>
-          {look.count === 0 && <p className="text-[12px] text-white/60">
-            Nothing on this date in another year yet — this one grows as you keep it.</p>}
-          {asList(look.years).map((e) => (
-            <div key={e.id} className="rounded-lg border border-white/[0.06] p-2">
-              <p className="text-[11px] text-mcz-gold"><DateLink day={e.day} />
-                <button type="button" className="ml-2 text-mcz-cyan hover:underline"
-                        onClick={() => { setView("mine"); setDayFilter(e.day); entriesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>open entries →</button></p>
-              <p className="text-[12px] text-white/70">{e.title || e.body?.slice(0, 120)}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
       {view === "mine" && (
         <JournalShelves shelves={data?.shelves} shelf={shelf} starred={starredOnly}
                         onShelf={setShelf} onStarred={setStarredOnly} onChanged={load} flash={flash} />

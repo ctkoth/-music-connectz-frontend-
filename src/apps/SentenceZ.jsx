@@ -23,6 +23,7 @@ import { RatingNumber, RatingRow } from "../components/Rating.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
 import { DeviceList, DeviceRead, Gain } from "../components/Devices.jsx";
+import PastRead from "../components/PastRead.jsx";
 import GhostBoard from "../components/GhostBoard.jsx";
 import { improvePayload } from "../improve.js";
 import { changeLine, movedLine } from "../noteShare.js";
@@ -299,10 +300,7 @@ export default function SentenceZ() {
       {s?.history?.length > 0 && (
         <div className="space-y-1">
           <p className="re-label">Your reads</p>
-          {s.history.map((h) => (
-            <RatingRow key={h.id} value={h.overall} exact={h.overall} label={h.title || new Date(h.created_at).toLocaleDateString()}
-                       detail={Object.entries(h.scores).map(([k, v]) => `${s.dimensions[k]?.split(" ")[0] || k} ${v}`).join(" · ")} />
-          ))}
+          {s.history.map((h) => <PastRead key={h.id} h={h} dims={s.dimensions} />)}
         </div>
       )}
     </div>

@@ -23,6 +23,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Check, Loader2, LogIn, ShieldQuestion, Trash2, X } from "lucide-react";
 import { api } from "../api.js";
 import { asList } from "../shape.js";
+import { openMember } from "../goto.js";
 import { ENERGY, MONEY, SPINAZ } from "../resources.js";
 import RuleNote from "../RuleNote.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -58,7 +59,7 @@ function AccountCard({ a, right = null, dim = false }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold text-white/90">
-            @{a.username}
+            <Who u={a.username} />
             <span className="ml-2 rounded-full border border-white/10 px-1.5 py-0.5 text-[10px] font-normal text-white/50">
               {a.tier}
             </span>
@@ -89,6 +90,11 @@ function AccountCard({ a, right = null, dim = false }) {
   );
 }
 
+/** A handle that opens that member. */
+function Who({ u }) {
+  return <button type="button" className="font-semibold text-mcz-cyan hover:underline" onClick={() => openMember(u)}>@{u}</button>;
+}
+
 function Signals({ pairs }) {
   const rows = asList(pairs);
   if (!rows.length) return null;
@@ -97,7 +103,7 @@ function Signals({ pairs }) {
       {rows.flatMap((p, i) =>
         asList(p.signals).map((s, j) => (
           <li key={`${i}-${j}`}>
-            <span className="text-white/60">@{p.a}</span> ~ <span className="text-white/60">@{p.b}</span>:{" "}
+            <Who u={p.a} /> ~ <Who u={p.b} />:{" "}
             {s.label}
             {s.detail ? ` (${s.detail})` : ""}
             {/* Strong and weak are shown as words, not folded into a score.
@@ -274,7 +280,7 @@ export default function DupeZ() {
           {asList(data.weak_pairs).map((pair, i) => (
             <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
               <p className="text-[12px] text-white/80 mb-2">
-                <span className="font-semibold">@{pair.a}</span> — <span className="font-semibold">@{pair.b}</span>
+                <Who u={pair.a} /> — <Who u={pair.b} />
               </p>
               <Signals pairs={[pair]} />
               <p className="text-[11px] text-white/55 mt-2">

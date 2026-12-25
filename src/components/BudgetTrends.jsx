@@ -6,7 +6,7 @@ import { api } from "../api.js";
 import { usd } from "../budgetImport.js";
 import { MONTH_CHOICES, barPct, categoryLine, monthShort } from "../budgetTrends.js";
 
-export default function BudgetTrends({ month }) {
+export default function BudgetTrends({ month, onMonth, onCategory }) {
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(6);
   const [d, setD] = useState(null);
@@ -37,7 +37,7 @@ export default function BudgetTrends({ month }) {
               {d.totals.map((m) => (
                 <div key={m.month} className="space-y-0.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12px]">
-                    <span className="text-white/80">{monthShort(m.month)}</span>
+                    <button type="button" title="See this month's lines" className="text-mcz-cyan underline decoration-dotted underline-offset-2" onClick={() => onMonth?.(m.month)}>{monthShort(m.month)}</button>
                     <span className="text-white/60">
                       <span className="text-emerald-300">+{usd(m.income_cents)}</span> · <span className="text-mcz-ember">−{usd(m.spent_cents)}</span> · left {usd(m.left_cents)}
                       {!m.lines_n && <span className="text-white/40"> · nothing entered</span>}
@@ -55,7 +55,7 @@ export default function BudgetTrends({ month }) {
                 {d.categories.map((c) => (
                   <div key={c.category} className="text-[12px]">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-white/80">{c.category}</span>
+                      <button type="button" title="See these lines in the month above" className="text-mcz-cyan underline decoration-dotted underline-offset-2" onClick={() => onCategory?.(c.category)}>{c.category}</button>
                       <span className="text-white/60">{c.by_month.map(usd).join(" · ")}</span>
                     </div>
                     <p className="text-[11px] text-white/45">{categoryLine(c, d.active_months)}</p>

@@ -260,7 +260,7 @@ function ByDoor({ doors, note }) {
               && RECORDER_IMPOSSIBLE.some(([after, before]) => s[after] > s[before]);
             return (
               <div key={d.app_key} className="re-card space-y-1.5">
-                <p className="text-sm font-semibold text-white">{d.label}</p>
+                <a className="text-sm font-semibold text-mcz-cyan hover:underline" href={`/try/${d.app_key}`} target="_blank" rel="noreferrer" title="Open this trial door in a new tab">{d.label} ↗</a>
                 <div className="grid grid-cols-4 gap-1 text-center">
                   {DOOR_COLS.map(([k, l]) => (
                     <div key={k}>

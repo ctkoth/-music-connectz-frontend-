@@ -7,7 +7,8 @@
 // Wave 1: edit a line, import a bank's CSV (always previewed first), export, this month against last, search.
 // Every rule and sentence is the server's (budgetz.py); budgetImport.js only words it. All of it is free.
 // The server's `link_note` says who may link before anything is pressed; the screen never works out a tier.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import DateLink from "../components/DateLink.jsx";
 import { Loader2, Pencil, Scissors, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { saveText } from "../download.js";
@@ -38,6 +39,8 @@ export default function BudgetZ() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ kind: "expense", amount: "", category: "Food", note: "" });
   const [filt, setFilt] = useState({ q: "", category: "" });
+  const linesRef = useRef(null);
+  const toLines = () => linesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const [qNow, setQNow] = useState("");           // the debounced search actually asked for
   const [cmp, setCmp] = useState(null);
   const [edit, setEdit] = useState(null);         // { id, arrived, line, form }
@@ -153,7 +156,7 @@ export default function BudgetZ() {
 
       <BudgetGoals />
       <BudgetCatRules cats={cats} onChange={() => { load(); loadCmp(); }} />
-      <BudgetTrends month={month} />
+      <BudgetTrends month={month} onMonth={(m) => { setMonth(m); toLines(); }} onCategory={(c) => { setFilt({ q: "", category: c }); toLines(); }} />
 
       <BudgetRules month={month} onChange={() => { load(); loadCmp(); }} />
 
@@ -256,7 +259,7 @@ export default function BudgetZ() {
         {!!d.banks.length && <p className="text-[11px] text-white/55">A bank line you delete comes back on the next import.</p>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" data-tour="budgetz-search">
+      <div ref={linesRef} className="flex scroll-mt-24 flex-wrap items-center gap-2" data-tour="budgetz-search">
         <input value={filt.q} onChange={(e) => setFilt({ ...filt, q: e.target.value })} placeholder="Search notes and categories" className="neon-input flex-1" maxLength={60} />
         <select value={filt.category} onChange={(e) => setFilt({ ...filt, category: e.target.value })} className="neon-input !w-auto" data-nomemo="true">
           <option value="">All categories</option>
@@ -294,7 +297,7 @@ export default function BudgetZ() {
           </div>
         ) : (
           <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 px-2 py-1.5 text-[12px]">
-            <span className="min-w-0 break-words text-white/70">{l.on.slice(5)} · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : l.source === "rule" ? " 🔁" : l.source === "split" ? " ✂️" : ""}</span>
+            <span className="min-w-0 break-words text-white/70"><DateLink day={l.on}>{l.on.slice(5)}</DateLink> · {l.category}{l.note ? ` · ${l.note}` : ""}{l.source === "bank" ? " 🏦" : l.source === "mcz" ? " 🎵" : l.source === "csv" ? " 📄" : l.source === "rule" ? " 🔁" : l.source === "split" ? " ✂️" : ""}</span>
             <span className="flex shrink-0 items-center gap-2">
               <span className={l.kind === "income" ? "text-emerald-300" : "text-mcz-ember"}>{l.kind === "income" ? "+" : "−"}{usd(l.amount_cents)}</span>
               <button type="button" aria-label="Split across categories" title="Split across categories" onClick={() => { setEdit(null); setSplit(l); }}><Scissors size={13} className="text-white/55" /></button>

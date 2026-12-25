@@ -14,7 +14,7 @@
 //
 // Every number here comes from the server: the price, the balance, whether it
 // is affordable, the app list, and both length caps. Nothing is retyped.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Lock, Plus, Sparkles, Tag, ArrowRight } from "lucide-react";
 
 import { api } from "../api.js";
@@ -43,6 +43,7 @@ export default function SpecZ() {
   // and nowhere else. It was never charged and never left the browser, so it
   // cannot be imported — importing it would be handing out free SpecZ. It can
   // still be SAID, which beats somebody's list quietly emptying itself.
+  const formRef = useRef(null);
   const [stranded] = useState(() => {
     try {
       const old = JSON.parse(localStorage.getItem("mcz_social_v1") || "{}").specz;
@@ -61,6 +62,15 @@ export default function SpecZ() {
       })
       .catch((e) => setErr(e.message || "Couldn't load SpecZ."));
   useEffect(() => { load(); }, []);
+
+  // Puts an old one in the form. Nothing is charged until Attach is pressed.
+  function refill(o) {
+    const at = asList(data?.apps).find((a) => [a.key, a.name].some((x) => String(x).toLowerCase() === String(o.app || "").toLowerCase()));
+    if (at) setApp(at.key);
+    setLabel(String(o.label || "").slice(0, data?.label_max || 60)); setValue(String(o.value || "").slice(0, data?.value_max || 200));
+    setMsg(at ? "" : "Pick which app it goes on, then attach it.");
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   async function buySpec() {
     setBusy(true); setMsg("");
@@ -159,14 +169,17 @@ export default function SpecZ() {
           </p>
           <ul className="pt-1 text-white/60">
             {stranded.slice(0, 8).map((o, i) => (
-              <li key={i} className="truncate">· {o.app} — {o.label}: {o.value}</li>
+              <li key={i} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">· {o.app} — {o.label}: {o.value}</span>
+                {statz && <button type="button" className="shrink-0 text-mcz-cyan underline" onClick={() => refill(o)}>Fill it in below</button>}
+              </li>
             ))}
           </ul>
         </div>
       )}
 
       {/* Write a SpecZ */}
-      <div className="re-card space-y-3">
+      <div ref={formRef} className="re-card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="re-label flex items-center gap-2">
             <Sparkles size={13} className="text-mcz-ember" /> Write a SpecZ

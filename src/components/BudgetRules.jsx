@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import { api } from "../api.js";
 import { usd } from "../budgetImport.js";
+import DateLink from "./DateLink.jsx";
 import {
   WEEKDAYS, ruleBody, formProblem, defaultForm, stateWord, dueOccurrences, dueCount, dayText,
   stillDueLine, leftIfPostedLine, autoState,
@@ -85,7 +86,7 @@ export default function BudgetRules({ month, onChange }) {
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {r.occurrences.map((o) => (
                 <span key={o.on} className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-white/70">
-                  {dayText(o.on)} · {stateWord(o.state)}
+                  <DateLink day={o.on}>{dayText(o.on)}</DateLink> · {stateWord(o.state)}
                   {o.state === "pending" && r.active && (
                     <>
                       <button type="button" disabled={busy} className="text-mcz-cyan underline" onClick={() => act(r.id, "post", o.on)}>Post · free</button>

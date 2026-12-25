@@ -16,6 +16,7 @@ import { IconImg } from "../IconImg.jsx";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
 import { shellHas } from "../standalone.js";
+import DateLink from "../components/DateLink.jsx";
 import { RatingGrid, RatingNumber, RatingRow } from "../components/Rating.jsx";
 
 const when = (iso) => {
@@ -134,9 +135,11 @@ function Row({ e, onDone }) {
 
   return (
     <div>
+      <div className="flex items-center gap-2 pr-4 hover:bg-white/[0.02]">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-white/[0.02]"
+        aria-expanded={open}
+        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left"
         title="What you can do with this"
       >
         <span className={`w-24 shrink-0 text-right font-bold tabular-nums ${
@@ -148,12 +151,12 @@ function Row({ e, onDone }) {
             <RatingNumber size="lg" value={e.outcome.rating.score} exact={e.outcome.rating.exact} />
           </span>
         )}
-        <span className="flex-1 text-[12px] leading-relaxed text-white/70">{e.note || e.kind}</span>
-        <span className="shrink-0 text-[11px] text-white/50" title={new Date(e.at).toLocaleString()}>
-          {when(e.at)}
-        </span>
+        <span className="min-w-0 flex-1 break-words text-[12px] leading-relaxed text-white/70">{e.note || e.kind}</span>
         <ChevronDown size={13} className={`shrink-0 text-white/25 ${open ? "rotate-180" : ""}`} />
       </button>
+      {/* Beside the row's button, not in it: a button inside a button opens both. */}
+      <DateLink day={e.at} className="shrink-0 text-[11px]">{when(e.at)}</DateLink>
+      </div>
 
       {open && <Outcome o={e.outcome} />}
 

@@ -31,7 +31,7 @@ import { reportTabOpen } from "./tabOpen.js";
 import { LAST_KEY, PINS_KEY, USAGE_KEY, frecency, readSeeds } from "./yourApps.js";
 const HIDDEN_KEY = "mcz_hidden_apps";
 const PICKS_KEY = "mcz_dock_auto";   // { most, last }: how many dock spots are most-used and last-used (Premium and above choose; this device only)
-const FREE_PIN_LIMIT = 3;   // the lowest plan's dock, used only until the server answers (`dock_apps`: Free 3, Premium 6, StatZ 12)
+const FREE_PIN_LIMIT = 5;   // the lowest plan's dock, used only until the server answers (`dock_apps`)
 // The one loop a new member needs before anything else means anything: post
 // something, have it coached, be heard from, be findable. Four apps, not
 // forty-five — everything past this is one search away, never deleted, never

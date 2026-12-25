@@ -22,7 +22,6 @@ export const TIER_BLURB = {
 // carry yet. Every NUMBER comes from the server — this table used to type them and drifted twice
 // ("1 free prompt", "40 MB", and DistributeZ "1 / month" after it moved to 3 / 6 / 12).
 export const TIER_MATRIX = [
-  ["PickConnectZ dock pins", "2", "Unlimited", "Unlimited"],
   ["LabelZ — create and run a label", "—", "Yes", "Yes"],
   // Placing is StatZ. ANSWERING is every tier — see the CallZ row below.
   ["CallZ — place a call", "—", "—", "Yes"],
@@ -55,7 +54,7 @@ export const APP_BENEFITS = [
     app: "DistributeZ", icon: "distributez.png",
     free: "Release your tracks every month — how many is in the table above.",
     premium: "Twice as many releases a month as Free.",
-    statz: "Release as many as you make.",
+    statz: "The most releases a month of any plan.",
   },
   {
     app: "LabelZ", icon: "labelz.png",
@@ -78,18 +77,7 @@ export const APP_BENEFITS = [
     premium: "—",
     statz: "Write label-and-value notes and attach them to any app, priced in 🍥 on the button. (The analytics products once listed here were never built, so they are no longer sold.)",
   },
-  // Lilith was listed here and sold at all three tiers — "auto-schedule,
-  // PersonaZ automation…, AI breakdown of big goals, smart priority scoring,
-  // and the analytics dashboard". None of it exists. It is three icons in
-  // App.jsx (lilith_today/anytime/logbook) and an entry in the translator's
-  // do-not-translate glossary: no tab, no component, no endpoint. It is not
-  // HabitZ renamed (HabitZ tallies observations; this is tasks and
-  // scheduling), and it is not OCC TaskZ (that is the agent's own queue).
-  //
-  // NOTHING GOES IN THIS FILE THAT A MEMBER CANNOT DO AFTER PAYING. Every row
-  // here is a promise attached to a price, so an entry for something unbuilt
-  // is not optimism, it is a refund conversation with a delay on it. Put
-  // Lilith back the day it ships and not one deploy sooner.
+  // NOTHING GOES IN THIS FILE THAT A MEMBER CANNOT DO AFTER PAYING. Every row here is a promise attached to a price.
   {
     app: "RoyaltieZ", icon: "royaltiez.png",
     // No tier gate, and the copy must not invent one: what changes by tier is
@@ -124,8 +112,8 @@ export const APP_BENEFITS = [
     // server (`/api/economy/journalz/cost/` → `limits`) and JournalZ prints it
     // beside the control it applies to, which is where a cap belongs. Retyping
     // the figures here is exactly how "20 free prompts" reached nine places.
-    free: "The diary itself, forever — write every day, search every word, keep it private, and tag people without telling them anything. Your words are yours at every tier, and the account export always includes them.",
-    premium: "On This Day — the same date in every year you've kept — and the whole journal out as one file. Plus the room a real habit needs: more entries a day, more tags, more people and more attachments on one.",
+    free: "The diary itself, forever — write every day, search every word, see this date in every year you've kept, keep it private, and tag people without telling them anything. Your words are yours at every tier, and the account export always includes them.",
+    premium: "The whole journal out as one file. Plus the room a real habit needs: more entries a day, more tags, more people and more attachments on one.",
     statz: "No character limit on an entry, the most room of any tier, and the export whenever you want it.",
   },
   {

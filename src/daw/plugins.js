@@ -259,6 +259,15 @@ export function newInsert(type) {
 
 /** Settings that rebuild the effect or switch it over when they change, so neither a lane nor a modulator can move them. */
 export const STILL = new Set(["decay", "type", "sync", "mode", "slope"]);
+/** Names of the settings in these effects (raw, as saved) that still carry a modulator from before they stopped taking one: "Reverb: Decay".
+ *  `cleanInsert` leaves those modulators out, so a session is told once instead of quietly sounding different. */
+export function stillMods(list) {
+  return (Array.isArray(list) ? list : []).flatMap((x) => [
+    ...(Array.isArray(x?.mods) ? x.mods : []).filter((m) => STILL.has(m?.p) && PLUGINS[x.type]?.params[m.p]).map((m) => `${PLUGINS[x.type].label}: ${PLUGINS[x.type].params[m.p].label}`),
+    ...(Array.isArray(x?.chains) ? x.chains.flatMap(stillMods) : []),
+    ...stillMods(x?.patch),
+  ]);
+}
 /** The settings that do something on this effect as it is set up. A split's depend on how it splits, and into how many. */
 export function usedParams(ins) {
   const all = Object.keys(PLUGINS[ins?.type]?.params || {});

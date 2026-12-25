@@ -78,7 +78,7 @@ import {
 } from "./session.js";
 import { sliceChannels, takeFileName, wavBytes } from "./takeFile.js";
 import { batchPlan, batchMb } from "./batchRender.js";
-import { cleanInserts, onlySettingsChanged } from "./plugins.js";
+import { cleanInserts, onlySettingsChanged, stillMods } from "./plugins.js";
 import { fxKey, laneOf, specOf as specOfFx, trimPass, writePass } from "./automation.js";
 import { fmtBpm, hasTempoChanges, meterAt, tempoAt, tempoSummary, timeAtBar } from "./tempoMap.js";
 import { OVERLAP_MODES } from "./overlap.js";
@@ -343,6 +343,7 @@ export default function Workspace({ workflow }) {
   const [upload, setUpload] = useState(null);     // the FileZ row once saved
   const [storage, setStorage] = useState(null);
   const [missing, setMissing] = useState(0);
+  const [stilled, setStilled] = useState([]);   // settings that lost an old modulator when this session opened
   const fileIn = useRef(null);
   const headRef = useRef(0);
 
@@ -386,6 +387,8 @@ export default function Workspace({ workflow }) {
       }
       const row = await loadSession(id);
       if (!row) throw new Error("That session isn't on this device any more.");
+      const raw = row.session || {};
+      const still = [...new Set([...(raw.tracks || []), ...(raw.buses || [])].flatMap((x) => stillMods(x?.inserts)).concat(stillMods(raw.masterInserts)))];
       const s = cleanSession(row.session);
       if (asCopy) s.name = `${s.name} (from ${DAW_NAMES[row.app] || "another DAW"})`.slice(0, 60);
       s.tracks = s.tracks.map((t) => ({ ...t, inserts: cleanInserts(t.inserts) }));
@@ -401,7 +404,7 @@ export default function Workspace({ workflow }) {
           daw.adopt(sid, daw.buffer(meta.id));
         } catch { lost += 1; }
       }
-      setMissing(lost);
+      setMissing(lost); setStilled(still);
       // The steps that were there when it was last saved (a crash or a reload keeps Undo), cleaned like the session itself.
       const again = (x) => { const y = cleanSession(x); y.tracks = y.tracks.map((t) => ({ ...t, inserts: cleanInserts(t.inserts) })); y.masterInserts = cleanInserts(y.masterInserts); y.buses = (y.buses || []).map((b) => ({ ...b, inserts: cleanInserts(b.inserts) })); return y; };
       try {
@@ -2269,6 +2272,13 @@ export default function Workspace({ workflow }) {
       )}
       {keepNote && <p className="text-xs text-amber-200">This browser didn't promise to keep your sessions if the device runs short of space. Bounce or Save to FileZ for a copy you can't lose.</p>}
       {missing > 0 && <p className="text-xs text-amber-200">{missing} recording{missing === 1 ? "" : "s"} in this session couldn't be found on this device, so {missing === 1 ? "it plays" : "they play"} as silence.</p>}
+
+      {stilled.length > 0 && (
+        <p role="status" className="text-xs text-amber-200">
+          This session had a modulator on {stilled.join(", ")}. Those settings can't be moved while it plays any more, so they stay where the knob is. Everything else is as you left it.{" "}
+          <button type="button" className="underline" onClick={() => setStilled([])}>Got it</button>
+        </p>
+      )}
 
       {/* Session bar */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
