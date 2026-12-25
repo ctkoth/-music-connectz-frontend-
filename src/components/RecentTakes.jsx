@@ -4,6 +4,7 @@ import { Price } from "./Price.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { goToSpot } from "../goto.js";
+import { handInPlace } from "../handoff.js";
 import { openDoor } from "../doors.js";
 import { api } from "../api.js";
 import { shareLink, shareText } from "../shareText.js";
@@ -184,7 +185,8 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             </div>
           )}
           {t.report_parts > 0 && <OpenReport appKey={appKey} id={t.id} count={t.report_parts} />}
-          {!t.other && <SongMarketing plan={read.marketing} />}
+          {!t.other && <SongMarketing plan={read.marketing}
+            onCut={(start) => { handInPlace("songmap", { start, url: t.file?.kept ? t.file.url || "" : "", name: "" }); goToSpot(appKey, `${appKey}-songmap`); }} />}
           <MixTips tips={t.mix_tips} />
           {hasCardFirst(t) && <ScoreDetails card={t.card} appKey={appKey} practice={read.practice} postId={!shellHas("postz") || t.other ? null : t.id} />}
           {!hasCardFirst(t) && read.strengths?.length > 0 && (

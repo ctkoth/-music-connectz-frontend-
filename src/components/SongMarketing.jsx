@@ -9,7 +9,7 @@ import CopyButton from "./CopyButton.jsx";
 
 const Label = ({ children }) => <p className="text-xs font-bold uppercase tracking-wide text-mcz-gold">{children}</p>;
 
-export default function SongMarketing({ plan, trial = false }) {
+export default function SongMarketing({ plan, trial = false, onCut = null }) {
   if (!plan?.pitch && !plan?.posts?.length) return null;
   const canPost = !trial && shellHas("postz");
   return (
@@ -30,7 +30,10 @@ export default function SongMarketing({ plan, trial = false }) {
       {plan.listeners && <div><Label>Who it&apos;s for</Label><p>{plan.listeners}</p></div>}
       {plan.clip && (
         <div><Label>The clip to post</Label>
-          <p>🎬 Start at <b className="tabular-nums text-white">{plan.clip.start}</b>{plan.clip.why ? `. ${plan.clip.why}` : ""}</p></div>
+          <p>🎬 Start at <b className="tabular-nums text-white">{plan.clip.start}</b>{plan.clip.why ? `. ${plan.clip.why}` : ""}</p>
+          {onCut && !trial && (
+            <button type="button" className="min-h-[2.75rem] text-mcz-cyan underline" onClick={() => onCut(plan.clip.start)}>Cut this clip ✂️ · free</button>
+          )}</div>
       )}
       {plan.posts?.length > 0 && (
         <div className="space-y-2">

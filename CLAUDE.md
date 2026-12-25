@@ -4882,7 +4882,7 @@ A new persona goes in `personaSkills.js` (skills and label), `personaVoice.js`, 
 - **A syllable is a peak in the vowel band**, timed where it reaches half its height. Checked on 2,355 synthesised syllables with known times: 98% found, four in five within 25 ms. The pocket reads 4 to 12 ms early, so it is said to the nearest 5 ms and the screen says nobody reads 0.
 - **The device's delay is measured, not trusted**: "Measure it" plays eight ticks and listens for them (an earpiece held to the mic). Until then the browser's own figure is used and the sentence says so. Bluetooth makes that figure badly wrong.
 - **A beat heard by the microphone is refused**, caught in the count-in (`beatLeaked`), because its drums would be counted as syllables.
-- **The member's own beat** is lined up to a hundredth of a BPM (`fitBeat`): a third of a BPM off is a sixteenth late by the end of a verse. Which beat is the "one" can't be heard for certain, so it can be moved and the preview ticks it.
+- **The member's own beat** is lined up to a hundredth of a BPM (`fitBeat`, on `beatGrid.js`): a third of a BPM off is a sixteenth late by the end of a verse. Which beat is the "one" can't be heard for certain, so it can be moved and the preview ticks it.
 - The opening tempo respects RapZ's "BPM comfort", which nothing used before. Freestyle words are hand-written families, checked against the dictionary, so nothing shown needs a filter.
 - The take leaves with the beat in it for the coach (its timing can't be heard without one), or as two tracks for Mix ConnectZ (`about` on that hand-off words the note).
 - `openPlainMic`, `micWords` and `holdScreen` in `recorder.js` are shared with Sing along.
@@ -4901,3 +4901,19 @@ in the Corey voice carries `narration`: `ready` (an MP3, and the second each lin
 - **"Made by AI" is the server's sentence and stays on the screen while it plays.** `coming` says the device reads it until then.
 - **Autoplay starts once** (`began`): `speak` is a different function after the Sound changes, and without the guard the book began again.
 - `HouseVoice.jsx` is the owner's card at the foot of BookZ (give a clip, switch it off, remove everything read in it). It can't play or fetch the clip.
+- Driven at 412 and 320px with a real reading: the shelf, play, skip, tap a line, 1.5x, to the device's voice and back from the same line, a reload, the end, a book with no reading.
+  **Not checked:** a real phone's lock screen, Safari.
+
+## SongZ wave: Song map — what comes back, the clip to post, and the song opened another way
+
+`src/songMap.js` and `src/beatGrid.js` (pure, `songMap.test.mjs`, `beatGrid.test.mjs`), `src/songCard.js` (the picture), `components/SongMap.jsx`, opened from `PracticeCard.jsx` on SongZ (`data-tour="songz-songmap"`); the analysis runs in the mastering worker (op `songmap`). On the device, free at every tier, no backend change. The coach's plan has named "the clip to post, start at 0:48" since it was written and nothing could cut it.
+
+- **It goes by sound and never says "your chorus".** Same letter, same part again; ★ is the part that comes back. Two parts played alike share a letter, and one played very differently is missed; the panel says so. On 17 generated songs with a known shape it found the returning part in all 17 and where it first arrives in 16, and claimed nothing in the one song where nothing returns.
+- **"Cut this clip ✂️" on the marketing plan** (`onCut`, fresh result and history) opens the map at the coach's moment, with the song itself when this tab still has it (`handInPlace` / `whenHanded`: a hand-off inside the same screen, which opens the closed panel). Without the file it says to open it and keeps the moment.
+- **A clip is whole bars, so it goes round without a hitch**, and lands on the bar nearest what was asked. WAV, MP3, or a 9:16 picture with the title and the clip under it in VideoZ (`aspect` on an `items` hand-off, used only by an empty project).
+- **Other ways to open it** are cut from the member's own recording and can go straight into the coach's recorder. Whether one opens better is not claimed: the Opening score comes from a new listen, at its price.
+- The gold line at 0:30 is where Spotify starts counting a play (its own help page, linked).
+- **`beatGrid.js` finds the beat for this and for RapZ's own beats.** The tempo is where the kick and the snare each repeat a beat, two, a bar and two bars later; the beat is where the bar's strongest place is; then it is timed to the millisecond on the drums. On eleven generated drum patterns at twelve speeds it is right every time; the finder it replaced missed three in ten (trap, drill and boom bap an off-beat out, fast ones refused). It counts in four: **a waltz comes out wrong.** Change it only with that kind of sweep; three plausible fixes each broke something else.
+- Cuts start 5 ms before the beat and a join is finished before the new piece starts, or the first drum hit is dulled.
+- Driven at 412 and 320px: both doors from the coach, both kinds of video, the coach's recorder, WAV and MP3 out, a mono 22 kHz file, silence, 9 seconds, junk, an old recording with no steady beat. **Not checked:** a modern commercial song (none could be fetched here), a real phone, Safari.
+- Not built: naming parts by hand, moving the part lines, several clips at once.

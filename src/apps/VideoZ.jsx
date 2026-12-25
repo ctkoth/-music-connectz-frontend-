@@ -257,6 +257,8 @@ export default function VideoZ() {
   useEffect(() => onHandoff("videoz", (p) => {
     // MangaZ hands over a page's drawn panels in reading order (a motion comic); others hand one file.
     if (Array.isArray(p?.items) && p.items.length) {
+      // A clip made for a phone screen (Song map) says so; a project already under way keeps the shape it has.
+      if (ASPECTS[p.aspect]) commit((pr) => (pr.clips.length ? pr : { ...pr, aspect: p.aspect }));
       addFromLibrary(p.items.filter((x) => x?.url).map((x) => ({ url: x.url, name: x.name || "Panel", kind: x.kind || "image",
         seconds: x.seconds, motion: x.motion, text: x.text }))).catch((e) => setErr(e.message));
       return;

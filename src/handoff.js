@@ -87,3 +87,11 @@ export function onHandoff(app, handler) {
   window.addEventListener(EVENT, listen);
   return () => window.removeEventListener(EVENT, listen);
 }
+
+/** Say that something is waiting for `app` without taking it: a closed panel opens, and what is inside takes it as it mounts. */
+export function whenHanded(app, fn) {
+  try { if (sessionStorage.getItem(KEY(app))) fn(); } catch { /* storage blocked: nothing can be waiting */ }
+  const listen = (e) => { if (e.detail?.app === app) fn(); };
+  window.addEventListener(EVENT, listen);
+  return () => window.removeEventListener(EVENT, listen);
+}

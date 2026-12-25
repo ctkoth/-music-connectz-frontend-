@@ -1,7 +1,7 @@
 // What to rap over, and what to rap about: the built-in beats, lining up a member's own beat, and the freestyle words.
 // Pure data and arithmetic, so it runs under node. The beats are rack patterns (daw/rack.js plays them); nothing is a sample.
 import { findTransients } from "./daw/transients.js";
-import { detectTempo } from "./tempo.js";
+import { beatGrid } from "./beatGrid.js";
 
 export const BARS = [4, 8, 16];
 export const MIN_BPM = 60, MAX_BPM = 170;
@@ -48,45 +48,17 @@ export function openingBpm(beat, lo, hi) {
 
 // ---- The member's own beat -----------------------------------------------------------------------------------------------
 
-/** The detector works in blocks of about 12 ms and answers with a block's start, which would put every beat early and so every syllable
- *  late. This finds the hit inside: where the loudness, a millisecond at a time, first passes half of what it climbs to. */
-function sharpen(mono, rate, t) {
-  const ms = Math.max(1, Math.round(rate / 1000)), from = Math.max(0, Math.round((t - 0.012) * rate)), e = [];
-  for (let k = 0; k < 60; k++) { let s = 0; for (let i = 0; i < ms * 2; i++) s += (mono[from + k * ms + i] || 0) ** 2; e.push(Math.sqrt(s / (ms * 2))); }
-  const top = Math.max(...e), at = e.findIndex((v) => v >= top / 2);
-  return (from + Math.max(0, at) * ms) / rate;
-}
-
 /**
  * Where the beats fall in a recording of a beat: { bpm (to a hundredth), first (seconds of a beat "one"), alt } or null when it has no
- * steady one. `detectTempo` gives a whole number, and a third of a BPM off is a sixteenth late by the end of a verse, so the tempo and
- * the start are then fitted to every hit in the file. Which beat is the "one" cannot be heard for certain; the first strong hit is
- * taken, and the member can move it.
+ * steady one. Which beat is the "one" cannot be heard for certain; the first strong hit is taken, and the member can move it.
  */
 export function fitBeat(mono, rate, bpm = null) {
-  const found = bpm ? { bpm, alt: null } : detectTempo(mono, rate);
-  if (!found) return null;
-  const hits = findTransients([mono], rate, { sensitivity: 0.6, minGap: 0.07 }).map((t) => sharpen(mono, rate, t));
-  if (hits.length < 16) return null;
-  const span = Math.round(rate * 0.06), weight = hits.map((t) => { let s = 0; const a = Math.round(t * rate); for (let i = a; i < a + span; i++) s += (mono[i] || 0) ** 2; return Math.sqrt(s / span); });
-  const total = weight.reduce((s, w) => s + w, 0) || 1;
-  const fold = (b, per) => { let c = 0, s = 0; hits.forEach((t, i) => { const a = (2 * Math.PI * t * b * per) / 60; c += weight[i] * Math.cos(a); s += weight[i] * Math.sin(a); }); return { r: Math.hypot(c, s) / total, at: Math.atan2(s, c) / (2 * Math.PI) }; };
-  const score = (b) => fold(b, 1).r + fold(b, 2).r + fold(b, 4).r;
-  let best = found.bpm;
-  for (const [reach, step] of [[1.6, 0.04], [0.06, 0.005]]) {
-    const mid = best;
-    for (let b = mid - reach; b <= mid + reach; b += step) if (score(b) > score(best)) best = b;
-  }
-  best = Math.round(best * 100) / 100;
-  const eighth = fold(best, 2), one = fold(best, 1), fine = fold(best, 4);
-  if (Math.max(eighth.r, fine.r) < 0.3) return null;
-  // The strong hits say roughly where the beat is; all of them together say exactly.
-  const near = one.r > 0.15 ? one.at : Math.round(one.at * 2) / 2, phase = (Math.round(near * 4 - fine.at) + fine.at) / 4;
-  const period = 60 / best, strong = Math.max(...weight) * 0.5, start = hits[weight.findIndex((w) => w >= strong)];
-  let first = phase * period;
-  first += Math.round((start - first) / period) * period;
-  while (first < -0.02) first += period;
-  return { bpm: best, first: Math.max(0, first), alt: found.alt };
+  const grid = beatGrid(mono, rate, bpm);
+  if (!grid) return null;
+  const hits = findTransients([mono.subarray(0, Math.round(rate * 30))], rate, { sensitivity: 0.6, minGap: 0.07 }), span = Math.round(rate * 0.06);
+  const weight = hits.map((t) => { let s = 0; const a = Math.round(t * rate); for (let i = a; i < a + span; i++) s += (mono[i] || 0) ** 2; return Math.sqrt(s); });
+  const start = hits.length ? hits[weight.findIndex((w) => w >= Math.max(...weight) * 0.5)] : grid.first, period = 60 / grid.bpm;
+  return { bpm: grid.bpm, first: Math.max(0, grid.first + Math.max(0, Math.round((start - grid.first) / period)) * period), alt: grid.alt };
 }
 
 /** `bars` bars of a member's beat from beat one, going round again in whole bars when the file is shorter. null when it holds less than one bar. */

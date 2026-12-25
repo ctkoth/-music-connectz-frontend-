@@ -2,7 +2,7 @@
 // millions of samples through a true-peak interpolator several times over;
 // on the page's own thread that is a frozen screen for the length of it.
 //
-// Messages in:  { id, op: "analyse" | "master" | "encode" | "export", ...args }
+// Messages in:  { id, op: "analyse" | "master" | "encode" | "export" | "songmap", ...args }
 // Messages out: { id, progress, stage } while working, then
 //               { id, ok: true, result } or { id, ok: false, error }
 import { analyse } from "./meter.js";
@@ -11,6 +11,8 @@ import { encodeWav } from "./wav.js";
 import { exportMaster } from "./export.js";
 import { measureTrack, mixTracks, stereoReport } from "./multitrack.js";
 import { applyStrip } from "./strip.js";
+import { songMap } from "../songMap.js";
+import { detectKey } from "../songKey.js";
 
 self.onmessage = (e) => {
   const { id, op } = e.data || {};
@@ -51,6 +53,11 @@ self.onmessage = (e) => {
       const { channels, sampleRate, bitDepth, dither } = e.data;
       const result = encodeWav(channels, sampleRate, { bitDepth, dither });
       self.postMessage({ id, ok: true, result }, [result]);
+    } else if (op === "songmap") {
+      // SongZ's map of a finished song, from its mono working copy, with the key read off the middle minute.
+      const { mono, sampleRate } = e.data, half = Math.round(sampleRate * 30), mid = Math.floor(mono.length / 2);
+      const map = songMap(mono, sampleRate, progress);
+      self.postMessage({ id, ok: true, result: { map, key: detectKey(mono.slice(Math.max(0, mid - half), mid + half), sampleRate) } });
     } else if (op === "export") {
       // Async (the MP3 encoder loads on first use), so its own reply path.
       const { channels, sampleRate, options } = e.data;

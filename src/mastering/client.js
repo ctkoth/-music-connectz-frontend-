@@ -61,7 +61,7 @@ export const MAX_SECONDS = 15 * 60;
 // and the decoding context is built at it. A file whose header we cannot read
 // is decoded at 44.1 kHz, and `resampled` says so — the screen states it
 // rather than letting a member download a different rate without knowing.
-export async function decodeFile(fileOrBuffer) {
+export async function decodeFile(fileOrBuffer, tool = "Mix ConnectZ masters") {
   const buf = fileOrBuffer instanceof ArrayBuffer ? fileOrBuffer : await fileOrBuffer.arrayBuffer();
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Off) throw fail("This browser can't decode audio. Try Chrome, Edge, Firefox or Safari.");
@@ -79,7 +79,7 @@ export async function decodeFile(fileOrBuffer) {
     throw fail("That file couldn't be read as audio. WAV, MP3, M4A/AAC, FLAC and OGG all work; a video file's sound usually does too.");
   }
   if (audio.duration > MAX_SECONDS) {
-    throw fail(`That song is ${Math.round(audio.duration / 60)} minutes long. Mix ConnectZ masters up to ${MAX_SECONDS / 60} minutes — on a phone, more than that runs out of memory.`);
+    throw fail(`That song is ${Math.round(audio.duration / 60)} minutes long. ${tool} up to ${MAX_SECONDS / 60} minutes — on a phone, more than that runs out of memory.`);
   }
   const channels = [];
   for (let c = 0; c < Math.min(2, audio.numberOfChannels); c++) channels.push(Float32Array.from(audio.getChannelData(c)));

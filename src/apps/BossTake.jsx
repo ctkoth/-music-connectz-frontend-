@@ -29,7 +29,7 @@ import TakeItFurther from "../components/TakeItFurther.jsx";
 import SendToPost from "../components/SendToPost.jsx";
 import RangeAsk from "../components/RangeAsk.jsx";
 import UsualHint from "../components/UsualHint.jsx";
-import { handOff, onHandoff } from "../handoff.js";
+import { handInPlace, handOff, onHandoff } from "../handoff.js";
 import { goToSpot, openMember, spotlight } from "../goto.js";
 import CoachVoice from "../components/CoachVoice.jsx";
 import { playSound } from "../sound.js";
@@ -539,7 +539,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   useEffect(() => {
     if (trial) return undefined;
     return onHandoff(appKey, (h) => {
-      // A recording made elsewhere on this screen (Sing along, Ride the beat), still in the tab's memory: it lands in the recorder exactly as
+      // A recording made elsewhere on this screen (Sing along, Ride the beat, Song map), still in the tab's memory: it lands in the recorder exactly as
       // one made here does, and nothing is sent until Send. A tab that reloaded in between has lost it, and says so.
       if (h?.kind === "clip" && String(h.url || "").startsWith("blob:")) {
         fetch(h.url).then((r) => r.blob()).then((b) => { setMode("take"); attachRef.current(b, h.name || "take.webm", false, true); })
@@ -2155,7 +2155,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               sentence for HookZ and FeelZ. A bare number is the score with no
               description this app does not ship. */}
           {result.lineup && <SongReport report={result.lineup} trial={trial} song={{ exact: result.score_exact, genre }} />}
-          <SongMarketing plan={result.marketing} trial={trial} />
+          <SongMarketing plan={result.marketing} trial={trial}
+            onCut={(start) => { handInPlace("songmap", { start, url: blob ? URL.createObjectURL(blob) : "", name: blob?.name || "" }); goToSpot(appKey, `${appKey}-songmap`); }} />
           <p className="text-[13px] font-bold uppercase tracking-widest text-white/80">{result.lineup ? "The song as a whole" : "AI score breakdown"}</p>
           <RatingBreakdown rows={Object.entries({
             ...(price?.scores || {}),
