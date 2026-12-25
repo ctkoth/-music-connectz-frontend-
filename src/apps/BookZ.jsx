@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Bookmark, Headphones, Loader2, Pause, Play, Search, SkipBack, SkipForward } from "lucide-react";
 import { api } from "../api.js";
 import { clock, runTimeoutMs, unknownOutcome, unknownOutcomeNote } from "../aiRun.js";
-import { chapterAt, clampLine, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken } from "../bookPlayer.js";
+import { chapterAt, clampLine, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken, startsRecorded } from "../bookPlayer.js";
 import { COACH_BOOKS, coachShelves, personaShelves, shelfSpot, topicShelves } from "../bookSkills.js";
 import { goToSpot } from "../goto.js";
 import { handOff } from "../handoff.js";
@@ -13,13 +13,17 @@ import SpeakingIn from "../components/SpeakingIn.jsx";
 import { onHandoff } from "../handoff.js";
 import { clearLanding, peekLanding } from "../landing.js";
 import { PERSONA_LABELS } from "../personaSkills.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import HouseVoice from "../components/HouseVoice.jsx";
 import { IN_SHELL } from "../standalone.js";
+import { useRecording } from "../useRecording.js";
 
 // BookZ — any book in 5, 10 or 15 minutes, read to you.
 //
 // The server decides everything that matters: which books there are, how long a plan's summaries run, whether one is
 // already written (then it is free) and what a new one costs. The WORDING is the member's VoiceZ pick for "Book summaries";
-// the SOUND is this device's own voice, which is free and unlimited, so listening never spends anything.
+// the SOUND is this device's own voice, or, for a summary in the Corey voice, Corey's own recorded one once the server has
+// one (`narration`). Both are free and unlimited, so listening never spends anything.
 const URL = "/api/economy/bookz/";
 const TIER = { free: "Free", premium: "Premium", statz: "StatZ" };
 const SPEEDS = [0.8, 1, 1.2, 1.5, 1.8];
@@ -176,23 +180,35 @@ function useNarrator({ lines, start, rate, voiceName, voices, onDone, onStop }) 
 }
 
 const NONE = [];
+const OWN = "own";            // the Sound list's word for the recorded person, which no device voice is called
+const stored = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts this visit */ } };
 
 function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
   const lines = sum?.lines || NONE;
   const voices = useDeviceVoices();
   const [rate, setRate] = useState(1);
-  const [voiceName, setVoiceName] = useState(() => { try { return localStorage.getItem("mcz_bookz_voice") || ""; } catch { return ""; } });
+  const [voiceName, setVoiceName] = useState(() => stored("mcz_bookz_voice"));
   const [sleep, setSleep] = useState(0);
   const [ended, setEnded] = useState(false);
   const place = (at, more) => onPlace({ minutes: sum.minutes, at, of: lines.length, ...more });
-  const n = useNarrator({ lines, start, rate, voiceName, voices,
-                          onDone: () => { setEnded(true); place(0, { done: true }); }, onStop: (line) => place(line) });
+  const told = { onDone: () => { setEnded(true); place(0, { done: true }); }, onStop: (line) => place(line) };
+  // Two readers with one shape: a person's recorded voice when the server has one for this summary, or this device's.
+  const person = sum?.narration;
+  const [recorded, setRecorded] = useState(() => startsRecorded(person, stored("mcz_bookz_sound")));
+  const spoken = useNarrator({ lines, start, rate, voiceName, voices, ...told });
+  const about = useMemo(() => ({ title: book.title, artist: `BookZ, read by ${person?.by || "BookZ"}`, album: book.author || "BookZ",
+                                 artwork: book.cover ? [{ src: coverUrl(book, "L"), type: "image/jpeg" }] : [] }), [book, person?.by]);
+  const played = useRecording({ lines, start, rate, rec: recorded ? person : null, about, ...told });
+  const n = recorded ? played : spoken;
   const row = useRef(null);
   const { line } = n.at;
   const { speak } = n;
 
   // Pressing Listen on the way in is the press: go straight to reading.
-  useEffect(() => { if (autoplay) speak(clampLine(lines, start)); }, [autoplay, lines, start, speak]);
+  // Once: `speak` is another function after the Sound is changed, and that must not start the book again.
+  const began = useRef(false);
+  useEffect(() => { if (autoplay && !began.current) { began.current = true; speak(clampLine(lines, start)); } }, [autoplay, lines, start, speak]);
   // Keep the place as it reads, a paragraph at a time, so a closed tab loses at most one.
   useEffect(() => { if (n.on && line > 0) place(line); }, [line]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (n.on) row.current?.scrollIntoView({ block: "nearest" }); }, [line, n.on]);
@@ -201,9 +217,21 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
     const t = setTimeout(() => { n.pause(); setSleep(0); }, sleep * 60_000);
     return () => clearTimeout(t);
   }, [sleep, n.on]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A speed or voice changed mid-sentence starts that sentence again in the new one.
-  const again = useRef(false);
-  useEffect(() => { if (again.current) { again.current = false; if (n.on) speak(n.at); } }, [rate, voiceName]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A speed or voice changed mid-sentence starts that sentence again in the new one. A recording just plays faster.
+  const again = useRef(null);
+  useEffect(() => {
+    const was = again.current;
+    again.current = null;
+    if (was?.on) speak(was.at);
+    else if (was?.move) n.jump(was.at.line);
+  }, [rate, voiceName, recorded]); // eslint-disable-line react-hooks/exhaustive-deps
+  function pickSound(v) {
+    const own = v === OWN;
+    n.stop();
+    again.current = { on: n.on, at: clampLine(lines, line), move: true };
+    if (person?.state === "ready") { setRecorded(own); store("mcz_bookz_sound", own ? "" : "device"); }
+    if (!own) { setVoiceName(v); store("mcz_bookz_voice", v); }
+  }
 
   return (
     <div className="space-y-4" data-tour="bookz-player">
@@ -216,21 +244,21 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
           <button type="button" className="re-btn !w-11 !px-0" aria-label="Forward one paragraph" onClick={() => n.jump(line + 1)}><SkipForward size={18} /></button>
           <p className="min-w-0 flex-1 text-right text-[12px] text-white/60">
             <span className="block truncate text-white/85">{chapterAt(lines, line)}</span>
-            about {clock(secondsTo(lines, line, rate))} of {clock(secondsTo(lines, undefined, rate))}
+            {recorded ? `${clock(played.sec / rate)} of ${clock(person.seconds / rate)}`
+              : `about ${clock(secondsTo(lines, line, rate))} of ${clock(secondsTo(lines, undefined, rate))}`}
           </p>
         </div>
         <input type="range" className="w-full accent-mcz-pink" aria-label="Place in the summary" min={0} max={Math.max(1, lines.length - 1)}
                value={line} onChange={(e) => n.jump(e.target.value)} />
         <div className="grid grid-cols-3 gap-2 text-[12px] text-white/70 sm:flex">
           <label className="min-w-0 items-center gap-1 sm:flex">Speed
-            <select className="neon-input !w-full !px-2 !py-1 sm:!w-auto" value={rate} onChange={(e) => { again.current = true; setRate(Number(e.target.value)); }}>
+            <select className="neon-input !w-full !px-2 !py-1 sm:!w-auto" value={rate}
+                    onChange={(e) => { if (!recorded) again.current = { on: n.on, at: n.at }; setRate(Number(e.target.value)); }}>
               {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
             </select></label>
-          {voices.length > 1 && <label className="min-w-0 items-center gap-1 sm:flex">Sound
-            <select className="neon-input !w-full !px-2 !py-1 sm:!w-40" value={voiceName} onChange={(e) => {
-              again.current = true; setVoiceName(e.target.value);
-              try { localStorage.setItem("mcz_bookz_voice", e.target.value); } catch { /* private mode: it lasts this visit */ }
-            }}>
+          {(voices.length > 1 || person?.state === "ready") && <label className="min-w-0 items-center gap-1 sm:flex">Sound
+            <select className="neon-input !w-full !px-2 !py-1 sm:!w-40" data-nomemo="true" value={recorded ? OWN : voiceName} onChange={(e) => pickSound(e.target.value)}>
+              {person?.state === "ready" && <option value={OWN}>{person.by}</option>}
               <option value="">Device default</option>
               {voices.map((v) => <option key={v.voiceURI} value={v.name}>{v.name}</option>)}
             </select></label>}
@@ -240,6 +268,7 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
             </select></label>
         </div>
         {n.err && <p role="alert" className="text-[12px] text-mcz-ember">{n.err}</p>}
+        {person && (recorded || person.state === "coming") && <p className="text-[12px] text-white/60">{person.note}</p>}
       </div>
 
       {ended && (
@@ -352,6 +381,7 @@ function BookPage({ d, first, mine, how, onBack, onChange }) {
             {sum?.ready && (
               <button type="button" className="re-btn !w-auto px-4" onClick={() => words.current?.scrollIntoView({ block: "start", behavior: "smooth" })}><BookOpen size={16} /> Read</button>
             )}
+            {sum?.narration?.state === "ready" && !playing && <span className="text-[13px] text-white/75">🎙️ in {sum.narration.by}&apos;s own voice</span>}
             {sum && !sum.ready && d.configured && (
               <button type="button" className="neon-btn-primary !w-auto px-6" disabled={busy || !d.can_run} onClick={write}>
                 {busy ? <><Loader2 className="animate-spin" size={18} /> Writing it, up to two minutes</> : `Write my ${minutes}-minute summary`}</button>
@@ -382,6 +412,7 @@ function BookPage({ d, first, mine, how, onBack, onChange }) {
 }
 
 export default function BookZ() {
+  const { user } = useAuth();
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -526,11 +557,14 @@ export default function BookZ() {
         <>
           <Shelf title="Keep listening" books={d.mine.filter((m) => m.at > 0).map((m) => m.book)} onOpen={setOpen}
                  note={(b) => { const m = d.mine.find((x) => x.book.key === b.key); return `${Math.round(m.at / Math.max(1, m.of) * 100)}% heard`; }} />
+          {d.read_by && <Shelf title={`🎙️ In ${d.read_by.who}'s own voice, free`} books={books.filter((b) => d.read_by.books[b.key])} onOpen={setOpen}
+                               note={(b) => `${d.read_by.books[b.key].join(", ")} min`} />}
           <Shelf title="Ready to hear, free" books={books.filter((b) => d.ready[b.key])} note={note} onOpen={setOpen} />
           {d.genres.map((g) => <Shelf key={g} title={g} books={d.books.filter((b) => b.genre === g)} note={note} onOpen={setOpen} onAll={() => { setGenre(g); setPersona(""); }} />)}
         </>
       )}
       </>}
+      {user?.is_owner && !IN_SHELL && <HouseVoice />}
       <p className="text-[12px] text-white/50">Covers and book search from <a className="re-link" href="https://openlibrary.org" target="_blank" rel="noreferrer">Open Library</a>. {d.caveat}</p>
     </div>
   );

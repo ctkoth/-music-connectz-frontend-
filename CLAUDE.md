@@ -4888,3 +4888,16 @@ A new persona goes in `personaSkills.js` (skills and label), `personaVoice.js`, 
 - `openPlainMic`, `micWords` and `holdScreen` in `recorder.js` are shared with Sing along.
 - Driven at 412, 360 and 320px with a simulated device: known lateness read back, own beat, leak, stop early, loop the loosest bars, no microphone, both hand-offs. **Not checked:** a real rapper, a real phone, Bluetooth, Safari.
 - Not built: autotune while you rap, beats with a hook section, rapping against somebody else's verse.
+
+## BookZ in Corey's own voice: a second reader with the first one's shape
+
+Backend first (`narrator.py`; its CLAUDE.md has the rules, including that no clip of a person may ever be committed: both repositories are public). A summary
+in the Corey voice carries `narration`: `ready` (an MP3, and the second each line starts), `coming`, or nothing.
+
+- **`useRecording` answers exactly what `useNarrator` does** ({at, on, err, play, pause, jump, speak, stop}), so the player never asks which one it has. A line of the
+  summary is a place in the file (`lineAt`). Being an ordinary `<audio>`, it can keep going behind other apps, and the lock screen shows the book.
+- **It opens in Corey's voice when there is one**, unless the member picked a device voice under Sound, which is remembered (`mcz_bookz_sound`). Changing Sound
+  mid-sentence carries on from the same line. Times are the recording's own, not an estimate from words.
+- **"Made by AI" is the server's sentence and stays on the screen while it plays.** `coming` says the device reads it until then.
+- **Autoplay starts once** (`began`): `speak` is a different function after the Sound changes, and without the guard the book began again.
+- `HouseVoice.jsx` is the owner's card at the foot of BookZ (give a clip, switch it off, remove everything read in it). It can't play or fetch the clip.

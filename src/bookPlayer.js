@@ -27,6 +27,17 @@ export function nextPlace(lines, at) {
 /** A line jumped to, held inside the summary. */
 export const clampLine = (lines, n) => ({ line: Math.max(0, Math.min(lines.length - 1, Math.round(Number(n) || 0))), part: 0 });
 
+/** The line being read `sec` seconds into a recording. `starts` is the second each line begins. */
+export function lineAt(starts, sec) {
+  let line = 0;
+  // A hair early, because a player asked for 12.5 can answer 12.4999 and would light up the line before.
+  while (line + 1 < (starts?.length || 0) && starts[line + 1] <= sec + 0.05) line += 1;
+  return line;
+}
+
+/** Which of the two readers opens: the recorded person when there is one, unless this member chose the device's voice. */
+export const startsRecorded = (narration, chose) => narration?.state === "ready" && chose !== "device";
+
 const words = (t) => spoken(t).split(/\s+/).filter(Boolean).length;
 
 /** Seconds of narration before `line` (all of it with no line), at a speed. An estimate: the device's voice sets the pace. */

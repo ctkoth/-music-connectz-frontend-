@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, libraryOf, nextPlace, secondsTo, sentences, spoken } from "./bookPlayer.js";
+import { chapterAt, clampLine, coverUrl, filterBooks, journalNote, libraryOf, lineAt, nextPlace, secondsTo, sentences, spoken, startsRecorded } from "./bookPlayer.js";
 
 const L = [{ h: true, t: "One" }, { h: false, t: "First here. Then this? Yes!" }, { h: true, t: "Two" }, { h: false, t: "Last." }];
 
@@ -53,4 +53,19 @@ test("the chapter, the cover, the shelf and the journal note", () => {
   assert.deepEqual(filterBooks(books, "", "garcia sol").map((b) => b.title), ["Solitude"]);
   assert.deepEqual(filterBooks(books, "History", "").map((b) => b.title), ["SPQR"]);
   assert.match(journalNote(books[1], L), /^SPQR by Mary Beard\n\n- One\n- Two\n/);
+});
+
+test("a second of a recording is a line of the summary", () => {
+  const starts = [0, 2.5, 9, 9.8];
+  assert.deepEqual([0, 2.4, 2.5, 8.9, 9.7, 9.8, 999].map((t) => lineAt(starts, t)), [0, 0, 1, 1, 2, 3, 3]);
+  for (let i = 0; i < starts.length; i++) assert.equal(lineAt(starts, starts[i] - 0.0001), i);   // what a player answers after a jump
+  assert.equal(lineAt([], 5), 0);
+  assert.equal(lineAt(undefined, 5), 0);
+});
+
+test("the recorded voice opens when there is one, unless the device's was chosen", () => {
+  assert.equal(startsRecorded({ state: "ready" }, ""), true);
+  assert.equal(startsRecorded({ state: "ready" }, "device"), false);
+  assert.equal(startsRecorded({ state: "coming" }, ""), false);
+  assert.equal(startsRecorded(null, ""), false);
 });
