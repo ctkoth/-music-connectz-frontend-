@@ -119,7 +119,9 @@ analyticsz.png
 venuez.png
 intelligence.videoconz.png
 intelligence.mixconz.png
+viewz.jpg
 viewz.png
+vybez.jpg
 skillz.breathz.jpg
 skillz.clarinetz.jpg
 skillz.flutez.jpg

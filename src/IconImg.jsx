@@ -186,6 +186,7 @@ export const CUSTOM_ICONS = {
   "skillz.png": "/icons/skillz.png",
   "social_connectz.png": "/icons/social_connectz-neon.svg",
   "vybez.png": "/icons/vybez-neon.svg",
+  "whatineedz.png": "/icons/whatineedz.png",
   // The two rating classes (apps/economy/classz.py). ThuroZ is Corey's own neon sign;
   // SeXi is generated (tools/make-neon-icons.mjs) until he draws one.
   "thuroz.jpg": "/icons/thuroz.jpg",
@@ -246,7 +247,7 @@ export const CUSTOM_ICONS = {
   "pathz.png": "/icons/pathz.png",
   "imageconnectz.png": "/icons/imageconnectz.png",
   "videoconnectz.png": "/icons/intelligence.videoconz.png",
-  "viewz.png": "/icons/viewz.png",
+  "viewz.png": "/icons/viewz.jpg",
   "mixconnectz.png": "/icons/intelligence.mixconz.png",
   "voicez.png": "/icons/profilez.voicez.jpg",
   "instrumentalconnectz.png": "/icons/instrumentalconnectz.png",

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Loader2, Save, X, Edit2 } from "lucide-react";
 import { api } from "../api.js";
+import { IconImg } from "../IconImg.jsx";
 import { SPINAZ } from "../resources.js";
 
 /**
@@ -58,7 +59,9 @@ export default function WhatINeed() {
   return (
     <div className="neon-frame space-y-3 p-4">
       <p className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-        <span>🎯 What I Need</span>
+        <span className="flex items-center gap-2">
+          <IconImg icon="whatineedz.png" alt="" className="h-10 w-10 rounded-lg" /> What I Need
+        </span>
         {!editing && (
           <button
             onClick={() => setEditing(true)}

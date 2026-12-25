@@ -75,24 +75,27 @@ export const ICON_DEFAULTS = {
   "singz.png": "/icons/singz.png",
   "infernoz.png": "/icons/socializez.infernoz.jpg",
   "social_connectz.png": "/icons/socializez.jpg",
-  "vybez.png": "/icons/socializez.vybez.jpg",
   "statsz.png": "/icons/statsz.png",
   "toolz.png": "/icons/toolz.png",
   "cleanconnectz.png": "/icons/toolz.cleanconz.png",
   "journalz.jpg": "/icons/toolz.journalz.jpg",
   "metz.jpg": "/icons/toolz.metz.jpg",
   "tunerz.jpg": "/icons/toolz.tunerz.jpg",
+  "whatineedz.png": "/icons/whatineedz.png",
   "xp.png": "/icons/xp.jpg",
   "venuez.png": "/icons/venuez.png",
   "videoconnectz.png": "/icons/intelligence.videoconz.png",
   "mixconnectz.png": "/icons/intelligence.mixconz.png",
-  "viewz.png": "/icons/viewz.png",
+  "viewz.png": "/icons/viewz.jpg",
+  "vybez.png": "/icons/vybez.jpg",
   "breathz.png": "/icons/skillz.breathz.jpg",
   "clarinetz.png": "/icons/skillz.clarinetz.jpg",
   "flutez.png": "/icons/skillz.flutez.jpg",
   "saxz.png": "/icons/skillz.saxz.jpg",
   "trumpetz.png": "/icons/skillz.trumpetz.jpg",
   "inventoriez.png": "/icons/inventoriez.jpg",
+  "badge_beat_makerz.png": "/icons/badgez.beatmakerz.jpg",
+  "badge_replay_valuez.png": "/icons/badgez.replayvaluez.jpg",
   "animez.png": "/icons/designz.animez.jpg",
   "characterz.png": "/icons/designz.characterz.jpg",
   "mangaz.png": "/icons/designz.mangaz.jpg",
@@ -180,6 +183,16 @@ export const ICON_TREE = [
     "extra": [],
     "children": [
       {
+        "child": "beatmakerz",
+        "label": "BeatmakerZ",
+        "file": "badgez.beatmakerz.jpg",
+        "art": "/icons/badgez.beatmakerz.jpg",
+        "key": "badge_beat_makerz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_beat_makerz-neon.svg",
+        "also": []
+      },
+      {
         "child": "founding",
         "label": "Founding",
         "file": "badgez.founding.png",
@@ -187,6 +200,16 @@ export const ICON_TREE = [
         "key": null,
         "status": "unplaced",
         "note": "",
+        "also": []
+      },
+      {
+        "child": "replayvaluez",
+        "label": "ReplayvalueZ",
+        "file": "badgez.replayvaluez.jpg",
+        "art": "/icons/badgez.replayvaluez.jpg",
+        "key": "badge_replay_valuez.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_replay_valuez-neon.svg",
         "also": []
       }
     ]
@@ -1637,9 +1660,9 @@ export const ICON_TREE = [
         "label": "VybeZ",
         "file": "socializez.vybez.jpg",
         "art": "/icons/socializez.vybez.jpg",
-        "key": "vybez.png",
-        "status": "live",
-        "note": "replaces the generated glyph /icons/vybez-neon.svg",
+        "key": null,
+        "status": "unplaced",
+        "note": "the earlier VybeZ sign (two hearts); the vybez.png key now draws vybez.jpg",
         "also": []
       }
     ]
@@ -1864,11 +1887,17 @@ export const ICON_TREE = [
     "root": {
       "file": "viewz.png",
       "art": "/icons/viewz.png",
-      "key": "viewz.png",
-      "status": "live",
-      "note": ""
+      "key": null,
+      "status": "unplaced",
+      "note": "the earlier ViewZ sign (\"by viewerZ\"); the viewz.png key now draws viewz.jpg"
     },
-    "extra": [],
+    "extra": [
+      {
+        "file": "viewz.jpg",
+        "status": "live",
+        "note": ""
+      }
+    ],
     "children": []
   },
   {
@@ -1888,6 +1917,19 @@ export const ICON_TREE = [
         "also": []
       }
     ]
+  },
+  {
+    "parent": "vybez",
+    "label": "VybeZ",
+    "root": {
+      "file": "vybez.jpg",
+      "art": "/icons/vybez.jpg",
+      "key": "vybez.png",
+      "status": "live",
+      "note": "replaces the generated glyph /icons/vybez-neon.svg"
+    },
+    "extra": [],
+    "children": []
   },
   {
     "parent": "what",
@@ -1923,9 +1965,9 @@ export const ICON_TREE = [
     "root": {
       "file": "whatineedz.png",
       "art": "/icons/whatineedz.png",
-      "key": null,
-      "status": "unplaced",
-      "note": "no tab or key — closest is PickConnectZ (pickconz.png), which already has art"
+      "key": "whatineedz.png",
+      "status": "live",
+      "note": ""
     },
     "extra": [],
     "children": []
