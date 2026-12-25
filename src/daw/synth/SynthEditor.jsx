@@ -109,7 +109,7 @@ function LivePlay({ patch, studio, name = "" }) {
     try {
       const buf = await renderPatchNotes(notes, patch, { bpm: studio.bpm, rate: studio.sampleRate() });
       const nm = `${(name || patch.name || "Synth").slice(0, 50)} (played)`;
-      await studio.place(studio.toWav(buf), nm, t.from);
+      await studio.place(studio.toWav(buf), nm, t.from, { notes, patch, bpm: studio.bpm });
       setKept({ notes, bpm: studio.bpm, from: t.from, patch, name: nm });
       setNote(`Recorded ${notes.length} note${notes.length === 1 ? "" : "s"} onto a new track at ${Math.floor(t.from / 60)}:${String(Math.floor(t.from % 60)).padStart(2, "0")}. Open Edit to see it; Undo takes it off.`);
     } catch (e) { setErr(e.message); } finally { setPlacing(false); }

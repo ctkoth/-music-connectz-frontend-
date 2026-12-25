@@ -124,10 +124,10 @@ export default function PianoRoll({ part, onChange, onClose, mix = null, onMix =
         {mix && onMix && (
           <span className="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 px-2 py-0.5" data-tour="daw-roll-mix"
                 title="This part's level and position. You hear them here, and they become the new track's fader and pan when you send the part.">
-            <label className="flex items-center gap-1">Gain
+            <label className="flex flex-wrap items-center gap-1">Gain
               <input type="range" min="0" max={GAIN_PCT_MAX} step="1" value={mix.gain} onChange={(e) => onMix({ gain: +e.target.value })} aria-label="Part gain" onDoubleClick={() => onMix({ gain: 100 })} />
               <span className="w-28 tabular-nums text-white/60">{gainLabel(mix.gain)}</span></label>
-            <label className="flex items-center gap-1">Pan
+            <label className="flex flex-wrap items-center gap-1">Pan
               <input type="range" min="-100" max="100" step="1" value={mix.pan} onChange={(e) => onMix({ pan: +e.target.value })} aria-label="Part pan" onDoubleClick={() => onMix({ pan: 0 })} />
               <span className="w-14 tabular-nums text-white/60">{panLabel(mix.pan)}</span></label>
             <button type="button" className="re-link" onClick={() => onMix({ gain: 100, pan: 0 })} disabled={mix.gain === 100 && mix.pan === 0}>Reset</button>

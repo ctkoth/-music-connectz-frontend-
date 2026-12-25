@@ -536,7 +536,7 @@ export function addRegion(s, trackId, { src, at = 0, name, midi = null }) {
   if (!source || regionCount(s) >= MAX_REGIONS) return s;
   const start = s.editMode === "grid" ? snapTime(s, at) : Math.max(0, at);
   const r = { id: uid("r"), src, name: String(name || source.name).slice(0, 80), at: start, in: 0, out: source.duration, gain: 0, fadeIn: 0, fadeOut: 0 };
-  { const m = cleanMidiClip(midi); if (m) r.midi = m; }
+  { const m = cleanMidiClip(midi); if (m) r.midi = { ...m, src }; }
   return mapTrack(s, trackId, (t) => mapPlaylist(t, (p) => ({ ...p, regions: settle(s, [...p.regions, r]) })));
 }
 

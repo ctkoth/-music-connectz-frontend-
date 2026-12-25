@@ -4917,3 +4917,17 @@ in the Corey voice carries `narration`: `ready` (an MP3, and the second each lin
 - Cuts start 5 ms before the beat and a join is finished before the new piece starts, or the first drum hit is dulled.
 - Driven at 412 and 320px: both doors from the coach, both kinds of video, the coach's recorder, WAV and MP3 out, a mono 22 kHz file, silence, 9 seconds, junk, an old recording with no steady beat. **Not checked:** a modern commercial song (none could be fetched here), a real phone, Safari.
 - Not built: naming parts by hand, moving the part lines, several clips at once.
+
+## DAW wave: Trump Toupee against Bitwig — launcher, modulators, chains, note clips (every DAW has the last three)
+
+One engine, so all eight DAWs gained them. `compare.js` has the rows; the Grid is still "in part" (no oscillators, envelopes or feedback to patch).
+
+- **The launcher** (`launcher.js`, `PerformancePanel.jsx`): a pad holds a loop, a clip from the tracks or a take recorded into it, plays through a track's strip, and starts on the song's own bar. It counts bars of four. The panel stays mounted while pads play.
+- **Modulators** (`lfo.js`, `Modulators.jsx`): LFO, steps drawn, loudness of a track, every hit; up to 4 an effect, on nested, master and shared effects too. **What they hear (`ears.js`) is worked out from the timeline, never from live sound**, so live and bounce agree and pads are not heard. Settings in `STILL` (decay, mode, sync…) rebuild an effect and can't be moved; a saved LFO on one is dropped.
+- **A moving setting is a ramp, never a jump** (`gliding` / `put` in `plugins.js`). Jumping 40 times a second put a buzz 24 dB under a tone; it is 51 to 89 dB down now. **Set a param inside an effect's `update` only through `put`**, or it jumps again. Steps sit on one grid (`FX_STEP`) for live and bounce, and a ramp that has begun is never cut into: Chrome's `cancelAndHoldAtTime` gives a wrong value now and then, heard as a 10 ms drop-out about once a second. Live matches the bounce to 0.07 dB.
+- **Chains** (`SplitEditor.jsx`): 2-4 chains by the same sound, by band or by middle/sides, three deep. A chain is never dropped with effects in it (`splitProblem`). A chain's sends go through its track's fader and mute.
+- **StatZ's effects are StatZ's inside a chain or a patch too**; they could be added there on any plan before. One already in keeps playing.
+- **Note clips** (`noteClip.js`): a clip made from notes belongs to the bars. It moves with a tempo change (`followTempo`, inside `commit`, so one Undo) and is rendered again when things are quiet. **`midi.src` is what makes it one**: once its sound is edited as audio it is a recording and stays put. A clip from before this has no `src`, so it is left alone until its notes or sound are changed. A sound missing from this device is made again from the notes.
+- **One press is one step of Undo** (`press.js`). Every value of a dragged slider was a step, and Free keeps 20.
+- A change to `plugins.js` is worth cancelling against the old file (render both, subtract): all 18 effects came out identical, mono and stereo.
+- Not checked: a real microphone, a real MIDI controller, a real phone, Safari, by ear on real music.

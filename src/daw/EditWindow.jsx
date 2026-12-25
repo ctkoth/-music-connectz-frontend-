@@ -16,6 +16,7 @@ import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
 import InsertEditor from "./InsertEditor.jsx";
 import { RackContext } from "./rackContext.js";
+import { isNotes, secOfBeat, windowOf } from "./noteClip.js";
 import TrackPitch from "./TrackPitch.jsx";
 import { moveItem, stepItem } from "./reorder.js";
 import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
@@ -37,6 +38,16 @@ const HEADER_W = 190;
 const EDGE_PX = 10;
 
 /** One region's waveform, drawn from the engine's peaks for the window of the source it plays. */
+/** The notes of a clip made from notes, drawn over its sound, so it can be told from a recording. */
+const NoteMarks = memo(function NoteMarks({ r, zoom, height }) {
+  const pitches = r.midi.notes.map((n) => n[0]), lo = Math.min(...pitches), span = Math.max(11, Math.max(...pitches) - lo);
+  return (
+    <svg className="pointer-events-none absolute left-0 top-4 w-full" height={height} aria-hidden="true" data-tour="note-marks">
+      {r.midi.notes.slice(0, 600).map((n, i) => { const a = secOfBeat(r.midi, n[1]) - r.in, z = secOfBeat(r.midi, n[1] + n[2]) - r.in; return z < 0 || a > r.out - r.in ? null : <rect key={i} x={a * zoom} width={Math.max(2, (z - a) * zoom - 1)} y={3 + (1 - (n[0] - lo) / span) * (height - 9)} height={3} rx={1} fill="#fff" opacity={0.85} />; })}
+    </svg>
+  );
+});
+
 const Wave = memo(function Wave({ peaks, sourceDur, inSec, outSec, width, color, height, gain = 1 }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -155,7 +166,7 @@ export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
   onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null, onEditNotes = null,
-  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade, bands,
+  razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade, bands, onClipSound = null, noteSounds = [],
 }) {
   const tones = useTonePresets();
   const { s: trial } = useStatzTrial();
@@ -481,11 +492,26 @@ export default function EditWindow({
             </div>
           );
         })()}
-        {onEditNotes && menu.region.midi && menu.region.in === 0 && Math.abs(menu.region.out - (session.sources[menu.region.src]?.duration ?? 0)) < 0.01 && (
-          <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onEditNotes(menu.region.id))}>
-            🎹 Edit the notes <span className="text-white/50">· free · opens them in the piano roll; Send puts the new sound back on this clip</span>
-          </button>
-        )}
+        {onEditNotes && menuHit.x.midi && (() => {
+          const m = menuHit.x.midi, part = windowOf(menuHit.x, session.sources[menuHit.x.src]?.duration ?? 0);
+          return (
+            <>
+              <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onEditNotes(menuHit.x.id))}>
+                🎹 Edit the notes <span className="text-white/50">· free · opens them in the piano roll; Send puts the new sound back on this clip{part ? `, which plays beats ${part[0]} to ${part[1]} of them` : ""}</span>
+              </button>
+              {onClipSound && (
+                <label className="block rounded bg-white/10 px-2 py-1.5">🎛️ Played by{" "}
+                  <select className="max-w-full rounded bg-white/10 px-1 text-[11px] text-white [color-scheme:dark]" data-nomemo="true" aria-label="Played by" value={m.sound} onChange={(e) => { const k = e.target.value; menuDo(() => onClipSound(menuHit.x.id, k))(); }}>
+                    {!noteSounds.some(([k]) => k === m.sound) && <option value={m.sound}>{m.patch?.name || "Its own patch"}</option>}
+                    {noteSounds.map(([k, label, shut]) => <option key={k} value={k} disabled={shut}>{label}{shut ? " 🔒" : ""}</option>)}
+                  </select>
+                  <span className="text-white/50"> · free · the same notes, in place</span>
+                </label>
+              )}
+              {!isNotes(menuHit.x) && <p className="text-[10px] text-white/55">Its sound was edited after it was made, so it stays where it is when the tempo changes. Editing the notes or picking a sound plays it afresh, without those edits.</p>}
+            </>
+          );
+        })()}
         <button type="button" className="block w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" onClick={menuDo(() => onNormalizeClip && onNormalizeClip(menu.region.id))}>
           📏 Normalize this clip <span className="text-white/50">· free · sets its loudest moment to −1 dBFS (peak, not loudness)</span>
         </button>
@@ -495,7 +521,7 @@ export default function EditWindow({
           const blocked = (next) => Math.abs(next) > keyRange;
           return (
             <div className="rounded bg-white/10 px-2 py-1.5">
-              <p>🎵 Transpose this clip <span className="text-white/50">· {cur ? `now ${cur > 0 ? "+" : ""}${cur} semitones · ` : ""}length kept{pitchLeft ? ` · a pitch change${pitchLeft}` : " · counted in your daily pitch changes"}</span></p>
+              <p>🎵 Transpose this clip <span className="text-white/50">· {isNotes(menuHit.x) && menuHit.x.midi.sound !== "drums" ? "moves its notes · free" : <>{cur ? `now ${cur > 0 ? "+" : ""}${cur} semitones · ` : ""}length kept{pitchLeft ? ` · a pitch change${pitchLeft}` : " · counted in your daily pitch changes"}</>}</span></p>
               <div className="mt-1 flex flex-wrap gap-1">
                 <button type="button" aria-label="Transpose this clip down a semitone" disabled={blocked(cur - 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur - 1)}>−1</button>
                 <button type="button" aria-label="Transpose this clip up a semitone" disabled={blocked(cur + 1)} className="rounded bg-white/15 px-2 py-1 disabled:opacity-30" onClick={go(cur + 1)}>+1</button>
@@ -842,6 +868,7 @@ export default function EditWindow({
                                   opacity: drag?.id === r.id ? 0.85 : r.mute ? 0.4 : 1 }}>
                       <div className="truncate px-1 text-[10px] leading-4 text-white/80" style={{ background: `${t.color}55` }}>{r.name}</div>
                       <Wave peaks={daw.peaks(r.src)} sourceDur={src?.duration} inSec={r.in} outSec={r.out} width={lenOf(r) * zoom} color={t.color} height={LANE_H - 22} gain={Number.isFinite(r.gain) ? 10 ** (r.gain / 20) : 1} />
+                      {isNotes(r) && <NoteMarks r={r} zoom={zoom} height={LANE_H - 22} />}
                       {r.fadeIn > 0 && <div className="pointer-events-none absolute bottom-0 left-0 top-4 bg-gradient-to-r from-black/70 to-transparent" style={{ width: r.fadeIn * zoom }} />}
                       {r.fadeOut > 0 && <div className="pointer-events-none absolute bottom-0 right-0 top-4 bg-gradient-to-l from-black/70 to-transparent" style={{ width: r.fadeOut * zoom }} />}
                       {(hid[r.id] || []).map(([lo, hi]) => (

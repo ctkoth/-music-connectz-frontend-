@@ -40,13 +40,15 @@ import { moveSection, duplicateSection, deleteSectionWithMusic, appendSection, a
 import { loopById, renderLoop, loopFileName } from "./loopRender.js";
 import { STARTERS, chainNeedsStatz, chainToInserts } from "./tonePresets.js";
 import { presses, watchPresses } from "./press.js";
+import { applyNotes, fitOf, followTempo, inSongBeats, isNotes, onFit, shiftNotes, staleNotes } from "./noteClip.js";
 import { PLUGINS } from "./plugins.js";
 import CoachMix from "../components/CoachMix.jsx";
 import SendToCoach from "../components/SendToCoach.jsx";
 import PartLabels from "../components/PartLabels.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { partKey, labelsOf } from "./partby.js";
-import { registerTemp } from "./synth/userPatches.js";
+import { isUserSound, registerTemp, setUserPatches, userPatch, userRows } from "./synth/userPatches.js";
+import { INSTRUMENTS, renderNotes, renderPatchNotes } from "./instruments.js";
 import MixWindow from "./MixWindow.jsx";
 import { bandCap, bandsAbove } from "../eqbands.js";
 import MidiImport from "./MidiImport.jsx";
@@ -350,7 +352,7 @@ export default function Workspace({ workflow }) {
   if (!press.current) press.current = presses();
   useEffect(() => watchPresses(press.current), []);
   const commit = useCallback((fn) => {
-    const next = fn(sRef.current);
+    const next = followTempo(sRef.current, fn(sRef.current));     // a clip of notes stays on its bar when the tempo changes
     if (next === sRef.current) return;
     if (!press.current.joins() || !past.current.length) past.current = [...past.current, sRef.current].slice(-undoCapRef.current);
     future.current = [];
@@ -960,6 +962,13 @@ export default function Workspace({ workflow }) {
     const hit = regionId && findRegion(sRef.current, regionId);
     if (!hit) return;
     const r = hit.region, semis = Math.round(want * 100) / 100;
+    if (isNotes(r) && r.midi.sound !== "drums" && Number.isInteger(semis)) {      // notes move as notes: exact, and not a pitch change of the day's
+      if (!semis) return;
+      const notes = shiftNotes(r.midi, semis);
+      if (!notes) { setErr("That would push a note off the end of the keyboard, so nothing moved."); return; }
+      await remakeClip(regionId, { ...r.midi, notes }, `${r.name.replace(/\.wav$/i, "")} is ${Math.abs(semis)} semitone${Math.abs(semis) === 1 ? "" : "s"} ${semis > 0 ? "higher" : "lower"}. Undo puts it back.`);
+      return;
+    }
     if (!fineOk(semis, fineLimit)) { setErr(fineNote(fineLimit)); return; }
     if (Math.abs(semis) > keyRange) { setErr(`Your tier moves a clip up to ±${keyRange} semitones — Premium ±6, StatZ a full octave.`); return; }
     const base = r.orig || r.src;
@@ -1293,6 +1302,31 @@ export default function Workspace({ workflow }) {
     try { await putSource(meta.id, blob); } catch { setStoreErr("This pattern's sound couldn't be kept on the device — it plays now but won't be here after the tab closes."); }
     return meta;
   };
+  /** Play a clip's notes through its sound, at a fit (noteClip.js). -> the new sound, kept on this device. */
+  const playNotes = async ({ notes, sound, patch }, fit, name) => {
+    let own = patch || (isUserSound(sound) ? userPatch(sound) : null);
+    if (!own && isUserSound(sound)) { try { setUserPatches((await api("/api/economy/tonez/")).presets); own = userPatch(sound); } catch { /* said below */ } }
+    if (!own && isUserSound(sound)) throw new Error("the synth patch it was made with isn't on this device.");
+    const at = { bpm: fit.bpm, rate: daw.sampleRate() }, buf = own ? await renderPatchNotes(onFit(notes, fit), own, at) : await renderNotes(onFit(notes, fit), sound, at), blob = daw.toWav(buf, 24), meta = await daw.decode(await blob.arrayBuffer(), name);
+    try { await putSource(meta.id, blob); } catch { setStoreErr("This clip's sound couldn't be kept on the device — it plays now but won't be here after the tab closes."); }
+    return meta;
+  };
+  /** Play a clip afresh from notes, where it is and trimmed as it is. One step of Undo. */
+  const remakeClip = async (id, midi, said, name) => {
+    setErr(""); setMsg(""); setBusy("Playing the notes…");
+    try {
+      const r = findRegion(sRef.current, id)?.region;
+      if (!r?.midi) throw new Error("That clip isn't on the timeline any more.");
+      const fit = fitOf(sRef.current, r, midi.notes), meta = await playNotes(midi, fit, name || r.name);
+      commit((s) => applyNotes(s, [id], meta, { ...midi, fit, name })); restartIfPlaying(); setMsg(said);
+    } catch (e) { setErr(`Couldn't play those notes: ${e.message}`); } finally { setBusy(""); }
+  };
+  const noteSounds = useMemo(() => [...INSTRUMENTS.map(([k, label], i) => [k, label, tierCap != null && i >= tierCap]), ...userRows().map(([k, label]) => [k, label, false])], [tierCap, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clipSound = (id, sound) => {
+    const r = findRegion(sRef.current, id)?.region; if (!r?.midi || r.midi.sound === sound) return;
+    const label = noteSounds.find(([k]) => k === sound)?.[1] || "that sound", part = r.name.replace(/\.wav$/i, "").split(" · ")[0];
+    remakeClip(id, { notes: r.midi.notes, sound, ...(isUserSound(sound) && userPatch(sound) ? { patch: userPatch(sound) } : {}) }, `${part} is played by ${label} now, where it was. Undo puts the old sound back.`, `${part} · ${label}`);
+  };
   const placeLiveClip = async (pattern, swing, bars) => {
     setErr(""); setMsg(""); setBusy(`Making ${pattern.name}…`);
     try {
@@ -1313,7 +1347,20 @@ export default function Workspace({ workflow }) {
         const next = refreshSnapshots(s, rackNow.current.patterns, rackNow.current.swing);
         if (next !== s) { put(next); s = next; }
       }
-      const need = stalePatterns(s).filter((n) => !patFailed.current.has(n.key));
+      const need = stalePatterns(s).filter((n) => !patFailed.current.has(n.key)), late = staleNotes(s, (id) => !!daw.buffer(id)).filter((n) => !patFailed.current.has(n.key));
+      if (!need.length && late.length) {              // clips made from notes, the same way (noteClip.js)
+        syncing.current = true; setBusy("Playing the note clips again at this tempo…");
+        try {
+          for (const n of late) {
+            try {
+              const meta = await playNotes(n.midi, n.fit, n.name), cur = staleNotes(sRef.current, (id) => !!daw.buffer(id)).find((x) => x.key === n.key);
+              if (cur) { put(applyNotes(sRef.current, cur.regions, meta, { ...n.midi, fit: n.fit })); bump((k) => k + 1); }
+            } catch (e) { patFailed.current.add(n.key); setErr(`“${n.name}” keeps its last sound: ${e.message}`); }
+          }
+          setMissing(Object.keys(sRef.current.sources).filter((id) => !daw.buffer(id)).length);
+        } finally { syncing.current = false; setBusy(""); }
+        return;
+      }
       if (!need.length) return;
       syncing.current = true; setBusy("Updating live patterns…");
       try {
@@ -2167,7 +2214,7 @@ export default function Workspace({ workflow }) {
   const editClipNotes = (regionId) => {
     const h = findRegion(sRef.current, regionId); const m = h?.region.midi; if (!m) return;
     midiTarget.current = regionId;
-    setMidiIn({ take: { name: h.region.name, bpm: m.bpm, notes: m.notes, soundKey: m.sound, soundLabel: m.sound }, n: Date.now() }); setView("midi");
+    setMidiIn({ take: { name: h.region.name.replace(/\.wav$/i, "").split(" · ")[0], bpm: m.bpm, notes: m.notes, soundKey: m.patch ? registerTemp(m.patch) : m.sound, soundLabel: m.patch ? `🎛️ ${m.patch.name || "Its own patch"}` : m.sound }, n: Date.now() }); setView("midi");
     setMsg("The clip's notes are open in the MIDI window. Press Send there to put the edited sound back on the same clip.");
   };
   const sendEditedSound = async (blob, name) => { await bring([{ name, blob }], { own: true }); };
@@ -2612,7 +2659,7 @@ export default function Workspace({ workflow }) {
           bpm: session.bpm, playhead, busy: !!busy || recording, hasAudio: lengthOf(session) > 0, name: session.name,
           position: () => daw.position(), start: (from) => startPlay(from), stop: () => stopPlay(),
           sampleRate: () => daw.sampleRate(), toWav: (buf) => daw.toWav(buf, 24),
-          place: async (blob, name, at) => { await bring([{ name, blob }], { own: true, at }); },
+          place: async (blob, name, at, played) => { await bring([{ name, blob }], { own: true, at, midi: played ? { notes: inSongBeats(sRef.current, at, played.notes, played.bpm), sound: registerTemp(played.patch), patch: played.patch, bpm: played.bpm } : null }); },
           editNotes: (k) => { seek(k.from); setMidiIn({ take: { name: k.name, bpm: k.bpm, notes: k.notes, soundKey: registerTemp(k.patch), soundLabel: `🎛️ ${k.patch.name || "This take's patch"} (this take)` }, n: Date.now() }); setView("midi"); },
         }} />
       ) : view === "midi" ? (
@@ -2622,9 +2669,7 @@ export default function Workspace({ workflow }) {
                       const rid = midiTarget.current;
                       if (rid && midi && findRegion(sRef.current, rid)) {   // reopened from a clip: the new sound replaces that clip's sound, in place
                         midiTarget.current = null;
-                        await replaceClipSound(rid, blob, name.replace(/\.wav$/, ""));
-                        commit((x) => updateRegion(x, rid, { midi }));
-                        setMsg("The clip now plays your edited notes, where it was. Undo puts the old sound back.");
+                        await remakeClip(rid, midi, "The clip now plays your edited notes, where it was. Undo puts the old sound back.", name.replace(/\.wav$/, ""));
                         return;
                       }
                       await bring([{ name, blob }], { own: true, mix, midi }); setMsg(`${name.replace(/\.wav$/, "")} is on its own track at the playhead${mix && (mix.gain !== 0 || mix.pan !== 0) ? `, with its gain and pan set on the track's fader and pan` : ""}.`); }} />
@@ -2762,7 +2807,7 @@ export default function Workspace({ workflow }) {
           trackLabel={tierCap == null ? "" : `${session.tracks.length} of ${tierCap}`}
           atTrackCap={tierCap != null && session.tracks.length >= tierCap} onUpgrade={() => goToSpot("membershipz", "membershipz-plans")}
           onRemoveTrack={(id) => { if (window.confirm("Remove this track and every take on it?")) { commit((s) => removeTrack(s, id)); restartIfPlaying(); } }}
-          onEditNotes={editClipNotes} onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
+          onEditNotes={editClipNotes} onClipSound={clipSound} noteSounds={noteSounds} onCloneTrack={cloneOne} cloneWhy={cloneWhy} onSplitAt={onSplitAt} onClipPatch={onClipPatch} onNormalizeClip={normalizeClip} onTransposeClip={transposeClip} multi={multi} onMulti={setMulti} onDeleteMany={deleteMany} onMoveMany={moveMany} onNormalizeMany={normalizeMany} onTransposeMany={transposeMany} onMergeMany={mergeMany} onSplitHead={splitAtPlayhead} mergeLeft={proLeft("consolidate", true)}
           onPlaylist={(id, op) => {
             if (op.type === "switch") commit((s) => switchPlaylist(s, id, op.index));
             if (op.type === "new") commit((s) => newPlaylist(s, id));
@@ -2811,7 +2856,7 @@ export default function Workspace({ workflow }) {
               <option value="all">All tracks</option><option value="one">This track</option>
             </select>
           </span>
-          <span className="flex items-center gap-1" title="Crossfade (Pro Tools): fade this clip into the one it touches — the join is opened out on both sides, as far as the recording goes, and both clips fade across it. Equal power suits two different sounds (no dip in level); Linear suits two copies of one sound. Slip or Grid mode.">
+          <span className="flex flex-wrap items-center gap-1" title="Crossfade (Pro Tools): fade this clip into the one it touches — the join is opened out on both sides, as far as the recording goes, and both clips fade across it. Equal power suits two different sounds (no dip in level); Linear suits two copies of one sound. Slip or Grid mode.">
             <button type="button" className="re-btn !w-auto px-2" disabled={!!busy || recording} onClick={crossfadeClip}>⤫ Crossfade{proLeft("crossfade")}</button>
             <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={xfLen} aria-label="Crossfade length" onChange={(e) => setXfLen(Number(e.target.value))}>
               <option value={0.01}>10 ms</option><option value={0.05}>50 ms</option><option value={0.2}>200 ms</option><option value={0.5}>500 ms</option>

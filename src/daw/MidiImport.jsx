@@ -12,7 +12,7 @@ import PianoRoll from "./PianoRoll.jsx";
 import { INSTRUMENTS, instrumentFor, renderNotes } from "./instruments.js";
 import { api } from "../api.js";
 import { cleanGainPct, cleanPanPct, gainPctToDb, gainPctToLinear, panToUnit } from "./partMix.js";
-import { setUserPatches, userRows } from "./synth/userPatches.js";
+import { isUserSound, setUserPatches, userPatch, userRows } from "./synth/userPatches.js";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
 
@@ -126,7 +126,7 @@ export default function MidiImport({ daw, bpm, busy: working, initial, onSend, o
         if (!on[i] || !t.notes.length) continue;
         const inst = allowed(pick[i], t);
         const buf = await renderNotes(t.notes, inst, { bpm, rate: daw.sampleRate() });
-        await onSend(daw.toWav(buf, 24), `${t.name} · ${(allRows.find(([k]) => k === inst) || [, "synth"])[1]}.wav`, { gain: gainPctToDb(t.gain ?? 100), pan: panToUnit(t.pan ?? 0) }, { notes: t.notes, sound: inst, bpm });
+        await onSend(daw.toWav(buf, 24), `${t.name} · ${(allRows.find(([k]) => k === inst) || [, "synth"])[1]}.wav`, { gain: gainPctToDb(t.gain ?? 100), pan: panToUnit(t.pan ?? 0) }, { notes: t.notes, sound: inst, bpm, ...(isUserSound(inst) && userPatch(inst) ? { patch: userPatch(inst) } : {}) });
         n++;
       }
       if (!n) setErr("Tick at least one part.");
