@@ -283,8 +283,9 @@ export async function api(path, {
   // Content-Type + boundary; don't JSON-encode.
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const opts = { method, body, isForm, extraHeaders: headers, timeoutMs, keepalive };
-  // A progress callback is only meaningful for a body with bytes in it.
-  const send = onProgress && isForm
+  // Every file goes this way, watched or not: fetch can't see bytes moving, so it stopped a healthy upload at 150 seconds, and a
+  // big sound or video sent without a progress bar could never arrive.
+  const send = isForm && typeof XMLHttpRequest !== "undefined"
     ? (o) => xhrUpload(path, { ...o, onProgress })
     : (o) => doFetch(path, o);
 

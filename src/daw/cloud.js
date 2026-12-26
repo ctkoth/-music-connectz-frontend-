@@ -12,6 +12,7 @@ import { deviceShape } from "../useScreenShape.js";
 
 const BASE = "/api/economy/dawz/sessions/";
 const enc = encodeURIComponent;
+const STORE_MS = 600_000;       // after a sound has arrived, how long the server may take to put it away
 
 /** What turning it on will add to storage: the sounds not yet uploaded, measured from the device's own copies. */
 export async function sizeToSend(session, audio = {}) {
@@ -22,25 +23,45 @@ export async function sizeToSend(session, audio = {}) {
 
 export const listCloud = () => api(BASE).then((d) => d?.sessions || []);
 
-/** Uploads the missing sounds, saves the arrangement, remembers the upload ids. Throws with the server's own sentence. */
-export async function syncSession(id) {
+/** "Keep everything on my account automatically", per device, on unless switched off. */
+export const autoAccountOn = () => { try { return localStorage.getItem("mcz_daw_auto_account") !== "0"; } catch { return true; } };
+/** A phone on mobile data, or one asked to save data: sounds are big, so nothing is sent there that wasn't asked for. */
+export const onMeteredData = () => { const c = globalThis.navigator?.connection; return !!(c?.saveData || c?.type === "cellular"); };
+
+// One send at a time for each session: two at once would each upload the same sounds and use the storage twice.
+const sending = new Map();
+/** Uploads the missing sounds, saves the arrangement, remembers the upload ids. Throws with the server's own sentence.
+ *  `onStep(pct)` is how much of the sound is up, by size. */
+export function syncSession(id, onStep) {
+  const next = (sending.get(id) || Promise.resolve()).catch(() => {}).then(() => sendOne(id, onStep));
+  sending.set(id, next);
+  const done = () => { if (sending.get(id) === next) sending.delete(id); };
+  next.then(done, done);
+  return next;
+}
+
+async function sendOne(id, onStep) {
   const row = await loadSession(id);
   if (!row) throw new Error("That session isn't on this device.");
   const audio = { ...(row.cloud?.audio || {}) };
+  const note = () => noteSession(id, { cloud: { on: !!row.cloud?.on, audio, syncedAt: row.cloud?.syncedAt || 0 } });
+  const total = onStep ? await sizeToSend(row.session, audio) : 0;
+  let up = 0;
   try {
     for (const sid of sourcesToSend(row.session, audio)) {
       const blob = await getSource(sid);
       if (!blob) continue;                                 // lost on this device: nothing to send, the session says so on open
       const form = new FormData();
       form.append("file", blob, `daw-${sid}.wav`);
-      const res = await api("/api/economy/uploads/", { method: "POST", body: form });
+      const res = await api("/api/economy/uploads/", { method: "POST", body: form, timeoutMs: STORE_MS, ...(onStep ? { onProgress: (p) => onStep(Math.min(99, Math.floor(((up + blob.size * (p.pct || 0) / 100) / total) * 100))) } : {}) });
       if (!res?.upload?.id) throw new Error("A sound didn't upload, so the session was not saved to your account.");
-      audio[sid] = res.upload.id;
+      audio[sid] = res.upload.id; up += blob.size;
+      await note().catch(() => {});                        // each one as it lands: a closed tab carries on from here instead of sending it all twice
     }
     await api(`${BASE}${enc(id)}/`, { method: "PUT", body: { app: row.app, session: row.session, audio, updated: row.updated } });
   } catch (e) {
     // Sounds already up are remembered, so a retry sends only the rest rather than filling storage twice.
-    await noteSession(id, { cloud: { on: !!row.cloud?.on, audio, syncedAt: row.cloud?.syncedAt || 0 } }).catch(() => {});
+    await note().catch(() => {});
     throw e;
   }
   // `of` is the edit this copy holds, so opening the session again knows there is nothing new to send.

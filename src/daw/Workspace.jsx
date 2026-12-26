@@ -113,7 +113,7 @@ import { GENRES, GENRE_GROUPS } from "../genres.js";
 import DawCompare from "../components/DawCompare.jsx";
 import { askToKeep, getSource, journalDiscard, journalPending, journalRead, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
 import { assembleJournal, createJournal } from "./takeJournal.js";
-import { listCloud, markOpened, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
+import { autoAccountOn, listCloud, markOpened, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
 import { inputs as readInputs, onAndroid, openInput, saveInput, whichInput } from "../inputChoice.js";
 import { channelWord, pluggedInput } from "../inputPick.js";
 import RecordingDesk from "../components/RecordingDesk.jsx";
@@ -187,7 +187,7 @@ export default function Workspace({ workflow }) {
   const [cloudBusy, setCloudBusy] = useState(false);
   const [optedOut, setOptedOut] = useState(false);   // the member took this session off the account: automatic keeping leaves it alone
   // Automatic keeping on the account, StatZ only. On by default on each device: the account copy is what survives losing the device.
-  const [autoAccount, setAutoAccountRaw] = useState(() => { try { return localStorage.getItem("mcz_daw_auto_account") !== "0"; } catch { return true; } });
+  const [autoAccount, setAutoAccountRaw] = useState(autoAccountOn);
   const setAutoAccount = (on) => { setAutoAccountRaw(on); try { localStorage.setItem("mcz_daw_auto_account", on ? "1" : "0"); } catch { /* blocked: this session only */ } };
   // A copy that did not reach the account is tried again, rather than forgotten until the next edit.
   const pendingSync = useRef(false);
@@ -499,7 +499,7 @@ export default function Workspace({ workflow }) {
     if (!cloudOn || (session === asOpened.current && asSent.current)) { pendingSync.current = false; return undefined; }
     pendingSync.current = true;
     const t = setTimeout(() => {
-      syncSession(sessionId).then(() => {
+      syncSession(sessionId, (pct) => { if (sidRef.current === sessionId) setCloudMsg(`Sending it to your account… ${pct}%`); }).then(() => {
         pendingSync.current = false; failures.current = 0;
         setCloudMsg(`On your account · ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`);
       }).catch((e) => {

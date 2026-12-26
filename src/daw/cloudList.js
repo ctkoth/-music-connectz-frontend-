@@ -15,13 +15,26 @@ export function mergeLists(local, remote) {
     const mine = byId.get(r.id);
     if (!mine) byId.set(r.id, { ...r, remote: "only", cloud: true });
     else {
-      mine.cloud = true;
+      mine.cloud = true; mine.there = true;
       if ((r.opened || 0) > (mine.opened || 0)) mine.opened = r.opened;
       if ((r.opened || 0) >= (mine.opened || 0)) mine.opened_on = r.opened_on;
       if (r.updated > mine.updated) { mine.remote = "newer"; mine.updated = r.updated; }
     }
   }
   return [...byId.values()].sort((a, b) => lastUsed(b) - lastUsed(a));
+}
+
+/**
+ * Sessions with sound in them that only this device has, last used first: what is sent to the account by itself.
+ *
+ * Only the OPEN session used to go up, so one made before that existed, or not opened since, never left its device and no other
+ * device could say it was missing. Left alone: one the member took off the account, and everything when none of the sessions this
+ * device calls "on the account" are on THIS account — that is somebody else signed in on a shared device.
+ */
+export function leftBehind(rows, skip = "") {
+  const kept = rows.filter((r) => r.cloud && r.remote !== "only");
+  if (kept.length && !kept.some((r) => r.there)) return [];
+  return rows.filter((r) => !r.cloud && !r.optedOut && r.sounds > 0 && r.id !== skip).map((r) => r.id);
 }
 
 /** When a session was last opened or edited, on any device. */

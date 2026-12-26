@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mb, mergeLists, originNote, sourcesToSend, usedLine } from "./cloudList.js";
+import { leftBehind, mb, mergeLists, originNote, sourcesToSend, usedLine } from "./cloudList.js";
 
 test("only sounds without an upload are sent", () => {
   assert.deepEqual(sourcesToSend({ sources: { a: {}, b: {}, c: {} } }, { b: 7 }), ["a", "c"]);
@@ -38,4 +38,19 @@ test("the last one used is first, wherever it was opened, and it says where", ()
   assert.equal(usedLine({}, now), "");
   // Opened here since: this device's own note wins over the account's older one.
   assert.equal(usedLine(mergeLists([{ id: "a", updated: 1, opened: now, opened_on: "desktop" }], remote)[0], now), "opened just now on your computer");
+});
+
+test("every session only this device has is sent, not just the open one", () => {
+  const local = [{ id: "open", updated: 9, sounds: 1 }, { id: "fav", updated: 2, sounds: 3 }, { id: "off", updated: 5, sounds: 1, optedOut: true },
+    { id: "empty", updated: 6, sounds: 0 }, { id: "up", updated: 7, sounds: 1, cloud: true }];
+  assert.deepEqual(leftBehind(mergeLists(local, [{ id: "up", updated: 7 }, { id: "phone", updated: 8 }]), "open"), ["fav"]);
+  // Nothing on the account yet: still sent. One removed from the account elsewhere doesn't stop the rest.
+  assert.deepEqual(leftBehind(mergeLists([{ id: "fav", updated: 2, sounds: 3 }], [])), ["fav"]);
+  assert.deepEqual(leftBehind(mergeLists([...local, { id: "gone", updated: 1, sounds: 1, cloud: true }], [{ id: "up", updated: 7 }]), "open"), ["fav"]);
+});
+
+test("somebody else signed in on a shared device never gets these sessions", () => {
+  const local = [{ id: "a", updated: 1, sounds: 1, cloud: true }, { id: "b", updated: 2, sounds: 1 }];
+  assert.deepEqual(leftBehind(mergeLists(local, [{ id: "theirs", updated: 3 }])), []);
+  assert.deepEqual(leftBehind(mergeLists(local, [])), []);
 });
