@@ -5050,14 +5050,6 @@ Corey: this is one of the biggest things we have to show people. Let them try it
   opens every app as a phone and lists what broke, in about a minute and a half. **Run it before every merge that touches a shared component or more than one screen.** State that starts
   `null` is read with `?.` or behind a `if (!s) return`.
 
-## A session that never left the laptop (Dec 26, 2026)
-
-- **Only the open session was ever sent to the account.** `leftBehind` (cloudList.js) finds the rest and `RecentSessions` sends them one at a time on any DAW screen or DawZ, with a percentage. Not on mobile data, not one the member took off
-  the account, and not when this device's kept sessions belong to somebody else's account. Each sound is noted as it lands, so a closed tab carries on.
-- **A list that claims "every device" says where a missing one is** ("Missing one from another device?").
-- **Every file upload goes through XHR now, watched or not** (`api.js`): `fetch` had a 150-second total, so a big file sent without a progress bar could never arrive.
-- A session of several GB of sound may be more than a phone's memory can open. Not solved.
-
 ## My plan, and going up for the difference (Dec 26, 2026)
 
 Backend first (`planz.py`, `planupgrade.py`; its CLAUDE.md has the rules).
