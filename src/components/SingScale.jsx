@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, Play, Square } from "lucide-react";
 import { SCALES, NOTE_NAMES } from "../scales.js";
 import { autoCorrelate } from "../pitch.js";
+import { openInput } from "../inputChoice.js";
 import { buildRun, judgeNote, summarise, summaryLine, missWord, LISTEN_MS, HOLD_MS, TOLERANCE_CENTS, expanderRun, expanderResult, expanderLine, againstBest, midiOf } from "../scaleTrainer.js";
 
 // Sing the scale: the app plays each note, you sing it, the device measures it. Free, on this device, nothing is uploaded and
@@ -44,7 +45,7 @@ export default function SingScale() {
     const notes = playNotes();
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream = await openInput({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
       setErr(e?.name === "NotFoundError" ? "No microphone was found on this device." : e?.name === "NotReadableError" ? "Another app is using the microphone. Close it and try again." : "The microphone is blocked. Allow it for this site and press Start again.");
       return;

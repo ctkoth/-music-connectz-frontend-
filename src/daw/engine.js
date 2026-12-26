@@ -23,6 +23,7 @@ import { FX_STEP, fxParamsAt, laneOf, reads, readsFx, schedule } from "./automat
 import { limiterWorkletSource } from "./limiterDsp.js";
 import { duckWorkletSource } from "./duckDsp.js";
 import { cleanLatencyMode } from "./audioIO.js";
+import { openInput } from "../inputChoice.js";
 
 const CAPTURE_WORKLET = `
 class Capture extends AudioWorkletProcessor {
@@ -593,11 +594,8 @@ export function createDaw() {
       e.name = "NoMediaDevices";
       throw e;
     }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 },
-               ...(deviceId ? { deviceId: { exact: deviceId } } : {}) },
-    });
-    return stream;
+    // `deviceId` may be from another device (a session opened here); openInput falls back to this one's own and notes it on the stream.
+    return openInput({ asked: deviceId, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } } });
   }
 
   /**

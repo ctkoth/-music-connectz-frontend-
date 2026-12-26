@@ -59,6 +59,8 @@ import SongMarketing from "../components/SongMarketing.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { artistsField } from "../songReport.js";
 import { addCustomPart, partsField, partsLine, splitParts, togglePart } from "../coachParts.js";
+import { openInput } from "../inputChoice.js";
+import InputLine from "../components/InputLine.jsx";
 
 // The browser inside Instagram, TikTok, Facebook and similar apps. Read once: it cannot change.
 const INAPP = (() => { try { return appShell() === "inapp"; } catch { return false; } })();
@@ -757,7 +759,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     setAsking(true);
     const myAsk = ++askId.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(
+      const stream = await openInput(
         relaxed ? { audio: true, ...(video ? { video: true } : {}) } :
         video
           // `max`, not bare values. A bare `width: 640` is an IDEAL the camera
@@ -1656,6 +1658,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           </div>
         </div>
       )}
+      {!trial && !blocked && !blob && !fromPost && !recording && <InputLine />}
       {!trial && !IN_SHELL_COACH && !blocked && !blob && !fromPost && !recording && price?.links && (() => {
         const v = coachLinkVerdict(linkUrl, price.links);
         return (

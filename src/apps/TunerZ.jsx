@@ -8,6 +8,7 @@ import { Mic, MicOff, Volume2 } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import SingScale from "../components/SingScale.jsx";
+import { openInput } from "../inputChoice.js";
 
 
 // Frequency -> note name, octave and cents, computed the same way
@@ -142,7 +143,7 @@ function TunerZ() {
     try {
       // A tuner wants the raw sound. The browser's default voice processing (echo cancellation, noise suppression, automatic
       // gain) includes a high-pass filter that removes a bass's low strings and moves the level under the player's hands.
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await openInput({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       streamRef.current = stream;

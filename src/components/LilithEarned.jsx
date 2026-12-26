@@ -31,7 +31,7 @@ export default function LilithEarned() {
   if (!items.length) return null;
   const n = items[0];
   return (
-    <div className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-sm rounded-xl border border-emerald-300/40 bg-neutral-900/95 p-3 shadow-xl" role="status" aria-live="polite" data-tour="lilith-earned">
+    <div className="fixed inset-x-3 bottom-[136px] sm:bottom-24 z-50 mx-auto max-w-sm rounded-xl border border-emerald-300/40 bg-neutral-900/95 p-3 shadow-xl" role="status" aria-live="polite" data-tour="lilith-earned">
       <p className="text-sm font-semibold text-white">🌙 Lilith rewarded you{items.length > 1 ? ` (+${items.length - 1} more)` : ""}</p>
       <p className="mt-1 whitespace-pre-line text-[13px] text-white/80">{n.text}</p>
       <div className="mt-2 flex gap-2">

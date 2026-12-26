@@ -25,7 +25,8 @@
     ]
   },
   "android": {
-    "backgroundColor": "#07060d"
+    "backgroundColor": "#07060d",
+    "appendUserAgent": "MCZApp/2"
   },
   "ios": {
     "backgroundColor": "#000000",

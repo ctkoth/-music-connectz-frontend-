@@ -14,6 +14,8 @@
 // the drift MediaFields.jsx's own opening comment already warns about, for
 // the shape of what gets posted — this is the same rule for how it's made.
 
+import { openInput } from "./inputChoice.js";
+
 /** What actually went wrong when getUserMedia said no.
  *
  * Every failure used to be reported as "access was refused", because the
@@ -28,9 +30,12 @@
  * not something to tell a member about. */
 export function mediaError(err, video) {
   const thing = video ? "camera" : "microphone";
+  const app = androidApp();
   switch (err?.name) {
     case "NotAllowedError":
     case "SecurityError":
+      if (app === "old") return { why: "denied", msg: `${OLD_APP} You can also upload a clip instead.` };
+      if (app) return { why: "denied", msg: `The ${thing} is off for this app. ${APP_SETTINGS(video)} Then press record again, or upload a clip instead.` };
       return { why: "denied", msg: `The ${thing} was blocked. Allow it in the address-bar icon, `
         + `then press record again${video ? " — or record audio only" : ""}. You can also upload a clip instead.` };
     case "NotFoundError":
@@ -102,8 +107,18 @@ export function releaseRecorder(mr) {
   try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* already released */ }
 }
 
+/** Inside the Android app: "old" for a version from before it could use the microphone at all (its build never asked Android for
+ *  the permission, so every recording was refused whatever was plugged in), "new" for one that can, "" anywhere else. The app names
+ *  itself in the user agent (capacitor.config.json). */
+export function androidApp() {
+  if (typeof window === "undefined" || !window.Capacitor?.isNativePlatform?.() || window.Capacitor.getPlatform?.() === "ios") return "";
+  return /MCZApp\/([2-9]|\d\d)/.test(navigator.userAgent) ? "new" : "old";
+}
+const OLD_APP = "This version of the app can't record. Get the new one: open musicconnectz.net in Chrome and download the Android app again. It installs over this one.";
+const APP_SETTINGS = (video) => `Open your phone's Settings, Apps, Music ConnectZ, Permissions, and allow the ${video ? "Camera and Microphone" : "Microphone"}.`;
+
 /** The same answer for a practice screen, which has nothing to upload instead. `why` is mediaError's. */
-export const micWords = (why) => ({
+export const micWords = (why) => (why === "denied" && androidApp() ? (androidApp() === "old" ? OLD_APP : `The microphone is off for this app. ${APP_SETTINGS(false)} Then press Start again.`) : {
   denied: "The microphone is blocked. Allow it from the icon beside the address, then press Start again.",
   notfound: "No microphone was found on this device.",
   inuse: "Something else is using the microphone, like a call or another tab. Close it, then press Start again.",
@@ -113,7 +128,7 @@ export const micWords = (why) => ({
 export async function openPlainMic() {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    return await openInput({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) {
     if (mediaError(e).retry) return navigator.mediaDevices.getUserMedia({ audio: true });
     throw e;

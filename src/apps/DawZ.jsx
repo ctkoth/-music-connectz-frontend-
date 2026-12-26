@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Play, Vote } from "lucide-react";
 import { goToSpot } from "../goto.js";
 import DawCompare from "../components/DawCompare.jsx";
+import { DawRecents } from "../daw/RecentSessions.jsx";
 import { pathFor } from "../tabPaths.js";
 import { isStatZTier } from "../PickConnectZ.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -69,6 +70,7 @@ export default function DawZ() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
+      <DawRecents />
       <div className="neon-frame p-4">
         <h1 className="text-lg font-bold text-white">DawZ</h1>
         <p className="mt-1 text-sm text-white/60">

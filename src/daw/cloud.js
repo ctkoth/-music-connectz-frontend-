@@ -6,8 +6,9 @@
 // have, said before the switch). The other device lists those sessions and pulls one in when it is opened.
 // The server decides what fits; nothing here invents a size limit.
 import { api, apiBlob } from "../api.js";
-import { getSource, loadSession, putSource, saveSession } from "./store.js";
+import { getSource, loadSession, noteSession, putSource, saveSession } from "./store.js";
 import { sourcesToSend } from "./cloudList.js";
+import { deviceShape } from "../useScreenShape.js";
 
 const BASE = "/api/economy/dawz/sessions/";
 const enc = encodeURIComponent;
@@ -39,10 +40,11 @@ export async function syncSession(id) {
     await api(`${BASE}${enc(id)}/`, { method: "PUT", body: { app: row.app, session: row.session, audio, updated: row.updated } });
   } catch (e) {
     // Sounds already up are remembered, so a retry sends only the rest rather than filling storage twice.
-    await saveSession(id, row.app, row.session, { on: !!row.cloud?.on, audio, syncedAt: row.cloud?.syncedAt || 0 }).catch(() => {});
+    await noteSession(id, { cloud: { on: !!row.cloud?.on, audio, syncedAt: row.cloud?.syncedAt || 0 } }).catch(() => {});
     throw e;
   }
-  await saveSession(id, row.app, row.session, { on: true, audio, syncedAt: Date.now() });
+  // `of` is the edit this copy holds, so opening the session again knows there is nothing new to send.
+  await noteSession(id, { cloud: { on: true, audio, syncedAt: Date.now(), of: row.updated } });
   return row.updated;
 }
 
@@ -73,8 +75,14 @@ export async function pullSession(id) {
     await putSource(sid, blob);
     audio[sid] = a.id;
   }
-  await saveSession(id, d.app, d.session, { on: true, audio, syncedAt: Date.now() });
+  await saveSession(id, d.app, d.session, { on: true, audio, syncedAt: Date.now(), of: d.updated }, undefined, d.updated);
   return { lost, updated: d.updated };
+}
+
+/** Says this session was just opened here, so it is first in the list on every device. Never in the way of opening it. */
+export async function markOpened(id) {
+  await noteSession(id, { opened: Date.now(), opened_on: deviceShape() }).catch(() => {});
+  await api(`${BASE}${enc(id)}/opened/`, { method: "POST", body: { on: deviceShape() } }).catch(() => { /* not on the account, or offline */ });
 }
 
 /** Removes the account's copy (and the sounds it uploaded). The copy on this device is untouched. */

@@ -52,20 +52,27 @@ async function run(store, mode, fn) {
 const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 
 export const listSessions = () => run("sessions", "readonly", (os) => req(os.getAll()))
-  .then((rows) => (rows || []).map(({ id, name, app, updated, session, cloud }) => ({ id, name, app, updated, cloud: !!cloud?.on, genre: session?.genre || "", key: session?.key || "", bpm: session?.bpm, skills: Array.isArray(session?.skills) ? session.skills : [] })).sort((a, b) => b.updated - a.updated));
+  .then((rows) => (rows || []).map(({ id, name, app, updated, opened, opened_on, session, cloud }) => ({ id, name, app, updated, opened: opened || 0, opened_on: opened_on || "", cloud: !!cloud?.on, optedOut: !!cloud?.optedOut, genre: session?.genre || "", key: session?.key || "", bpm: session?.bpm, skills: Array.isArray(session?.skills) ? session.skills : [] })).sort((a, b) => b.updated - a.updated));
 
 export const loadSession = (id) => run("sessions", "readonly", (os) => req(os.get(id))).then((row) => row || null);
 
 /** Saves the session. `cloud` is left as it was unless passed (null forgets it), so an autosave never drops it.
  *  `history` ({past, future}: the undo and redo stacks) rides in the same row, on this device only, so a crash or a reload
  *  gives Undo back; left as it was unless passed. */
-export const saveSession = (id, app, session, cloud, history) =>
+export const saveSession = (id, app, session, cloud, history, updated = Date.now()) =>
   run("sessions", "readwrite", async (os) => {
     const prev = await req(os.get(id));
     const keep = cloud === undefined ? prev?.cloud : cloud;
     const hist = history === undefined ? prev?.history : history;
-    return req(os.put({ id, app, name: session.name, updated: Date.now(), session, ...(keep ? { cloud: keep } : {}), ...(hist ? { history: hist } : {}) }));
+    return req(os.put({ id, app, name: session.name, updated, session, ...(prev?.opened ? { opened: prev.opened, opened_on: prev.opened_on } : {}), ...(keep ? { cloud: keep } : {}), ...(hist ? { history: hist } : {}) }));
   });
+
+/** Changes what is noted ABOUT a session (`cloud`, `opened`) and nothing in it: the arrangement and its edit time stay exactly as they
+ *  are. An upload can take minutes, and writing back the arrangement it started with would undo every edit made meanwhile. */
+export const noteSession = (id, about) => run("sessions", "readwrite", async (os) => {
+  const row = await req(os.get(id));
+  return row ? req(os.put({ ...row, ...about })) : null;
+});
 
 export async function removeSession(id) {
   await run("sessions", "readwrite", (os) => req(os.delete(id)));

@@ -87,7 +87,6 @@ import { useStatzTrial } from "../components/StatzSample.jsx";
 import { goToSpot } from "../goto.js";
 import { isLimitMessage } from "../limitHint.js";
 import { fineCap, fineNote, fineOk } from "./pitchSteps.js";
-const DAW_NAMES = { arsenal: "⚔️ Arsenal", azrael: "☠️ Azrael", intuition: "💭 Intuition", formulawon: "🚦 FormulaWon", fruitymobius: "Fruity Möbius", witchcraft: "🔮 Witchcraft", trumptoupee: "🤵🏼‍♂️ Trump Toupee", studiodragon: "🐉 Studio Dragon" };
 import { guessRole } from "../mastering/multitrack.js";
 import StagePanel from "./StagePanel.jsx";
 import TimingPanel from "./TimingPanel.jsx";
@@ -112,7 +111,10 @@ import { GENRES, GENRE_GROUPS } from "../genres.js";
 import DawCompare from "../components/DawCompare.jsx";
 import { askToKeep, getSource, journalDiscard, journalPending, journalRead, keepStems, listSessions, loadSession, putSource, removeSession, saveSession } from "./store.js";
 import { assembleJournal, createJournal } from "./takeJournal.js";
-import { listCloud, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
+import { listCloud, markOpened, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
+import { inputs as readInputs, onAndroid, openInput, saveInput, whichInput } from "../inputChoice.js";
+import { channelWord, pluggedInput } from "../inputPick.js";
+import RecentSessions, { DAW_NAMES } from "./RecentSessions.jsx";
 import { mb, mergeLists, originNote } from "./cloudList.js";
 
 const MODE_LABEL = {
@@ -170,6 +172,12 @@ export default function Workspace({ workflow }) {
   const [others, setOthers] = useState([]);       // sessions made in the other DAWs
   const [saved, setSaved] = useState([]);         // sessions on this device
   const [storeErr, setStoreErr] = useState("");
+  const [rows, setRows] = useState([]);           // every session, all DAWs and devices, last used first
+  const [listErr, setListErr] = useState(false);  // the account didn't answer, so the list is this device's only
+  const openSeq = useRef(0);                      // a newer Open wins over one still loading
+  const handed = useRef(false);                   // another screen named the session to open, so the last one isn't opened as well
+  const asOpened = useRef(null);                  // the arrangement exactly as it was opened: nothing to save until it changes
+  const asSent = useRef(false);                   // …and the account already has it
   const remoteRef = useRef([]);                       // the merged picker rows, for open() to read
   const [cloudOn, setCloudOn] = useState(false);      // this session is also kept on the account
   const [cloudMsg, setCloudMsg] = useState("");
@@ -367,16 +375,25 @@ export default function Workspace({ workflow }) {
   // This device's sessions, plus the ones kept on the account (made on another device, or newer there). A failed
   // account fetch just means this device's list: the DAW never waits on the network to open what is already here.
   const refreshList = useCallback(() => listSessions().then(async (local) => {
-    const remote = await listCloud().catch(() => []);
+    let failed = false;
+    const remote = await listCloud().catch(() => { failed = true; return []; });
     const rows = mergeLists(local, remote);
     remoteRef.current = rows;
+    setRows(rows); setListErr(failed);
     setSaved(rows.filter((r) => r.app === workflow.app));
     setOthers(rows.filter((r) => r.app !== workflow.app));
-  }).catch(() => { setSaved([]); setOthers([]); }), [workflow.app]);
+  }).catch(() => { setRows([]); setSaved([]); setOthers([]); }), [workflow.app]);
+  // Coming back to this screen: what was opened or changed on another device meanwhile is in the list.
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible") refreshList(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [refreshList]);
 
   // asCopy: a session made in another DAW comes in as a NEW session of this one. The original stays
   // where it was, untouched; the audio is shared (sources are keyed by id), so nothing is duplicated.
   const open = useCallback(async (id, asCopy = false) => {
+    const mine = ++openSeq.current;
     setBusy("Opening the session…"); setErr(""); setMsg("");
     try {
       // Made on another device, or newer on the account: bring it here first (arrangement and every sound).
@@ -404,6 +421,7 @@ export default function Workspace({ workflow }) {
           daw.adopt(sid, daw.buffer(meta.id));
         } catch { lost += 1; }
       }
+      if (mine !== openSeq.current) return;
       setMissing(lost); setStilled(still);
       // The steps that were there when it was last saved (a crash or a reload keeps Undo), cleaned like the session itself.
       const again = (x) => { const y = cleanSession(x); y.tracks = y.tracks.map((t) => ({ ...t, inserts: cleanInserts(t.inserts) })); y.masterInserts = cleanInserts(y.masterInserts); y.buses = (y.buses || []).map((b) => ({ ...b, inserts: cleanInserts(b.inserts) })); return y; };
@@ -412,14 +430,15 @@ export default function Workspace({ workflow }) {
         future.current = asCopy ? [] : (row.history?.future || []).map(again);
       } catch { past.current = []; future.current = []; }
       setCloudOn(!asCopy && !!row.cloud?.on); setOptedOut(!asCopy && !!row.cloud?.optedOut); setCloudMsg("");
+      asOpened.current = asCopy ? null : s; asSent.current = !asCopy && !!row.cloud?.of && row.cloud.of === row.updated;
       put(s); setSessionId(asCopy ? uid("ses") : id); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null);
-    } catch (e) { setErr(e.message); } finally { setBusy(""); }
+    } catch (e) { if (mine === openSeq.current) setErr(e.message); } finally { if (mine === openSeq.current) setBusy(""); }
   }, [daw]);
 
   useEffect(() => {
     refreshList().then(() => listSessions().then((rows) => {
       const last = rows.find((r) => r.app === workflow.app);
-      if (last) open(last.id);
+      if (last && !handed.current) open(last.id);
     }).catch(() => setStoreErr("This browser isn't keeping sessions here (private window or blocked site data), so this session lasts until the tab closes.")));
     api("/api/economy/dawz/").then((d) => setNote(d?.plugin_note || "")).catch(() => {});
     api("/api/economy/uploads/").then(setStorage).catch(() => {});
@@ -438,6 +457,7 @@ export default function Workspace({ workflow }) {
     return saveSession(sidRef.current, workflow.app, sRef.current, undefined, histOf()).then(() => { dirty.current = false; }).catch(() => {});
   }, [workflow.app]);
   useEffect(() => {
+    if (session === asOpened.current) { dirty.current = false; return undefined; }     // only opened: not an edit, so its time stays as it was
     dirty.current = true;
     const t = setTimeout(() => {
       if (isBlank(session)) { dirty.current = false; return; }
@@ -470,7 +490,7 @@ export default function Workspace({ workflow }) {
   // tried again — after 30 seconds, when the connection returns, or when the tab is hidden — so a dropped connection delays the
   // copy rather than ending it. Three failures in a row stop the timed retries and say so; the next change tries again.
   useEffect(() => {
-    if (!cloudOn) { pendingSync.current = false; return undefined; }
+    if (!cloudOn || (session === asOpened.current && asSent.current)) { pendingSync.current = false; return undefined; }
     pendingSync.current = true;
     const t = setTimeout(() => {
       syncSession(sessionId).then(() => {
@@ -999,15 +1019,25 @@ export default function Workspace({ workflow }) {
 
   // The inputs this device offers (labels appear once the browser has allowed a mic once).
   const [devices, setDevices] = useState([]);
-  const refreshDevices = useCallback(() => {
-    navigator.mediaDevices?.enumerateDevices?.().then((ds) => setDevices(ds.filter((d) => d.kind === "audioinput" && d.deviceId !== "default")
-      .map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` })))).catch(() => {});
-  }, []);
+  const [rawInputs, setRawInputs] = useState([]);
+  const [inputTick, setInputTick] = useState(0);              // the member picked another input in Input & output
+  const recNow = useRef(false); recNow.current = recording;
+  const refreshDevices = useCallback(() => readInputs().then((ds) => {
+    if (recNow.current) return;                               // a take keeps the input it started on: nothing is reopened under it
+    const ins = ds.filter((d) => d.kind === "audioinput");
+    // Only a real change redraws (and re-opens the armed meters), because this is asked every few seconds on a phone.
+    setRawInputs((was) => (was.map((d) => d.deviceId + d.label).join() === ins.map((d) => d.deviceId + d.label).join() ? was : ins));
+    setDevices(ins.filter((d) => d.deviceId !== "default").map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` })));
+  }), []);
   useEffect(() => {
     refreshDevices();
     navigator.mediaDevices?.addEventListener?.("devicechange", refreshDevices);
-    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", refreshDevices);
+    // Android doesn't always tell the page that a mixer was plugged in, so it is asked while this is on screen.
+    const t = onAndroid() ? setInterval(() => { if (document.visibilityState === "visible") refreshDevices(); }, 4000) : 0;
+    return () => { navigator.mediaDevices?.removeEventListener?.("devicechange", refreshDevices); clearInterval(t); };
   }, [refreshDevices]);
+  const inputFor = (asked = "") => whichInput(rawInputs, asked);
+  const plugged = useMemo(() => pluggedInput(rawInputs), [rawInputs]);
 
   // A live level on every ARMED track, opened the moment it is armed: so a mic that is blocked, held by another app, or simply the wrong
   // device shows up as a flat bar and a sentence on the track, BEFORE a take is wasted on it. One stream per device, shared by the
@@ -1028,7 +1058,7 @@ export default function Workspace({ workflow }) {
     return () => clearInterval(id);
   }, [playing, daw]);
   const [levels, setLevels] = useState({});
-  const armedKey = session.tracks.filter((t) => t.armed).map((t) => `${t.id}|${t.input?.device || ""}`).join(",");
+  const armedKey = session.tracks.filter((t) => t.armed).map((t) => `${t.id}|${t.input?.device || ""}|${inputFor(t.input?.device).id}|${inputTick}`).join(",");
   useEffect(() => {
     const list = armedKey ? armedKey.split(",").map((x) => x.split("|")) : [];
     if (!list.length) { setLevels({}); return undefined; }
@@ -1041,7 +1071,8 @@ export default function Workspace({ workflow }) {
         try {
           const stream = await daw.openMic(dev);
           if (dead) { stream.getTracks().forEach((x) => x.stop()); return; }
-          open.set(dev, { stream, meter: daw.inputMeter(stream) });
+          const got = stream.getAudioTracks()[0], word = channelWord(got?.getSettings?.().channelCount);
+          open.set(dev, { stream, meter: daw.inputMeter(stream), from: [stream.mczInput?.label || got?.label, word].filter(Boolean).join(" · ") });
         } catch (e) { open.set(dev, { err: mediaError(e, false).msg || e.message }); }
       }
       if (dead) return;
@@ -1060,7 +1091,7 @@ export default function Workspace({ workflow }) {
           if (o.err) { next[id] = { err: o.err }; continue; }
           const l = levelFromSamples(o.meter.read());
           held[id] = holdPeak(held[id], l.peakDb, (now - last) / 1000);
-          next[id] = { peakDb: l.peakDb, held: held[id], clipped: l.clipped };
+          next[id] = { peakDb: l.peakDb, held: held[id], clipped: l.clipped, from: o.from };
         }
         last = now;
         if (now - painted > 66) { painted = now; setLevels(next); }
@@ -1070,7 +1101,10 @@ export default function Workspace({ workflow }) {
     })();
     return () => { dead = true; wakeOff(); cancelAnimationFrame(raf); for (const o of open.values()) { o.meter?.stop(); o.stream?.getTracks().forEach((x) => x.stop()); } };
   }, [armedKey, daw]); // eslint-disable-line react-hooks/exhaustive-deps
-  const useInputForArmed = (dev) => commit((s) => s.tracks.filter((t) => t.armed).reduce((cur, t) => setTrack(cur, t.id, { input: { ...(t.input || {}), device: dev } }), s));
+  // The input picked in Input & output is this device's (inputChoice.js), so an armed track drops one of its own and follows it. An id
+  // written into the session would name nothing when the session is opened on another device.
+  const useInputForArmed = () => { setInputTick((n) => n + 1); if (sRef.current.tracks.some((t) => t.armed && t.input?.device)) commit((s) => s.tracks.filter((t) => t.armed).reduce((cur, t) => setTrack(cur, t.id, { input: { ...(t.input || {}), device: "" } }), s)); };
+  const recordFromPlugged = () => { saveInput(plugged.deviceId, plugged.label); useInputForArmed(); };
 
   // Monitor: hear the armed track's input through the output. One track at a time, off by default, and only while the track is
   // armed. It is the DIRECT input (before the track's effects), so it adds no processing delay of ours; the browser's own audio
@@ -1180,7 +1214,8 @@ export default function Workspace({ workflow }) {
     }
     const armed = armedTracks(sRef.current);
     if (!armed.length) { setErr("Arm a track first — press R on the track (or tracks) you want to record onto."); return; }
-    const clash = inputClash(armed);
+    // Compared by what will really be opened: two inputs chosen on another device are both this device's own one here.
+    const clash = inputClash(armed.map((t) => ({ ...t, input: { ...(t.input || {}), device: inputFor(t.input?.device).id } })));
     if (clash) { setErr(`${clash[0].name} and ${clash[1].name} are set to the same input, so they'd record the same sound twice — give each its own input (a different device, or Left and Right of a stereo one).`); return; }
     // Say what it is doing while it waits. A microphone that is slow to open (another app holding it — Windows Voice Access, Zoom,
     // Teams, OBS, a second tab) used to look like a button that only glowed; now every stage is on screen, a slow one says why, and
@@ -1199,7 +1234,7 @@ export default function Workspace({ workflow }) {
         try { stream = await giveUp(daw.openMic(dev)); } catch (e) {
           const m = mediaError(e, false);
           if (!m.retry) throw new Error(m.msg || e.message);
-          stream = await giveUp(navigator.mediaDevices.getUserMedia({ audio: dev ? { deviceId: { exact: dev } } : true }));
+          stream = await giveUp(openInput({ asked: dev }));
         }
         streams.set(dev, stream);
       }
@@ -1472,7 +1507,7 @@ export default function Workspace({ workflow }) {
   // A MIDI file handed over (Instrumental ConnectZ's .mid) opens in the MIDI window; anything else is audio.
   const [midiIn, setMidiIn] = useState(null);
   useEffect(() => onHandoff(workflow.app, (p) => {
-    if (p?.sessionId) { refreshList().then(() => open(p.sessionId, !!p.copy)); return; }       // a saved session opened from FileZ
+    if (p?.sessionId) { handed.current = true; if (!p.copy) markOpened(p.sessionId); refreshList().then(() => open(p.sessionId, !!p.copy)); return; }       // a saved session opened from FileZ
     if (p?.midi) { setMidiIn({ url: p.midi, name: p.name || "Imported.mid", sounds: p.sounds }); setView("midi"); return; }
     if (p?.url) fromFileZ({ url: p.url, name: p.title || p.name || "Imported audio" });
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2149,11 +2184,20 @@ export default function Workspace({ workflow }) {
 
   const newOne = () => {
     if (playing) stopPlay();
+    flushNow(); asOpened.current = null;
     past.current = []; future.current = [];
     put(setSession(newSession(), { editMode: workflow.editMode || "slip" }));
     setSessionId(uid("ses")); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null); setMissing(0); setMsg("");
     // A new session starts off the account. It must not inherit the copy the session before it was on.
     setCloudOn(false); setOptedOut(false); setCloudMsg("");
+  };
+  // One of the recent sessions: here if it belongs to this DAW, else in its own. The last edit to this one is kept first.
+  const openRecent = async (r) => {
+    if (recording) return;
+    if (playing) stopPlay();
+    await flushNow();
+    if (r.app !== workflow.app) { handOff(r.app, "", { sessionId: r.id }); return; }
+    await open(r.id); await markOpened(r.id); refreshList();
   };
   const toggleCloud = async () => {
     setCloudBusy(true); setCloudMsg("");
@@ -2179,6 +2223,7 @@ export default function Workspace({ workflow }) {
       : `Delete "${session.name}" from this device? Its recordings go with it. Anything you saved to FileZ stays.`)) return;
     if (cloudOn) { try { await removeCloud(sessionId); } catch { setStoreErr("Couldn't remove the copy on your account — it is still there. Try again."); return; } }
     try { await removeSession(sessionId); } catch { /* already gone */ }
+    dirty.current = false;                                    // nothing of it is saved again on the way out
     newOne();
     refreshList();
   };
@@ -2232,6 +2277,7 @@ export default function Workspace({ workflow }) {
           <p className="text-sm text-white/60">{workflow.tagline}</p>
         </div>
       </header>
+      <RecentSessions rows={rows} listErr={listErr} currentId={sessionId} disabled={recording || !!busy} onOpen={openRecent} onKept={refreshList} />
       <DawCompare app={workflow.app} />
       {/* The helpers a session needs beside it — each opens as a mini pane next to the DAW, which stays
           open and keeps playing or recording. Tap again to close. Free at every tier. */}
@@ -2271,6 +2317,13 @@ export default function Workspace({ workflow }) {
         </div>
       )}
       {keepNote && <p className="text-xs text-amber-200">This browser didn't promise to keep your sessions if the device runs short of space. Bounce or Save to FileZ for a copy you can't lose.</p>}
+      {plugged && (
+        <p className="text-xs text-white/75" role="status" data-tour="daw-plugged">
+          🔌 <b className="text-white">{plugged.label}</b> is plugged in.{" "}
+          {inputFor().id === plugged.deviceId ? <span className="text-emerald-300">Armed tracks record from it.</span>
+            : <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={recording} onClick={recordFromPlugged}>Record from it · free</button>}
+        </p>
+      )}
       {missing > 0 && <p className="text-xs text-amber-200">{missing} recording{missing === 1 ? "" : "s"} in this session couldn't be found on this device, so {missing === 1 ? "it plays" : "they play"} as silence.</p>}
 
       {stilled.length > 0 && (
@@ -2305,7 +2358,7 @@ export default function Workspace({ workflow }) {
           {savedAt ? `Saved on this device · ${new Date(savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Kept on this device as you work"}
         </span>
         <select className="neon-input !w-auto !py-1.5" value="" data-nomemo="true" aria-label="Open a saved session"
-                onChange={(e) => e.target.value && open(e.target.value)}>
+                onChange={(e) => { const r = saved.find((x) => x.id === e.target.value); if (r) openRecent(r); }}>
           <option value="">Open a session…</option>
           {saved.map((r) => <option key={r.id} value={r.id}>{[r.genre, r.key, r.name].filter(Boolean).join(" - ")}{r.skills?.length ? ` · ${r.skills.length} skill${r.skills.length === 1 ? "" : "s"}` : ""} · {new Date(r.updated).toLocaleDateString()}{originNote(r)}</option>)}
         </select>
@@ -2393,7 +2446,7 @@ export default function Workspace({ workflow }) {
           line saying what to press when a track is armed but nothing is being recorded. */}
       {(recording || playing || busy || err || armedAll.length > 0) && (
         <div role="status" aria-live="assertive"
-             className={`fixed bottom-24 right-3 z-50 max-w-[18rem] rounded-2xl border-2 px-4 py-2 text-sm font-bold shadow-xl ${err
+             className={`fixed bottom-[136px] right-3 sm:bottom-24 z-50 max-w-[18rem] rounded-2xl border-2 px-4 py-2 text-sm font-bold shadow-xl ${err
                ? "border-red-400 bg-red-950/95 text-red-100"
                : busy ? "border-amber-300 bg-slate-900/95 text-amber-200"
                : recording ? "pointer-events-none animate-pulse border-red-400 bg-red-600 text-white shadow-[0_0_28px_rgba(239,68,68,0.7)]"
@@ -2421,7 +2474,7 @@ export default function Workspace({ workflow }) {
           while this DAW is on screen, because getting back to 0:00 is what you reach for after every listen. */}
       {onScreen && !(recording || playing || busy || err || armedAll.length > 0) && (
         <button type="button" onClick={() => seek(0)} title="Move the playhead back to 0:00 (Enter)" aria-label="Rewind to the start"
-                className="fixed bottom-24 right-3 z-50 rounded-full border-2 border-cyan-400/70 bg-slate-900/95 px-4 py-2 text-sm font-bold text-cyan-200 shadow-xl hover:text-white active:scale-95">
+                className="fixed bottom-[136px] right-3 sm:bottom-24 z-50 rounded-full border-2 border-cyan-400/70 bg-slate-900/95 px-4 py-2 text-sm font-bold text-cyan-200 shadow-xl hover:text-white active:scale-95">
           ⏮ Start <span className="font-semibold text-white/60">{minSec(playhead)}</span>
         </button>
       )}
@@ -2797,7 +2850,7 @@ export default function Workspace({ workflow }) {
           onCommit={onCommit} recording={recording} onMaster={(db) => commit((s) => setSession(s, { master: db }))} onCommitFx={commitFx} onAddBus={addBus} onAddStack={addStack} onRemoveBus={removeBus} onBusLevel={busLevel} onBusOrder={busOrder}
           onTrack={(id, patch) => commit((s) => setTrackGrouped(s, id, patch))}
           onArm={(id) => commit((s) => armTrack(s, id))}
-          devices={devices} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
+          devices={devices} autoInput={inputFor().label ? `Automatic: ${inputFor().label}` : ""} onInput={(id, input) => commit((s) => setTrack(s, id, { input }))}
           keyRange={keyRange} fine={fineLimit} onTranspose={(id, v) => transposeTrack(id, v, { counted: true })} pitchLeft={proLeft("pitch", true)}
           freezeLeft={proLeft("freeze", true)} onFreeze={(id) => freezeNow(id)} onUnfreeze={unfreezeNow} onCommitTrack={commitNow} freezeMb={freezeMb}
           onAuto={(id, param, lane) => commit((s) => setAuto(s, id, param, lane))} autoAllowed={autoAllowed}

@@ -93,6 +93,24 @@ jobs:
           PY
           grep -n "custom_url_scheme" android/app/src/main/AndroidManifest.xml android/app/src/main/res/values/strings.xml
 
+      # Capacitor's template asks Android for the internet and nothing else. Its WebView passes a page's request for the microphone on
+      # to Android, and Android refuses, without asking anybody, a permission the manifest never named — so nothing in this app could
+      # record, from the phone's own mic or from a mixer on its USB port. MODIFY_AUDIO_SETTINGS is what lets the page see and pick the
+      # input that is plugged in. None of the hardware is required, so a device without it can still install the app.
+      - name: Allow recording
+        run: |
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          names = ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"]
+          add = "".join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
+          add += "".join(f'    <uses-feature android:name="{f}" android:required="false" />\n'
+                         for f in ["android.hardware.microphone", "android.hardware.usb.host", "android.hardware.camera", "android.hardware.camera.autofocus"])
+          assert "RECORD_AUDIO" not in s, "the template asks for the microphone itself now: drop this step"
+          open(p, "w").write(s.replace("</manifest>", add + "</manifest>", 1))
+          PY
+          for n in RECORD_AUDIO MODIFY_AUDIO_SETTINGS CAMERA; do grep -q "permission.$n" android/app/src/main/AndroidManifest.xml || { echo "::error::$n is missing"; exit 1; }; done
+
       # A native watchdog for a page that never draws — see the file's header.
       - name: Install the MainActivity override
         run: cp android-overrides/MainActivity.java android/app/src/main/java/net/musicconnectz/app/MainActivity.java
@@ -139,11 +157,22 @@ jobs:
           fi
           echo "APK:"
           "$APKSIGNER" verify --print-certs MusicConnectZ.apk | grep -i "SHA-256"
+          # Read back from the APK itself, not from the file that was edited on the way to it.
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions MusicConnectZ.apk | tee perms.txt
+          grep -q "android.permission.RECORD_AUDIO" perms.txt || { echo "::error::the APK can't use the microphone"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: MusicConnectZ.apk
+          retention-days: 3
 
       # No App Bundle here any more. This one was signed with the DEBUG key and targeted API 34, and Play refuses both; the Play
       # bundle is the backend's Android build (android/ in music-connectz-backend), signed with the upload key and published to
       # that repo's aab-latest release. One bundle, from the build that was made for Play.
+      # Only main reaches members. A run started by hand on another branch builds and tests, and stops there.
       - name: Publish to the apk-latest release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
@@ -151,3 +180,44 @@ jobs:
           body: "Auto-built debug APK (sideload on Android: allow installs from this source). The Google Play bundle is in music-connectz-backend's aab-latest release. Built from ${{ github.sha }}."
           files: |
             MusicConnectZ.apk
+
+  # Started by hand only: the app opened on a real Android (emulated), its page asked for the microphone, and sound recorded
+  # through it. A stub can't tell us Android said yes. See tools/apk_mic_check.mjs.
+  try-it:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Tools
+        run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright-core@1.48.2
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start Android and try it
+        env:
+          PW: ${{ runner.temp }}/pw/node_modules/playwright-core/index.js
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          IMG="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
+          nohup emulator -avd t -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          node tools/apk_mic_check.mjs MusicConnectZ.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tried
+          path: |
+            shot*.png
+            emu.log
+          retention-days: 3

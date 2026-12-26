@@ -164,7 +164,7 @@ export function Playhead({ position, zoom, height }) {
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], autoInput = "", onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null, onEditNotes = null,
   razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade, bands, onClipSound = null, noteSounds = [],
 }) {
@@ -688,7 +688,7 @@ export default function EditWindow({
                         aria-label={`${t.name} input`} disabled={recording} title="Record from"
                         value={`${t.input?.device || ""}|${t.input?.channel || "both"}`}
                         onChange={(e) => { const [device, channel] = e.target.value.split("|"); onInput(t.id, { device, channel }); }}>
-                  {[{ id: "", label: "Default mic" }, ...devices].flatMap((d) => [
+                  {[{ id: "", label: autoInput || "Default mic" }, ...devices].flatMap((d) => [
                     <option key={`${d.id}|both`} value={`${d.id}|both`}>{d.label}</option>,
                     <option key={`${d.id}|left`} value={`${d.id}|left`}>{d.label} · left</option>,
                     <option key={`${d.id}|right`} value={`${d.id}|right`}>{d.label} · right</option>,
@@ -786,8 +786,7 @@ export default function EditWindow({
             {fxControls(t)}
             {t.armed && (() => {
               const lv = levels?.[t.id];
-              const dev = devices.find((d) => d.deviceId === (t.input?.device || ""));
-              const name = t.input?.device ? (dev?.label || "Chosen input") : "System default mic";
+              const name = lv?.from || devices.find((d) => d.id === (t.input?.device || ""))?.label || "This device's mic";
               const a = lv && !lv.err ? levelAdvice(lv.held, lv.clipped) : null;
               return (
                 <button type="button" onClick={onAudioSettings} aria-label={`${t.name} input level. Change input and output`}

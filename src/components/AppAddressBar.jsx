@@ -43,8 +43,12 @@ export default function AppAddressBar() {
     setSaid("hand");
   }
 
+  // Fixed, with a spacer the same height in the page. Sticky let go after one screen of scrolling, because it can't leave the
+  // page's root box and that is one screen tall, so the bar slid up under the phone's clock and left a gap.
   return (
-    <div ref={bar} data-notranslate="true" className="sticky top-0 z-[60] border-b border-white/10 bg-mcz-bg px-2 py-1">
+    <>
+    <div aria-hidden="true" style={{ height: "var(--mcz-addr, 0px)" }} />
+    <div ref={bar} data-notranslate="true" className="fixed inset-x-0 top-0 z-[60] border-b border-white/10 bg-mcz-bg px-2 py-1">
       <div className="mx-auto flex max-w-4xl items-center gap-1 rounded-full border border-white/15 bg-black/40 pl-3 pr-1">
         <input ref={field} readOnly value={url} aria-label="This page's link" onFocus={(e) => e.target.select()}
                className="min-w-0 flex-1 bg-transparent py-1 text-[12px] text-white/70 outline-none" />
@@ -60,5 +64,6 @@ export default function AppAddressBar() {
       </div>
       {said && <p role="status" className="text-center text-[11px] text-white/60">{said === "done" ? "Link copied" : "Hold the link to copy it"}</p>}
     </div>
+    </>
   );
 }

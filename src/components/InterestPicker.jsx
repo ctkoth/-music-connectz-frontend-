@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
 import { api } from "../api.js";
 import { bestMime, mediaError } from "../recorder.js";
+import { openInput } from "../inputChoice.js";
 
 const has = (list, label) => list.some((x) => x.trim().toLowerCase() === label.toLowerCase());
 
@@ -49,7 +50,7 @@ export default function InterestPicker({ persona, interests, setInterests, brand
   async function startMic() {
     setErr("");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await openInput();
       const mime = bestMime(false);
       const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       const chunks = [];

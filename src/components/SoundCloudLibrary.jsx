@@ -336,7 +336,7 @@ export default function SoundCloudLibrary({ refreshKey = 0 }) {
       )}
 
       {ids.length > 0 && !actionsSeen && (
-        <div className="sticky bottom-24 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-mcz-cyan/40 bg-[#0b0b14] px-3 py-2 text-xs shadow-lg">
+        <div className="sticky bottom-[136px] sm:bottom-24 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-mcz-cyan/40 bg-[#0b0b14] px-3 py-2 text-xs shadow-lg">
           <span className="text-white/80">{ids.length} selected</span>
           <button type="button" className="underline text-mcz-cyan"
                   onClick={() => actions.current?.scrollIntoView?.({ behavior: "smooth", block: "center" })}>

@@ -14,9 +14,29 @@ export function mergeLists(local, remote) {
   for (const r of remote || []) {
     const mine = byId.get(r.id);
     if (!mine) byId.set(r.id, { ...r, remote: "only", cloud: true });
-    else { mine.cloud = true; if (r.updated > mine.updated) { mine.remote = "newer"; mine.updated = r.updated; } }
+    else {
+      mine.cloud = true;
+      if ((r.opened || 0) > (mine.opened || 0)) mine.opened = r.opened;
+      if ((r.opened || 0) >= (mine.opened || 0)) mine.opened_on = r.opened_on;
+      if (r.updated > mine.updated) { mine.remote = "newer"; mine.updated = r.updated; }
+    }
   }
-  return [...byId.values()].sort((a, b) => b.updated - a.updated);
+  return [...byId.values()].sort((a, b) => lastUsed(b) - lastUsed(a));
+}
+
+/** When a session was last opened or edited, on any device. */
+export const lastUsed = (r) => Math.max(r.opened || 0, r.updated || 0);
+
+const WHERE = { phone: " on your phone", tablet: " on your tablet", desktop: " on your computer" };
+/** "opened 2 hours ago on your phone". The device is named only when the opening is the latest thing that happened to it. */
+export function usedLine(r, now = Date.now()) {
+  const at = lastUsed(r);
+  if (!at) return "";
+  const opened = (r.opened || 0) >= (r.updated || 0), min = Math.max(0, Math.round((now - at) / 60000));
+  const n = (v, unit) => `${v} ${unit}${v === 1 ? "" : "s"} ago`;
+  const ago = min < 1 ? "just now" : min < 60 ? n(min, "minute") : min < 60 * 24 ? n(Math.round(min / 60), "hour") : min < 60 * 24 * 14 ? n(Math.round(min / 1440), "day")
+    : `on ${new Date(at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+  return `${opened ? "opened" : "changed"} ${ago}${opened ? WHERE[r.opened_on] || "" : ""}`;
 }
 
 /** The words beside a picker row, so a session from another device is never a surprise. */

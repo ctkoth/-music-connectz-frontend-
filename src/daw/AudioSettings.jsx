@@ -6,6 +6,8 @@
 // hear. Outputs can only be chosen where the browser allows it (Chrome and Edge); the screen says when it does not.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Volume2 } from "lucide-react";
+import { onAndroid, saveInput, savedInput, whichInput } from "../inputChoice.js";
+import { channelWord, pluggedInput } from "../inputPick.js";
 import { FLOOR_DB, LATENCY_MODES, holdPeak, latencyMs, levelAdvice, levelFromSamples, meterPos, outputNameFor } from "./audioIO.js";
 
 const TONE = { clip: "bg-red-500", hot: "bg-amber-400", good: "bg-emerald-400", low: "bg-sky-400", silent: "bg-white/30" };
@@ -13,7 +15,8 @@ const TONE = { clip: "bg-red-500", hot: "bg-amber-400", good: "bg-emerald-400", 
 export default function AudioSettings({ daw, onUseInput }) {
   const box = useRef(null);
   const [inputs, setInputs] = useState([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => savedInput()?.id || "");
+  const [hearing, setHearing] = useState("");          // the input that really opened, in its own words
   const [on, setOn] = useState(false);
   const [mon, setMon] = useState(false);
   const [lat, setLat] = useState(null);
@@ -64,6 +67,8 @@ export default function AudioSettings({ daw, onUseInput }) {
       if (mine !== attempt.current) { s.getTracks().forEach((t) => t.stop()); return; }   // a newer pick, or Stop, came first
       stream.current = s;
       meter.current = daw.inputMeter(stream.current);
+      const got = s.getAudioTracks()[0], as = got?.getSettings?.() || {};
+      setHearing([s.mczInput?.label || got?.label || "this device's mic", channelWord(as.channelCount), as.sampleRate ? `${as.sampleRate / 1000} kHz` : ""].filter(Boolean).join(" · "));
       setOn(true); list();                       // labels only appear once the mic has been allowed
       let held = FLOOR_DB, last = performance.now();
       const tick = (now) => {
@@ -106,10 +111,12 @@ export default function AudioSettings({ daw, onUseInput }) {
     setErr("");
     if (daw.isRecording()) { setErr("Stop recording first: the take is using the mic it started on."); return; }
     setInput(dev);
+    saveInput(dev, inputs.find((d) => d.deviceId === dev)?.label || "");
     onUseInput?.(dev);
     if (on) start(dev);
   };
   const a = levelAdvice(lvl.held, lvl.clipped);
+  const android = onAndroid(), plug = pluggedInput(inputs);
   return (
     <details ref={box} className="basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-audio-settings">
       <summary className="cursor-pointer font-semibold text-white"><Volume2 size={12} className="mr-1 inline" />🎙️ Input &amp; 🎧 output: choose your mic and speakers, check levels</summary>
@@ -117,11 +124,12 @@ export default function AudioSettings({ daw, onUseInput }) {
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-white/60"><Mic size={11} /> Input
             <select className="neon-input !w-auto !py-1" data-nomemo="true" value={input} aria-label="Input device" onChange={(e) => pickInput(e.target.value)}>
-              <option value="">System default</option>
+              <option value="">{android ? "Automatic: a plugged-in mixer first" : "System default"}</option>
               {inputs.map((d, i) => <option key={d.deviceId || `input-${i}`} value={d.deviceId}>{d.label || `Input ${i + 1}`}</option>)}
             </select>
           </label>
-          <span className="text-white/60">Output is the 🎧 menu beside the transport.</span>
+          <button type="button" className="re-btn !w-auto px-2 !py-1" onClick={list}>Look again</button>
+          <span className="text-white/60">{plug ? `🔌 ${plug.label} is plugged in${whichInput(inputs).id === plug.deviceId ? " and will be used" : ""}. ` : ""}Output is the 🎧 menu beside the transport.</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-white/60">Audio quality
@@ -140,7 +148,7 @@ export default function AudioSettings({ daw, onUseInput }) {
               : "Plays a short tone through your chosen output, so you can tell a silent output from a silent mix."}
           </span>
         </div>
-        <p className="text-white/50">Choosing an input here sets it on every armed track, and each track can still take its own from its input menu. Changing it while checking moves the check to that mic. Armed tracks show a live level bar, so you can see the mic is heard before you record.</p>
+        <p className="text-white/50">The input you choose here is kept on this device and used by every armed track, the coach and the tuner. A track can still take its own from its input menu. Changing it while checking moves the check to that mic. Armed tracks show a live level bar, so you can see the mic is heard before you record.</p>
         <div className="flex flex-wrap items-center gap-2">
           {!on ? <button type="button" className="re-btn !w-auto px-3" onClick={() => start()}><Mic size={12} /> Check level</button>
                 : <button type="button" className="re-btn !w-auto px-3" onClick={stop}>Stop checking</button>}
@@ -158,13 +166,29 @@ export default function AudioSettings({ daw, onUseInput }) {
               <div className="absolute top-0 h-full w-px bg-white/40" style={{ left: `${meterPos(-6) * 100}%` }} title="-6 dB" />
             </div>
             <p className={a.state === "clip" ? "text-mcz-ember" : a.state === "good" ? "text-emerald-300" : "text-white/70"}>
-              Peak {lvl.held <= FLOOR_DB ? "—" : `${lvl.held.toFixed(1)} dB`}. {a.say}
+              Hearing {hearing}. Peak {lvl.held <= FLOOR_DB ? "—" : `${lvl.held.toFixed(1)} dB`}. {a.say}
             </p>
           </div>
         )}
+        <details className="rounded border border-white/10 bg-black/20 px-2 py-1" data-tour="audio-mixer">
+          <summary className="cursor-pointer text-white/80">🎛️ Recording from a mixer or interface</summary>
+          <ol className="mt-1 list-decimal space-y-1 pl-4 text-white/70">
+            <li>Give the mixer its own power, then join its USB port to {android ? "the phone. A USB-A lead needs a USB-C (OTG) adapter" : "this computer"}.</li>
+            <li>Wait a few seconds. It shows here as plugged in{android ? ', usually named "USB audio"' : ""}. If it doesn't, unplug it, plug it back in and press Look again.</li>
+            <li>Most small mixers send their main stereo mix down the USB lead, so turn up the channel and the main fader, then press Check level.</li>
+            <li>What you play here goes back into the mixer too. Send that USB return to the headphones or monitor only, not the main mix, or the song is recorded on top of you.</li>
+            <li>Two mics at once: pan one hard left and one hard right on the mixer, and set two tracks to its left and right. That needs the input to say "stereo" when you check it.</li>
+          </ol>
+        </details>
         <details className="rounded border border-white/10 bg-black/20 px-2 py-1" data-tour="audio-troubleshoot">
           <summary className="cursor-pointer text-white/80">Hear nothing, or the mic bar stays flat? Check these, in order</summary>
-          <ol className="mt-1 list-decimal space-y-1 pl-4 text-white/70">
+          {android ? <ol className="mt-1 list-decimal space-y-1 pl-4 text-white/70">
+            <li><b>Permission:</b> phone Settings, Apps, Music ConnectZ (or Chrome), Permissions, Microphone: allow it.</li>
+            <li><b>Close what else is listening:</b> a call, a voice recorder, a voice assistant or another tab.</li>
+            <li><b>The right input:</b> pick it above, press Check level and make a sound. The bar should move.</li>
+            <li><b>A mixer:</b> it has power, its channel and main fader are up, and the lead carries data, not only charge.</li>
+            <li>Then press <b>🔊 Test sound</b>. If you hear it, playback is fine.</li>
+          </ol> : <ol className="mt-1 list-decimal space-y-1 pl-4 text-white/70">
             <li><b>Restart Chrome.</b> Close every Chrome window and open it again. Chrome's audio can get stuck after a device is plugged in or unplugged or after another app takes the mic, and nothing short of a restart clears it.</li>
             <li><b>Close apps that listen to the mic:</b> Windows Voice Access (Win + Ctrl + S turns it off), Zoom, Teams, OBS, Discord, other browser tabs.</li>
             <li><b>Windows sound settings</b> (Settings, System, Sound): pick the right <b>Input</b> and watch "Test your microphone" move when you talk. Pick the right <b>Output</b>.</li>
@@ -173,7 +197,7 @@ export default function AudioSettings({ daw, onUseInput }) {
             <li><b>Exclusive mode:</b> in Sound, open your mic and speaker's Properties, Advanced, and untick "Allow applications to take exclusive control" so Chrome can share the device.</li>
             <li><b>Chrome's site settings:</b> click the icon at the left of the address bar, Site settings: Sound and Microphone should be Allow, and the mic should be the one you mean.</li>
             <li>Then press <b>🔊 Test sound</b> above. If you hear it, the speakers are fine. Arm a track and talk: the bar should move.</li>
-          </ol>
+          </ol>}
         </details>
         {err && <p className="text-mcz-ember">{err}</p>}
       </div>

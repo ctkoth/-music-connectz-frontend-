@@ -42,6 +42,7 @@ import { reportTimezone } from "./push.js";
 import SoundzPanel from "./components/SoundzPanel.jsx";
 import StorageWarning from "./components/StorageWarning.jsx";
 import ReturnBar from "./components/ReturnBar.jsx";
+import OldAppNotice from "./components/OldAppNotice.jsx";
 import UpdateNotice from "./components/UpdateNotice.jsx";
 import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.jsx";
 import { SPINAZ } from "./resources.js";
@@ -1025,6 +1026,7 @@ function Home() {
         <header className="sticky top-[var(--mcz-addr,0px)] z-50 border-b border-white/10 bg-mcz-bg/80 backdrop-blur">
         <ReturnBar />
         <UpdateNotice />
+        <OldAppNotice />
         <div
           className="mx-auto flex max-w-4xl flex-wrap items-center gap-y-1 gap-x-1 px-3 py-3 min-[430px]:gap-2 min-[430px]:px-4 sm:gap-3"
           style={{ boxShadow: "0 1px 0 rgba(168,85,247,0.15)" }}
@@ -1068,8 +1070,11 @@ function Home() {
               It read as fine because the overflow is on the RIGHT, where a
               sticky header shows no scrollbar and nothing looks wrong until
               you go to press the control that isn't there. */}
+          {/* Under 480px the controls beside it leave it about 7px, and the icon was squeezed into them. The card at the top
+              of the app says what the tab is there. */}
+          <span className="flex-1 min-[480px]:hidden" aria-hidden="true" />
           <button data-tour="tab-info"
-                  className="flex min-w-0 flex-1 items-center justify-center gap-2"
+                  className="hidden min-w-0 flex-1 items-center justify-center gap-2 min-[480px]:flex"
                   onClick={() => setInfoKey(tab)} title="What is this tab?">
             {active?.icon && (
               <IconImg icon={active.icon} alt="" className="h-7 w-7 shrink-0 rounded-lg" />

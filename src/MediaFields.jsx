@@ -18,6 +18,7 @@ import { useUploadLimit } from "./limits.js";
 import { mediaError, bestMime, sizeLabel, releaseRecorder } from "./recorder.js";
 import { useRecordingHold } from "./useRecordingHold.js";
 import { goToTab } from "./goto.js";
+import { openInput } from "./inputChoice.js";
 
 // One of each — the order they preview in. The tag is how each renders.
 const SLOTS = [["audio", "audio"], ["video", "video"], ["image", "img"]];
@@ -115,7 +116,7 @@ export default function MediaFields({ value, onChange, label = "The work", pictu
       return setMsg("This browser can't record. Attach a file instead.");
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await openInput();
       chunks.current = [];
       // Same ordered mime list BossTake's coach recorder uses, not the bare
       // browser default — see recorder.js for why the order is load-bearing.
