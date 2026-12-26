@@ -210,7 +210,7 @@ export default function VideoConnectZ() {
             </button>
           ))}
         </div>
-        <CastPicker characters={s.characters} max={s.characters_max} value={cast} onChange={setCast} disabled={busy} what="the video" />
+        <CastPicker characters={s?.characters} max={s?.characters_max} value={cast} onChange={setCast} disabled={busy} what="the video" />
         <textarea className="neon-input min-h-24 w-full" maxLength={cl.limit}
           placeholder="Describe the video — the scene, the mood, what happens."
           aria-label="Describe the video"

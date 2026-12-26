@@ -5042,3 +5042,10 @@ Corey: this is one of the biggest things we have to show people. Let them try it
 - **`sitVocals.js` / `SitVocals.jsx` (StatZ, `daw_sit`)**: one press sets every fader around the lead by what each part is, evens a jumpy lead, dips what covers the words and leaves headroom, each with its reason. Its
   effects have ids starting `sit-`, so running it again replaces them; a pan the member set, a volume line and a compressor of theirs are left alone. It is measurement, and the panel says the ear decides.
 - Everything here is the web page, so it works in a phone's browser and in the app alike. Only a Bluetooth headset's permission differs: a browser asks for itself.
+
+## No new apps, and the sweep that finds a dead one (Corey, Dec 26, 2026)
+
+- **No new apps.** Corey: there are too many; make the ones that exist work. A wave finishes an app on the list, or adds to one; it never adds a tab.
+- **Video ConnectZ crashed on every open for three days** (`s.characters` read before the first answer), green tests and a green build throughout. `node .claude/skills/run/crash-sweep.mjs`
+  opens every app as a phone and lists what broke, in about a minute and a half. **Run it before every merge that touches a shared component or more than one screen.** State that starts
+  `null` is read with `?.` or behind a `if (!s) return`.
