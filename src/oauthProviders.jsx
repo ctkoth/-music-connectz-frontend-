@@ -10,6 +10,7 @@
 // Twitter, Basic-auth quirks elsewhere) is exactly the kind of drift this
 // session's `recorder.js` extraction exists to stop happening again.
 import { Facebook, Github } from "lucide-react";
+import { googleReturn } from "./oauthReturn.js";
 
 export const REDIRECT =
   import.meta.env.VITE_OAUTH_REDIRECT ||
@@ -83,7 +84,7 @@ export const PROVIDERS = [
 export const ID_TOKEN_AUTH = {
   google: (id, state, nonce) =>
     `https://accounts.google.com/o/oauth2/v2/auth?response_type=id_token&client_id=${encodeURIComponent(id)}`
-    + `&redirect_uri=${RD}&scope=openid%20email%20profile&state=${state}&nonce=${nonce}&prompt=select_account`,
+    + `&redirect_uri=${encodeURIComponent(googleReturn(REDIRECT))}&scope=openid%20email%20profile&state=${state}&nonce=${nonce}&prompt=select_account`,
   // No scope requested: Apple only allows the fragment response without one.
   // The account is keyed on Apple's stable `sub`, so nothing is lost.
   apple: (id, state, nonce) =>
