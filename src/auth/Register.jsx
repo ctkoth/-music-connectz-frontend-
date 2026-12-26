@@ -1,3 +1,4 @@
+import { useFreshPage } from "../freshPage.js";
 import { useEffect, useState } from "react";
 import { clearLanding } from "../landing.js";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -33,6 +34,7 @@ function regFailWhy(err) {
 }
 
 export default function Register() {
+  useFreshPage();
   const { register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();

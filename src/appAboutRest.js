@@ -388,7 +388,7 @@ export const ABOUT_REST = {
     next: ["dawz", "mixconnectz", "filez"],
   },
   boardz: {
-    does: "Message boards. Boards for the way people work together (introductions, finding collaborators, feedback, gear, battles, venues, learning) and a board for each big service a musician uses (SoundCloud, Spotify, YouTube, TikTok, Instagram, Apple Music, Bandcamp and the distributors). Start a thread, reply, report anything that is not right. Each board is shown only to members in your age group.",
+    does: "Message boards. Boards for the way people work together (introductions, finding collaborators, feedback, gear, battles, venues, learning) and a board for each big service a musician uses (SoundCloud, Spotify, YouTube, TikTok, Instagram, Apple Music, Bandcamp and the distributors). Start a thread with words, files, a poll or something you made in another app, answer a reply, vote up what helps, search it all, follow or save a thread, and report anything that is not right. Each board is shown only to members in your age group.",
     gets: "Answers from people who have done it, and a place to ask, share and find collaborators.",
     cost: "Free, and it pays nothing, so nobody posts for a reward. You can delete your own posts, and a daily limit stops spam.",
     next: ["social", "collabz", "venuez"],

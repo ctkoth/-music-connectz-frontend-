@@ -15,7 +15,8 @@ import { filtering, listUrl, metaUrl, showLocalOnly } from "../noteOrganise.js";
 import NoteImport from "../components/NoteImport.jsx";
 import NoteEditor from "../components/NoteEditor.jsx";
 import { INDEX_KEY, mergeNotes, noteName } from "../notes.js";
-import { handOff } from "../handoff.js";
+import { handOff, onHandoff } from "../handoff.js";
+import { textToHtml } from "../noteImport.js";
 import { PROMPTZ } from "../resources.js";
 import { Price } from "../components/Price.jsx";
 import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
@@ -112,6 +113,17 @@ export default function SentenceZ() {
     setOpen(null); setRes(null); setBefore(null); setNote({ title: "", text: "" });
     setTimeout(() => { loadNotes(); setOpen(w); }, 30);
   }
+  // Words sent from another app become their own new note, so nothing already written is touched.
+  useEffect(() => onHandoff("sentencez", async (p) => {
+    if (!p.text) return;
+    const note = { wid: `n${Date.now().toString(36)}`, name: String(p.title || "").slice(0, 120) || String(p.text).trim().split("\n")[0].slice(0, 120), updated: Date.now() };
+    const data = { title: String(p.title || "").slice(0, 120), html: textToHtml(p.text), text: String(p.text) };
+    writeDevice("sentencez", note.wid, { updated: note.updated, name: note.name, data });
+    writeIndex([note, ...readIndex()]); setLocal(localNotes());
+    setOpen(note.wid);
+    try { await api(`/api/economy/works/sentencez/${note.wid}/`, { method: "PUT", body: { name: note.name, updated: note.updated, data } }); }
+    catch (e) { setMsg(`Kept on this device. ${e.message}`); }
+  }), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const back = () => { setOpen(null); setMsg(""); setRes(null); loadNotes(); };
   async function remove() {
     const wid = open;

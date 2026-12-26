@@ -5077,3 +5077,17 @@ Backend first (`planz.py`, `planupgrade.py`; its CLAUDE.md has the rules).
 - Pictures: 2560 px JPEG (WebP when see-through). Tracks: 256 kbps MP3. Video: 1080p MP4 through WebCodecs (`mediabunny`, its own chunk, MPL-2.0); a browser with no H.264 encoder writes WebM, one with no encoder at all says so.
 - Every failure keeps the original and says so, and a copy that isn't a fifth smaller is thrown away. **A video that would come out silent is refused.**
 - Driven in Chromium with real files of each kind. **Not checked:** a phone's own video (HEVC), Safari, a long video on a phone.
+
+## BoardZ, and sending anything to any app (Dec 26, 2026)
+
+Backend first (`boardz.py`, `itemcards.py`). `apps/BoardZ.jsx` (lists, search), `components/BoardThread.jsx`, `components/BoardCompose.jsx`, words in `boardz.js` (tested).
+
+- Boards, orders, limits, votes, polls and every refusal are the server's. Files go up only when the post is sent, and each keeps its address, so a second try never sends one twice.
+- The address is the thread's while it is open (`/board?t=12&r=34`), only on `/board` itself: beside another app the address belongs to that app.
+- **`sendto.js` `TAKES` is what each app is handed.** "Opens with it" is said only when `payloadFor` returns something, so **a new receiver is a line there AND an `onHandoff` in the app that reads those names**.
+- A thing with its own page (`item: "beat:12"`) goes on a thread as its card, never as a copied file.
+- Driven at 390 and 320px with two members: a thread with a file and a poll, a vote, a reply, an answer to it, the pick, an edit, search, and a thread sent to SentenceZ. **Not checked:** Safari, a real phone.
+
+**The sign-in screens refresh themselves** (`freshPage.js`, Login and Register): an app left open keeps the page it opened with, so the Google fix of Dec 26 never reached the phone that reported it. Only with nothing typed, and once a build.
+**Google is sent `musicconnectz.net`, never `www`** (`oauthReturn.js`): that is the address on its list. To check sign-in as the app does it, give a page a fake `androidBridge` + `Capacitor.PluginHeaders`, press the button and open the
+address it hands to `Browser.open`; Google says `redirect_uri_mismatch` without anybody signing in.

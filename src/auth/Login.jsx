@@ -1,3 +1,4 @@
+import { useFreshPage } from "../freshPage.js";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2, UserCircle2 } from "lucide-react";
@@ -10,6 +11,7 @@ import { api } from "../api.js";
 import { readReturn } from "./returnTo.js";
 
 export default function Login() {
+  useFreshPage();
   const { login } = useAuth();
   const navigate = useNavigate();
   // Set by DupeZ's "sign in to confirm": who they are about to prove is theirs,

@@ -1,3 +1,4 @@
+import SendTo from "../components/SendTo.jsx";
 import CastPicker from "../components/CastPicker.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import SelectAllBar from "../components/SelectAllBar.jsx";
@@ -646,6 +647,7 @@ export default function SentenceConnectZ() {
           {!IN_SHELL && royalty && <UseIn source="sentence" sourceId={work.id} pct={royalty.royalty_pct} text={draft} />}
           <ReportOutput work={work} />
           {!IN_SHELL && <ShareIt kind="sentence" refId={work.id} />}
+          {!IN_SHELL && <SendTo from="sentenceconnectz" kind="text" item={{ title: work.label || "", text: draft }} />}
         </div>
       )}
 

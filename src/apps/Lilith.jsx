@@ -26,6 +26,7 @@ import {
   ArrowRight, Check, ChevronDown, Flame, Loader2, Plus, Trash2,
 } from "lucide-react";
 import { api } from "../api.js";
+import { onHandoff } from "../handoff.js";
 import { asDict, asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
 import { ENERGY, SPINAZ, XP } from "../resources.js";
@@ -94,6 +95,8 @@ export default function Lilith() {
       .finally(() => setBusy(false));
   };
   useEffect(load, []);
+  // Sent here from another app: its name is the task, waiting for Add.
+  useEffect(() => onHandoff("lilith", (p) => { if (p.title) setDraft((x) => ({ ...x, title: x.title || String(p.title).slice(0, 140) })); }), []);
 
   const buckets = asDict(board?.buckets);
   const labels = asList(board?.bucket_labels);

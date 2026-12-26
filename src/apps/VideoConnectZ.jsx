@@ -82,6 +82,7 @@ export default function VideoConnectZ() {
   const [promo, setPromo] = useState(null);
   useEffect(() => onHandoff("videoconnectz", (p) => {
     if (p?.coach_review) setPromo(p.coach_review);
+    if (p?.prompt) setPrompt((x) => x || p.prompt);
     if (p?.face_id) setFace(p.face_id);   // FaceZ: "Make a video with this face"
   }), []);
   const [elapsed, setElapsed] = useState(0);

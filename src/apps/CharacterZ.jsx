@@ -15,6 +15,7 @@ import LoadGate from "../components/LoadGate.jsx";
 import Empty from "../components/Empty.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import InterestPicker from "../components/InterestPicker.jsx";
+import SendTo from "../components/SendTo.jsx";
 
 const blank = { name: "", looks: "", bio: "", personality: "", hobbies: [], spec: {}, sample: "", upload_id: null, look_attested: false, min_tier: "", share_groups: [], details: {} };
 
@@ -357,6 +358,7 @@ export default function CharacterZ() {
                 <button className="re-link" onClick={() => setEdit(c)}>Edit</button>
                 <button className="text-white/55 hover:text-mcz-ember" onClick={() => remove(c)} aria-label={`Delete ${c.name}`}><Trash2 size={12} /></button>
               </div>
+              <SendTo from="characterz" kind="text" item={{ title: c.name, text: [c.bio, c.details?.biography, c.details?.appearance].filter(Boolean).join("\n\n") }} />
             </div>
           </div>
         ))}

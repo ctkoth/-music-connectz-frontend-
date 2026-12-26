@@ -8,6 +8,7 @@ import { handInPlace } from "../../handoff.js";
 import { MONEY } from "../../resources.js";
 import MemberName from "../../MemberName.jsx";
 import AddMoney from "../AddMoney.jsx";
+import SendTo from "../SendTo.jsx";
 import { priceLine, usd } from "../../beatStore.js";
 
 /** "Trap · 140 BPM · A minor" */
@@ -164,6 +165,7 @@ export default function BeatCard({ beat, onChange, onTag, onProducer, onLicensed
         {onProducer && !beat.mine && <button type="button" className="re-link py-1" onClick={() => onProducer(beat.producer)}>More from @{beat.producer}</button>}
         {!beat.mine && <Report id={beat.id} />}
       </div>
+      {beat.listed !== false && <SendTo from="beatz" kind="audio" item={{ title: beat.title, item: `beat:${beat.id}`, link: `${window.location.origin}/beat?b=${beat.id}`, audio_url: beat.audio_url || "" }} />}
     </article>
   );
 }
