@@ -195,6 +195,7 @@ const MetZ = lazy(lazyRoute(() => import("./apps/MetZ.jsx")));
 const TunerZ = lazy(lazyRoute(() => import("./apps/TunerZ.jsx")));
 const ChordZ = lazy(lazyRoute(() => import("./apps/ChordZ.jsx")));
 const PublicBeatZ = lazy(lazyRoute(() => import("./apps/PublicBeatZ.jsx")));
+const PublicStudio = lazy(lazyRoute(() => import("./apps/PublicStudio.jsx")));
 const PublicBookZ = lazy(lazyRoute(() => import("./apps/PublicBookZ.jsx")));
 const BookZ = lazy(lazyRoute(() => import("./apps/BookZ.jsx")));
 const BreathZ = lazy(lazyRoute(() => import("./apps/BreathZ.jsx")));
@@ -1500,6 +1501,7 @@ export default function App() {
              cta="Get your take scored" />} />
       <Route path="/pl/:id" element={<PublicPlaylist />} />
       <Route path="/guide" element={<GuidePage />} />
+      <Route path="/studio" element={<PublicStudio />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />

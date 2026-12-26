@@ -12,7 +12,7 @@ const AUTH_PATHS = ["/login", "/register", "/forgot", "/reset-password", "/oauth
 // The trial door is the other place it never shows. A visitor there has one job — get a take scored — and on a phone
 // this bar sat on top of the trial's own Send button. The trial offers the account itself, after the score
 // (TrialToUpgradePrompt), which is when an account is worth something to them.
-const TRIAL_PATHS = ["/try"];
+const TRIAL_PATHS = ["/studio", "/try"];
 const KEY = "mcz_joinbar_closed";
 
 export default function JoinBar() {

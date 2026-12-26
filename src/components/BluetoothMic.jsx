@@ -23,7 +23,8 @@ export default function BluetoothMic({ notice = false, disabled = false }) {
     const t = setInterval(again, 5000);
     return () => { document.removeEventListener("visibilitychange", again); clearInterval(t); };
   }, [look, gone]);
-  if (!st) return null;
+  // In a phone's browser the browser asks for itself; what is left is which one to pick.
+  if (!st) return !notice && /android|iphone|ipad/i.test(navigator.userAgent) ? <p className="text-xs text-white/70" data-tour="bluetooth-mic">🎧 Bluetooth headphones or earbuds: connect them in your phone's settings, allow the microphone here, then pick them under Input.</p> : null;
   const on = st.allowed && !st.restart, name = st.name || "Your Bluetooth headset";
   if (notice && (gone || st.old || !st.connected || on)) return null;
 

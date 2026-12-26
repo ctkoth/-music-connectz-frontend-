@@ -351,6 +351,12 @@ export default function Landing() {
         </div>
       </div>
 
+      <section className="mt-8 rounded-3xl border border-mcz-ember/40 bg-gradient-to-br from-mcz-ember/20 to-transparent p-6" aria-labelledby="studio-door" data-tour="landing-studio">
+        <h2 id="studio-door" className="font-display text-2xl font-extrabold text-white sm:text-3xl">Record your voice. Hear it produced.</h2>
+        <p className="mt-2 max-w-prose text-sm text-white/75">Sing or rap over a beat for a few seconds, then tap through pro vocal chains on your own take. It works in the browser on your phone. Join free if you want to keep it.</p>
+        <Link to="/studio" onClick={() => track("landing_cta", { at: "studio" })} className="neon-btn-primary mt-4 !w-auto px-7 py-3.5">🎙️ Try the studio, no account</Link>
+      </section>
+
       <TrialDoors coaches={songsFirst(coaches)} />
 
       <UpgradeCTAs tiers={tiers} />

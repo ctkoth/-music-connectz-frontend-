@@ -5029,3 +5029,16 @@ Backend first (its CLAUDE.md has the rules, and what the old one gave away). `ap
   Picking them is no Undo step. Times are tapped in, never guessed.
 - **A select whose words come from the device** (a mic, a speaker) needs `min-w-0` on itself and on the flex item holding it; `max-w-full` alone doesn't hold it. Check widths against `screen.width`
   with a microphone allowed: `innerWidth` grows with the page on a phone, so comparing with it always says 0.
+
+## The studio somebody can try, the FX rack, and Sit the vocals (Dec 26, 2026)
+
+Corey: this is one of the biggest things we have to show people. Let them try it with no account, and join to keep it.
+
+- **`/studio` (`PublicStudio.jsx`, `studioTry.js`)** is the DAWs' own engine, chains and session with three calls to action, one at a time: Record, tap a sound, Join free to keep it. Nothing is uploaded there. The take is
+  a real session saved on the device the moment it exists (`saveSession` + `putSource`), so joining or signing in opens it in Arsenal with the voice and the beat on their own tracks. StatZ's chains can be
+  heard there and say whose they are. The join bar at the foot is the page's own; `JoinBar` stays off it. The landing page has a door to it above the coaches.
+- **`FxRack.jsx`** is the one place a track's effects are edited, from Tracks and from the mixer: slots from IN to OUT, power lights, drag (pointer events, so it works on a phone; arrows beside the open slot for a
+  keyboard), Bypass, Copy and Paste between tracks, Play in the window. `fxRack.js` `SHELVES` must hold every effect in `PLUGINS` (a test says so), so a new effect needs a shelf.
+- **`sitVocals.js` / `SitVocals.jsx` (StatZ, `daw_sit`)**: one press sets every fader around the lead by what each part is, evens a jumpy lead, dips what covers the words and leaves headroom, each with its reason. Its
+  effects have ids starting `sit-`, so running it again replaces them; a pan the member set, a volume line and a compressor of theirs are left alone. It is measurement, and the panel says the ear decides.
+- Everything here is the web page, so it works in a phone's browser and in the app alike. Only a Bluetooth headset's permission differs: a browser asks for itself.

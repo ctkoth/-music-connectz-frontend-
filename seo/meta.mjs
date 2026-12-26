@@ -96,6 +96,10 @@ export const STATIC_PAGES = {
     title: "Free Workout Log & Exercise Tracker — BodieZ | Music ConnectZ",
     description: "Log a free exercise with BodieZ: weight, reps and sets, with progress tracking built for performers. No sign-up needed.",
   },
+  "/studio": {
+    title: "Record Your Voice Online & Hear It Produced, Free | Music ConnectZ",
+    description: "Sing or rap for a few seconds in your browser, over a beat, and hear yourself through a pro vocal chain. No account, nothing to install.",
+  },
   "/explore": {
     title: "Explore Music, Artists & Playlists | Music ConnectZ",
     description: "Discover tracks, videos and artists posted on Music ConnectZ, rated by real members and coached by AI.",
