@@ -6,6 +6,7 @@ import { isBluetooth } from "../inputPick.js";
 import { tickTest } from "../tickTest.js";
 
 export default function TakeTiming({ label = "", says = null, disabled = false }) {
+  const [open, setOpen] = useState(false);
   const [ms, setMs] = useState(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,7 +14,8 @@ export default function TakeTiming({ label = "", says = null, disabled = false }
   const test = useRef(null);
   const bt = isBluetooth(label);
   const show = (secs) => { const v = secs === null ? null : Math.round(secs * 1000); setMs(v); setTyped(v === null ? "" : String(v)); };
-  useEffect(() => { show(keptDelay(label)); setSaid(""); }, [bt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A headset nobody has timed yet opens the panel by itself; after that it is opened and closed by hand.
+  useEffect(() => { const v = keptDelay(label); show(v); setSaid(""); if (bt && v === null) setOpen(true); }, [bt]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => test.current?.stop(), []);
   const measure = async () => {
     setBusy(true); setSaid("");
@@ -30,8 +32,8 @@ export default function TakeTiming({ label = "", says = null, disabled = false }
     keepDelay(label, v / 1000); show(v / 1000); setSaid(`Set. New takes are moved ${v} ms earlier.`);
   };
   return (
-    <details className="rounded border border-white/10 bg-black/20 px-2 py-1" data-tour="audio-timing" open={bt && ms === null ? true : undefined}>
-      <summary className="cursor-pointer text-white/80">⏱ Line takes up with the beat · {ms !== null ? `${ms} ms, set by you` : says ? `${says} ms, your device's own guess` : "your device's own guess"}</summary>
+    <details className="rounded border border-white/10 bg-black/20 px-2 py-1" data-tour="audio-timing" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-white/80">⏱ Line takes up with the beat · {ms !== null ? `${ms} ms` : says ? `${says} ms, your device's own guess` : "your device's own guess"}</summary>
       <div className="mt-1 space-y-1.5 text-white/70">
         <p>You hear the song a moment late, so what you play lands late too. Every new take is moved earlier by this much. {bt ? "Over Bluetooth it can be a quarter of a second, and the phone's own guess is often wrong." : ""}</p>
         <div className="flex flex-wrap items-center gap-2">

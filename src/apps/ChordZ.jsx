@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Volume2 } from "lucide-react";
 import { SCALES, scaleNotes, diatonicChords, noteFreq } from "../scales.js";
+import { tell } from "../desk.js";
 import { onHandoff } from "../handoff.js";
 import {
   NOTES, CHORD_TYPES, chordName as nameOf, chordNoteNames, FRETTED, voicings, capoShapeRoot, pianoKeys,
@@ -81,6 +82,9 @@ function ChordZ() {
   const notesInKey = scaleNotes(rootNote, scaleKey);
   const chordsInKey = diatonicChords(rootNote, scaleKey);
   const [lit, setLit] = useState(-1);
+  // The recording desk offers this key to the song.
+  useEffect(() => { tell("chordz", ["major", "minor"].includes(scaleKey) ? { root: rootNote, mode: scaleKey } : null); }, [rootNote, scaleKey]);
+  useEffect(() => () => tell("chordz", null), []);
   // The key of a song somebody handed over (from PostZ, the coaches, a DAW bounce or Mix ConnectZ): shown in
   // letters at the very top, and the chord root and scale follow it so everything below is already in that key.
   const [songKey, setSongKey] = useState(null);
@@ -194,7 +198,7 @@ function ChordZ() {
           </div>
         )}
         {/* Header */}
-        <div className="mb-6 text-center sm:mb-12">
+        <div data-tool-title className="mb-6 text-center sm:mb-12">
           <h1 className="mb-2 text-3xl font-bold text-white sm:text-5xl">ChordZ</h1>
           <p className="text-lg text-slate-400">(chord library)</p>
         </div>

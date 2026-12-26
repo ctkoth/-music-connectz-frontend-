@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 import { onHandoff } from "../handoff.js";
+import { listen, tell } from "../desk.js";
 import { getProjectBpm, onProjectBpm } from "../dawTempo.js";
 import {
   MIN_BPM, MAX_BPM, clampBpm, SUBS, subOf, SIGNATURES, SWING_MIN, SWING_MAX, tickOffset, cleanSwing, cleanAccents, cycleLevel,
@@ -160,6 +161,10 @@ function MetZ() {
     setIsPlaying(false);
   };
 
+  // The recording desk: say what is clicking, and stop when a song's own click takes over.
+  useEffect(() => { tell("metz", { on: isPlaying, bpm }); }, [isPlaying, bpm]);
+  useEffect(() => { const off = listen("quiet", (who) => { if (who === "metz") handleStop(); }); return () => { off(); tell("metz", null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleReset = () => {
     handleStop();
     setBpm(urlBpm || 120);   // back to the coach's tempo when there is one, never past it
@@ -183,7 +188,7 @@ function MetZ() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 to-slate-800 p-8">
       <div className="mx-auto max-w-2xl">
-        <div className="mb-12 text-center">
+        <div data-tool-title className="mb-12 text-center">
           <h1 className="mb-2 text-5xl font-bold text-white">MetZ</h1>
           <p className="text-lg text-slate-400">
             {urlBpm ? "Practice tempo from coach feedback" : followed ? `Following your project's tempo (${bpm} BPM)` : "(metronome)"}

@@ -6,6 +6,7 @@ import {
 import { autoCorrelate, PITCH_MIN_HZ } from "../pitch.js";
 import { Mic, MicOff, Volume2 } from "lucide-react";
 import { api } from "../api.js";
+import { listen, tell } from "../desk.js";
 import { onHandoff } from "../handoff.js";
 import SingScale from "../components/SingScale.jsx";
 import { openInput } from "../inputChoice.js";
@@ -171,7 +172,12 @@ function TunerZ() {
     }
   };
 
-  const stopListening = async () => {
+  // The recording desk: a take needs the microphone, so the tuner gives it back.
+  const stopNow = useRef(null);
+  useEffect(() => { tell("tunerz", { on: isListening }); }, [isListening]);
+  useEffect(() => { const off = listen("quiet", (who) => { if (who === "tunerz" && listeningRef.current) stopNow.current?.(); }); return () => { off(); tell("tunerz", null); }; }, []);
+
+  const stopListening = stopNow.current = async () => {
     listeningRef.current = false;
     setIsListening(false);
     if (animationFrameRef.current) {
@@ -283,7 +289,7 @@ function TunerZ() {
     <div className="min-h-screen bg-gradient-to-b from-slate-900 to-slate-800 p-8">
       <div className="mx-auto max-w-2xl">
         {/* Header */}
-        <div className="mb-12 text-center">
+        <div data-tool-title className="mb-12 text-center">
           <h1 className="mb-2 text-5xl font-bold text-white">TunerZ</h1>
           <p className="text-lg text-slate-400">
             {isDrillMode ? "Practice drill from coach feedback" : "(instrument tuner)"}

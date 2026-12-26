@@ -406,3 +406,6 @@ html[data-casino] .re-label { color: #fde68a; }
 select option, select optgroup { background-color: #12121c; color: #f4f4f8; }
 select option:disabled { color: #8a8a99; }
 
+/* Inside the recording desk a tool is one station of four: its name is on the tab, so its big title and page padding give way to the tool. */
+[data-tour="recording-desk"] [data-tool-title] { display: none; }
+[data-tour="recording-desk"] .desk-tool > div { padding: 0.75rem; min-height: 0; background: none; }

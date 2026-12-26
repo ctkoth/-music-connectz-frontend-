@@ -114,6 +114,7 @@ import { assembleJournal, createJournal } from "./takeJournal.js";
 import { listCloud, markOpened, pullSession, removeCloud, sizeToSend, syncSession } from "./cloud.js";
 import { inputs as readInputs, onAndroid, openInput, saveInput, whichInput } from "../inputChoice.js";
 import { channelWord, pluggedInput } from "../inputPick.js";
+import RecordingDesk from "../components/RecordingDesk.jsx";
 import RecentSessions, { DAW_NAMES } from "./RecentSessions.jsx";
 import { mb, mergeLists, originNote } from "./cloudList.js";
 
@@ -368,8 +369,11 @@ export default function Workspace({ workflow }) {
     put(next);
     bump((n) => n + 1);
   }, []);
-  const undo = () => { press.current.forget(); if (!past.current.length) return; future.current = [sRef.current, ...future.current]; put(past.current.pop()); bump((n) => n + 1); };
-  const redo = () => { press.current.forget(); if (!future.current.length) return; past.current = [...past.current, sRef.current]; put(future.current.shift()); bump((n) => n + 1); };
+  // The words on the reader are not an edit of the music: picking them is no Undo step, and Undo never takes them away.
+  const withLyrics = (s) => { const { lyrics: _was, ...rest } = s, now = sRef.current.lyrics; return now ? { ...rest, lyrics: now } : rest; };
+  const setLyrics = useCallback((lyrics) => { put({ ...sRef.current, lyrics }); bump((n) => n + 1); }, []);
+  const undo = () => { press.current.forget(); if (!past.current.length) return; future.current = [sRef.current, ...future.current]; put(withLyrics(past.current.pop())); bump((n) => n + 1); };
+  const redo = () => { press.current.forget(); if (!future.current.length) return; past.current = [...past.current, sRef.current]; put(withLyrics(future.current.shift())); bump((n) => n + 1); };
 
   // ---- the device: sessions and their audio ----
   // This device's sessions, plus the ones kept on the account (made on another device, or newer there). A failed
@@ -1280,6 +1284,7 @@ export default function Workspace({ workflow }) {
   const [unsaved, setUnsaved] = useState(false);
   useRecordingHold({ recording: recording || unsaved, label: `a take in ${workflow.name}`, stop: () => { if (recording) record(); } });
   const onScreen = useTabActive();
+  const [reading, setReading] = useState(false);              // the recording desk is open
 
   const [padsLive, setPadsLive] = useState(false), stopPads = useRef(null);
   // What a launcher pad can be filled with: every clip on the tracks, as it is now.
@@ -2036,6 +2041,12 @@ export default function Workspace({ workflow }) {
     handInPlace("chordz", { ...k, from: "project", label: session.key });
     window.dispatchEvent(new CustomEvent("mcz-mini-show", { detail: "chordz" }));
   };
+  // The song's side of the recording desk: what its stations open with, and what they can hand back.
+  const deskSong = {
+    bpm: session.bpm, key: keyOfSession(session.key), keyLabel: session.key || "", click, setClick,
+    setBpm: (bpm) => commit((x) => setSession(x, { bpm })),
+    setKey: (found) => { const named = sessionKeyFor(found); if (named) commit((x) => setSession(x, { key: named })); },
+  };
   const detectProjectKey = async () => {
     const cur = sRef.current;
     const withAudio = (t) => playlistOf(t).regions.length > 0;
@@ -2286,6 +2297,7 @@ export default function Workspace({ workflow }) {
             mini panes beside the DAW. Tap again and they all close. Free; mini panes are not PaneZ opens. */}
         <button type="button" className="pill !border-mcz-cyan/60 text-[11px] font-semibold !text-mcz-cyan"
                 onClick={() => window.dispatchEvent(new CustomEvent("mcz-kit"))}>🧰 Whole kit on one page</button>
+        <button type="button" className="pill !border-mcz-gold/60 text-[11px] font-semibold !text-mcz-gold" onClick={() => setReading(true)}>🎬 Recording desk</button>
         <span className="text-white/60">Keep open beside it:</span>
         {[["metz", "🎚️ MetZ"], ["tunerz", "🎯 TunerZ"], ["chordz", "🎼 ChordZ"], ["sentenceconnectz", "✍️ Sentence ConnectZ"]].map(([k, label]) => (
           <button key={k} type="button" className="pill text-[11px]" onClick={() => window.dispatchEvent(new CustomEvent("mcz-mini", { detail: k }))}><AppText text={label.replace(/^\S+ /, "")} /></button>
@@ -2463,6 +2475,7 @@ export default function Workspace({ workflow }) {
                 <button type="button" onClick={() => seek(0)} className="mt-1 block w-full rounded-full border border-cyan-300/60 px-3 py-1 text-xs font-bold text-cyan-100 hover:bg-white/10 active:scale-95" title="Move the playhead back to 0:00 (Enter)">
                   ⏮ Rewind to start <span className="font-semibold opacity-70">{minSec(playhead)}</span>
                 </button>
+                {!reading && <button type="button" onClick={() => setReading(true)} className="mt-1 block w-full rounded-full border border-cyan-300/60 px-3 py-1 text-xs font-bold text-cyan-100 hover:bg-white/10">🎬 Desk: tuner, click, chords, lyrics</button>}
                 {armedAll.length > 0 && (
                   <button type="button" onClick={record} disabled={!!busy}
                           className="mt-1 w-full rounded-full bg-red-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-[0_0_14px_rgba(239,68,68,0.6)] active:scale-95">
@@ -2504,6 +2517,15 @@ export default function Workspace({ workflow }) {
                   const named = sessionKeyFor(found);
                   if (named) { commit((x) => setSession(x, { key: named })); setMsg(`Project key set to ${named}. ${keySentence(found, [armed?.name || "your input"], false)}`); }
                 }} />
+      {reading && onScreen && (
+        <RecordingDesk song={deskSong} kept={session.lyrics} onKeep={setLyrics} now={playhead} running={playing || recording} recording={recording} onClose={() => setReading(false)}>
+          <button type="button" onClick={record} disabled={!!busy && !recording} className={`rounded-full px-3 py-1.5 text-xs font-bold ${recording ? "bg-red-600 text-white" : "border border-red-500/70 text-white"}`}>
+            <Circle size={11} className="mr-1 inline" fill="currentColor" />{recording ? `Stop ${minSec(Math.max(0, playhead - recFrom))}` : "Record"}</button>
+          {!recording && <button type="button" onClick={() => (playing ? stopPlay() : startPlay())} disabled={!!busy} className="rounded-full border border-white/25 px-3 py-1.5 text-xs font-bold text-white">{playing ? "Stop" : "Play"}</button>}
+          {!recording && !playing && <button type="button" onClick={() => seek(0)} aria-label="Back to the start" className="rounded-full border border-white/25 px-2 py-1.5 text-xs text-white">⏮</button>}
+          {err && <span className="basis-full text-xs text-red-300">{err}</span>}
+        </RecordingDesk>
+      )}
       {/* Transport */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-2 text-xs">
         <button type="button" className="re-btn !w-auto px-2" aria-label="Back to the start" title="Rewind: move the playhead back to 0:00 (Enter)" onClick={() => seek(0)} disabled={recording}><SkipBack size={14} /> Start</button>
@@ -2515,6 +2537,7 @@ export default function Workspace({ workflow }) {
                 title={armed ? `Records onto ${armedAll.map((t) => t.name).join(", ")} at once` : "Arm a track first (R) — arm several to record them together"}>
           <Circle size={16} className="mr-1.5 inline" fill="currentColor" />{recording ? "Stop recording" : armed ? `Record → ${armedNames}` : "Record"}
         </button>
+        <button type="button" className="re-btn !w-auto px-3" aria-pressed={reading} data-tour="daw-lyrics" title="Tuner, metronome, chords and your lyrics in one panel, with Record always in it. Free." onClick={() => setReading((v) => !v)}>🎬 {reading ? "Close the desk" : "Desk: tune, tempo, chords, lyrics"}</button>
         <label className="flex items-center gap-1 text-white/70" title="You hear the song for this long BEFORE the take starts, so you come in on what is playing. What the mic hears during it is not kept. Free.">
           Pre-roll
           <select className="neon-input !w-auto !py-0.5" data-nomemo="true" value={preRoll} disabled={recording} onChange={(e) => setPreRoll(Number(e.target.value))} aria-label="Pre-roll seconds">

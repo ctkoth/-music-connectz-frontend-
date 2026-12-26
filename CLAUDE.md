@@ -5007,3 +5007,25 @@ Backend first (its CLAUDE.md has the rules, and what the old one gave away). `ap
   back; the account copy used to do that at the end of an upload, over any edit made meanwhile.
 - **Anything fixed at the bottom on a phone sits at `bottom-[136px] sm:bottom-24`** or it covers the dock. The app's address bar is `fixed` with a spacer: `#root` is one screen
   tall, so a sticky bar in it lets go after one screen.
+
+## Bluetooth headsets and earbuds in the Android app, and the recording desk (Dec 26, 2026)
+
+- **The app must load the address the site really answers on** (`server.url` is `https://www.musicconnectz.net`). Capacitor gives its native features only to that exact
+  origin. From the day the bare domain redirected to www, sharing, the Google sign-in hand-off and every plugin were cut off in the APK and nothing said so. If the host ever
+  redirects the other way, change it with it. `tools/apk_mic_check.mjs` looks for them on the page.
+- **A Bluetooth mic needs Android's "Nearby devices" permission, and the web engine reads it once, when its audio starts** (seen in its log on the emulator). A page can't ask for it, so
+  `android-overrides/BluetoothMicPlugin.java` does, and then opens the app again. `BluetoothMic.jsx` is the card on every screen while a headset is on and not usable yet, and the line in the
+  DAWs' input settings. It names the real device and says when something on the USB port has no microphone.
+- **Never picked for anybody who didn't ask.** Turning it on saves "use my headset"; a mixer plugged in still comes first; anything picked by name stays picked. Mixers, wired
+  headsets and phone mics are untouched: people record with what they have.
+- On Android a headset is opened as a call (`CALL` in inputChoice.js), because that is the path that leads to its mic, and `heard()` waits for it to connect so the start of a take isn't lost.
+- **Delay is kept per kind of input** (`keptDelay` in micCapture.js: Bluetooth has its own). `tickTest.js` measures it, `TakeTiming.jsx` also takes a typed number, and the DAWs, RapZ,
+  VideoZ's voice-over and the launcher all use it. The DAWs trusted the browser's guess alone before.
+- **Not checked:** a real headset. The emulator has no Bluetooth.
+- **The recording desk** (`RecordingDesk.jsx`, in every DAW and every coach's recorder): Tune, Tempo, Chords, Words, with the recorder's own button at the foot. The stations are the real TunerZ, MetZ and
+  ChordZ; `desk.js` is what they tell each other. One microphone (a take makes the tuner let go), one clock (beside a song MetZ switches the song's own click on, and stops when
+  it takes over; in a coach it keeps clicking), one key and tempo (the song's go to the tools, and each can be handed back). A tool added to it says what it holds through `tell` and stops on `quiet`.
+- **Lyrics are a copy** (`session.lyrics`, or `mcz_read_<coach>`): recording never changes the note, an edited note comes in when the desk opens and lines still there keep their time.
+  Picking them is no Undo step. Times are tapped in, never guessed.
+- **A select whose words come from the device** (a mic, a speaker) needs `min-w-0` on itself and on the flex item holding it; `max-w-full` alone doesn't hold it. Check widths against `screen.width`
+  with a microphone allowed: `innerWidth` grows with the page on a phone, so comparing with it always says 0.

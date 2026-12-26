@@ -11,7 +11,7 @@ import AiEnergy, { useAiEnergy } from "../components/AiEnergy.jsx";
 import { Cost } from "../components/CoachCost.jsx";
 import EnginePick from "../components/EnginePick.jsx";
 import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Loader2, Mic, Play, Square, Trash2, Upload, Video } from "lucide-react";
 import { api } from "../api.js";
@@ -61,6 +61,9 @@ import { artistsField } from "../songReport.js";
 import { addCustomPart, partsField, partsLine, splitParts, togglePart } from "../coachParts.js";
 import { openInput } from "../inputChoice.js";
 import InputLine from "../components/InputLine.jsx";
+import RecordingDesk from "../components/RecordingDesk.jsx";
+import { cleanLyrics } from "../lyricsReader.js";
+import { useTabActive } from "../useRecordingHold.js";
 
 // The browser inside Instagram, TikTok, Facebook and similar apps. Read once: it cannot change.
 const INAPP = (() => { try { return appShell() === "inapp"; } catch { return false; } })();
@@ -370,6 +373,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   useEffect(() => { onTake?.(blob, takeName); }, [blob, takeName]); // eslint-disable-line react-hooks/exhaustive-deps
   const [url, setUrl] = useState("");
   const [recording, setRecording] = useState(false);
+  // The words on screen while recording: this coach's last ones, kept on the device.
+  const onScreen = useTabActive();
+  const [reading, setReading] = useState(false);
+  const [words, setWords] = useState(() => { try { return cleanLyrics(JSON.parse(localStorage.getItem(`mcz_read_${appKey}`) || "null")); } catch { return null; } });
+  const keepWords = useCallback((w) => { setWords(w); try { localStorage.setItem(`mcz_read_${appKey}`, JSON.stringify(w)); } catch { /* this visit only */ } }, [appKey]);
   const [secs, setSecs] = useState(0);
   const [asking, setAsking] = useState(false);   // waiting on the browser's mic/camera permission
   const askId = useRef(0);                         // a Cancel bumps it, so a late grant does not start recording
@@ -1616,6 +1624,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               <Video size={15} /> Record on camera
             </button>
           )}
+          {!trial && !IN_SHELL_COACH && !refMode && !wholeSong && (recording || !blob) && (
+            <button type="button" className="re-btn !w-auto px-4" aria-pressed={reading} onClick={() => setReading((v) => !v)} data-tour="bosstake-lyrics" title="Tuner, metronome, chords and your lyrics in one panel, with Record always in it. Free.">
+              🎬 {reading ? "Close the desk" : "Recording desk: tune, tempo, chords, lyrics"}
+            </button>
+          )}
           {blob && !recording && (
             <button aria-label="Discard this take" className="re-btn !w-auto px-3 !text-mcz-ember" onClick={discard} disabled={busy}>
               <Trash2 size={14} />
@@ -1639,6 +1652,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           </div>
           <p className="text-[11px] text-white/70">{whoseLine(mode)}</p>
         </div>
+      )}
+      {reading && onScreen && (recording || !blob) && !refMode && (
+        <RecordingDesk kept={words} onKeep={keepWords} running={recording} recording={recording} onClose={() => setReading(false)}>
+          <button type="button" onClick={() => (recording ? stopRec() : startRec(false))} disabled={busy || asking} className={`rounded-full px-3 py-1.5 text-xs font-bold text-white ${recording ? "bg-red-600" : "border border-red-500/70"}`}>
+            {recording ? `■ Stop ${mmss}` : "● Record"}</button>
+          {micWhy && msg && !recording && <span className="basis-full text-xs text-mcz-gold">{msg}</span>}
+        </RecordingDesk>
       )}
       {/* Why the mic did not open, right under the button that was pressed — further down the page it landed
           below the first screen on a phone, and the button just seemed dead. */}

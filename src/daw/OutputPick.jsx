@@ -57,10 +57,10 @@ export default function OutputPick({ daw }) {
   const o = useOutputs(daw);
   const def = defaultOutputName(o.outputs);
   return (
-    <span className="flex flex-wrap items-center gap-1 text-[11px]" data-tour="daw-output">
+    <span className="flex min-w-0 max-w-full flex-wrap items-center gap-1 text-[11px]" data-tour="daw-output">
       <Headphones size={12} className="text-white/60" aria-hidden />
       {o.canOut ? (
-        <select className="neon-input !w-auto !py-1 text-xs [color-scheme:dark]" data-nomemo="true" aria-label="Output device: speakers or headphones" value={o.output}
+        <select className="neon-input !w-auto min-w-0 !py-1 text-xs [color-scheme:dark]" data-nomemo="true" aria-label="Output device: speakers or headphones" value={o.output}
                 title="Where the sound comes out. Changing it pauses for a moment so it doesn't click." onChange={(e) => o.apply(e.target.value)}>
           <option value="">{def ? `Output: system default (${def})` : "Output: system default"}</option>
           {o.outputs.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Output ${i + 1}`}</option>)}

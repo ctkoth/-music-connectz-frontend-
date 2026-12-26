@@ -21,6 +21,7 @@
 //             deleting one closes the gap.
 // (Spot — typing an exact start — is the region editor's field, available in every mode.)
 
+import { cleanLyrics } from "../lyricsReader.js";
 import { cleanMidiClip } from "./midiClip.js";
 import { cleanLauncher, padSounds } from "./launcher.js";
 import { cleanMarkers as cleanWarpMarkers } from "./warp.js";
@@ -988,6 +989,7 @@ export function cleanSession(raw) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.tracks)) return newSession();
   const base = setSession({ ...newSession(raw.name), ...raw, overlap: raw.overlap, sources: raw.sources && typeof raw.sources === "object" ? raw.sources : {} }, {});
   const snaps = cleanSnapshots(raw.patterns);
+  { const lyr = cleanLyrics(raw.lyrics); if (lyr) base.lyrics = lyr; else delete base.lyrics; }      // the words read while recording
   const tracks = raw.tracks.slice(0, MAX_TRACKS).map((t, i) => {
     const d = newTrack(i + 1);
     const playlists = (Array.isArray(t?.playlists) && t.playlists.length ? t.playlists : d.playlists).slice(0, MAX_PLAYLISTS).map((p) => ({
