@@ -125,10 +125,10 @@ export const micWords = (why) => (why === "denied" && androidApp() ? (androidApp
 }[why] || "The microphone didn't start. Check it's connected, then press Start again.");
 
 /** The microphone as it is: no echo cancelling, noise removal or automatic volume, which all change what is being measured. */
-export async function openPlainMic() {
+export async function openPlainMic({ ticks = false } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no microphone"), { name: "NotFoundError" });
   try {
-    return await openInput({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    return await openInput({ ticks, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) {
     if (mediaError(e).retry) return navigator.mediaDevices.getUserMedia({ audio: true });
     throw e;

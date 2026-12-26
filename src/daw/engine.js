@@ -24,6 +24,7 @@ import { limiterWorkletSource } from "./limiterDsp.js";
 import { duckWorkletSource } from "./duckDsp.js";
 import { cleanLatencyMode } from "./audioIO.js";
 import { openInput } from "../inputChoice.js";
+import { keptDelay } from "../micCapture.js";
 
 const CAPTURE_WORKLET = `
 class Capture extends AudioWorkletProcessor {
@@ -668,11 +669,13 @@ export function createDaw() {
       node.connect(sink).connect(c.destination);
       const track = inp.stream.getAudioTracks()[0];
       const inLatency = Number(track?.getSettings?.().latency) || 0;
-      return { key: inp.key, node, sink, extra, chunks, inLatency };
+      return { key: inp.key, node, sink, extra, chunks, inLatency, kept: keptDelay(inp.stream.mczInput?.label) };
     });
     const outLatency = (Number(c.outputLatency) || 0) + (Number(c.baseLatency) || 0);
+    // What the member measured for this kind of input beats what the browser says, which is a guess over Bluetooth.
+    for (const p of parts) p.lag = p.kept ?? p.inLatency + outLatency;
     rec = { parts, sources: [...sources.values()], streams: [...sources.keys()], workletReady: useWorklet || rec?.workletReady, outLatency, from: cycle ? cycle.start : from, punch, cycle };
-    try { journal?.begin({ rate: c.sampleRate, from: rec.from, offsets: Object.fromEntries(parts.map((p) => [p.key, p.inLatency + outLatency])) }); } catch { /* as above */ }
+    try { journal?.begin({ rate: c.sampleRate, from: rec.from, offsets: Object.fromEntries(parts.map((p) => [p.key, p.lag])) }); } catch { /* as above */ }
     return t0;
   }
 
@@ -712,7 +715,7 @@ export function createDaw() {
   /** A cycle recording, one part: the capture cut at the loop's pass boundaries, each pass registered as its own take. */
   const MAX_PASSES = 32, MIN_PASS_SECONDS = 0.25;
   function cutPasses(c, p, r) {
-    const whole = assemble(c, p.chunks, p.inLatency + r.outLatency, r.from, null, false);
+    const whole = assemble(c, p.chunks, p.lag, r.from, null, false);
     if (!whole) return [{ key: p.key, empty: true }];
     const rate = c.sampleRate, buf = whole.buf;
     const per = Math.max(1, Math.round((r.cycle.end - r.cycle.start) * rate));
@@ -745,7 +748,7 @@ export function createDaw() {
     const c = audio();
     if (r.cycle) return r.parts.flatMap((p) => cutPasses(c, p, r));
     return r.parts.map((p) => {
-      const t = assemble(c, p.chunks, p.inLatency + r.outLatency, r.from, r.punch);
+      const t = assemble(c, p.chunks, p.lag, r.from, r.punch);
       return t ? { key: p.key, ...t } : { key: p.key, empty: true };
     });
   }

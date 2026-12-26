@@ -23,7 +23,8 @@ const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl:
 // A headset's mic is a phone-call mic, and on Android it is the call path that leads to it. Asked for as music, the phone may answer
 // with its own mic instead. So this one alone keeps the call's echo cancelling; the other two would only thin the voice further.
 const CALL = { echoCancellation: true, noiseSuppression: false, autoGainControl: false };
-const how = (pick) => (onAndroid() && isBluetooth(pick.label) ? { ...CALL, channelCount: { ideal: 1 } } : RAW);
+// `ticks` is the timing test, which listens for a sound the device itself is playing: exactly what echo cancelling takes away.
+const how = (pick, ticks) => (onAndroid() && isBluetooth(pick.label) ? { ...CALL, ...(ticks ? { echoCancellation: false, noiseSuppression: true } : {}), channelCount: { ideal: 1 } } : RAW);
 
 /** A Bluetooth mic takes a second or two to connect after it opens, and gives pure silence until then. Waits for the first real
  *  sound, so the start of a take isn't lost. Never longer than `most`: a headset that stays silent is the level bar's to show. */
@@ -51,10 +52,10 @@ async function heard(stream, most = 3000) {
  * The first time a page ever opens a microphone the names are blank, so a mixer can't be told from the phone's own mic. Once it has
  * been allowed the names are read, and if the right input is another one it is opened instead.
  */
-export async function openInput({ audio = true, video = false, asked = "" } = {}) {
+export async function openInput({ audio = true, video = false, asked = "", ticks = false } = {}) {
   const ask = (pick) => {
     const base = audio && typeof audio === "object" ? audio : {};
-    const a = pick.id ? { ...base, ...how(pick), deviceId: { exact: pick.id } } : audio;
+    const a = pick.id ? { ...base, ...how(pick, ticks), deviceId: { exact: pick.id } } : audio;
     return navigator.mediaDevices.getUserMedia({ audio: a, ...(video ? { video } : {}) });
   };
   const before = await inputs();

@@ -1,24 +1,31 @@
-// Turning on a Bluetooth headset's mic in the Android app. `quiet` shows it only when a headset is connected and not yet usable,
-// for a recorder that shouldn't carry a settings line nobody asked for. What it does to the sound is said before the press. Free.
+// Headsets and earbuds in the Android app: turning on their mic, and saying what is really connected. `notice` is the card at the top of
+// every screen, shown only while a headset is on and its mic isn't usable yet. What it does to the sound is said before the press. Free.
 import { useCallback, useEffect, useState } from "react";
 import { allowBluetooth, bluetoothState, reopenApp } from "../bluetoothMic.js";
 import { getNewApp } from "../getApp.js";
 import { preferBluetooth } from "../inputChoice.js";
 import { setLanding } from "../landing.js";
 
-export default function BluetoothMic({ quiet = false, disabled = false, className = "" }) {
+const KEY = "mcz_headset_later", WEEK = 7 * 864e5;
+const later = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK; } catch { return false; } };
+
+export default function BluetoothMic({ notice = false, disabled = false }) {
   const [st, setSt] = useState(null);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gone, setGone] = useState(() => notice && later());
   const look = useCallback(() => bluetoothState().then(setSt), []);
   useEffect(() => {
+    if (gone) return undefined;
     look();
     const again = () => { if (document.visibilityState === "visible") look(); };   // back from the phone's settings
     document.addEventListener("visibilitychange", again);
     const t = setInterval(again, 5000);
     return () => { document.removeEventListener("visibilitychange", again); clearInterval(t); };
-  }, [look]);
-  if (!st || (quiet && (st.old || !st.connected || (st.allowed && !st.restart)))) return null;
+  }, [look, gone]);
+  if (!st) return null;
+  const on = st.allowed && !st.restart, name = st.name || "Your Bluetooth headset";
+  if (notice && (gone || st.old || !st.connected || on)) return null;
 
   const reopen = async () => {
     preferBluetooth();
@@ -38,19 +45,20 @@ export default function BluetoothMic({ quiet = false, disabled = false, classNam
   };
   const btn = "re-btn !w-auto px-3 !py-1";
   return (
-    <div className={`space-y-1 text-xs text-white/70 ${className}`} data-tour="bluetooth-mic">
+    <div className={`space-y-1 text-xs text-white/80 ${notice ? "mb-4 rounded-xl border border-mcz-cyan/40 bg-mcz-cyan/10 px-3 py-2" : ""}`} data-tour={notice ? "headset-notice" : "bluetooth-mic"} role={notice ? "status" : undefined}>
       {st.old ? (
-        <p>🎧 Your version of the app can't use a Bluetooth headset's mic. <button type="button" className={btn} onClick={async () => setSaid(await getNewApp())}>Get the new app · free</button></p>
-      ) : st.allowed && !st.restart ? (
-        <p>🎧 Bluetooth mics are on. {st.connected ? "Your headset is connected." : "Connect your headset in the phone's Bluetooth settings and it shows in the input list."}</p>
+        <p>🎧 Your version of the app can't use a Bluetooth headset or earbuds to record. <button type="button" className={btn} onClick={async () => setSaid(await getNewApp())}>Get the new app · free</button></p>
+      ) : on ? (
+        <p>🎧 {st.connected ? <><b className="text-white">{name}</b> is connected and can record.</> : "Bluetooth headsets and earbuds are on. Connect yours in the phone's Bluetooth settings and it's ready here."}</p>
       ) : (
         <>
-          <p className="flex flex-wrap items-center gap-2">🎧 {st.connected ? "Record with your Bluetooth headset?" : "Record with a Bluetooth headset"}
-            <button type="button" className={btn} disabled={busy || disabled} onClick={st.restart ? reopen : turnOn}>{st.restart ? "Open the app again" : "Turn on its mic · free"}</button></p>
-          <p className="text-white/50">Android asks about "Nearby devices", then the app closes and opens again once. Keep or send any take first.</p>
+          <p className="flex flex-wrap items-center gap-2"><span>🎧 {st.connected ? <><b className="text-white">{name}</b> is connected. Record with it?</> : "Record with Bluetooth headphones or earbuds"}</span>
+            <button type="button" className={btn} disabled={busy || disabled} onClick={st.restart ? reopen : turnOn}>{st.restart ? "Open the app again" : "Turn it on · free"}</button>
+            {notice && <button type="button" className="text-white/60 underline" onClick={() => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* asked again next time */ } setGone(true); }}>Later</button>}</p>
+          <p className="text-white/60">Android asks about "Nearby devices", then the app closes and opens again once. Keep or send any take first. A Bluetooth mic sounds like a phone call.</p>
         </>
       )}
-      <p className="text-white/50">It records like a phone call, and what you hear can drop to call quality while it's on. A wired mic or a mixer sounds much better.</p>
+      {!notice && st.usb && !st.usbMic && <p>🔌 {st.usbName || "What you plugged in"} plays sound over its cable, but your phone sees no microphone on it, so the phone's own mic records.</p>}
       {said && <p role="status" className="text-white">{said}</p>}
     </div>
   );

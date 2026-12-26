@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { inputs, onAndroid, saveInput, savedInput, whichInput } from "../inputChoice.js";
 import { bluetoothInput, namesKnown, pluggedInput } from "../inputPick.js";
-import BluetoothMic from "./BluetoothMic.jsx";
 
 export default function InputLine({ disabled = false, className = "" }) {
   const [list, setList] = useState([]);
@@ -16,11 +15,9 @@ export default function InputLine({ disabled = false, className = "" }) {
     const t = onAndroid() ? setInterval(() => { if (document.visibilityState === "visible") look(); }, 4000) : 0;
     return () => { navigator.mediaDevices?.removeEventListener?.("devicechange", look); clearInterval(t); };
   }, [look]);
-  const offer = <BluetoothMic quiet disabled={disabled} className={className} />;
-  if (!namesKnown(list) || !(pluggedInput(list) || bluetoothInput(list) || savedInput())) return offer;
+  if (!namesKnown(list) || !(pluggedInput(list) || bluetoothInput(list) || savedInput())) return null;
   const now = whichInput(list);
   return (
-    <>
     <label className={`flex flex-wrap items-center gap-2 text-xs text-white/70 ${className}`} data-tour="input-line">
       🎛️ Recording from
       <select className="neon-input !w-auto max-w-[16rem] !py-1" data-nomemo="true" disabled={disabled} value={now.id} aria-label="Record from"
@@ -29,7 +26,5 @@ export default function InputLine({ disabled = false, className = "" }) {
         {list.filter((d) => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications").map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
       </select>
     </label>
-    {offer}
-    </>
   );
 }

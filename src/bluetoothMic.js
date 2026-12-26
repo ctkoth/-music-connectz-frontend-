@@ -6,10 +6,13 @@ const app = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "a
 let plugin;
 const native = () => { plugin ||= registerPlugin("BluetoothMic"); return plugin; };
 
-/** null outside the Android app. Inside: { old: true } for a version without it, else { allowed, restart, connected }. */
+/** In the Android app, but a version whose own features don't reach this page: no Bluetooth headsets, no sharing, no Google sign-in. */
+export const appCutOff = () => app() && !Capacitor.isPluginAvailable("BluetoothMic");
+
+/** null outside the Android app. Inside: { old: true } for a version without it, else { allowed, restart, connected, name, usb, usbMic, usbName }. */
 export async function bluetoothState() {
   if (!app()) return null;
-  if (!Capacitor.isPluginAvailable("BluetoothMic")) return { old: true };
+  if (appCutOff()) return { old: true };
   try { return await native().state(); } catch { return null; }
 }
 

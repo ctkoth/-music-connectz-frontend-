@@ -68,6 +68,8 @@ check("it is still open", adb("shell", `pidof ${PKG} || true`).trim() !== "");
 
 // A Bluetooth headset's mic (BluetoothMicPlugin). There is no headset here; what is covered is Android's question, the app opening
 // itself again, and the microphone still working after it.
+const reach = await page.evaluate(() => ({ at: location.origin, own: (window.Capacitor?.PluginHeaders || []).map((p) => p.name) }));
+check("the app's own features reach the page", ["BluetoothMic", "Share", "Browser", "App"].every((n) => reach.own.includes(n)), JSON.stringify(reach));
 const bt = (what) => page.evaluate((w) => window.Capacitor.nativePromise("BluetoothMic", w, {}), what);
 const was = await bt("state");
 check("Bluetooth mics start off", was.allowed === false && was.restart === false && was.connected === false, JSON.stringify(was));

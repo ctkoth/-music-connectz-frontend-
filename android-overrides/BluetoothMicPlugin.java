@@ -17,11 +17,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
-// A Bluetooth headset's mic, for the page. Since Android 12 an app may only use one once the member has said yes to "Nearby
+// Headsets, earbuds and what is on the USB port, for the page. Since Android 12 an app may only use one once the member has said yes to "Nearby
 // devices", and nothing in a web page can put that question. The page asks for it here, on a press, never by itself.
 //
 // The web engine reads the answer when its audio starts, so a yes given later may not count until the app is opened again. That is
-// what restart() is for. Nothing here reads a device's name or address, and nothing is recorded: the page does that, as with any mic.
+// what restart() is for. A connected headset's name is shown to the person holding the phone and goes nowhere else.
 @CapacitorPlugin(
     name = "BluetoothMic",
     permissions = { @Permission(alias = "headset", strings = { Manifest.permission.BLUETOOTH_CONNECT }) }
@@ -40,25 +40,49 @@ public class BluetoothMicPlugin extends Plugin {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || getPermissionState("headset") == PermissionState.GRANTED;
     }
 
-    private boolean connected() {
+    private static boolean bluetooth(int t) {
+        return t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && t == AudioDeviceInfo.TYPE_BLE_HEADSET);
+    }
+
+    private static boolean usb(int t) {
+        return t == AudioDeviceInfo.TYPE_USB_DEVICE || t == AudioDeviceInfo.TYPE_USB_ACCESSORY
+            || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && t == AudioDeviceInfo.TYPE_USB_HEADSET);
+    }
+
+    // A device that has no name of its own answers with the phone's.
+    private static String name(AudioDeviceInfo d) {
+        String n = d.getProductName() == null ? "" : d.getProductName().toString().trim();
+        return n.equals(Build.MODEL) ? "" : n;
+    }
+
+    // Which headset is on, and whether what is on the USB port has a microphone: some headphones only play over their cable.
+    private void devices(JSObject o) {
+        boolean connected = false, usbMic = false, usbOut = false;
+        String name = "", usbName = "";
         try {
             AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
             for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-                int t = d.getType();
-                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) return true;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && t == AudioDeviceInfo.TYPE_BLE_HEADSET) return true;
+                if (bluetooth(d.getType())) { connected = true; if (name.isEmpty()) name = name(d); }
+                if (usb(d.getType())) { usbMic = true; if (usbName.isEmpty()) usbName = name(d); }
+            }
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                if (usb(d.getType())) { usbOut = true; if (usbName.isEmpty()) usbName = name(d); }
             }
         } catch (RuntimeException e) {
-            // Some phones refuse the question. Then nothing is claimed about a headset.
+            // Some phones refuse the question. Then nothing is claimed about what is connected.
         }
-        return false;
+        o.put("connected", connected);
+        o.put("name", name);
+        o.put("usb", usbMic || usbOut);
+        o.put("usbMic", usbMic);
+        o.put("usbName", usbName);
     }
 
     private JSObject now() {
         JSObject o = new JSObject();
         o.put("allowed", allowed());
         o.put("restart", allowed() && !allowedAtStart);
-        o.put("connected", connected());
+        devices(o);
         return o;
     }
 

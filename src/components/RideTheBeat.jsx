@@ -5,19 +5,19 @@ import { Loader2, Mic, Play, Square, Upload } from "lucide-react";
 import { api } from "../api.js";
 import { renderBars } from "../daw/rack.js";
 import { encodeWav } from "../mastering/wav.js";
-import { captureMic, DELAY_KEY } from "../micCapture.js";
+import { captureMic, keepDelay, keptDelay } from "../micCapture.js";
+import { addTick, tickTest } from "../tickTest.js";
 import { holdScreen, mediaError, micWords, openPlainMic } from "../recorder.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { goToSpot } from "../goto.js";
 import { IN_SHELL, shellHas } from "../standalone.js";
 import {
-  CUTS, TICK_HZ, againstLast, beatLeaked, breathLine, busyLine, chanceLine, cutLine, flowLine, gapsIn, judgeFlow, longestStretch, mixTake, pocketLine, syllablesIn, tickDelay, voiceLoudness,
+  CUTS, againstLast, beatLeaked, breathLine, busyLine, chanceLine, cutLine, flowLine, gapsIn, judgeFlow, longestStretch, mixTake, pocketLine, syllablesIn, voiceLoudness,
 } from "../rapFlow.js";
 import { BARS, MAX_BPM, MIN_BPM, RAP_BEATS, atRate, beatBars, beatOf, fitBeat, freestyleWords, lyricLines, openingBpm, patternsFor } from "../rapBeats.js";
 
 const FILE_MAX = 100 * 1024 * 1024, FILE_SECONDS = 180;
 const LAST_KEY = "mcz_ridethebeat", LYRICS_KEY = "mcz_rap_lyrics", PAD_KEY = "mcz_rhyme_pad";
-const TEST_TICKS = [0.1, 0.65, 1.25, 1.8, 2.45, 3, 3.65, 4.2];
 const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage is blocked: it is simply not remembered */ } };
 const readLast = (k) => { try { return (JSON.parse(read(LAST_KEY, "")) || {})[k] || null; } catch { return null; } };
@@ -29,10 +29,6 @@ const keepLast = (k, v) => {
 const breath = () => new Promise((ok) => setTimeout(ok, 30));
 
 /** A short wooden tick, the same pitch the microphone is searched for. */
-function addTick(out, rate, t, level) {
-  const at = Math.round(t * rate), n = Math.round(rate * 0.014);
-  for (let i = 0; i < n && at + i < out.length; i++) out[at + i] += level * Math.sin((2 * Math.PI * TICK_HZ * i) / rate) * (1 - i / n);
-}
 const bufferOf = (ctx, left, right) => { const b = ctx.createBuffer(2, left.length, ctx.sampleRate); b.copyToChannel(left, 0); b.copyToChannel(right, 1); return b; };
 
 /** A built-in beat, its loudest moment at -2 dB: every drum landing at once is over full scale, and would reach a mix already clipped. */
@@ -92,7 +88,8 @@ export default function RideTheBeat({ appKey = "rapz" }) {
   const [take, setTake] = useState(null);            // { mix, voice } blob addresses, and `parts` for Mix ConnectZ
   const [only, setOnly] = useState(false);           // play the voice without the beat
   const [err, setErr] = useState("");
-  const [delay, setDelay] = useState(() => { const v = Number(read(DELAY_KEY, "")); return v > 0 && v < 1 ? v : null; });
+  const [delay, setDelay] = useState(() => keptDelay());
+  const heardBy = useRef("");                       // the input that delay belongs to: a Bluetooth headset has its own
   const [delayMsg, setDelayMsg] = useState("");
   const live = useRef(null);                         // the run (or preview, or delay test) in progress: { drop, finish }
   const meter = useRef(null);
@@ -192,28 +189,13 @@ export default function RideTheBeat({ appKey = "rapz" }) {
   /** Plays ticks and listens for them, so the time sound takes to leave and come back is known instead of taken on trust. */
   const measure = async () => {
     reset(); setDelayMsg(""); setPhase("ticking");
-    let gone = false, ctx = null, stream = null;
-    live.current = { drop: () => { gone = true; live.current = null; stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); }, finish: () => {} };
-    const drop = live.current.drop;
-    stream = await openMic("idle");
-    if (!stream || gone) { drop(); return; }
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      await ctx.resume();
-      const mic = await captureMic(ctx, stream), rate = ctx.sampleRate, sound = new Float32Array(Math.round(4.8 * rate));
-      TEST_TICKS.forEach((t) => addTick(sound, rate, t, 0.9));
-      const src = ctx.createBufferSource(), t0 = ctx.currentTime + 0.2;
-      src.buffer = bufferOf(ctx, sound, sound); src.connect(ctx.destination);
-      mic.begin(t0); src.start(t0);
-      await new Promise((ok) => setTimeout(ok, 5300));
-      if (gone) return;
-      const got = tickDelay(mic.stop(), rate, TEST_TICKS);
-      drop();
-      setPhase("idle");
-      if (!got) { setDelayMsg("The microphone didn't hear the ticks clearly. Turn it up and hold an earpiece against the microphone, or unplug the headphones and use the speaker."); return; }
-      setDelay(got.delay); write(DELAY_KEY, String(got.delay));
-      setDelayMsg(`Measured: sound takes ${Math.round(got.delay * 1000)} ms to get out and back on this device. Do it again if you change headphones.`);
-    } catch { if (!gone) { drop(); setPhase("idle"); setDelayMsg("The test couldn't run in this browser."); } }
+    const test = tickTest();
+    live.current = { drop: () => { live.current = null; test.stop(); }, finish: () => {} };
+    const got = await test.done;
+    if (got.stopped) return;
+    live.current = null; setPhase("idle");
+    if (got.secs) { heardBy.current = got.label; setDelay(got.secs); keepDelay(got.label, got.secs); }
+    setDelayMsg(got.said);
   };
 
   const start = async ({ lines: loop = null, tempo: at2 = null } = {}) => {
@@ -249,7 +231,8 @@ export default function RideTheBeat({ appKey = "rapz" }) {
     level.gain.value = 0.8;
     src.buffer = bufferOf(ctx, left, right); src.connect(level); level.connect(ctx.destination);
     mic.begin(t0); src.start(t0);
-    const reported = (Number(ctx.outputLatency) || 0) + (Number(ctx.baseLatency) || 0) + mic.latency, lag = delay ?? reported;
+    const reported = (Number(ctx.outputLatency) || 0) + (Number(ctx.baseLatency) || 0) + mic.latency, kept = keptDelay(mic.label), lag = kept ?? reported;
+    heardBy.current = mic.label; setDelay(kept);
     const late = Math.min(0.5, Number(ctx.outputLatency) || Number(ctx.baseLatency) || 0), clock = () => ctx.currentTime - t0 - barS - late;
 
     finish = async () => {
@@ -277,7 +260,7 @@ export default function RideTheBeat({ appKey = "rapz" }) {
       const url = (chans, bits) => URL.createObjectURL(new Blob([encodeWav(chans, rate, { bitDepth: bits })], { type: "audio/wav" }));
       const loud = voice.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
       setTake({ mix: url([mix.left, mix.right], 16), voice: url([loud > 0 ? voice.map((v) => (v * 0.89) / loud) : voice], 16), secs: Math.round(voice.length / rate), parts, heard: loud > 0.005 });
-      setOut({ r, leaked, stretch, versus, bpm: beatsPer, measured: delay !== null, lines: mode === "lyrics" ? shown.map((c) => c.word) : [], looped: !!loop,
+      setOut({ r, leaked, stretch, versus, bpm: beatsPer, measured: kept !== null, lines: mode === "lyrics" ? shown.map((c) => c.word) : [], looped: !!loop,
         note: whole ? "" : `Stopped after ${full} of ${n} bars, so those ${full === 1 ? "is" : "are"} what was measured.` });
       setPhase("done");
     };
@@ -439,7 +422,7 @@ export default function RideTheBeat({ appKey = "rapz" }) {
           <p>Hold one earpiece against the microphone (or unplug the headphones and use the speaker), then press the button. It plays eight ticks and listens for them.</p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className="re-btn !w-auto px-4" disabled={busy} onClick={measure}>{phase === "ticking" ? <><Loader2 size={14} className="animate-spin" /> Listening for the ticks…</> : "Measure it · free"}</button>
-            {delay !== null && !busy && <button type="button" className="re-link" onClick={() => { setDelay(null); setDelayMsg(""); try { localStorage.removeItem(DELAY_KEY); } catch { /* nothing kept */ } }}>Forget it</button>}
+            {delay !== null && !busy && <button type="button" className="re-link" onClick={() => { setDelay(null); setDelayMsg(""); keepDelay(heardBy.current, null); }}>Forget it</button>}
           </div>
           {delayMsg && <p role="status" className="text-white/80">{delayMsg}</p>}
         </div>

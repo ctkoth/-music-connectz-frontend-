@@ -9,6 +9,7 @@ import { Mic, Volume2 } from "lucide-react";
 import { onAndroid, saveInput, savedInput, whichInput } from "../inputChoice.js";
 import { bluetoothInput, channelWord, isBluetooth, pluggedInput } from "../inputPick.js";
 import BluetoothMic from "../components/BluetoothMic.jsx";
+import TakeTiming from "../components/TakeTiming.jsx";
 import { FLOOR_DB, LATENCY_MODES, holdPeak, latencyMs, levelAdvice, levelFromSamples, meterPos, outputNameFor } from "./audioIO.js";
 
 const TONE = { clip: "bg-red-500", hot: "bg-amber-400", good: "bg-emerald-400", low: "bg-sky-400", silent: "bg-white/30" };
@@ -119,12 +120,12 @@ export default function AudioSettings({ daw, onUseInput }) {
   const a = levelAdvice(lvl.held, lvl.clipped);
   const android = onAndroid(), plug = pluggedInput(inputs), head = bluetoothInput(inputs), used = whichInput(inputs, input);
   return (
-    <details ref={box} className="basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-audio-settings">
+    <details ref={box} className="min-w-0 basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-audio-settings">
       <summary className="cursor-pointer font-semibold text-white"><Volume2 size={12} className="mr-1 inline" />🎙️ Input &amp; 🎧 output: choose your mic and speakers, check levels</summary>
       <div className="mt-2 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-white/60"><Mic size={11} /> Input
-            <select className="neon-input !w-auto !py-1" data-nomemo="true" value={input} aria-label="Input device" onChange={(e) => pickInput(e.target.value)}>
+          <label className="flex min-w-0 max-w-full items-center gap-1 text-white/60"><Mic size={11} className="shrink-0" /> Input
+            <select className="neon-input !w-auto min-w-0 flex-1 !py-1" data-nomemo="true" value={input} aria-label="Input device" onChange={(e) => pickInput(e.target.value)}>
               <option value="">{android ? "Automatic: a plugged-in mixer first" : "System default"}</option>
               {inputs.map((d, i) => <option key={d.deviceId || `input-${i}`} value={d.deviceId}>{d.label || `Input ${i + 1}`}</option>)}
             </select>
@@ -132,15 +133,16 @@ export default function AudioSettings({ daw, onUseInput }) {
           <button type="button" className="re-btn !w-auto px-2 !py-1" onClick={list}>Look again</button>
           <span className="text-white/60">{plug ? `🔌 ${plug.label} is plugged in${whichInput(inputs).id === plug.deviceId ? " and will be used" : ""}. ` : ""}Output is the 🎧 menu beside the transport.</span>
         </div>
-        {head && isBluetooth(used.label) && <p className="text-mcz-gold">🎧 {used.label} will record. That is phone-call quality, and it hears you late, so takes can sit behind the beat. For a take you want to keep, use a wired mic or a mixer.</p>}
+        {head && isBluetooth(used.label) && <p className="text-mcz-gold">🎧 {used.label} will record. A Bluetooth mic sounds like a phone call, on any device. For your best takes use a wired mic, a mixer or the phone's own mic, and keep these on to listen.</p>}
         <BluetoothMic disabled={on} />
+        <TakeTiming label={used.label} says={info?.latencyMs || null} disabled={on} />
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-white/60">Audio quality
             <select className="neon-input !w-auto !py-1 [color-scheme:dark]" data-nomemo="true" aria-label="Audio quality" value={mode} onChange={changeMode} title={LATENCY_MODES[mode].what}>
               {Object.entries(LATENCY_MODES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
             </select>
           </label>
-          <span className="text-white/50">{LATENCY_MODES[mode].what} Bluetooth headphones add their own delay (often 150 to 250 ms) that no app can remove; use wired headphones to record.</span>
+          <span className="text-white/50">{LATENCY_MODES[mode].what} Bluetooth headphones add a delay of their own (often 150 to 250 ms). Line takes up with the beat, above, takes it off what you record.</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="re-btn !w-auto px-3" onClick={test}><Volume2 size={12} /> 🔊 Test sound</button>

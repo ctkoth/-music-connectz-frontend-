@@ -43,6 +43,7 @@ import SoundzPanel from "./components/SoundzPanel.jsx";
 import StorageWarning from "./components/StorageWarning.jsx";
 import ReturnBar from "./components/ReturnBar.jsx";
 import OldAppNotice from "./components/OldAppNotice.jsx";
+import BluetoothMic from "./components/BluetoothMic.jsx";
 import UpdateNotice from "./components/UpdateNotice.jsx";
 import EnergyRegenerationDisplay from "./components/EnergyRegenerationDisplay.jsx";
 import { SPINAZ } from "./resources.js";
@@ -1119,6 +1120,7 @@ function Home() {
           open — an editor's last tools, a form's save button — stays reachable instead of sitting under it. */}
       <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-60 sm:pb-52" : "pb-72 sm:pb-64") : "pb-52 sm:pb-40"}`}>
         <OldAppNotice />
+        <BluetoothMic notice />
         <p className="mb-4 text-xs text-white/60">
           Signed in as <span className="text-white/80" data-ugc="true">{user?.username}</span>
         </p>
