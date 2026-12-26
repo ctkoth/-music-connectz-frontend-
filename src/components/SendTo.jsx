@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Send } from "lucide-react";
 import { IconImg } from "../IconImg.jsx";
 import { handOff } from "../handoff.js";
-import { SORTS, bump, rankApps, searchApps } from "../sendto.js";
+import { SORTS, bump, payloadFor, rankApps, searchApps } from "../sendto.js";
 
 const USAGE_KEY = "mcz_sendto_usage";
 const SORT_KEY = "mcz_sendto_sort";
@@ -20,6 +20,7 @@ export default function SendTo({ item, kind = "", from = "", label = "Send to an
   const [sort, setSort] = useState(() => read(SORT_KEY, "fit"));
   const [q, setQ] = useState("");
   const usage = read(USAGE_KEY, {});
+  const thing = item ? { ...item, kind: item.kind || kind } : null;
   // The tab list lives in App.jsx, which the trial door does not load. It is fetched when the list is opened, not when the
   // button is drawn, so a take on the trial never pulls the signed-in shell in just to show a button.
   const [tabs, setTabs] = useState(null);
@@ -29,13 +30,14 @@ export default function SendTo({ item, kind = "", from = "", label = "Send to an
     import("../App.jsx").then((m) => on && setTabs(m.tabIndex())).catch(() => on && setTabs([]));
     return () => { on = false; };
   }, [open, tabs]);
-  const rows = useMemo(() => searchApps(rankApps(tabs || [], { sort, kind, item, usage, from }), q),
+  const rows = useMemo(() => searchApps(rankApps(tabs || [], { sort, kind, item: thing, usage, from }), q),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sort, kind, item, from, q, open, tabs]);
 
   const send = (key) => {
     write(USAGE_KEY, bump(read(USAGE_KEY, {}), key));
-    handOff(key, null, { ...item, kind: item?.kind || kind, from });
+    const sent = payloadFor(key, thing);
+    handOff(key, null, { ...(sent || { title: item?.title || "" }), from });
   };
 
   if (!open) {

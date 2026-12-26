@@ -5,40 +5,82 @@
 // Every app is listed — "nothing is a dead end" means the member decides where a
 // thing goes, not us. What this file is honest about is the difference between an
 // app that OPENS WITH the thing (it reads the hand-off) and one that only opens:
-// `carries` says which, and the screen labels it, so nobody presses "send" and
+// `payloadFor` says which, and the screen labels it, so nobody presses "send" and
 // lands on an empty screen believing their work went with them.
 //
 // The order is the member's choice: best fit for this kind of thing, A–Z, last
 // used, or most used. Last/most used are counted on THIS device from sends made
 // here (localStorage), and the screen says so — it is a convenience, not a record.
 
-// What each app reads from the shared envelope. Only apps listed here open WITH
-// the item; any app may still be opened. One list, so a new receiver is one line.
-export const RECEIVES = {
-  postz: ["title", "text"],
-  journalz: ["title", "text", "description"],
-  messagez: ["title", "description"],
-  sentenceconnectz: ["text"],
-  mixconnectz: ["url", "title"],
-  playlistz: ["post_id"],
-  battlez: ["post_id"],
-  collabz: ["title"],
-  occ: ["post_id", "journal_id", "title", "audio_url", "video_url", "image_url"],
-};
 // Every coach takes a stored take by id (post, upload or journal entry).
 export const COACHES = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "producez", "violinz",
   "flutez", "saxz", "clarinetz", "trumpetz", "songz"];
-for (const c of COACHES) RECEIVES[c] = ["post_id", "upload_id", "journal_id"];
+export const DAWS = ["arsenal", "azrael", "trumptoupee", "intuition", "formulawon", "studiodragon", "fruitymobius", "witchcraft"];
+
+const SLOTS = ["audio", "video", "image"];
+/** The files in an envelope, by what they are. `url` alone counts only when the thing says what kind it is. */
+export function filesOf(item) {
+  const out = {};
+  for (const k of SLOTS) if (item?.[`${k}_url`]) out[k] = String(item[`${k}_url`]);
+  const kind = SLOTS.includes(item?.media_kind) ? item.media_kind : SLOTS.includes(item?.kind) ? item.kind : "";
+  if (kind && !out[kind] && item.url) out[kind] = String(item.url);
+  return out;
+}
+const slotUrls = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [`${k}_url`, v]));
+const joined = (...parts) => [...new Set(parts.filter(Boolean).map(String))].join("\n\n");
+
+// What each app is handed, in the shape that app reads. Null means it can only be opened. One list, so a new receiver is one
+// line, and "Opens with it" can never be said of an app that would drop the thing.
+const words = (i) => joined(i.text || i.description, i.link);
+const withFiles = (i, f) => (i.title || words(i) || Object.keys(f).length ? { title: i.title || "", description: words(i), ...slotUrls(f) } : null);
+const TAKES = {
+  postz: withFiles,
+  journalz: withFiles,
+  collabz: (i, f) => (i.title || Object.keys(f).length ? { title: i.title || "", ...slotUrls(f) } : null),
+  boardz: (i, f) => (i.title || words(i) || i.item || i.post_id || Object.keys(f).length
+    ? { title: i.title || "", text: i.text || i.description || "", link: i.link || "", item: i.item || (i.post_id ? `post:${i.post_id}` : ""), ...slotUrls(f) } : null),
+  messagez: (i, f) => {
+    const d = joined(i.text || i.description, i.link || Object.values(f).find((u) => /^https?:/.test(u)));
+    return i.title || d ? { title: i.title || "", description: d } : null;
+  },
+  sentenceconnectz: (i) => (i.text || i.description ? { text: i.text || i.description } : null),
+  sentencez: (i) => (i.text || i.description ? { title: i.title || "", text: i.text || i.description } : null),
+  lilith: (i) => (i.title ? { title: i.title } : null),
+  instrumentalconnectz: (i) => (i.text || i.description ? { brief: i.text || i.description } : null),
+  imageconnectz: (i) => (i.text || i.description ? { prompt: i.text || i.description } : null),
+  videoconnectz: (i) => (i.text || i.description ? { prompt: i.text || i.description } : null),
+  animeconnectz: (i) => (i.text || i.description ? { idea: joined(i.title, i.text || i.description) } : null),
+  animez: (i, f) => (f.video ? { video: { url: f.video, name: i.title || "Video" } } : null),
+  videoz: (i, f) => {
+    const items = Object.entries(f).map(([kind, url]) => ({ kind, url, name: i.title || "From another app" }));
+    return items.length ? { items } : null;
+  },
+  imagez: (i, f) => (f.image ? { url: f.image, name: i.title || "Image" } : null),
+  characterz: (i, f) => (f.image && i.upload_id ? { upload_id: i.upload_id } : null),
+  mixconnectz: (i, f) => (f.audio ? { url: f.audio, title: i.title || "Your track" } : null),
+  playlistz: (i) => (i.post_id ? { ...i, kind: "post" } : null),
+  battlez: (i) => (i.post_id ? { ...i, kind: "post" } : null),
+  occ: (i) => (i.post_id ? { ...i, kind: "post" } : i.journal_id ? { ...i, kind: "journal" } : null),
+};
+for (const c of COACHES) TAKES[c] = (i) => (i.post_id ? { ...i, kind: "post" } : i.upload_id ? { ...i, kind: "upload" } : i.journal_id ? { ...i, kind: "journal" } : null);
+// A picture is an upload too, and no coach can hear one.
+for (const c of COACHES) { const go = TAKES[c]; TAKES[c] = (i, f) => (!i.post_id && f.image && !f.audio && !f.video ? null : go(i, f)); }
+for (const d of DAWS) TAKES[d] = (i, f) => (f.audio ? { url: f.audio, title: i.title || "Your track" } : null);
+
+/** What `app` is handed for this thing, or null when it can only be opened. */
+export const payloadFor = (app, item) => (item && TAKES[app] ? TAKES[app](item, filesOf(item)) : null);
+/** Does `app` open WITH this? */
+export const carries = (app, item) => payloadFor(app, item) !== null;
 
 // Best fit per kind of thing, most relevant first. Anything not named follows A–Z.
 export const FIT = {
-  audio: [...COACHES, "postz", "mixconnectz", "videoconnectz", "battlez", "playlistz", "distributez",
+  audio: [...COACHES, "postz", "boardz", "mixconnectz", "arsenal", "videoz", "battlez", "playlistz", "distributez",
     "journalz", "messagez", "collabz", "occ"],
-  video: ["videoconnectz", "postz", "directz", ...COACHES, "battlez", "journalz", "messagez", "occ"],
-  image: ["postz", "mangaz", "facez", "videoconnectz", "journalz", "messagez", "occ"],
-  text: ["sentenceconnectz", "postz", "journalz", "messagez", "occ", "collabz"],
-  take: [...COACHES, "postz", "videoconnectz", "battlez", "journalz", "messagez", "sentenceconnectz"],
-  post: ["postz", ...COACHES, "battlez", "playlistz", "videoconnectz", "journalz", "messagez", "occ"],
+  video: ["videoz", "postz", "boardz", "directz", ...COACHES, "battlez", "journalz", "messagez", "occ"],
+  image: ["imagez", "postz", "boardz", "videoz", "characterz", "mangaz", "facez", "journalz", "messagez"],
+  text: ["sentenceconnectz", "sentencez", "postz", "boardz", "journalz", "messagez", "occ", "collabz"],
+  take: [...COACHES, "postz", "boardz", "videoconnectz", "battlez", "journalz", "messagez", "sentenceconnectz"],
+  post: ["boardz", ...COACHES, "battlez", "playlistz", "videoconnectz", "journalz", "messagez", "occ"],
 };
 
 export const SORTS = [
@@ -47,13 +89,6 @@ export const SORTS = [
   { key: "last", label: "Last used" },
   { key: "most", label: "Most used" },
 ];
-
-/** Does `app` read at least one field this envelope actually has? */
-export function carries(app, item) {
-  const fields = RECEIVES[app];
-  if (!fields || !item) return false;
-  return fields.some((f) => item[f] != null && item[f] !== "");
-}
 
 /** Every tab except `from`, ordered by `sort`. Ties always fall back to A–Z. */
 export function rankApps(tabs, { sort = "fit", kind = "", item = null, usage = {}, from = "" } = {}) {

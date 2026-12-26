@@ -12,8 +12,12 @@ import { Check, ExternalLink, MessageSquare, Share2, Smile, Star, ThumbsDown, Th
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
 import { ENERGY } from "../resources.js";
+import SendTo from "./SendTo.jsx";
+import { handOff } from "../handoff.js";
+import { payloadFor } from "../sendto.js";
+import { shellHas } from "../standalone.js";
 import MoodPicker from "./MoodPicker.jsx";
-import { commentPrice, nextMood, rateState, shareUrl, shownMoods, whyOff } from "../socialBar.js";
+import { cardItem, commentPrice, nextMood, rateState, shareUrl, shownMoods, whyOff } from "../socialBar.js";
 
 const CHIP = "inline-flex items-center gap-1 rounded px-2 py-1 disabled:opacity-40";
 
@@ -43,7 +47,8 @@ export default function SocialBar({ item, canRate = true, compact = false }) {
   const rate = rateState(d);
   const price = commentPrice(d);
   const url = shareUrl(window.location.origin, d.share);
-  const off = (c) => whyOff(c, { canRate, share: d.share, opens: d.opens });
+  const off = (c) => whyOff(c, { canRate, share: d.share, opens: d.opens, card: d.card });
+  const thing = cardItem(d.card, window.location.origin);
 
   async function copy() {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }
@@ -159,13 +164,19 @@ export default function SocialBar({ item, canRate = true, compact = false }) {
         </div>
       )}
 
-      {panel === "open" && (d.opens || []).length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {d.opens.map((o) => (
-            <button key={`${o.tab}:${o.label}`} className="neon-btn-ghost !w-auto px-2 py-1 text-xs"
-                    onClick={() => goToSpot(o.tab, o.target)}>{o.label}</button>
-          ))}
-          <span className="text-emerald-300">Free</span>
+      {panel === "open" && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {(d.opens || []).map((o) => (
+              <button key={`${o.tab}:${o.label}`} className="neon-btn-ghost !w-auto px-2 py-1 text-xs"
+                      onClick={() => (thing && payloadFor(o.tab, thing) ? handOff(o.tab, o.target, payloadFor(o.tab, thing)) : goToSpot(o.tab, o.target))}>{o.label}</button>
+            ))}
+            {thing && shellHas("boardz") && (
+              <button className="neon-btn-ghost !w-auto px-2 py-1 text-xs" onClick={() => handOff("boardz", "boardz-new", payloadFor("boardz", thing))}>Put it on a board</button>
+            )}
+            <span className="text-emerald-300">Free</span>
+          </div>
+          {thing && <SendTo item={thing} kind={thing.kind} label="Send to any app" />}
         </div>
       )}
       {err && <p className="text-mcz-ember">{err}</p>}

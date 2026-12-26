@@ -29,10 +29,10 @@ export function rateState(d) {
 }
 
 // Why a control is switched off, said on the control — never a silent dead button.
-export function whyOff(control, { canRate, share, opens }) {
+export function whyOff(control, { canRate, share, opens, card }) {
   if (control === "rate" && !canRate) return "You can't rate your own work";
   if (control === "share" && !(share && share.path)) return (share && share.who) || "This has no page to link to";
-  if (control === "open" && !(opens && opens.length)) return "Nothing else opens this yet";
+  if (control === "open" && !(opens && opens.length) && !card) return "Nothing else opens this yet";
   return "";
 }
 
@@ -53,4 +53,13 @@ export function shownMoods(moods) {
 // Pressing the mood you are already on clears it; any other sets it.
 export function nextMood(moods, key) {
   return moods && moods.mine === key ? "" : key;
+}
+
+// What "Send to any app" carries for this item: its name, its page and, for a post, its id. The page's own check decides who
+// can open it there.
+export function cardItem(card, origin) {
+  if (!card || !card.item) return null;
+  const link = shareUrl(origin, card);
+  return { kind: card.kind, item: card.item, title: card.title, link, text: card.by ? `${card.label} by @${card.by}` : card.label,
+           ...(card.kind === "post" ? { post_id: Number(card.item.slice(5)) } : {}) };
 }

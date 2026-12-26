@@ -1,6 +1,6 @@
 // The Doors bar: the same way out of everything any app makes, in the same order.
 //
-//   Post it · Share · Send to (MessageZ, JournalZ, CollabZ) · Coach it · (Edit)
+//   Post it · Share · Send to (BoardZ, MessageZ, JournalZ, CollabZ) · Coach it · (Edit)
 //
 // It runs no social layer of its own. "Post it" makes the thing a PostZ post, and the
 // post is where likes, dislikes, comments, ratings, shares and the other-app doors
@@ -16,9 +16,11 @@
 // coach that fits the thing itself (a saved master is a finished mix, so its screen
 // offers the mix coach with the price beside it); "Any app…" still reaches every coach.
 import { useEffect, useState } from "react";
-import { BookOpen, Handshake, Link2, MessageSquare, Mic2, Pencil, Send, Check } from "lucide-react";
+import { BookOpen, Handshake, Link2, MessageSquare, Mic2, MessagesSquare, Pencil, Send, Check } from "lucide-react";
 import { api } from "../api.js";
 import { handOff } from "../handoff.js";
+import { payloadFor } from "../sendto.js";
+import { shellHas } from "../standalone.js";
 import SendTo from "./SendTo.jsx";
 
 let doorsCache = null;
@@ -44,6 +46,8 @@ export default function Doors({ item, className = "", noPost = false, noCoach = 
   const url = item.postId ? `${window.location.origin}/p/${item.postId}` : item.url || "";
   const media = item.url && item.kind !== "text" ? { [`${item.kind}_url`]: item.url } : {};
   const carry = { title: item.title, description: item.text || "", ...media };
+  const thing = { ...carry, text: item.text || "", link: item.postId ? url : "", url: item.url || "", kind: item.kind,
+                  ...(uploadId ? { upload_id: uploadId } : {}), ...(item.postId ? { post_id: item.postId } : {}) };
   const btn = "re-btn !w-auto px-2.5 py-1 text-[11px]";
 
   async function copy() {
@@ -68,6 +72,12 @@ export default function Doors({ item, className = "", noPost = false, noCoach = 
           {copied ? <Check size={12} /> : <Link2 size={12} />} {copied ? "Copied" : "Copy link"}
         </button>
       )}
+      {shellHas("boardz") && (
+        <button type="button" className={btn} onClick={() => handOff("boardz", "boardz-new", payloadFor("boardz", thing))}
+                title="Starts a thread with this on it. Free.">
+          <MessagesSquare size={12} /> BoardZ
+        </button>
+      )}
       <button type="button" className={btn} onClick={() => handOff("messagez", "messagez-compose", { ...carry, description: [item.text, url].filter(Boolean).join("\n\n") })}>
         <MessageSquare size={12} /> Message
       </button>
@@ -87,10 +97,7 @@ export default function Doors({ item, className = "", noPost = false, noCoach = 
       )}
       {/* Every other app, in the member's order (best fit, A-Z, last or most used). */}
       <div className="basis-full pt-1">
-        <SendTo kind={item.kind} label="Any app…" from={item.from || ""}
-                item={{ ...carry, text: [item.text, url].filter(Boolean).join("\n\n"), url: item.url || "",
-                        ...(uploadId ? { upload_id: uploadId, kind: "upload" } : {}),
-                        ...(item.postId ? { post_id: item.postId, kind: "post" } : {}) }} />
+        <SendTo kind={item.kind} label="Any app…" from={item.from || ""} item={thing} />
       </div>
       {coachOpen && (
         <div className="basis-full space-y-1 pt-1">
