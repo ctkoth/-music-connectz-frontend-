@@ -605,9 +605,9 @@ export default function CollabZ() {
         {plan && (
           <label className="flex items-start gap-2 text-[11px] text-white/70" data-tour="collabz-cover">
             <input type="checkbox" className="mt-0.5" checked={covers} onChange={(e) => setCoverPick(e.target.checked)} />
-            <span><b className="text-white">🤝 My plan covers this collab's files.</b> Whoever you work with can send files as big as your plan takes
-              {plan.upload_mb ? ` (${size(plan.upload_mb)} each)` : ""} and never has to upgrade. Free: it uses your storage, up to {size(coverMb(plan.storage_mb))},
-              and you can change or stop it on the deal.</span>
+            <span><b className="text-white">🤝 My plan covers this collab's files.</b> Everybody on it can send files up to {size(plan.upload_mb || 0)} each.
+              {plan.tier === "free" ? " Premium and StatZ cover much bigger ones." : " That comes with your plan, whatever plan they're on."} It sets aside up
+              to {size(coverMb(plan.storage_mb))} of your storage, and you can change or stop it on the deal.</span>
           </label>
         )}
         <SkillsUsed value={skills} onChange={setSkills} label="Skills you're bringing" />

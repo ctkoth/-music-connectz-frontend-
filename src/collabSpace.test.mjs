@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barState, coverLine, coverMb, endsLine, offerLine, openDeals, others, size, turnLine } from "./collabSpace.js";
+import { barState, biggerLine, coverLine, coverMb, endsLine, offerLine, openDeals, others, size, turnLine } from "./collabSpace.js";
 
 test("sizes read the way people say them", () => {
   assert.deepEqual([size(0.04), size(0.44), size(40.4), size(1607.6), size(10240)], ["under 0.1 MB", "0.4 MB", "40 MB", "1.6 GB", "10 GB"]);
@@ -13,10 +13,12 @@ test("only a collab still going, and that you said yes to, can be shared into", 
   assert.deepEqual(others({ participants: [{ username: "me" }, { username: "sam" }] }, "me"), ["sam"]);
 });
 
-test("whose plan covers it is said, and that nobody else has to change theirs", () => {
+test("whose plan covers it is said, and what a bigger one would", () => {
   assert.match(coverLine({ username: "boss", plan: "StatZ", upload_mb: 10240, used_mb: 1607.6, limit_mb: 10240 }), /@boss's StatZ plan .* up to 10 GB, 1.6 GB of 10 GB/);
   assert.match(coverLine({ mine: true, plan: "StatZ", upload_mb: 1, used_mb: 1, limit_mb: 1 }), /^Your StatZ/);
-  assert.match(offerLine({ free_mb: 2048, upload_mb: 300 }, 1024), /up to 1 GB of your storage \(2 GB free\).*Nobody else has to change plan/);
+  assert.match(offerLine({ plan: "Premium", free_mb: 2048, upload_mb: 1024 }, 1024), /^Your Premium plan covers everybody.*files up to 1 GB each.*up to 1 GB of your storage \(2 GB free\)/);
+  assert.equal(biggerLine({ bigger: [{ plan: "StatZ", upload_mb: 10240, most_mb: 51200 }] }), "StatZ covers files up to 10 GB each, 50 GB in all.");
+  assert.equal(biggerLine({ bigger: [] }), "");
 });
 
 test("whose turn", () => {

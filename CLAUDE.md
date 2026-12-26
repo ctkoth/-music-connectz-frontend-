@@ -5096,7 +5096,7 @@ address it hands to `Browser.open`; Google says `redirect_uri_mismatch` without 
 
 Backend first (`collabspace.py`; its CLAUDE.md has the rules). `components/CollabSpace.jsx` in the deal, `daw/SharedBar.jsx` + `useShared.js` + `shared.js` in every DAW, words in `collabSpace.js` (tested).
 
-- **Only one person needs the bigger plan** (Corey: never make a collaborator buy anything). The box on the new-deal form starts ticked on a paid plan and says what it sets aside.
+- **One plan covers everybody on the collab, and that is said as what Premium and StatZ BUY** (Corey: don't undersell Premium or oversell Free; and never force a collaborator to buy). Lead with the plan that covers it, not with "they needn't upgrade". The box on the new-deal form starts ticked on a paid plan and says what it sets aside.
 - A shared session is an ordinary local row that also says `shared`; it stays off the member's own account, or it would be stored twice. Every reader of local sessions that sends or counts them must skip `shared`.
 - **Work that hasn't been sent is never replaced** by the newest from the collab: `openShared` and `barState` both check.
 - "The work" on a deal is the lasting record of what was delivered; this is where it is made. They are two lists on purpose.

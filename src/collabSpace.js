@@ -17,8 +17,12 @@ export function coverLine(cover) {
   return `${who} ${cover.plan} plan covers this: one file up to ${size(cover.upload_mb)}, ${size(cover.used_mb)} of ${size(cover.limit_mb)} used.`;
 }
 
-export const offerLine = (offer, limit) => `Uses up to ${size(limit)} of your storage (${size(offer.free_mb)} free). One file can be up to ${size(offer.upload_mb)}, `
-  + "whoever sends it. Nobody else has to change plan.";
+export const offerLine = (offer, limit) => `Your ${offer.plan} plan covers everybody on this collab: files up to ${size(offer.upload_mb)} each, whoever sends them. `
+  + `It sets aside up to ${size(limit)} of your storage (${size(offer.free_mb)} free).`;
+
+/** What a bigger plan would cover, said beside the smaller one's own offer: "Premium covers files up to 1 GB each, …". */
+export const biggerLine = (offer) => (offer?.bigger || []).map((b) => `${b.plan} covers files up to ${size(b.upload_mb)} each, ${size(b.most_mb)} in all`).join(". ")
+  + (offer?.bigger?.length ? "." : "");
 
 /** Whose turn, from one file's row. */
 export function turnLine(f) {

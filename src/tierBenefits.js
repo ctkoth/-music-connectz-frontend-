@@ -14,7 +14,7 @@ export const TIER_ORDER = ["free", "premium", "statz"];
 export const TIER_BLURB = {
   free: "Everything you need to be here properly — post, rate, train, get found. The ceilings are real but nothing is locked away for show.",
   premium: "The ceilings move. More room to write, more to upload, faster Energy, and the apps that need a tier to open at all.",
-  statz: "No character limit, the best AI, who viewed your work, automation in every DAW, and every release with no extra fee. This is the one built for people doing it for a living.",
+  statz: "No character limit, the best AI, who viewed your work, automation in every DAW, full-size files for everyone you work with, and every release with no extra fee. This is the one built for people doing it for a living.",
 };
 
 // [label, free, premium, statz] — a dash means the tier does not have it.
@@ -32,6 +32,12 @@ export const TIER_MATRIX = [
 // Per-app, in Corey voice. Each entry says what the tier changes about THAT app
 // rather than repeating the matrix above.
 export const APP_BENEFITS = [
+  {
+    app: "CollabZ", icon: "collabz.png",
+    free: "Start deals, take turns on shared songs, and cover a small collab yourself.",
+    premium: "Your plan covers everybody on your collabs, so whoever you work with can send bigger files, and more of them.",
+    statz: "Your plan covers the whole team at full size: anybody you hire can send complete multitrack sessions back and forth.",
+  },
   {
     app: "PostZ", icon: "postz.png",
     free: "Post, get rated, earn +1 Energy for every rating you give.",

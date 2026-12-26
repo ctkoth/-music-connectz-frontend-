@@ -8,7 +8,8 @@ import { listSessions } from "../daw/store.js";
 import { openShared, pull, putSession, sizeToShare } from "../daw/shared.js";
 import { loadSession } from "../daw/store.js";
 import { DAW_NAMES } from "../daw/RecentSessions.jsx";
-import { coverLine, endsLine, offerLine, size, turnLine } from "../collabSpace.js";
+import { goToSpot } from "../goto.js";
+import { biggerLine, coverLine, endsLine, offerLine, size, turnLine } from "../collabSpace.js";
 
 const B = "re-btn !w-auto px-2.5 py-1 text-xs";
 
@@ -37,6 +38,7 @@ export function Cover({ dealId, s, onState, onErr }) {
         {mine && <button type="button" className={B} disabled={busy} onClick={() => go(false)}>Stop covering it</button>}
       </div>
       <p>{offerLine(s.offer, limit)}</p>
+      {biggerLine(s.offer) && (!s.best || s.best === s.me) && <p>{biggerLine(s.offer)} <button type="button" className="text-mcz-cyan underline" onClick={() => goToSpot("membershipz", "membershipz-plans")}>See the plans</button></p>}
     </div>
   );
 }
