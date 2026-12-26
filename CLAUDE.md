@@ -5091,3 +5091,11 @@ Backend first (`boardz.py`, `itemcards.py`). `apps/BoardZ.jsx` (lists, search), 
 **The sign-in screens refresh themselves** (`freshPage.js`, Login and Register): an app left open keeps the page it opened with, so the Google fix of Dec 26 never reached the phone that reported it. Only with nothing typed, and once a build.
 **Google is sent `musicconnectz.net`, never `www`** (`oauthReturn.js`): that is the address on its list. To check sign-in as the app does it, give a page a fake `androidBridge` + `Capacitor.PluginHeaders`, press the button and open the
 address it hands to `Browser.open`; Google says `redirect_uri_mismatch` without anybody signing in.
+
+## A session that never left the laptop (Dec 26, 2026)
+
+- **Only the open session was ever sent to the account.** `leftBehind` (cloudList.js) finds the rest and `RecentSessions` sends them one at a time on any DAW screen or DawZ, with a percentage. Not on mobile data, not one the member took off
+  the account, and not when this device's kept sessions belong to somebody else's account. Each sound is noted as it lands, so a closed tab carries on.
+- **A list that claims "every device" says where a missing one is** ("Missing one from another device?").
+- **Every file upload goes through XHR now, watched or not** (`api.js`): `fetch` had a 150-second total, so a big file sent without a progress bar could never arrive.
+- A session of several GB of sound may be more than a phone's memory can open. Not solved.
