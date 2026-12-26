@@ -5101,3 +5101,4 @@ Backend first (`collabspace.py`; its CLAUDE.md has the rules). `components/Colla
 - **Work that hasn't been sent is never replaced** by the newest from the collab: `openShared` and `barState` both check.
 - "The work" on a deal is the lasting record of what was delivered; this is where it is made. They are two lists on purpose.
 - Driven with a StatZ member at 1280px and a Free one at 360px. **Not checked:** two real devices, a phone holding a session of several GB, Safari.
+- `WhyPlans.jsx` is the one sentence on why plans cost money (files and AI runs cost us to provide). A reason, never guilt; use it rather than writing another.

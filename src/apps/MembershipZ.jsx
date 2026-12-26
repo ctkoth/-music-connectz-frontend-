@@ -2,6 +2,7 @@ import { BUILDS, detectPlatform } from "../downloadBuilds.js";
 import ReportOffer from "../components/ReportOffer.jsx";
 import { memberStep } from "../memberStep.js";
 import Term from "../components/Term.jsx";
+import WhyPlans from "../components/WhyPlans.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
 import { useEffect, useState } from "react";
 import { StatzSampleOffer } from "../components/StatzSample.jsx";
@@ -282,6 +283,7 @@ function MembershipZInner() {
           targeted "membershipz-plans" since it shipped, with nothing here
           to land on. */}
       <StatzSampleOffer />
+      <WhyPlans className="!text-sm" />
       <div className="re-card overflow-x-auto" data-tour="membershipz-plans">
         <table className="w-full min-w-[420px] text-sm">
           <thead>

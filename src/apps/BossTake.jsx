@@ -4,6 +4,7 @@
 // section") against the StatZ AI Vocal Coach. Record in the browser or attach a
 // file; the take goes up with genre, target range and difficulty, and comes
 // back scored out of 10 with what worked, what to fix, and one drill.
+import WhyPlans from "../components/WhyPlans.jsx";
 import SocialBar from "../components/SocialBar.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
 import SendTo from "../components/SendTo.jsx";
@@ -195,6 +196,7 @@ function OutOfTakes({ price }) {
       {mine?.daily > 0 && (
         <p className="text-[11px] text-white/60">Or wait: your <span className="text-emerald-300">{mine.daily}</span> free takes come back tomorrow.</p>
       )}
+      <WhyPlans kind="ai" />
     </div>
   );
 }

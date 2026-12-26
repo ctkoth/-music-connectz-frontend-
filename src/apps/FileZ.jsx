@@ -23,6 +23,7 @@ import { api } from "../api.js";
 import { handOff } from "../handoff.js";
 import { listCloud } from "../daw/cloud.js";
 import { goToSpot } from "../goto.js";
+import WhyPlans from "../components/WhyPlans.jsx";
 import { storageNote } from "../uploadWork.js";
 import { ENERGY } from "../resources.js";
 import { sizeLabel } from "../recorder.js";
@@ -155,6 +156,7 @@ export default function FileZ() {
             <p className="mt-1 text-[11px] text-white/60">
               {used.toFixed(1)}MB used. {storageNote(data)} Up to {data.upload_mb}MB a file.
             </p>
+            <WhyPlans kind="storage" />
           </div>
         )}
       </div>
