@@ -14,14 +14,12 @@ import { PARAMS, automatable, laneOf, parseFx, specOf } from "./automation.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 import AutoLane from "./AutoLane.jsx";
 import { KeyChip } from "../components/KeyBadge.jsx";
-import InsertEditor from "./InsertEditor.jsx";
-import { RackContext } from "./rackContext.js";
 import { isNotes, secOfBeat, windowOf } from "./noteClip.js";
 import TrackPitch from "./TrackPitch.jsx";
 import { moveItem, stepItem } from "./reorder.js";
-import { StatzSample as StatzOffer, useStatzTrial } from "../components/StatzSample.jsx";
+import { useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
-import FxChainBrowser from "./FxChainBrowser.jsx";
+import FxRack from "./FxRack.jsx";
 import { ColorPick, EmojiPick } from "./Looks.jsx";
 import { MarkerHeader, MarkerStrip } from "./Markers.jsx";
 import { ArrangerHeader, ArrangerStrip } from "./ArrangerStrip.jsx";
@@ -29,7 +27,7 @@ import { compIndex, compSpans } from "./comp.js";
 import { DRAG_MIME, decode, hasFiles, isOurs, mediaFiles } from "./dragPayload.js";
 import { cloneTitle, trackSize } from "./view.js";
 import Popover from "./Popover.jsx";
-import { PLUGINS, newInsert } from "./plugins.js";
+import { PLUGINS } from "./plugins.js";
 import { levelAdvice, meterPos } from "./audioIO.js";
 
 const LEVEL_TONE = { clip: "bg-red-500", hot: "bg-amber-400", good: "bg-emerald-400", low: "bg-sky-400", silent: "bg-white/30" };
@@ -164,7 +162,7 @@ export function Playhead({ position, zoom, height }) {
 
 export default function EditWindow({
   session, daw, zoom, onZoom, trackSizeKey = "normal", punchArmed = false, onComp = null, onStartComp = null, onClearComp = null, arranger = null, onDropItem = null, onDropFiles = null, savedToneIds = [], onLoop, onToggleLoop, selected, onSelect, onSeek, playhead, onCommit, onDraft,
-  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, devices = [], autoInput = "", onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
+  onTrack, onArm, onPlaylist, onAddTrack, onRemoveTrack, recording, playing = false, onPlay, devices = [], autoInput = "", onInput, keyRange = 12, fine = 0.3, onTranspose, onFreeze, onUnfreeze, onCommitTrack, freezeMb, freezeLeft = "", pitchLeft = "",
   onAuto, autoAllowed = false, trackLabel = "", picked = [], onPick, onMeasure, onCloneTrack, cloneWhy, onSplitAt = null, onClipPatch = null, onNormalizeClip = null, onTransposeClip = null, multi = [], onMulti = null, onDeleteMany = null, onMoveMany = null, onNormalizeMany = null, onTransposeMany = null, onMergeMany = null, mergeLeft = "", onSplitHead = null, onEditNotes = null,
   razorMode = false, razor = null, onRazor = null, onAddMarker, onMarker, onRemoveMarker, onInserts, onMaster, onCommitFx, onAddBus, onAddStack, onRemoveBus, onBusLevel, onBusOrder, onOpenMix, onJump, monitorTrack, monitorLat, onMonitor, levels, onAudioSettings, atTrackCap = false, onUpgrade, bands, onClipSound = null, noteSounds = [],
 }) {
@@ -173,7 +171,6 @@ export default function EditWindow({
   const statzOk = !!(trial?.is_statz || trial?.active);
   const [looks, setLooks] = useState(null);      // the track whose name / emoji / colour panel is open
   const [fx, setFx] = useState(null);            // the track whose FX panel is open
-  const [fxMsg, setFxMsg] = useState("");
   // Which lane each track shows: its clips, or its volume / pan automation drawn over them.
   const [views, setViews] = useState({});
   const [beatsRow, setBeatsRow] = useBeatsRow();
@@ -181,7 +178,6 @@ export default function EditWindow({
   const dense = !size.full;
   // The FX list: a click on an effect opens its editor under the list, the way a plugin window opens. A handle dragged onto another
   // row (or the ↑ ↓ buttons, for touch and keyboard) puts the chain, or the buses, in order.
-  const [editFx, setEditFx] = useState(null);     // { owner, id } of the effect whose editor is open
   const [reDrag, setReDrag] = useState(null);     // { group, id } while a handle is being dragged
   const [reDrop, setReDrop] = useState(null);     // { group, id, after } the row a drop would land beside
   const dropAfter = (e) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
@@ -221,97 +217,14 @@ export default function EditWindow({
                           aria-label={`Monitor ${t.name}`}
                           className={`rounded px-1.5 py-0.5 font-bold ${monitorTrack === t.id ? "bg-emerald-500 text-black" : "bg-red-600 text-white ring-1 ring-white/40"}`}>🎧</button>
                 )}
-                <button type="button" data-popover-anchor aria-expanded={fx?.id === t.id} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setFx(fx?.id === t.id ? null : { id: t.id, rect: r }); }} title="Add effects or pick a preset chain"
+                <button type="button" data-popover-anchor aria-expanded={fx?.id === t.id} onClick={() => setFx(fx?.id === t.id ? null : { id: t.id })} title="Open the FX rack: effects, order, ready chains"
                         className={`rounded px-1.5 py-0.5 font-bold ${(t.inserts || []).length ? "bg-mcz-cyan/25 text-white" : "bg-white/10 text-white/60"}`}>
                   FX{(t.inserts || []).length ? ` ${(t.inserts || []).length}` : ""}
                 </button>
                 {!dense && <div className="min-w-0 flex-1"><TonePicker compact tones={tones} inserts={t.inserts || []} onApply={(list) => onInserts(t.id, list)} trackName={t.name} statzOk={statzOk} /></div>}
                 {fx?.id === t.id && (
-                  <Popover rect={fx.rect} onClose={() => setFx(null)} label={`${t.name} effects`} width={editFx?.owner === t.id ? 348 : 288}>
-                    <p className="font-semibold text-white/80">{t.emoji} {t.name} effects</p>
-                    {(t.inserts || []).length === 0 && <p className="text-white/60">No effects yet. Pick a preset chain below, or add one effect at a time.</p>}
-                    <ul className="space-y-1">
-                      {(t.inserts || []).map((i, n) => (
-                        <Fragment key={i.id || n}>
-                        <li {...rowProps(`fx:${t.id}`, t.inserts || [], (next) => onInserts(t.id, next), i.id)} className="flex items-center gap-1 text-white/80">
-                          <input type="checkbox" checked={!!i.on} aria-label={`${PLUGINS[i.type]?.label} on`} onChange={() => onInserts(t.id, t.inserts.map((x, k) => (k === n ? { ...x, on: !x.on } : x)))} />
-                          <span {...handleProps(`fx:${t.id}`, i.id)} className="cursor-grab px-0.5 text-white/40" title="Drag to change the order of the chain" aria-hidden="true">⋮⋮</span>
-                          <button type="button" className="min-w-0 flex-1 truncate text-left hover:text-mcz-cyan" aria-expanded={editFx?.owner === t.id && editFx?.id === i.id}
-                                  title="Open this effect: its controls and presets" onClick={() => setEditFx(editFx?.owner === t.id && editFx?.id === i.id ? null : { owner: t.id, id: i.id })}>
-                            {PLUGINS[i.type]?.emoji} {PLUGINS[i.type]?.label || i.type}
-                          </button>
-                          {i.type === "duck" && (
-                            <select className="max-w-[7rem] rounded bg-white/10 px-1 text-[10px] text-white [color-scheme:dark]" data-nomemo="true" aria-label={`${t.name} ducker is triggered by`}
-                                    title="The track whose level turns this one down" value={i.source || ""}
-                                    onChange={(e) => onInserts(t.id, t.inserts.map((x, k) => (k === n ? { ...x, source: e.target.value } : x)))}>
-                              <option value="">Triggered by…</option>
-                              {session.tracks.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                            </select>
-                          )}
-                          {(() => {
-                            const hasMix = !!PLUGINS[i.type]?.params?.mix;
-                            const val = hasMix ? (i.params?.mix ?? PLUGINS[i.type].params.mix.default) : (i.amount ?? 100);
-                            const set = (v) => onInserts(t.id, t.inserts.map((x, k) => (k !== n ? x : hasMix ? { ...x, params: { ...x.params, mix: v } } : { ...x, amount: v })));
-                            return (
-                              <label className={`flex items-center gap-1 text-[10px] ${statzOk ? "text-white/70" : "text-white/35"}`}
-                                     title={statzOk ? "How much of this effect you hear against the untouched sound: 50% is half as present" : "StatZ: set how much of any effect is heard (50% = half as present)"}>
-                                {Math.round(val)}%{!statzOk && " 🔒"}
-                                <input type="range" min={0} max={100} step={5} className="w-16" aria-label={`${PLUGINS[i.type]?.label} amount`} disabled={!statzOk} value={val} onChange={(e) => set(Number(e.target.value))} />
-                              </label>
-                            );
-                          })()}
-                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} up in the chain`} disabled={n === 0} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, -1))}>↑</button>
-                          <button type="button" className="rounded bg-white/10 px-1 text-white/70 disabled:opacity-30" aria-label={`Move ${PLUGINS[i.type]?.label} down in the chain`} disabled={n >= (t.inserts || []).length - 1} onClick={() => onInserts(t.id, stepItem(t.inserts || [], n, 1))}>↓</button>
-                          <button type="button" className="rounded border border-white/20 px-1.5 text-[10px] text-white/70 hover:border-mcz-ember hover:text-mcz-ember" aria-label={`Remove ${PLUGINS[i.type]?.label}`} onClick={() => onInserts(t.id, t.inserts.filter((_, k) => k !== n))}>Remove</button>
-                        </li>
-                        {editFx?.owner === t.id && editFx?.id === i.id && (
-                          <li className="list-none">
-                            <RackContext.Provider value={{ tracks: session.tracks, buses: session.buses || [], own: t.id, pro: !!statzOk, movedNow: daw.movedNow }}>
-                              <InsertEditor insert={i} onChange={(next) => onInserts(t.id, (t.inserts || []).map((x) => (x.id === i.id ? next : x)))} onClose={() => setEditFx(null)} bands={bands} read={daw.readInsert} />
-                            </RackContext.Provider>
-                          </li>
-                        )}
-                        </Fragment>
-                      ))}
-                    </ul>
-                    {(t.inserts || []).length > 1 && (
-                      <button type="button" className="re-btn !w-auto px-2 py-0.5 text-[10px]" onClick={() => onInserts(t.id, [])}>Remove all effects (Undo brings them back)</button>
-                    )}
-                    <label className="block text-white/60">Add an effect
-                      <select className="mt-0.5 w-full rounded bg-white/10 px-1 py-0.5 text-white/80 [color-scheme:dark]" data-nomemo="true" value="" aria-label="Add an effect"
-                              onChange={(e) => {
-                                const type = e.target.value; if (!type) return;
-                                if (type === "__autotune") {
-                                  if (!statzOk) { setFxMsg("Auto-Tune"); return; }
-                                  setFxMsg(""); setFx(null); window.dispatchEvent(new CustomEvent("mcz-autotune", { detail: { trackId: t.id } })); return;
-                                }
-                                if (PLUGINS[type]?.statz && !statzOk) { setFxMsg(PLUGINS[type].label); return; }
-                                setFxMsg(""); onInserts(t.id, [...(t.inserts || []), newInsert(type)]);
-                              }}>
-                        <option value="">Choose an effect…</option>
-                        <optgroup label="Free">{Object.entries(PLUGINS).filter(([, p]) => !p.statz).map(([k, p]) => <option key={k} value={k}>{p.emoji} {p.label}</option>)}</optgroup>
-                        <optgroup label="StatZ"><option value="__autotune">🎤 Auto-Tune (pitch correction){statzOk ? "" : " 🔒"}</option>{Object.entries(PLUGINS).filter(([, p]) => p.statz).map(([k, p]) => <option key={k} value={k}>{p.emoji} {p.label}{statzOk ? "" : " 🔒"}</option>)}</optgroup>
-                      </select>
-                    </label>
-                    {fxMsg && (
-                      <div className="space-y-1">
-                        <p className="text-mcz-gold">🔒 {fxMsg} is a StatZ effect. Free effects: EQ, compressor, delay, reverb, filter, gain.</p>
-                        <StatzOffer what={`${fxMsg} (a StatZ effect)`} />
-                      </div>
-                    )}
-                    <p className="text-white/60">FX chains — a whole set of effects in one pick (voice, guitar, bass, keys, drums, mix, plus your own). It replaces this track's effects; Undo brings them back.</p>
-                    <FxChainBrowser track={t} onInserts={onInserts} statzOk={statzOk} />
-                    <p className="text-white/60">Your saved presets</p>
-                    <TonePicker tones={tones} inserts={t.inserts || []} onApply={(list) => onInserts(t.id, list)} trackName={t.name} statzOk={statzOk}
-                                placeholder="🎛️ Your saved presets…" ariaLabel={`Put a saved preset on ${t.name}`} />
-                    {onOpenMix && <button type="button" className="re-btn !w-auto px-2 py-0.5" onClick={() => { setFx(null); onOpenMix(); }}>Open the mixer to adjust settings</button>}
-                    {onCommitFx && !String(t.id).startsWith("__") && (t.inserts || []).length > 0 && (
-                      <div>
-                        <button type="button" className="re-btn !w-auto px-2 py-0.5" disabled={recording} onClick={() => { setFx(null); onCommitFx(t.id); }}>🧊 Commit effects to audio</button>
-                        <p className="mt-0.5 text-white/55">Bakes this track's effects into a new take and clears them, so the track plays lighter. Free, on your device. The original stays as the previous take; Undo restores the effects.</p>
-                      </div>
-                    )}
-                  </Popover>
+                  <FxRack track={t} tracks={session.tracks} session={session} daw={daw} bands={bands} tones={tones} statzOk={!!statzOk} playing={playing} onPlay={onPlay} recording={recording}
+                          onInserts={onInserts} onSwitch={(id) => setFx({ id })} onCommitFx={onCommitFx} onClose={() => setFx(null)} />
                 )}
               </div>
             );

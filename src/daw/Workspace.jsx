@@ -98,6 +98,8 @@ import { foldTempo, stretchChannels, stretchFor } from "./tempoMatch.js";
 import { cleanMarkers as cleanWarpMarkers, isIdentity, quantizeMarkers, recordingTime, renderWarp, warpSegments } from "./warp.js";
 import WarpEditor from "./WarpEditor.jsx";
 import MixCheck from "./MixCheck.jsx";
+import SitVocals from "./SitVocals.jsx";
+import { withMove } from "./sitVocals.js";
 import { duckPoints, shiftFader } from "./mixcheck.js";
 import { envelopeOf, sameAudioGroups } from "./dupes.js";
 import SelectAllBar from "../components/SelectAllBar.jsx";
@@ -2075,7 +2077,7 @@ export default function Workspace({ workflow }) {
   };
   const measureTrackAudio = async (t) => {
     const cur = sRef.current;
-    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, group: "", pan: 0, auto: {}, sends: {} } : {}) })) };
+    const solo = { ...cur, master: 0, masterInserts: [], buses: [], tracks: cur.tracks.map((x) => ({ ...x, solo: x.id === t.id, mute: x.id === t.id ? false : x.mute, ...(x.id === t.id ? { gain: 0, group: "", pan: 0, auto: {}, sends: {}, inserts: t.inserts || x.inserts } : {}) })) };
     const buf = await daw.bounce(solo, { tail: 0 });
     return { channels: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), rate: buf.sampleRate };
   };
@@ -2185,7 +2187,7 @@ export default function Workspace({ workflow }) {
           onTrack={(id, patch) => { if (playing) recordWrite(id, patch); commit((s) => setTrackGrouped(s, id, patch)); }}
           autoMode={autoMode} onAutoMode={setAutoMode} writeAuto={writeAuto} onWriteAuto={(on) => { if (!on) flushWrites(); setWriteAuto(on); }}
           autoAllowed={autoAllowed} bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
-          onInserts={setInserts}
+          onInserts={setInserts} onPlay={() => (playing ? stopPlay() : startPlay())} onCommitFx={commitFx} recording={recording}
           onMaster={(g) => commit((s) => setSession(s, { master: g }))}
           onVca={(g, db) => commit((s) => setVca(s, g, db))}
           onSoloMode={(m) => commit((s) => setSession(s, { soloMode: m }))}
@@ -2868,6 +2870,7 @@ export default function Workspace({ workflow }) {
           </div>
         )}
         <EditWindow
+          playing={playing} onPlay={() => (playing ? stopPlay() : startPlay())}
           bands={{ cap: bandCap(lim), above: bandsAbove(lim) }}
           arranger={arranger} onDropItem={workflow.browser ? dragonDrop : null} onDropFiles={workflow.browser ? dragonFiles : null} savedToneIds={savedToneIds}
           picked={pickedLive} onPick={setPicked} onMeasure={measureTrackAudio}
@@ -3041,6 +3044,11 @@ export default function Workspace({ workflow }) {
           <span className="text-white/55"><span className="text-emerald-300">Free</span> · a 24-bit WAV of everything you can hear, made on your device ({minSec(len, false)} plus a 2-second tail for reverb and delay).</span>
         </div>
         <SendToCoach onSend={sendToCoach} disabled={!len || !!busy || recording} reuse={bounceCurrent} savedAlready={bounceCurrent && !!upload} mb={sendMb} />
+        {stemTracks.length > 1 && (
+          <SitVocals tracks={stemTracks.filter((t) => !copyIds.has(t.id))} busy={!!busy || recording} undo={undo}
+            measure={measureTrackAudio} onRole={(id, role) => commit((s) => setTrack(s, id, { role }))}
+            apply={(moves) => commit((s) => moves.reduce((acc, m) => { const t = acc.tracks.find((x) => x.id === m.id); return t ? setTrack(acc, m.id, withMove(t, m)) : acc; }, s))} />
+        )}
         {stemTracks.length > 1 && (
           <TimingPanel tracks={stemTracks.filter((t) => !copyIds.has(t.id))} measure={measureTrackAudio} busy={!!busy || recording}
             apply={(fixes) => commit((s) => fixes.reduce((acc, f) => {

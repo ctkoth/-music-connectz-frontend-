@@ -8,7 +8,7 @@ import { roleOfTrack, searchChains, suitsRole } from "./chainSearch.js";
 
 const PAGE = 30;
 
-export default function FxChainBrowser({ track, onInserts, statzOk = true }) {
+export default function FxChainBrowser({ track, onInserts, statzOk = true, tall = false }) {
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [msg, setMsg] = useState("");
@@ -48,7 +48,7 @@ export default function FxChainBrowser({ track, onInserts, statzOk = true }) {
         <input type="range" min={0} max={100} step={5} value={statzOk ? pct : 100} disabled={!statzOk} aria-label="Chain amount" onChange={(e) => setPct(Number(e.target.value))} />
         <span className="text-white/55">you can still change each effect after</span>
       </label>
-      <ul className="max-h-48 space-y-1 overflow-y-auto" aria-label="FX chains">
+      <ul className={tall ? "space-y-1" : "max-h-48 space-y-1 overflow-y-auto"} aria-label="FX chains">
         {list.slice(0, shown).map((s, i, a) => (
           <li key={s.key}>
             {(i === 0 || a[i - 1].group !== s.group) && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-mcz-gold">{s.group}</p>}

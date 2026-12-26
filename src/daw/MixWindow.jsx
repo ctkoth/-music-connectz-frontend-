@@ -11,6 +11,7 @@ import EqBands from "../components/EqBands.jsx";
 import { reads } from "./automation.js";
 import { StatzSample, useStatzTrial } from "../components/StatzSample.jsx";
 import TonePicker, { useTonePresets } from "./TonePresets.jsx";
+import FxRack from "./FxRack.jsx";
 import InsertEditor from "./InsertEditor.jsx";
 import { RackContext } from "./rackContext.js";
 
@@ -44,7 +45,7 @@ function Meter({ db }) {
 
 // The effect editor lives in InsertEditor.jsx: the Mix window and the track's FX list open the same one.
 
-function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "", readInsert, own = "", session = null, movedNow }) {
+function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onTrack, onInserts, master, auto = {}, tones, bands, onClone, cloneWhy, vca = 0, group = "", readInsert, own = "", session = null, movedNow, onRack }) {
   const [open, setOpen] = useState(null);
   const pick = useRef(null);
   // The plugin-grade effects (PLUGINS[k].statz) are StatZ's or the sample's to ADD; one already on the track plays.
@@ -62,7 +63,7 @@ function Strip({ name, color, gain, pan, mute, solo, invert, inserts, meter, onT
       {!master && (
         <>
           {tones && <TonePicker tones={tones} inserts={inserts} onApply={onInserts} trackName={name} statzOk={fxOk} />}
-          <p className="uppercase tracking-wider text-white/55">Inserts</p>
+          <button type="button" onClick={onRack} className="rounded border border-mcz-cyan/50 px-1 py-0.5 font-bold text-white hover:bg-mcz-cyan/15" aria-label={`Open the FX rack for ${name}`}>FX rack{inserts.length ? ` · ${inserts.length}` : ""}</button>
           {inserts.map((ins) => (
             <div key={ins.id}>
               <div className="flex items-center gap-1 rounded bg-white/10 px-1 py-0.5">
@@ -148,11 +149,15 @@ function VcaStrip({ group, db, members, onVca }) {
   );
 }
 
-export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, onVca, onSoloMode, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy }) {
+export default function MixWindow({ session, daw, playing, onTrack, onInserts, onMaster, onVca, onSoloMode, writeAuto, onWriteAuto, autoMode = "latch", onAutoMode, autoAllowed = false, bands, onClone, cloneWhy, onPlay, onCommitFx, recording }) {
+  const [rack, setRack] = useState(null), racked = session.tracks.find((t) => t.id === rack);
+  const { s: trial } = useStatzTrial();
   const meters = useMeters(daw, playing);
   const tones = useTonePresets();
   return (
     <div className="space-y-2">
+      {racked && <FxRack track={racked} tracks={session.tracks} session={session} daw={daw} bands={bands} tones={tones} statzOk={!!(trial?.is_statz || trial?.active)} playing={playing} onPlay={onPlay}
+                         recording={recording} onInserts={onInserts} onSwitch={setRack} onCommitFx={onCommitFx} onClose={() => setRack(null)} />}
       {onWriteAuto && !autoAllowed && (
         <div className="rounded-lg border border-white/10 p-2 text-[11px]" data-tour="daw-automation">
           <StatzSample what="Writing automation (ride a fader and keep the move)" />
@@ -201,7 +206,7 @@ export default function MixWindow({ session, daw, playing, onTrack, onInserts, o
           <Strip key={t.id} name={t.name} color={t.color} gain={t.gain} vca={vcaDb(session, t)} group={t.group} pan={t.pan} mute={t.mute} solo={t.solo} invert={t.invert} inserts={t.inserts}
                  auto={{ volume: reads(t, "volume"), pan: reads(t, "pan") }} tones={tones} bands={bands} readInsert={daw.readInsert} own={t.id} session={session} movedNow={daw.movedNow}
                  meter={meters[t.id]} onTrack={(patch) => onTrack(t.id, patch)} onInserts={(list) => onInserts(t.id, list)}
-                 onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
+                 onRack={() => setRack(t.id)} onClone={onClone ? () => onClone(t.id) : null} cloneWhy={cloneWhy ? () => cloneWhy(t.id) : null} />
         ))}
         {onVca && vcaGroups(session).map((g) => (
           <VcaStrip key={`vca-${g}`} group={g} db={session.vca?.[g] || 0} members={session.tracks.filter((t) => t.group === g).map((t) => t.name)} onVca={onVca} />
