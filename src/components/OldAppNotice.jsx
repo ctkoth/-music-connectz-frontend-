@@ -23,8 +23,8 @@ export default function OldAppNotice() {
     } catch { setSaid(await copyText(APK) ? "Link copied. Paste it into Chrome to download it." : "Open musicconnectz.net in Chrome and download the Android app."); }
   };
   return (
-    <div role="status" className="border-b border-mcz-gold/40 bg-mcz-gold/10 px-3 py-2 text-xs text-white/85">
-      <p>🎙️ Your app needs an update to record. The new one uses your phone's mic, or a mixer or interface plugged into it. Your account and sessions stay.</p>
+    <div role="status" className="mb-4 rounded-xl border border-mcz-gold/40 bg-mcz-gold/10 px-3 py-2 text-xs text-white/85">
+      <p>🎙️ Your app needs an update to record. The new one uses your phone's mic, or a mixer or interface plugged into it. Your account stays, and so does everything kept on it.</p>
       <p className="mt-1 flex flex-wrap items-center gap-3">
         <button type="button" className="re-btn !w-auto px-3 !py-1" onClick={get}>Get the new app · free</button>
         <button type="button" className="text-white/60 underline" onClick={() => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* asked again next time */ } setGone(true); }}>Later</button>

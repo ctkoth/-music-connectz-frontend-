@@ -2297,8 +2297,10 @@ export default function Workspace({ workflow }) {
       </div>
 
       <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
-        <span className="text-emerald-300">Free.</span> Everything runs on your device: your session is kept in this browser on this device, and nothing is
-        uploaded until you press Save to FileZ or turn on Open on my other devices (which keeps this one session on your account){storage?.storage_free_mb != null ? <> (counts against your storage — {storage.storage_free_mb} MB free)</> : " (counts against your storage)"}.
+        <span className="text-emerald-300">Free.</span> Everything runs on your device, and your session is kept in this browser.{" "}
+        {autoAccount
+          ? <>It is also kept on your account as you work, so it opens on your other devices. Its sounds use your storage{storage?.storage_free_mb != null ? ` (${storage.storage_free_mb} MB free)` : ""}. Untick "Keep everything on my account" to stop that for new sessions.</>
+          : <>Nothing is uploaded until you press Save to FileZ or Open on my other devices, which use your storage{storage?.storage_free_mb != null ? ` (${storage.storage_free_mb} MB free)` : ""}.</>}{" "}
         Use headphones when you record, so the playback doesn't get into the mic.
       </p>
       {note && <p className="text-[11px] text-white/60">🔌 {note}</p>}

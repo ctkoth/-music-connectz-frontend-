@@ -209,9 +209,17 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           IMG="system-images;android-34;google_apis;x86_64"
           yes | sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
+          # avdmanager and the emulator otherwise look for it in different folders on this runner.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
           nohup emulator -avd t -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          EMU=$!; up=""
+          for i in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { up=1; break; }
+            kill -0 $EMU 2>/dev/null || break
+            sleep 4
+          done
+          [ -n "$up" ] || { echo "Android did not start"; tail -60 emu.log; exit 1; }
           node tools/apk_mic_check.mjs MusicConnectZ.apk
       - uses: actions/upload-artifact@v4
         if: always()

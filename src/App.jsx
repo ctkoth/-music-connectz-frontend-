@@ -746,16 +746,16 @@ const TAB_ABOUT = {
   groupz: "👥 GroupZ — your own private lists. FriendZ and FanZ follow who follows whom, PartnerZ is earned by finishing collabs together, Blocked is the real block, and Custom is yours to make.",
   bugz: "🐞 BugZ — submit a bug as a post. Admins mark it In Progress or Squashed (Squashed rewards 200 SpinaZ).",
   dawz: "🎛️ DawZ — eight DAWs on one engine. A built one opens; the rest take your vote for which gets built next.",
-  intuition: "💭 Intuition — a songwriter's DAW on your own device, Logic-style: pick a key and a chord progression, stack pad, keys, bass and arp on it, set the tempo by tapping, add the Smart Drummer, then record over it, mix with the built-in effects and bounce a WAV. Free — nothing is uploaded until you save.",
-  formulawon: "🚦 FormulaWon — the beginner's DAW on your own device, GarageBand-style: a Smart Drummer plays in six styles (you set how busy and how hard), you send it to a track, then record over it, mix with the built-in effects and bounce a WAV. Free — nothing is uploaded until you save.",
-  witchcraft: "🔮 Witchcraft — a loop-first DAW on your own device, Mixcraft-style: pick drums, chords, keys, bass and arps in your key and tempo, stack them on tracks, open MIDI, record over it, mix and bounce a WAV. Free — nothing is uploaded until you save.",
-  studiodragon: "🐉 Studio Dragon — a one-window DAW on your own device, Studio One-style: the arrangement and the mixer together, a browser of effects, tones and loops you drag onto tracks, and a song map of sections you drag into a new order with the music inside them. Free — nothing is uploaded until you save a bounce.",
+  intuition: "💭 Intuition — a songwriter's DAW on your own device, Logic-style: pick a key and a chord progression, stack pad, keys, bass and arp on it, set the tempo by tapping, add the Smart Drummer, then record over it, mix with the built-in effects and bounce a WAV. Free — kept on your device and your account.",
+  formulawon: "🚦 FormulaWon — the beginner's DAW on your own device, GarageBand-style: a Smart Drummer plays in six styles (you set how busy and how hard), you send it to a track, then record over it, mix with the built-in effects and bounce a WAV. Free — kept on your device and your account.",
+  witchcraft: "🔮 Witchcraft — a loop-first DAW on your own device, Mixcraft-style: pick drums, chords, keys, bass and arps in your key and tempo, stack them on tracks, open MIDI, record over it, mix and bounce a WAV. Free — kept on your device and your account.",
+  studiodragon: "🐉 Studio Dragon — a one-window DAW on your own device, Studio One-style: the arrangement and the mixer together, a browser of effects, tones and loops you drag onto tracks, and a song map of sections you drag into a new order with the music inside them. Free — kept on your device and your account.",
   trumptoupee: "🤵🏼‍♂️ Trump Toupee — a modern DAW on your own device, Bitwig-style: record, edit, MIDI, mix and bounce, with automation drawn on any track.",
   cleanconnectz: "🧹 Clean ConnectZ — free space on your device by a target percent or size from a folder you pick; you see what is taking the space, music sessions are kept whole, and you untick any file before anything is deleted. Finds duplicates too. Every plan; your plan sets how many ways of choosing what goes are open.",
   settingz: "⚙️ Settings — one door to every control that sets how the app behaves: who sees what, sound, 18+ verification, your plan and your profile.",
-  azrael: "☠️ Azrael — a lean DAW on your own device, Reaper-style: set every shortcut yourself, pick a skin, record, edit, open MIDI, mix and bounce a WAV. Free — nothing is uploaded until you save.",
-  fruitymobius: "🍑 Fruity Möbius — a pattern-first DAW on your own device, FL Studio-style: tap beats into a 16-step Channel Rack with built-in drums, 808 and pluck, clone patterns, send them to the Playlist, mix with the built-in effects and bounce a WAV. Free — nothing is uploaded until you save.",
-  arsenal: "⚔️ Arsenal — a multitrack DAW on your own device, Pro Tools-style: record takes onto tracks, keep every take in playlists, edit in Slip, Grid or Shuffle, mix with built-in EQ, compressor, delay and reverb, and bounce a WAV. Free — nothing is uploaded until you save.",
+  azrael: "☠️ Azrael — a lean DAW on your own device, Reaper-style: set every shortcut yourself, pick a skin, record, edit, open MIDI, mix and bounce a WAV. Free — kept on your device and your account.",
+  fruitymobius: "🍑 Fruity Möbius — a pattern-first DAW on your own device, FL Studio-style: tap beats into a 16-step Channel Rack with built-in drums, 808 and pluck, clone patterns, send them to the Playlist, mix with the built-in effects and bounce a WAV. Free — kept on your device and your account.",
+  arsenal: "⚔️ Arsenal — a multitrack DAW on your own device, Pro Tools-style: record takes onto tracks, keep every take in playlists, edit in Slip, Grid or Shuffle, mix with built-in EQ, compressor, delay and reverb, and bounce a WAV. Free — kept on your device and your account.",
   funnelz: "📊 FunnelZ — owner-only. The join funnel measured: landing → trial → register, real events and real unique visitors.",
   intelligencez: "🧠 IntelligenceZ — every AI app in one place: what each one is, whether it is switched on, and what a run costs before you open it, with your newest pieces from all of them one tap away.",
   sentenceconnectz: "✍️ Sentence ConnectZ — resumes, cover letters, lyrics, poems, bios, posts and essays, written by AI from what you tell it. It says whose voice a piece is in before you press Write, and a resume only ever contains what you gave it.",
@@ -1026,7 +1026,6 @@ function Home() {
         <header className="sticky top-[var(--mcz-addr,0px)] z-50 border-b border-white/10 bg-mcz-bg/80 backdrop-blur">
         <ReturnBar />
         <UpdateNotice />
-        <OldAppNotice />
         <div
           className="mx-auto flex max-w-4xl flex-wrap items-center gap-y-1 gap-x-1 px-3 py-3 min-[430px]:gap-2 min-[430px]:px-4 sm:gap-3"
           style={{ boxShadow: "0 1px 0 rgba(168,85,247,0.15)" }}
@@ -1119,6 +1118,7 @@ function Home() {
       {/* A playing track adds its bar (and a compact bar is smaller) above the dock, so the bottom of whatever is
           open — an editor's last tools, a form's save button — stays reachable instead of sitting under it. */}
       <main className={`${DAW_TABS.has(tab) ? "max-w-none" : "mx-auto max-w-4xl"} px-4 pt-5 ${nowPlaying.track ? (npCompact ? "pb-60 sm:pb-52" : "pb-72 sm:pb-64") : "pb-52 sm:pb-40"}`}>
+        <OldAppNotice />
         <p className="mb-4 text-xs text-white/60">
           Signed in as <span className="text-white/80" data-ugc="true">{user?.username}</span>
         </p>

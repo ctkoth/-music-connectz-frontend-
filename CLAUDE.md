@@ -4990,3 +4990,20 @@ Backend first (its CLAUDE.md has the rules, and what the old one gave away). `ap
   only for gates `/ladders/` does not carry; never add a count to it.
 - **A session that loses an old modulator says so once** (`stillMods`), because settings in `STILL` stopped taking one.
 - **"Take back" in FunnelZ** asks first, sends the exact figure on the button, and shows the server's new list whatever happened.
+
+## The Android app can record, and every DAW opens on your recent sessions (Dec 26, 2026)
+
+- **The APK never could record.** Capacitor's manifest asks Android for the internet only, and Android refuses a permission the manifest never named
+  without asking anybody, so the mic, a mixer and the camera were all refused. The workflow adds them now and reads them back **from the built APK**.
+  An app already installed can't fix itself: `androidApp()` tells an old one by its user agent (`MCZApp/2`, capacitor.config.json) and `OldAppNotice` says so.
+- **Run the APK workflow by hand on a branch to try a change**: it builds, then opens the app on an emulated Android, answers Android's question and records
+  through the page (`tools/apk_mic_check.mjs`). Only `main` publishes. **Not covered: a real mixer** (an emulator has no USB port) and stereo through one.
+- **Open a microphone with `openInput` (`inputChoice.js`), never `getUserMedia` directly**, except a call. The rule is `inputPick.js`: what was asked for, then what this
+  device was set to, then on Android a plugged-in USB input, then the system's. Names are blank until a mic has been allowed once, so the first open may be swapped.
+  A plugged-in input is opened without voice processing, which on Android can send it back to the phone's own mic.
+- **An input id means nothing on another device.** The choice lives in `mcz_input` on the device; a session that names an input that isn't here uses this device's.
+- **`RecentSessions` is on top of every DAW and of DawZ**: all DAWs, every device, last used first. Opening is not an edit: `opened` is its own stamp, `asOpened` stops the
+  autosave and the account copy from running because something was only opened. `noteSession` changes what is noted about a session without writing its arrangement
+  back; the account copy used to do that at the end of an upload, over any edit made meanwhile.
+- **Anything fixed at the bottom on a phone sits at `bottom-[136px] sm:bottom-24`** or it covers the dock. The app's address bar is `fixed` with a spacer: `#root` is one screen
+  tall, so a sticky bar in it lets go after one screen.
