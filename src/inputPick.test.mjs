@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelWord, isPlugged, namesKnown, pickInput, pluggedInput } from "./inputPick.js";
+import { bluetoothInput, channelWord, isBluetooth, isPlugged, namesKnown, pickInput, pluggedInput } from "./inputPick.js";
 
 const d = (deviceId, label) => ({ kind: "audioinput", deviceId, label });
 // What Chrome on Android names its inputs.
@@ -43,3 +43,18 @@ test("an unplugged favourite falls back and says so", () => {
 });
 
 test("channels in words", () => { assert.deepEqual([2, 1, 8, undefined].map(channelWord), ["stereo", "mono", "8 channels", ""]); });
+
+test("a Bluetooth headset is used once it was turned on, after a mixer, and never by itself", () => {
+  const HEAD = [...PHONE, d("bt", "Bluetooth headset")], on = { id: "", label: "", bt: true };
+  for (const yes of ["Bluetooth headset", "Corey's AirPods Pro", "Headset (Galaxy Buds2 Hands-Free)"]) assert.equal(isBluetooth(yes), true, yes);
+  for (const no of ["", "USB audio", "Speakerphone", "Wired headset", "Headset earpiece"]) assert.equal(isBluetooth(no), false, no);
+  assert.equal(isPlugged("Bluetooth headset"), false);
+  assert.equal(bluetoothInput(PHONE), null);
+  assert.equal(pickInput({ devices: HEAD, android: true }).why, "system");
+  assert.deepEqual(pickInput({ devices: HEAD, saved: on, android: true }), { id: "bt", label: "Bluetooth headset", why: "bluetooth", gone: false });
+  assert.equal(pickInput({ devices: [...HEAD, d("usb", "USB audio")], saved: on, android: true }).id, "usb");
+  // Switched off or out of range: the phone's own, and nothing is said to be missing.
+  assert.deepEqual(pickInput({ devices: PHONE, saved: on, android: true }), { id: "", label: "", why: "system", gone: false });
+  // Picked by name from the list, it stays picked even with a mixer there.
+  assert.equal(pickInput({ devices: [...HEAD, d("usb", "USB audio")], saved: { id: "bt", label: "Bluetooth headset" }, android: true }).id, "bt");
+});

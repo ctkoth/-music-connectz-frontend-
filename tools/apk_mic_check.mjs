@@ -22,9 +22,22 @@ check("it opens and stays open", adb("shell", `pidof ${PKG} || true`).trim() !==
 
 const [device] = await _android.devices();
 await device.screenshot({ path: "shot1.png" });
-const view = await device.webView({ pkg: PKG }, { timeout: 60000 });
-const page = await view.page();
-await page.waitForLoadState("domcontentloaded");
+const openPage = async () => {
+  const p = await (await device.webView({ pkg: PKG }, { timeout: 60000 })).page();
+  await p.waitForLoadState("domcontentloaded");
+  return p;
+};
+// Android's own dialog, answered as a person would.
+const pressAllow = async () => {
+  for (let i = 0; i < 8; i += 1) {
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
+    const m = /resource-id="[^"]*permission_allow_(foreground_only_)?button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(adb("shell", "cat", "/sdcard/ui.xml"));
+    if (m) { adb("shell", "input", "tap", String((+m[2] + +m[4]) / 2 | 0), String((+m[3] + +m[5]) / 2 | 0)); return true; }
+    await wait(1000);
+  }
+  return false;
+};
+let page = await openPage();
 console.log("page:", page.url());
 check("it says which version it is", await page.evaluate(() => /MCZApp\/2/.test(navigator.userAgent)));
 
@@ -45,20 +58,42 @@ const asked = page.evaluate(async () => {
 }).catch((e) => ({ error: e.message }));
 await wait(3000);
 await device.screenshot({ path: "shot2.png" });
-let pressed = "";
-for (let i = 0; i < 8 && !pressed; i += 1) {
-  adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
-  const ui = adb("shell", "cat", "/sdcard/ui.xml");
-  const m = /resource-id="[^"]*permission_allow_(foreground_only_)?button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(ui);
-  if (m) { adb("shell", "input", "tap", String((+m[2] + +m[4]) / 2 | 0), String((+m[3] + +m[5]) / 2 | 0)); pressed = "allow"; } else await wait(1000);
-}
-check("Android asked for the microphone", pressed === "allow");
+check("Android asked for the microphone", await pressAllow());
 const got = await Promise.race([asked, wait(20000).then(() => ({ error: "no answer in 20 s" }))]);
 console.log(JSON.stringify(got, null, 1));
 check("the page got the microphone", !got.error, got.error || got.label);
 check("sound arrived", (got.seconds || 0) > 1, `${(got.seconds || 0).toFixed(1)} s in 3 s`);
 check("the inputs are named", (got.after || []).some(Boolean), (got.after || []).join(", "));
 check("it is still open", adb("shell", `pidof ${PKG} || true`).trim() !== "");
+
+// A Bluetooth headset's mic (BluetoothMicPlugin). There is no headset here; what is covered is Android's question, the app opening
+// itself again, and the microphone still working after it.
+const bt = (what) => page.evaluate((w) => window.Capacitor.nativePromise("BluetoothMic", w, {}), what);
+const was = await bt("state");
+check("Bluetooth mics start off", was.allowed === false && was.restart === false && was.connected === false, JSON.stringify(was));
+const answer = bt("allow").catch((e) => ({ error: e.message }));
+await wait(2000);
+await device.screenshot({ path: "shot3.png" });
+check("Android asked about nearby devices", await pressAllow());
+const said = await Promise.race([answer, wait(15000).then(() => ({ error: "no answer in 15 s" }))]);
+check("the app heard yes, and says it must open again", said.allowed === true && said.restart === true, JSON.stringify(said));
+const pid = adb("shell", `pidof ${PKG} || true`).trim();
+bt("restart").catch(() => { /* the page is gone, which is the point */ });
+await wait(15000);
+const pid2 = adb("shell", `pidof ${PKG} || true`).trim();
+check("it opened itself again", !!pid2 && pid2 !== pid, `${pid} -> ${pid2 || "closed"}`);
+await device.screenshot({ path: "shot4.png" });
+page = await openPage();
+const now = await bt("state");
+check("Bluetooth mics are on and nothing is left to do", now.allowed === true && now.restart === false, JSON.stringify(now));
+const again = await Promise.race([page.evaluate(async () => {
+  const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const names = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput").map((d) => d.label);
+  s.getTracks().forEach((t) => t.stop());
+  return { names };
+}).catch((e) => ({ error: e.message })), wait(20000).then(() => ({ error: "no answer in 20 s" }))]);
+check("the microphone still opens", !again.error, again.error || again.names.join(", "));
+console.log(adb("logcat", "-d").split("\n").filter((l) => /cr_media|BluetoothMic/.test(l)).slice(-25).join("\n"));
 const crash = adb("logcat", "-d", "-b", "crash").split("\n").filter((l) => l.includes(PKG));
 check("nothing crashed", !crash.length, crash.slice(0, 3).join(" | "));
 await device.close();

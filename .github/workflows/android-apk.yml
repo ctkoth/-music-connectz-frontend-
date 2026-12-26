@@ -102,18 +102,19 @@ jobs:
           python3 - <<'PY'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
-          names = ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"]
+          names = ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA", "BLUETOOTH_CONNECT"]
           add = "".join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
+          # A Bluetooth headset's mic: the line above from Android 12, this one before it.
+          add += '    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />\n'
           add += "".join(f'    <uses-feature android:name="{f}" android:required="false" />\n'
-                         for f in ["android.hardware.microphone", "android.hardware.usb.host", "android.hardware.camera", "android.hardware.camera.autofocus"])
+                         for f in ["android.hardware.microphone", "android.hardware.usb.host", "android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.bluetooth"])
           assert "RECORD_AUDIO" not in s, "the template asks for the microphone itself now: drop this step"
           open(p, "w").write(s.replace("</manifest>", add + "</manifest>", 1))
           PY
-          for n in RECORD_AUDIO MODIFY_AUDIO_SETTINGS CAMERA; do grep -q "permission.$n" android/app/src/main/AndroidManifest.xml || { echo "::error::$n is missing"; exit 1; }; done
+          for n in RECORD_AUDIO MODIFY_AUDIO_SETTINGS CAMERA BLUETOOTH_CONNECT; do grep -q "permission.$n" android/app/src/main/AndroidManifest.xml || { echo "::error::$n is missing"; exit 1; }; done
 
-      # A native watchdog for a page that never draws — see the file's header.
-      - name: Install the MainActivity override
-        run: cp android-overrides/MainActivity.java android/app/src/main/java/net/musicconnectz/app/MainActivity.java
+      - name: Install our own native code
+        run: cp android-overrides/MainActivity.java android-overrides/BluetoothMicPlugin.java android/app/src/main/java/net/musicconnectz/app/
 
       - name: Generate app icon + splash from the logo
         run: npx --yes @capacitor/assets generate --android --iconBackgroundColor "#07060d" --splashBackgroundColor "#07060d" || echo "asset gen skipped"
@@ -159,7 +160,7 @@ jobs:
           "$APKSIGNER" verify --print-certs MusicConnectZ.apk | grep -i "SHA-256"
           # Read back from the APK itself, not from the file that was edited on the way to it.
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions MusicConnectZ.apk | tee perms.txt
-          grep -q "android.permission.RECORD_AUDIO" perms.txt || { echo "::error::the APK can't use the microphone"; exit 1; }
+          for n in RECORD_AUDIO BLUETOOTH_CONNECT; do grep -q "android.permission.$n" perms.txt || { echo "::error::$n is not in the APK"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4
         with:

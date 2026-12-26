@@ -1,10 +1,13 @@
 // Opening the input the member means, the same way in every recorder. The rule is inputPick.js; the choice is kept on this device
 // only (`mcz_input`), because an input's id means nothing on another one.
-import { namesKnown, pickInput } from "./inputPick.js";
+import { isBluetooth, namesKnown, pickInput } from "./inputPick.js";
 
 const KEY = "mcz_input";
 export const savedInput = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && typeof v.id === "string" ? v : null; } catch { return null; } };
 export const saveInput = (id, label = "") => { try { if (id) localStorage.setItem(KEY, JSON.stringify({ id, label })); else localStorage.removeItem(KEY); } catch { /* storage blocked: this visit only */ } };
+
+/** Use the headset's mic whenever one is connected. Set by turning Bluetooth mics on, and dropped by picking anything else. */
+export const preferBluetooth = () => { try { localStorage.setItem(KEY, JSON.stringify({ id: "", label: "", bt: true })); } catch { /* storage blocked: it can still be picked from the list */ } };
 
 export const onAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || "");
 
@@ -17,6 +20,28 @@ export const inputs = () => Promise.race([
 export const whichInput = (devices, asked = "") => pickInput({ devices, asked, saved: savedInput(), android: onAndroid() });
 
 const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+// A headset's mic is a phone-call mic, and on Android it is the call path that leads to it. Asked for as music, the phone may answer
+// with its own mic instead. So this one alone keeps the call's echo cancelling; the other two would only thin the voice further.
+const CALL = { echoCancellation: true, noiseSuppression: false, autoGainControl: false };
+const how = (pick) => (onAndroid() && isBluetooth(pick.label) ? { ...CALL, channelCount: { ideal: 1 } } : RAW);
+
+/** A Bluetooth mic takes a second or two to connect after it opens, and gives pure silence until then. Waits for the first real
+ *  sound, so the start of a take isn't lost. Never longer than `most`: a headset that stays silent is the level bar's to show. */
+async function heard(stream, most = 3000) {
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  const c = new C();
+  try {
+    if (c.state !== "running") c.resume().catch(() => {});
+    const a = c.createAnalyser(), buf = new Float32Array(a.fftSize);
+    c.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(a);
+    for (const end = performance.now() + most; performance.now() < end;) {
+      a.getFloatTimeDomainData(buf);
+      if (buf.some((x) => x !== 0)) return;
+      await new Promise((ok) => setTimeout(ok, 60));
+    }
+  } catch { /* no way to listen in: record as it is */ } finally { c.close().catch(() => {}); }
+}
 
 /**
  * getUserMedia for the right input. `audio` is what the recorder would have asked for (true, or its own constraints), `asked` an
@@ -29,7 +54,7 @@ const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl:
 export async function openInput({ audio = true, video = false, asked = "" } = {}) {
   const ask = (pick) => {
     const base = audio && typeof audio === "object" ? audio : {};
-    const a = pick.id ? { ...base, ...RAW, deviceId: { exact: pick.id } } : audio;
+    const a = pick.id ? { ...base, ...how(pick), deviceId: { exact: pick.id } } : audio;
     return navigator.mediaDevices.getUserMedia({ audio: a, ...(video ? { video } : {}) });
   };
   const before = await inputs();
@@ -49,6 +74,7 @@ export async function openInput({ audio = true, video = false, asked = "" } = {}
       } catch { stream = await ask({ id: "" }); pick = { id: "", label: "", why: "system", gone: false }; }
     }
   }
+  if (onAndroid() && isBluetooth(pick.label)) await heard(stream);
   stream.mczInput = pick;
   return stream;
 }

@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Volume2 } from "lucide-react";
 import { onAndroid, saveInput, savedInput, whichInput } from "../inputChoice.js";
-import { channelWord, pluggedInput } from "../inputPick.js";
+import { bluetoothInput, channelWord, isBluetooth, pluggedInput } from "../inputPick.js";
+import BluetoothMic from "../components/BluetoothMic.jsx";
 import { FLOOR_DB, LATENCY_MODES, holdPeak, latencyMs, levelAdvice, levelFromSamples, meterPos, outputNameFor } from "./audioIO.js";
 
 const TONE = { clip: "bg-red-500", hot: "bg-amber-400", good: "bg-emerald-400", low: "bg-sky-400", silent: "bg-white/30" };
@@ -116,7 +117,7 @@ export default function AudioSettings({ daw, onUseInput }) {
     if (on) start(dev);
   };
   const a = levelAdvice(lvl.held, lvl.clipped);
-  const android = onAndroid(), plug = pluggedInput(inputs);
+  const android = onAndroid(), plug = pluggedInput(inputs), head = bluetoothInput(inputs), used = whichInput(inputs, input);
   return (
     <details ref={box} className="basis-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs" data-tour="daw-audio-settings">
       <summary className="cursor-pointer font-semibold text-white"><Volume2 size={12} className="mr-1 inline" />🎙️ Input &amp; 🎧 output: choose your mic and speakers, check levels</summary>
@@ -131,6 +132,8 @@ export default function AudioSettings({ daw, onUseInput }) {
           <button type="button" className="re-btn !w-auto px-2 !py-1" onClick={list}>Look again</button>
           <span className="text-white/60">{plug ? `🔌 ${plug.label} is plugged in${whichInput(inputs).id === plug.deviceId ? " and will be used" : ""}. ` : ""}Output is the 🎧 menu beside the transport.</span>
         </div>
+        {head && isBluetooth(used.label) && <p className="text-mcz-gold">🎧 {used.label} will record. That is phone-call quality, and it hears you late, so takes can sit behind the beat. For a take you want to keep, use a wired mic or a mixer.</p>}
+        <BluetoothMic disabled={on} />
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-white/60">Audio quality
             <select className="neon-input !w-auto !py-1 [color-scheme:dark]" data-nomemo="true" aria-label="Audio quality" value={mode} onChange={changeMode} title={LATENCY_MODES[mode].what}>
@@ -186,6 +189,7 @@ export default function AudioSettings({ daw, onUseInput }) {
             <li><b>Permission:</b> phone Settings, Apps, Music ConnectZ (or Chrome), Permissions, Microphone: allow it.</li>
             <li><b>Close what else is listening:</b> a call, a voice recorder, a voice assistant or another tab.</li>
             <li><b>The right input:</b> pick it above, press Check level and make a sound. The bar should move.</li>
+            <li><b>A Bluetooth headset's mic</b> in Chrome: allow "Nearby devices" too, in the same place, then close Chrome and open it again.</li>
             <li><b>A mixer:</b> it has power, its channel and main fader are up, and the lead carries data, not only charge.</li>
             <li>Then press <b>🔊 Test sound</b>. If you hear it, playback is fine.</li>
           </ol> : <ol className="mt-1 list-decimal space-y-1 pl-4 text-white/70">

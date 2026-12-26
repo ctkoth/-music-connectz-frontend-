@@ -2,26 +2,16 @@
 // record at all, and the page is the only thing that can say so. Shown there and nowhere else, and put away for a week.
 import { useState } from "react";
 import { androidApp } from "../recorder.js";
-import { appShell } from "../externalAuth.js";
-import { BUILDS } from "../downloadBuilds.js";
-import { copyText } from "../copyText.js";
+import { getNewApp } from "../getApp.js";
 
 const KEY = "mcz_oldapp_later", WEEK = 7 * 864e5;
 const later = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK; } catch { return false; } };
-const APK = BUILDS.find((b) => b.key === "android").href;
 
 export default function OldAppNotice() {
   const [gone, setGone] = useState(later);
   const [said, setSaid] = useState("");
   if (gone || androidApp() !== "old") return null;
-  // A download started inside the app goes nowhere, so it is Chrome that fetches it.
-  const get = async () => {
-    try {
-      if (appShell() !== "android") throw new Error("no browser plugin");
-      const { Browser } = await import("@capacitor/browser");
-      await Browser.open({ url: APK });
-    } catch { setSaid(await copyText(APK) ? "Link copied. Paste it into Chrome to download it." : "Open musicconnectz.net in Chrome and download the Android app."); }
-  };
+  const get = async () => setSaid(await getNewApp());
   return (
     <div role="status" className="mb-4 rounded-xl border border-mcz-gold/40 bg-mcz-gold/10 px-3 py-2 text-xs text-white/85">
       <p>🎙️ Your app needs an update to record. The new one uses your phone's mic, or a mixer or interface plugged into it. Your account stays, and so does everything kept on it.</p>
