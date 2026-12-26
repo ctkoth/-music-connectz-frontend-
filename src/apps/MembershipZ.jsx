@@ -13,6 +13,10 @@ import { playSound } from "../sound.js";
 import { IconImg } from "../IconImg.jsx";
 import PromptzDoor from "../PromptzDoor.jsx";
 import LadderTable from "../components/LadderTable.jsx";
+import MyPlan from "../components/MyPlan.jsx";
+import UpgradeOffer from "../components/UpgradeOffer.jsx";
+import { upgradeLine } from "../myPlan.js";
+import { goToSpot } from "../goto.js";
 import PlanMonth from "../components/PlanMonth.jsx";
 import SpinazPlans from "../components/SpinazPlans.jsx";
 import { goToTab } from "../goto.js";
@@ -61,6 +65,11 @@ function MembershipZInner() {
   const [mem, setMem] = useState(null);       // /membership/ — the owner's switch rides here
   const [billing, setBilling] = useState("month");
   const [reportOffer, setReportOffer] = useState(null);   // 30% off StatZ for 8 hours, after a locked song report
+  const [plan, setPlan] = useState(null);     // what I pay for, when it renews and how to stop it
+  const [up, setUp] = useState(null);         // Premium to StatZ for the difference
+  const loadUp = () => api("/api/economy/membership/upgrade/").then((d) => setUp(d.offer)).catch(() => {});
+  const loadPlan = () => api("/api/economy/membership/plan/").then(setPlan).catch(() => {});
+  const loadMe = () => api("/api/auth/me/").then((m) => { setMe(m); return m; });
   const loadMem = () => api("/api/economy/membership/").then(setMem).catch(() => {});
   useEffect(() => {
     api("/api/economy/tiers/", { auth: false })
@@ -73,13 +82,28 @@ function MembershipZInner() {
     api("/api/economy/founding/").then(setFounding).catch(() => setFounding(null));
     api("/api/economy/checkout/config/").then(setCfg).catch(() => setCfg({ stripe_enabled: false }));
     api("/api/songz/offer/").then((d) => setReportOffer(d.offer)).catch(() => {});
-    loadMem();
-    // Surface a checkout return (backend now redirects to /?checkout=…).
+    loadMem(); loadPlan(); loadUp();
+    // Surface a checkout return (backend now redirects to /?checkout=…). The plan arrives when the card company tells the
+    // server, a moment after the page does, so it is asked for until it is there rather than leaving the old one on screen.
     const q = new URLSearchParams(window.location.search);
-    if (q.get("checkout") === "success") setMsg(talk(P.membership_paid));
-    else if (q.get("checkout") === "cancel") setMsg("Checkout canceled — no charge was made.");
+    let timer = null;
+    if (q.get("checkout") === "success") {
+      const want = q.get("kind") === "premium" ? "premium" : ["founding", "statz"].includes(q.get("kind")) ? "statz" : "";
+      setMsg(want ? "Payment received. Turning your plan on…" : talk(P.membership_paid));
+      let tries = 0;
+      const ask = () => loadMe().then((m) => {
+        if (want && tierKey(m?.tier) === want) {
+          setMsg(`You're on ${want === "statz" ? "StatZ" : "Premium"}. Thank you.`);
+          window.dispatchEvent(new Event("mcz-stats-refresh")); loadPlan(); loadUp(); return;
+        }
+        if (want && ++tries < 15) timer = setTimeout(ask, 2000);
+        else if (want) setMsg("Your payment went through, but the plan hasn't switched on yet. Open this page again in a few minutes. If it still hasn't, email support@musicconnectz.net and we'll fix it.");
+      }).catch(() => {});
+      if (want) ask();
+    } else if (q.get("checkout") === "cancel") setMsg("Checkout canceled — no charge was made.");
     if (q.has("checkout")) window.history.replaceState({}, "", window.location.pathname);
-  }, []);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = tierKey(me?.tier);
   const stripeOn = !!cfg?.stripe_enabled;
@@ -94,9 +118,8 @@ function MembershipZInner() {
       setMsg("Couldn't start checkout — please try again.");
     } catch (e) {
       const m = e?.message || "";
-      if (/503|not configured/i.test(m)) setMsg("Card payments aren't switched on yet — check back soon.");
-      else if (/409|sold out/i.test(m)) setMsg("The founding offer just sold out.");
-      else setMsg("Couldn't start checkout — please try again.");
+      if (/503|not configured/i.test(m)) setMsg("Card payments aren't switched on yet. Nothing was charged.");
+      else setMsg(m || "Couldn't start checkout. Nothing was charged, so try again.");   // the server says why: already on it, sold out
     }
     setBusy("");
   }
@@ -140,11 +163,13 @@ function MembershipZInner() {
         </div>
       </header>
 
+      {msg && <p role="status" className="rounded-lg border border-mcz-ember/30 bg-mcz-ember/10 px-3 py-2 text-sm text-white/85">{msg}</p>}
+      <MyPlan plan={plan} onChange={() => Promise.all([loadPlan(), loadMe(), loadMem(), loadUp()])} />
+      {up && stripeOn && <UpgradeOffer offer={up} onOffer={setUp} refundDays={plan?.refund?.days || 10} />}
       <PlanMonth />
 
       <div data-tour="promptz-door"><PromptzDoor /></div>
 
-      {msg && <p className="rounded-lg border border-mcz-ember/30 bg-mcz-ember/10 px-3 py-2 text-sm text-white/85">{msg}</p>}
 
       {/* Founding StatZ offer — the live headline deal.
           `data-tour="membershipz-founding"` matches the target name
@@ -160,10 +185,12 @@ function MembershipZInner() {
           )}
         </div>
         <p className="text-xs text-white/60">
-          The first {founding?.limit ?? 50} members lock in {founding?.discount_pct ? `${founding.discount_pct}% off` : "the founding price"} for life. Cancel any time within 10 days for a full refund.
+          The first {founding?.limit ?? 50} members lock in {founding?.discount_pct ? `${founding.discount_pct}% off` : "the founding price"} for life. Cancel within {plan?.refund?.days || 10} days for a full refund; after that you can still cancel, without one.
         </p>
         {soldOut ? (
-          <p className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm text-white/60">The founding offer is sold out — full StatZ pricing is coming soon.</p>
+          <p className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm text-white/60">The founding seats are gone. StatZ is below at its full price.</p>
+        ) : up ? (
+          <p className="text-sm text-white/75">Your upgrade prices above already use a founding seat.</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-3">
             <button className="re-btn !w-auto flex-col !items-start gap-0 px-4 py-2" disabled={!!busy || mine === "statz"} onClick={() => buyFounding("month")}>
@@ -198,8 +225,57 @@ function MembershipZInner() {
         )}
       </div>
 
+      {/* Premium and StatZ, monthly or yearly — every figure from
+          /api/economy/tiers/. These buttons used to say "$6/mo" and "$48/yr"
+          in the markup, and StatZ at full price had no button at all. */}
+      <div className="flex items-center gap-2" role="radiogroup" aria-label="Billing">
+        {[["month", "Monthly"], ["year", "Yearly"]].map(([k, l]) => (
+          <button key={k} onClick={() => setBilling(k)} role="radio" aria-checked={billing === k}
+            className={`rounded-full border px-4 py-1.5 text-sm ${billing === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>
+            {l}{k === "year" && ladder ? <span className="ml-1 text-[10px] text-emerald-300">save up to {Math.max(saving("premium"), saving("statz"))}%</span> : null}
+          </button>
+        ))}
+      </div>
+      {reportOffer && <ReportOffer offer={reportOffer} onEnd={() => setReportOffer(null)} />}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[
+          { t: "premium", label: "Premium", Icon: Zap, tone: "text-mcz-cyan", anchor: "membershipz-premium",
+            buy: buyPremium, owned: mine !== "free", ownedMsg: mine === "premium" ? "You're on Premium. 🎉" : "You're on StatZ, which includes everything in Premium." },
+          { t: "statz", label: "StatZ", Icon: Crown, tone: "text-mcz-ember", anchor: "membershipz-statz",
+            buy: buyStatz, owned: mine === "statz", ownedMsg: "You're on StatZ. 🎉" },
+        ].map(({ t, label, Icon, tone, anchor, buy, owned, ownedMsg }) => (
+          <div key={t} className={`re-card space-y-2 ${t === mine ? "border-mcz-ember/50" : ""}`} data-tour={anchor}>
+            <span className="re-label flex items-center gap-2"><Icon size={13} className={tone} /> {label}</span>
+            <p className="text-[11px] leading-relaxed text-white/60">{TIER_BLURB[t]}</p>
+            {ladder && (
+              <p className="text-[11px] text-white/50">
+                {fmtChars(ladder[t].char_limit)} characters · {ladder[t].daily_prompts} free AI prompts a day · {fmtMb(ladder[t].upload_mb)} uploads
+              </p>
+            )}
+            {t === "statz" && up ? (
+              <button type="button" className="neon-btn-primary !w-auto px-4 py-2" onClick={() => goToSpot("membershipz", "membershipz-upgrade")}>See my upgrade price</button>
+            ) : (
+            <button className="neon-btn-primary !w-auto flex-col !items-start gap-0 px-4 py-2"
+              disabled={!!busy || owned || !ladder} onClick={() => buy(billing)}>
+              <span className="text-base font-bold">
+                {busy === `${t === "premium" ? "prem" : "statz"}_${billing}` ? "…"
+                  : ladder ? `−${money(price(t, billing))} 💵 /${billing === "year" ? "yr" : "mo"}` : "…"}
+              </span>
+              <span className="text-[10px] font-normal opacity-80">
+                {billing === "year" ? `billed yearly · ${saving(t)}% less than monthly` : "billed monthly"}
+              </span>
+            </button>
+            )}
+            {t === "statz" && !owned && !up && upgradeLine(plan) && <p className="text-xs leading-relaxed text-white/75">{upgradeLine(plan)}</p>}
+            {!owned && <p className="text-[11px] text-white/60">Cancel within {plan?.refund?.days || 10} days for a full refund. After that you can still cancel any time and keep it to the end of what you paid for.</p>}
+            {owned && <p className="flex items-center gap-1.5 text-[11px] text-emerald-300"><Lock size={11} /> {ownedMsg}</p>}
+          </div>
+        ))}
+      </div>
+      {!stripeOn && <p className="text-[11px] text-white/60">Card payments are being switched on — buttons go live once Stripe is configured.</p>}
+
       {/* The same plans, paid in 🍥 (100 🍥 = $1), with the founding discount. Priced and explained by the server. */}
-      <SpinazPlans onBought={() => { api("/api/auth/me/").then(setMe).catch(() => {}); loadMem(); api("/api/economy/founding/").then(setFounding).catch(() => {}); }} />
+      <SpinazPlans onBought={() => { loadPlan(); loadUp(); api("/api/auth/me/").then(setMe).catch(() => {}); loadMem(); api("/api/economy/founding/").then(setFounding).catch(() => {}); }} />
 
       {/* Tier comparison. Same story as the founding anchor above:
           `offerz_engine.py`'s "Compare the tiers" prompt-wall offer has
@@ -299,49 +375,6 @@ function MembershipZInner() {
           </div>
         </details>
       </div>
-
-      {/* Premium and StatZ, monthly or yearly — every figure from
-          /api/economy/tiers/. These buttons used to say "$6/mo" and "$48/yr"
-          in the markup, and StatZ at full price had no button at all. */}
-      <div className="flex items-center gap-2" role="radiogroup" aria-label="Billing">
-        {[["month", "Monthly"], ["year", "Yearly"]].map(([k, l]) => (
-          <button key={k} onClick={() => setBilling(k)} role="radio" aria-checked={billing === k}
-            className={`rounded-full border px-4 py-1.5 text-sm ${billing === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>
-            {l}{k === "year" && ladder ? <span className="ml-1 text-[10px] text-emerald-300">save up to {Math.max(saving("premium"), saving("statz"))}%</span> : null}
-          </button>
-        ))}
-      </div>
-      {reportOffer && <ReportOffer offer={reportOffer} onEnd={() => setReportOffer(null)} />}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[
-          { t: "premium", label: "Premium", Icon: Zap, tone: "text-mcz-cyan", anchor: "membershipz-premium",
-            buy: buyPremium, owned: mine !== "free", ownedMsg: mine === "premium" ? "You're on Premium. 🎉" : "You're on StatZ, which includes everything in Premium." },
-          { t: "statz", label: "StatZ", Icon: Crown, tone: "text-mcz-ember", anchor: "membershipz-statz",
-            buy: buyStatz, owned: mine === "statz", ownedMsg: "You're on StatZ. 🎉" },
-        ].map(({ t, label, Icon, tone, anchor, buy, owned, ownedMsg }) => (
-          <div key={t} className={`re-card space-y-2 ${t === mine ? "border-mcz-ember/50" : ""}`} data-tour={anchor}>
-            <span className="re-label flex items-center gap-2"><Icon size={13} className={tone} /> {label}</span>
-            <p className="text-[11px] leading-relaxed text-white/60">{TIER_BLURB[t]}</p>
-            {ladder && (
-              <p className="text-[11px] text-white/50">
-                {fmtChars(ladder[t].char_limit)} characters · {ladder[t].daily_prompts} free AI prompts a day · {fmtMb(ladder[t].upload_mb)} uploads
-              </p>
-            )}
-            <button className="neon-btn-primary !w-auto flex-col !items-start gap-0 px-4 py-2"
-              disabled={!!busy || owned || !ladder} onClick={() => buy(billing)}>
-              <span className="text-base font-bold">
-                {busy === `${t === "premium" ? "prem" : "statz"}_${billing}` ? "…"
-                  : ladder ? `−${money(price(t, billing))} 💵 /${billing === "year" ? "yr" : "mo"}` : "…"}
-              </span>
-              <span className="text-[10px] font-normal opacity-80">
-                {billing === "year" ? `billed yearly · ${saving(t)}% less than monthly` : "billed monthly · cancel any time"}
-              </span>
-            </button>
-            {owned && <p className="flex items-center gap-1.5 text-[11px] text-emerald-300"><Lock size={11} /> {ownedMsg}</p>}
-          </div>
-        ))}
-      </div>
-      {!stripeOn && <p className="text-[11px] text-white/60">Card payments are being switched on — buttons go live once Stripe is configured.</p>}
 
       {/* The owner's test switch. The server answers 403 to anybody else, and
           only sends `switchable` to the owner, so this renders for nobody else. */}

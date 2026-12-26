@@ -14,7 +14,7 @@ export const TIER_ORDER = ["free", "premium", "statz"];
 export const TIER_BLURB = {
   free: "Everything you need to be here properly — post, rate, train, get found. The ceilings are real but nothing is locked away for show.",
   premium: "The ceilings move. More room to write, more to upload, faster Energy, and the apps that need a tier to open at all.",
-  statz: "No character limit, the AI layer across every app, and the analytics that tell you what's actually working. This is the one built for people doing it for a living.",
+  statz: "No character limit, the best AI, who viewed your work, automation in every DAW, and the most releases a month. This is the one built for people doing it for a living.",
 };
 
 // [label, free, premium, statz] — a dash means the tier does not have it.
@@ -40,7 +40,7 @@ export const APP_BENEFITS = [
   },
   {
     app: "MessageZ", icon: "messagez.png",
-    free: "DM anyone on the platform, free.",
+    free: "Message people you know free. Opening a conversation with somebody new costs a little Energy, shown before you send.",
     premium: "More room a message, so a pitch fits in one instead of five.",
     statz: "No limit. Send the whole treatment.",
   },
@@ -60,7 +60,7 @@ export const APP_BENEFITS = [
     app: "LabelZ", icon: "labelz.png",
     free: "Join a label and sign to one.",
     premium: "Create and run your own — advances, terms, e-signed contracts. (An A&R Scout or Manager PersonaZ opens this too.)",
-    statz: "Same, with the analytics to actually run a roster.",
+    statz: "The same.",
   },
   {
     app: "CallZ", icon: "callz.png",

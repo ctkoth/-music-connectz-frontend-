@@ -5057,3 +5057,12 @@ Corey: this is one of the biggest things we have to show people. Let them try it
 - **A list that claims "every device" says where a missing one is** ("Missing one from another device?").
 - **Every file upload goes through XHR now, watched or not** (`api.js`): `fetch` had a 150-second total, so a big file sent without a progress bar could never arrive.
 - A session of several GB of sound may be more than a phone's memory can open. Not solved.
+
+## My plan, and going up for the difference (Dec 26, 2026)
+
+Backend first (`planz.py`, `planupgrade.py`; its CLAUDE.md has the rules).
+
+- **`MyPlan.jsx`** is the top of MembershipZ: what it costs, when it renews, change the card, cancel, or get the money back inside the ten days. Each way out says what it does before it is pressed.
+- **`UpgradeOffer.jsx`** shows only when the server sends an offer. Its clock starts when the card is really on the screen (`IntersectionObserver`), never because the page loaded. When a clock runs out it asks again until the
+  server's own clock has got there, or the old price stays up and is refused.
+- While it shows, the founding and StatZ cards point at it instead of asking for a second, higher price.
