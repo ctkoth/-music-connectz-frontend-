@@ -5,6 +5,7 @@ import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToSpot, goToTab } from "../goto.js";
 import { MONEY } from "../resources.js";
+import AddMoney from "../components/AddMoney.jsx";
 
 // DistributeZ — your releases. The backend (releasez.py) has filled releases
 // from posts and collabs for a long time, and they went nowhere: a post's
@@ -14,7 +15,7 @@ import { MONEY } from "../resources.js";
 // What it says out loud, every time, because each is a place a release dies
 // quietly otherwise:
 //   * what's MISSING, before the Submit button — the server's list, by name;
-//   * how many you can still send this month, before you press it (Free: 1);
+//   * how many you can still send this month, before you press it and what one more costs;
 //   * what submitting actually does — it goes to the Music ConnectZ team, who
 //     put it out and credit RoyaltieZ. Not "it's on Spotify now".
 
@@ -25,23 +26,25 @@ const STATUS = {
   submitted: ["Sent", "border-mcz-cyan/50 text-mcz-cyan"],
 };
 
+const money = (c) => `$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
+
 function QuotaLine({ q }) {
   if (!q) return null;
-  if (q.per_month == null) return <span className="text-emerald-300">Unlimited tracks a month on your plan.</span>;
+  if (q.per_month == null) return <span className="text-emerald-300">As many tracks as you like on your plan, with no extra fee.</span>;
   return (
     <span>
       <span className={q.left ? "text-emerald-300" : "text-mcz-ember"}>{q.left} of {q.per_month}</span> track
-      {q.per_month === 1 ? "" : "s"} left to release this month.{" "}
+      {q.per_month === 1 ? "" : "s"} left to release this month.{q.extra_cents ? ` After that it's ${money(q.extra_cents)} for each one more.` : ""}{" "}
       {q.next_per_month || q.next_unlimited ? (
         <button className="re-link" onClick={() => goToSpot("membershipz", "membershipz-plans")}>
-          {q.next_unlimited ? "StatZ releases as many as you like" : `The next plan releases ${q.next_per_month} a month`}
+          {q.next_unlimited ? "StatZ releases as many as you like, with no extra fee" : `The next plan releases ${q.next_per_month} a month`}
         </button>
       ) : null}
     </span>
   );
 }
 
-function ReleaseCard({ r, quota, onChanged }) {
+function ReleaseCard({ r, quota, balance, onChanged }) {
   const [f, setF] = useState({ title: r.title, artist_name: r.artist_name, genre: r.genre,
     release_date: r.release_date, isrc: r.isrc, explicit: r.explicit, lyrics: r.lyrics });
   const [open, setOpen] = useState(r.status !== "submitted");
@@ -50,14 +53,17 @@ function ReleaseCard({ r, quota, onChanged }) {
   const locked = new Set(r.locked || []);
   const dirty = Object.keys(f).some((k) => (f[k] ?? "") !== (r[k] ?? ""));
   const sent = r.status === "submitted";
-  const canSend = r.ready && !sent && !(quota?.per_month != null && quota.left <= 0);
+  const over = quota?.per_month != null && quota.left <= 0;
+  const price = over ? quota.extra_cents || 0 : 0;      // one more than the plan includes, from the wallet
+  const short = Math.max(0, price - (balance || 0));
+  const canSend = r.ready && !sent && (!over || (price > 0 && !short));
 
   async function run(kind, fn) {
     setBusy(kind); setMsg("");
     try { await fn(); onChanged(); } catch (e) { setMsg(e.message); } finally { setBusy(""); }
   }
   const save = () => run("save", () => api(`${RELEASES}${r.id}/`, { method: "PATCH", body: f }));
-  const send = () => run("send", () => api(`${RELEASES}${r.id}/submit/`, { method: "POST", body: {} }));
+  const send = () => run("send", () => api(`${RELEASES}${r.id}/submit/`, { method: "POST", body: price ? { pay_cents: price } : {} }));
   const drop = () => window.confirm(`Delete the release “${r.title || "untitled"}”? The post stays up; this release paperwork can't be brought back.`)
     && run("drop", () => api(`${RELEASES}${r.id}/`, { method: "DELETE" }));
   const field = (k, label, props = {}) => (
@@ -114,14 +120,32 @@ function ReleaseCard({ r, quota, onChanged }) {
             {!sent && (
               <button className="neon-btn-primary !w-auto px-4 py-1.5 text-xs" disabled={!!busy || !canSend || dirty} onClick={send}
                 title={dirty ? "Save your changes first" : ""}>
-                {busy === "send" ? <Loader2 className="animate-spin" size={12} /> : <Send size={12} />} Send it — free
+                {busy === "send" ? <Loader2 className="animate-spin" size={12} /> : <Send size={12} />} {price ? <>Send it <span className="text-mcz-ember">−{money(price)} {MONEY}</span></> : "Send it — free"}
               </button>
             )}
             {!sent && <button className="text-xs text-white/55 hover:text-mcz-ember" disabled={!!busy} onClick={drop}><Trash2 size={12} className="inline" /> Drop the draft</button>}
           </div>
           {!sent && !r.ready && <p className="text-[11px] text-white/60">Send unlocks once nothing is missing.</p>}
-          {!sent && r.ready && quota?.per_month != null && quota.left <= 0 && (
-            <p className="text-[11px] text-mcz-ember">This month's Free release is used — it stays ready here for next month.</p>
+          {!sent && r.ready && over && (
+            <div className="space-y-2 text-xs leading-relaxed text-white/80" data-over>
+              <p>
+                This month's {quota.per_month} are used. {price
+                  ? `One more is ${money(price)}, taken from your wallet when you send it. Your wallet has ${money(balance || 0)}. Or it waits here, free, for next month.`
+                  : "It stays ready here for next month."}
+              </p>
+              {short > 0 && <AddMoney need={short} back="distributez" />}
+              {quota.statz && (
+                <button type="button" className="neon-btn-primary !w-auto flex-col !items-start gap-0 px-4 py-2 text-left" onClick={() => goToSpot("membershipz", quota.statz.target)}>
+                  <span className="text-base font-bold">Go up to StatZ: every release, no extra fee</span>
+                  <span className="text-xs font-normal opacity-85">
+                    −{money(quota.statz.cents)} {MONEY} {quota.statz.cents === quota.statz.then_cents ? "a month" : `first month, then ${money(quota.statz.then_cents)} a month`}
+                  </span>
+                </button>
+              )}
+              {!quota.next_unlimited && quota.next_per_month && (
+                <button type="button" className="re-link py-1" onClick={() => goToSpot("membershipz", "membershipz-premium")}>Or Premium: {quota.next_per_month} a month</button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -215,7 +239,7 @@ export default function DistributeZ() {
       <section className="space-y-2" data-tour="distributez-releases">
         <h3 className="font-semibold">Your releases {d && <span className="text-white/55">({d.releases.length})</span>}</h3>
         {d?.releases.length === 0 && <p className="text-sm text-white/55">None yet — fill one from a post below.</p>}
-        {(d?.releases || []).map((r) => <ReleaseCard key={`${r.id}-${r.status}`} r={r} quota={d.quota} onChanged={load} />)}
+        {(d?.releases || []).map((r) => <ReleaseCard key={`${r.id}-${r.status}`} r={r} quota={d.quota} balance={d.balance_cents} onChanged={load} />)}
       </section>
 
       <section className="space-y-2">

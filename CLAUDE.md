@@ -5066,3 +5066,14 @@ Backend first (`planz.py`, `planupgrade.py`; its CLAUDE.md has the rules).
 - **`UpgradeOffer.jsx`** shows only when the server sends an offer. Its clock starts when the card is really on the screen (`IntersectionObserver`), never because the page loaded. When a clock runs out it asks again until the
   server's own clock has got there, or the old price stays up and is refused.
 - While it shows, the founding and StatZ cards point at it instead of asking for a second, higher price.
+- **DistributeZ sells one more release where the month's run out**: the price is on Send, StatZ with its own price is the bigger button (`quota.statz`), and the release waits free if neither is taken.
+
+## "Make it smaller": shrinking a file before it goes up (Dec 26, 2026)
+
+`shrink.js` (what and whether, pure, tested), `shrinkMedia.js` (the work), `components/ShrinkIt.jsx`, in `MediaFields` (posts, collabs, battles, journal). On the member's device, free on every plan (Corey), no server.
+
+- **Always a press, or a box they ticked**; the original is one press away until they send. A track says to send the original if it is the master they'll release, because a release takes its audio from the post.
+- **A file over the plan's upload size can be shrunk to fit** instead of only being refused.
+- Pictures: 2560 px JPEG (WebP when see-through). Tracks: 256 kbps MP3. Video: 1080p MP4 through WebCodecs (`mediabunny`, its own chunk, MPL-2.0); a browser with no H.264 encoder writes WebM, one with no encoder at all says so.
+- Every failure keeps the original and says so, and a copy that isn't a fifth smaller is thrown away. **A video that would come out silent is refused.**
+- Driven in Chromium with real files of each kind. **Not checked:** a phone's own video (HEVC), Safari, a long video on a phone.

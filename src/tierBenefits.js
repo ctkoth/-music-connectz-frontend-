@@ -14,7 +14,7 @@ export const TIER_ORDER = ["free", "premium", "statz"];
 export const TIER_BLURB = {
   free: "Everything you need to be here properly — post, rate, train, get found. The ceilings are real but nothing is locked away for show.",
   premium: "The ceilings move. More room to write, more to upload, faster Energy, and the apps that need a tier to open at all.",
-  statz: "No character limit, the best AI, who viewed your work, automation in every DAW, and the most releases a month. This is the one built for people doing it for a living.",
+  statz: "No character limit, the best AI, who viewed your work, automation in every DAW, and every release with no extra fee. This is the one built for people doing it for a living.",
 };
 
 // [label, free, premium, statz] — a dash means the tier does not have it.
@@ -52,9 +52,9 @@ export const APP_BENEFITS = [
   },
   {
     app: "DistributeZ", icon: "distributez.png",
-    free: "Release your tracks every month — how many is in the table above.",
-    premium: "Twice as many releases a month as Free.",
-    statz: "The most releases a month of any plan.",
+    free: "Release your tracks every month, and pay for each one past the number in the table above.",
+    premium: "Twice as many releases a month as Free, and half the fee for each one past that.",
+    statz: "As many releases as you make, with no extra fee.",
   },
   {
     app: "LabelZ", icon: "labelz.png",

@@ -1,0 +1,3 @@
+Making a video smaller on your device uses Mediabunny (mediabunny 1.66.8), loaded unmodified as its own file the first time somebody does it.
+Copyright (c) Vanilagy and contributors. Source: https://github.com/Vanilagy/mediabunny
+Licensed under the Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/

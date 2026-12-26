@@ -19,6 +19,8 @@ import { mediaError, bestMime, sizeLabel, releaseRecorder } from "./recorder.js"
 import { useRecordingHold } from "./useRecordingHold.js";
 import { goToTab } from "./goto.js";
 import { openInput } from "./inputChoice.js";
+import ShrinkIt from "./components/ShrinkIt.jsx";
+import { shrinkPlan } from "./shrink.js";
 
 // One of each — the order they preview in. The tag is how each renders.
 const SLOTS = [["audio", "audio"], ["video", "video"], ["image", "img"]];
@@ -39,6 +41,8 @@ export default function MediaFields({ value, onChange, label = "The work", pictu
   // size check at all: a 500MB video attached silently, the member waited
   // out the upload, and the server refused it with a 413 at the end.
   const upload = useUploadLimit();
+  // A file over the plan's size that could still fit once it is made smaller.
+  const [big, setBig] = useState(null);        // {file, slot}
   const [localUrls, setLocalUrls] = useState({});
   const rec = useRef(null);
   const chunks = useRef([]);
@@ -86,11 +90,13 @@ export default function MediaFields({ value, onChange, label = "The work", pictu
     if (problem) {
       setMsg(problem.msg);
       setTierLimited(problem.tierLimited);
+      setBig(problem.tierLimited && shrinkPlan(file, slot) ? { file, slot } : null);
       playSound("error");
       return false;
     }
     setMsg("");
     setTierLimited(false);
+    setBig(null);
     // `secs` is only the duration of a browser RECORDING — an attached file's
     // own length isn't measured here. Clear it so a stale count from an
     // earlier take doesn't get printed under a file that has nothing to do
@@ -249,6 +255,7 @@ export default function MediaFields({ value, onChange, label = "The work", pictu
               </span>
             </p>
           )}
+          {v[`${slot}_blob`] && <ShrinkIt file={v[`${slot}_blob`]} kind={slot} onFile={(f) => attach(f, slot)} />}
         </div>
       ))}
 
@@ -267,6 +274,7 @@ export default function MediaFields({ value, onChange, label = "The work", pictu
           )}
         </p>
       )}
+      {big && <ShrinkIt file={big.file} kind={big.slot} must onFile={(f) => pickFile(f, big.slot)} />}
     </div>
   );
 }
