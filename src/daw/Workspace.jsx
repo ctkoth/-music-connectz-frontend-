@@ -43,6 +43,9 @@ import { presses, watchPresses } from "./press.js";
 import { applyNotes, fitOf, followTempo, inSongBeats, isNotes, onFit, shiftNotes, staleNotes } from "./noteClip.js";
 import { PLUGINS } from "./plugins.js";
 import CoachMix from "../components/CoachMix.jsx";
+import { PutInCollab, SharedBar } from "./SharedBar.jsx";
+import { useShared } from "./useShared.js";
+import { openShared, pull as pullShared } from "./shared.js";
 import SendToCoach from "../components/SendToCoach.jsx";
 import PartLabels from "../components/PartLabels.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
@@ -181,6 +184,8 @@ export default function Workspace({ workflow }) {
   const handed = useRef(false);                   // another screen named the session to open, so the last one isn't opened as well
   const asOpened = useRef(null);                  // the arrangement exactly as it was opened: nothing to save until it changes
   const asSent = useRef(false);                   // …and the account already has it
+  const shared = useShared(sessionId, session, (x) => x === asOpened.current);      // the open session, when it belongs to a collab
+  const setSharedRef = useRef(shared.setInfo);
   const remoteRef = useRef([]);                       // the merged picker rows, for open() to read
   const [cloudOn, setCloudOn] = useState(false);      // this session is also kept on the account
   const [cloudMsg, setCloudMsg] = useState("");
@@ -408,8 +413,13 @@ export default function Workspace({ workflow }) {
         setBusy("Bringing it from your account…");
         try { await pullSession(id); } catch (e) { throw new Error(`Couldn't bring that session from your account: ${e.message}`); }
       }
-      const row = await loadSession(id);
+      let row = await loadSession(id);
       if (!row) throw new Error("That session isn't on this device any more.");
+      if (row.shared && !asCopy) {                     // in a collab: the newest first, whoever made it
+        setBusy("Getting the newest from the collab…");
+        try { await openShared(row.shared.deal, row.shared.file, (pct) => setBusy(`Getting the newest from the collab… ${pct}%`)); row = await loadSession(id); }
+        catch (e) { setMsg(`This is the copy on this device. The collab said: ${e.message}`); }
+      }
       const raw = row.session || {};
       const still = [...new Set([...(raw.tracks || []), ...(raw.buses || [])].flatMap((x) => stillMods(x?.inserts)).concat(stillMods(raw.masterInserts)))];
       const s = cleanSession(row.session);
@@ -437,6 +447,7 @@ export default function Workspace({ workflow }) {
       } catch { past.current = []; future.current = []; }
       setCloudOn(!asCopy && !!row.cloud?.on); setOptedOut(!asCopy && !!row.cloud?.optedOut); setCloudMsg("");
       asOpened.current = asCopy ? null : s; asSent.current = !asCopy && !!row.cloud?.of && row.cloud.of === row.updated;
+      setSharedRef.current(asCopy ? null : row.shared || null);
       put(s); setSessionId(asCopy ? uid("ses") : id); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null);
     } catch (e) { if (mine === openSeq.current) setErr(e.message); } finally { if (mine === openSeq.current) setBusy(""); }
   }, [daw]);
@@ -2202,9 +2213,14 @@ export default function Workspace({ workflow }) {
     put(setSession(newSession(), { editMode: workflow.editMode || "slip" }));
     setSessionId(uid("ses")); setSelected(null); setPlayhead(0); setBounced(null); setUpload(null); setMissing(0); setMsg("");
     // A new session starts off the account. It must not inherit the copy the session before it was on.
-    setCloudOn(false); setOptedOut(false); setCloudMsg("");
+    setCloudOn(false); setOptedOut(false); setCloudMsg(""); shared.setInfo(null);
   };
   // One of the recent sessions: here if it belongs to this DAW, else in its own. The last edit to this one is kept first.
+  const openNewest = async () => {
+    if (playing) stopPlay();
+    try { await pullShared(shared.info.deal, shared.info.file, { id: sessionId, onStep: (pct) => setBusy(`Getting the newest… ${pct}%`) }); setBusy(""); await open(sessionId); }
+    catch (e) { setBusy(""); setErr(e.message); }
+  };
   const openRecent = async (r) => {
     if (recording) return;
     if (playing) stopPlay();
@@ -2349,6 +2365,7 @@ export default function Workspace({ workflow }) {
         </p>
       )}
 
+      <SharedBar s={shared} onNewest={openNewest} disabled={recording || !!busy} />
       {/* Session bar */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <input className="neon-input !w-48 !py-1.5" value={session.name} aria-label="Session name"
@@ -2356,20 +2373,23 @@ export default function Workspace({ workflow }) {
         <button type="button" className="re-btn !w-auto px-3" onClick={nameAndSave}
                 title="Kept on this device as you work. This names it and saves it right now. To keep a copy of the sound itself, bounce it and Save to FileZ.">
           💾 {session.name === "Untitled session" ? "Name & save" : "Save"}
-          {autoAccount && !cloudOn && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
-          {autoAccount && !cloudOn && <span className="ml-1 text-emerald-300">+ on any device</span>}
+          {autoAccount && !cloudOn && !optedOut && <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage</span>}
+          {autoAccount && !cloudOn && !optedOut && <span className="ml-1 text-emerald-300">+ on any device</span>}
         </button>
         <label className="flex items-center gap-1 text-emerald-200" title="Every change to a session that has sound in it is saved to your account a few seconds after you make it, so nothing is lost if this device is lost or its storage is cleared, and it opens on your other devices. Its sounds count against your storage. Take a session off the account with 'On my other devices ✓' and automatic keeping leaves it alone.">
           <input type="checkbox" checked={autoAccount} onChange={(e) => setAutoAccount(e.target.checked)} /> Keep everything on my account automatically
         </label>
-        <button type="button" className="re-btn !w-auto px-3" disabled={cloudBusy} onClick={toggleCloud} data-tour="daw-cloud"
+        {!shared.info && <PutInCollab session={session} sessionId={sessionId} disabled={isBlank(session) || recording || !!busy}
+          flush={() => { dirty.current = true; return flushNow(); }}
+          onPut={async (r) => { await refreshList(); await open(r.id); }} />}
+        {!shared.info && <button type="button" className="re-btn !w-auto px-3" disabled={cloudBusy} onClick={toggleCloud} data-tour="daw-cloud"
                 title={cloudOn ? "Stops keeping this session on your account and frees the storage its sounds used." : "Keeps this session on your account so it opens on your other devices."}>
           ☁️ {cloudBusy ? "Working…" : cloudOn ? "On my other devices ✓" : "Open on my other devices"}
           {!cloudBusy && !cloudOn && (
             <span className="ml-2 text-mcz-ember">−{mb(cloudBytes)} MB storage{storage?.storage_free_mb != null ? ` (${storage.storage_free_mb} free)` : ""}</span>
           )}
           {!cloudBusy && !cloudOn && <span className="ml-1 text-emerald-300">+ opens on any device</span>}
-        </button>
+        </button>}
         <span className="text-[11px] text-white/50" role="status">
           {savedAt ? `Saved on this device · ${new Date(savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Kept on this device as you work"}
         </span>

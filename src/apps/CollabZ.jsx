@@ -35,6 +35,7 @@ import { goToSpot, openMember } from "../goto.js";
 import { onHandoff } from "../handoff.js";
 import { hasBlobs, primaryMedia, storageNote, uploadWork } from "../uploadWork.js";
 import CollabFiles from "../CollabFiles.jsx";
+import CollabSpace from "../components/CollabSpace.jsx";
 import AdvancePay from "../components/AdvancePay.jsx";
 import { IconImg } from "../IconImg.jsx";
 import { ENERGY, MONEY, SPINAZ } from "../resources.js";
@@ -46,6 +47,8 @@ import SkillsUsed from "../SkillsUsed.jsx";
 import MentionText from "../MentionParser.jsx";
 import MemberName from "../MemberName.jsx";
 import ThoroughMark from "../components/ThoroughMark.jsx";
+import { loadLimits } from "../limits.js";
+import { coverMb, size } from "../collabSpace.js";
 import { seed, remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
 
@@ -227,6 +230,7 @@ function Deal({ deal, onAction, onRate, onDistribute, onFlash, onPatch, busy }) 
         </div>
       )}
 
+      {deal.i_am_participant && <CollabSpace dealId={deal.id} me={deal.__me} />}
       {/* v1 down, v2 up — the deal is where the work actually passes. */}
       {deal.i_am_participant && <CollabFiles dealId={deal.id} onFlash={onFlash} />}
 
@@ -363,6 +367,11 @@ export default function CollabZ() {
   const [short, setShort] = useState(null);
   // The skills the starter is bringing, and the server's price for them.
   const [skills, setSkills] = useState([]);
+  // "My plan covers this collab's files". Ticked from the start on a paid plan, because that is the plan that helps the other person.
+  const [plan, setPlan] = useState(null);
+  const [coverPick, setCoverPick] = useState(null);
+  const covers = coverPick ?? (!!plan && plan.tier !== "free");
+  useEffect(() => { loadLimits().then(setPlan).catch(() => {}); }, []);
   const [cost, setCost] = useState(null);
 
   useEffect(() => {
@@ -453,6 +462,7 @@ export default function CollabZ() {
           description: form.description.trim(),
           split_mode: form.split_mode,
           gates,
+          cover_files: covers,
           // Uploaded above, so these are hosted URLs. They used to be blanked
           // whenever a blob was present — a recorded take was captured, shown
           // back, and then silently dropped on submit.
@@ -592,6 +602,14 @@ export default function CollabZ() {
             can rate it.
           </span>
         </label>
+        {plan && (
+          <label className="flex items-start gap-2 text-[11px] text-white/70" data-tour="collabz-cover">
+            <input type="checkbox" className="mt-0.5" checked={covers} onChange={(e) => setCoverPick(e.target.checked)} />
+            <span><b className="text-white">🤝 My plan covers this collab's files.</b> Whoever you work with can send files as big as your plan takes
+              {plan.upload_mb ? ` (${size(plan.upload_mb)} each)` : ""} and never has to upgrade. Free: it uses your storage, up to {size(coverMb(plan.storage_mb))},
+              and you can change or stop it on the deal.</span>
+          </label>
+        )}
         <SkillsUsed value={skills} onChange={setSkills} label="Skills you're bringing" />
         <button className="neon-btn-primary !w-auto px-6" onClick={create}
                 disabled={busy || !form.partner.trim()

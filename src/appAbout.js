@@ -100,7 +100,7 @@ export const ABOUT = {
 
   // ---- Work with other people
   collabz: {
-    does: "Make something with other members and split what it earns. You name who is on the deal and what each person's part is worth, and the money is held until the work is delivered.",
+    does: "Make something with other members and split what it earns. You name who is on the deal and what each person's part is worth, and the money is held until the work is delivered. You can share files and music sessions on it, and only one of you needs the bigger plan.",
     gets: "A deal with a clear split, held safely until delivery.",
     cost: "Starting a deal costs a little Energy. Funding shows the amount and how many days your money is held, before the Fund button.",
     next: ["messagez", "postz", "profilez"],

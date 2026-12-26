@@ -5091,3 +5091,13 @@ address it hands to `Browser.open`; Google says `redirect_uri_mismatch` without 
 - **A list that claims "every device" says where a missing one is** ("Missing one from another device?").
 - **Every file upload goes through XHR now, watched or not** (`api.js`): `fetch` had a 150-second total, so a big file sent without a progress bar could never arrive.
 - A session of several GB of sound may be more than a phone's memory can open. Not solved.
+
+## Shared storage in CollabZ, and working on one session with somebody (Dec 26, 2026)
+
+Backend first (`collabspace.py`; its CLAUDE.md has the rules). `components/CollabSpace.jsx` in the deal, `daw/SharedBar.jsx` + `useShared.js` + `shared.js` in every DAW, words in `collabSpace.js` (tested).
+
+- **Only one person needs the bigger plan** (Corey: never make a collaborator buy anything). The box on the new-deal form starts ticked on a paid plan and says what it sets aside.
+- A shared session is an ordinary local row that also says `shared`; it stays off the member's own account, or it would be stored twice. Every reader of local sessions that sends or counts them must skip `shared`.
+- **Work that hasn't been sent is never replaced** by the newest from the collab: `openShared` and `barState` both check.
+- "The work" on a deal is the lasting record of what was delivered; this is where it is made. They are two lists on purpose.
+- Driven with a StatZ member at 1280px and a Free one at 360px. **Not checked:** two real devices, a phone holding a session of several GB, Safari.

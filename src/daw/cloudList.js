@@ -34,7 +34,7 @@ export function mergeLists(local, remote) {
 export function leftBehind(rows, skip = "") {
   const kept = rows.filter((r) => r.cloud && r.remote !== "only");
   if (kept.length && !kept.some((r) => r.there)) return [];
-  return rows.filter((r) => !r.cloud && !r.optedOut && r.sounds > 0 && r.id !== skip).map((r) => r.id);
+  return rows.filter((r) => !r.cloud && !r.shared && !r.optedOut && r.sounds > 0 && r.id !== skip).map((r) => r.id);
 }
 
 /** When a session was last opened or edited, on any device. */

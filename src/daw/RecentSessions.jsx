@@ -84,7 +84,8 @@ export default function RecentSessions({ rows, listErr, currentId = "", disabled
                   </span>
                 </span>
               </button>
-              {!r.cloud && !here && (now === r.id
+              {r.shared && <p className="text-[11px] text-white/60">🤝 Shared in a collab</p>}
+              {!r.cloud && !r.shared && !here && (now === r.id
                 ? <p role="status" className="text-[11px] text-mcz-cyan">Sending it to your account… {pct}%. Your other devices get it when it's done; if you leave, it carries on next time.</p>
                 : <>
                     <KeepButton r={r} onKept={onKept} disabled={disabled} />
