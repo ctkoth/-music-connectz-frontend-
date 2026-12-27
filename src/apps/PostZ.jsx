@@ -22,17 +22,22 @@
 // The age window is only a floor now. Rating a track also needs it to have
 // been PLAYED — the age gate stopped nobody on a post older than a minute,
 // which was every post anybody ever scrolled past. See `listen.js`.
+import EntryAttachments, { newKey } from "../components/EntryAttachments.jsx";
+import { PollEdit, PollView } from "../components/Poll.jsx";
+import PostComments from "../components/PostComments.jsx";
+import PostDrafts from "../components/PostDrafts.jsx";
+import { pollBody } from "../boardz.js";
+import { FEEDS, addOlder, agoText, feedUrl, firstTime, fromDraft, postBody, refreshTop, toLocalInput, whenText } from "../postFeed.js";
 import MediaGallery from "../components/MediaGallery.jsx";
 import { albumExtras } from "../journalMedia.js";
 import SendTo from "../components/SendTo.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
-import { Gain } from "../components/Price.jsx";
 import { useInViewTracker } from "../viewz.js";
 import ViewCount from "../components/ViewCount.jsx";
 import { celebrate } from "../celebrate.js";
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertCircle, Check as CheckIcon, Flame, Handshake, Loader2, Lock, RefreshCw,
+  AlertCircle, Check as CheckIcon, Flame, Handshake, Loader2, Lock, RefreshCw, Bookmark, BookmarkCheck, CalendarClock, ChevronDown, Search, SlidersHorizontal,
   Pencil, Pin, Send, Share2, ThumbsDown, ThumbsUp, Trash2, X as XIcon,
   Rocket,
 } from "lucide-react";
@@ -46,8 +51,7 @@ import OfferPanel from "../OfferPanel.jsx";
 import SoundCloudLibrary from "../components/SoundCloudLibrary.jsx";
 import KarmaRewards from "../KarmaRewards.jsx";
 import { asList } from "../shape.js";
-import { loadLimits, useCharLimit } from "../limits.js";
-import { canEditComment, editWindowLeft } from "../editing.js";
+import { useCharLimit } from "../limits.js";
 import CharLimit, { TierCharTable } from "../CharLimit.jsx";
 import TierUpgradePrompt from "../components/TierUpgradePrompt.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -59,11 +63,9 @@ import MemberName from "../MemberName.jsx";
 import ThoroughMark from "../components/ThoroughMark.jsx";
 import SkillsUsed from "../SkillsUsed.jsx";
 import MediaFields from "../MediaFields.jsx";
-import { hasBlobs, mediaItems, primaryMedia, storageNote, uploadWork } from "../uploadWork.js";
+import { hasBlobs, mediaItems, primaryMedia, storageNote, uploadBlob, uploadWork } from "../uploadWork.js";
 import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
 import { labelForSkill, skillQuoteLine } from "../personaSkills.js";
-import OwnerCommentFix from "../components/OwnerCommentFix.jsx";
-import { editedLabel } from "../ownerTools.js";
 import { playSound } from "../sound.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
@@ -71,7 +73,6 @@ import { goToSpot, openMember } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import ShareSheet from "../components/ShareSheet.jsx";
 import PromoteButton from "../components/PromoteButton.jsx";
-import { promoPaidLine, promoHeldLine } from "../promoz.js";
 import PromoLine from "../components/PromoLine.jsx";
 import CoachReadCard, { CoachReadSetting } from "../components/CoachReadCard.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
@@ -187,6 +188,23 @@ export default function PostZ() {
   const [justPosted, setJustPosted] = useState(false);
   const [posting, setPosting] = useState(false);
   const [work, setWork] = useState({});      // MediaFields' shape
+  const [pictures, setPictures] = useState([]);   // several, in order: more than one makes the post an album
+  const [poll, setPoll] = useState(null);
+  const [more, setMore] = useState(false);        // the parts of the composer most posts don't need
+  const [draftId, setDraftId] = useState(0);      // the draft open in the composer
+  const [at, setAt] = useState("");               // the time picked for it, as this device's clock shows it
+  const [drafts, setDrafts] = useState(null);
+  // Which feed, what is searched for, and where the next page starts (the server's own marker).
+  const [feed, setFeed] = useState("");
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  const [next, setNext] = useState(null);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const asked = useRef(0);
+  const view = useRef(0);                         // moves when the feed, order, mood or search does
+  const opened = useRef(false);                   // an older page is on screen, so a refresh keeps it
+  useEffect(() => { api("/api/economy/postz/drafts/").then(setDrafts).catch(() => {}); }, []);
+  useEffect(() => { const t = setTimeout(() => setQ(typed.trim()), 350); return () => clearTimeout(t); }, [typed]);
   const [storage, setStorage] = useState(null);
   const [cost, setCost] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -207,7 +225,8 @@ export default function PostZ() {
     // A file from FileZ arrives already hosted: its stable address goes straight into
     // the slot, so posting it uploads nothing a second time.
     const files = {};
-    for (const slot of ["audio", "video", "image"]) {
+    if (p.image_url) setPictures((l) => [...l, { key: newKey(), type: "image", title: "", url: String(p.image_url) }]);
+    for (const slot of ["audio", "video"]) {
       if (p[`${slot}_url`]) files[`${slot}_url`] = String(p[`${slot}_url`]);
     }
     if (Object.keys(files).length) setWork((w) => ({ ...w, ...files }));
@@ -247,16 +266,37 @@ export default function PostZ() {
 
   async function load({ quiet } = {}) {
     if (!quiet) setRefreshing(true);
+    const mine = ++asked.current;                 // a slow answer to an old question never lands on a new one
     try {
-      const data = await api(`/api/economy/postz/?sort=${sort}${moodFilter ? `&mood=${encodeURIComponent(moodFilter)}` : ""}`);
+      const data = await api(feedUrl({ sort, mood: moodFilter, feed, q }));
+      if (mine !== asked.current) return;
       if (data?.rating_reward) RATING_REWARD = data.rating_reward;
-      setPosts(asList(data?.posts).map(mapPost));
+      const top = asList(data?.posts).map(mapPost);
+      const keep = quiet && opened.current;
+      setPosts((cur) => (keep ? refreshTop(cur, top) : top));
+      if (!keep) { setNext(data?.next || null); opened.current = false; }
       setLoadErr("");
     } catch (e) {
-      if (posts === null) setLoadErr(e.message || "Couldn't load PostZ.");
+      if (mine === asked.current && !quiet) { setLoadErr(e.message || "Couldn't load PostZ."); setPosts((cur) => cur || []); }
     } finally {
-      setRefreshing(false);
+      if (mine === asked.current) setRefreshing(false);
     }
+  }
+
+  async function older() {
+    if (!next || olderBusy) return;
+    setOlderBusy(true);
+    const mine = view.current;
+    try {
+      const data = await api(feedUrl({ sort, mood: moodFilter, feed, q }, next));
+      // The feed was switched while this was on its way: these posts belong to the old one.
+      if (mine === view.current) {
+        opened.current = true;
+        setPosts((cur) => addOlder(cur, asList(data?.posts).map(mapPost)));
+        setNext(data?.next || null);
+      }
+    } catch (e) { flash(e.message || "Couldn't load more."); }
+    setOlderBusy(false);
   }
 
   // The price of the skills picked, quoted before the button rather than
@@ -268,46 +308,52 @@ export default function PostZ() {
   }, [skillsUsed]);
 
   useEffect(() => {
+    opened.current = false;
+    view.current += 1;
     load();
-    const t = setInterval(() => load({ quiet: true }), 30000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") load({ quiet: true }); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, moodFilter]);
+  }, [sort, moodFilter, feed, q]);
 
   const flash = (msg) => { setToast(msg); setTimeout(() => setToast(""), 3200); };
 
-  async function createPost() {
+  const something = title.trim() || description.trim() || hasBlobs(work) || mediaItems(work).length || pictures.length || poll;
+
+  // Everything picked goes up first, one at a time, and each file keeps its address as it lands: a post that fails
+  // halfway never sends the same file twice, and never goes out having quietly lost one.
+  async function readyBody() {
+    if (poll && !pollBody(poll)) throw new Error("A poll needs at least two different answers.");
+    if (hasBlobs(work) || pictures.some((p) => p.blob)) flash("Uploading…");
+    let pics = pictures;
+    for (const p of pictures) {
+      if (!p.blob) continue;
+      const up = await uploadBlob(p.blob, "image");
+      pics = pics.map((x) => (x.key === p.key ? { key: x.key, type: "image", title: x.title, url: up.url } : x));
+      setPictures(pics);
+      setStorage(up.storage);
+    }
+    const { work: hosted, storage: st } = await uploadWork(work);
+    if (st) { setStorage(st); setWork(hosted); }
     const t = title.trim();
-    if (!t || posting) return;
+    return postBody({ title, description, genre, freestyle, visibility, moods: songMoods, notMine, anonymous, gates, skills: skillsUsed, derived, poll: pollBody(poll) },
+      [...mediaItems(hosted, t), ...pics.map((p) => ({ url: p.url, type: "image", title: p.title || t, lyrics: "" }))], primaryMedia(hosted));
+  }
+
+  function clearComposer() {
+    setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setNotMine(false); setAnonymous(false); setFreestyle(false);
+    setWork({}); setPictures([]); setPoll(null); setDerived(null); setDraftId(0); setAt("");
+  }
+
+  async function createPost() {
+    if (!title.trim() || posting) return;
     setPosting(true);
     try {
-      // A recording lives in the tab as a blob: URL, which is dead the moment
-      // anybody else opens the post. Host it FIRST, and if that fails, fail the
-      // whole post — a post that quietly lost its audio is worse than no post.
-      if (hasBlobs(work)) flash("Uploading…");
-      const { work: hosted, storage: st } = await uploadWork(work);
-      if (st) setStorage(st);
-
-      const s = await api("/api/economy/postz/", {
-        method: "POST",
-        body: {
-          title: t, description: description.trim(), genre, freestyle, visibility, moods: songMoods, not_mine: notMine,
-          ...(anonymous ? { anonymous: true } : {}),
-          gates: visibility === "restricted" ? gates : {},
-          skills_used: skillsUsed,
-          ...(derived ? { derived: { id: derived.id, kind: derived.kind } } : {}),
-          // One of each: audio, video, image and script all ride together.
-          // The primary slot is what the feed plays inline; `items` carries
-          // every attachment, one per kind, and the server refuses a second of
-          // any kind unless the post is explicitly an album.
-          ...primaryMedia(hosted),
-          items: mediaItems(hosted, t),
-        },
-      });
-
+      const s = await api("/api/economy/postz/", { method: "POST", body: { ...(await readyBody()), ...(draftId ? { draft_id: draftId } : {}) } });
       playSound("post");
       setPosts((cur) => [mapPost(s), ...(cur || [])]);
-      setTitle(""); setDescription(""); setSkillsUsed([]); setSongMoods([]); setNotMine(false); setAnonymous(false); setWork({}); setDerived(null);
+      if (draftId) api("/api/economy/postz/drafts/").then(setDrafts).catch(() => {});
+      clearComposer();
       flash("Posted. Rating opens in 30s, comments in 60s.");
       setJustPosted(true);
     } catch (e) {
@@ -316,6 +362,37 @@ export default function PostZ() {
       setPosting(false);
     }
   }
+
+  // Keep it for later, with a time to go out or without one. Free: nothing is charged until it goes out.
+  async function keep(when) {
+    if (posting) return;
+    setPosting(true);
+    try {
+      const r = await api(`/api/economy/postz/drafts/${draftId ? `${draftId}/` : ""}`, {
+        method: draftId ? "PUT" : "POST",
+        body: { payload: await readyBody(), post_at: when ? new Date(when).toISOString() : null },
+      });
+      setDrafts(r);
+      clearComposer();
+      flash(r.saved.post_at ? `Scheduled. It goes out ${whenText(r.saved.post_at)}.` : "Kept in your drafts.");
+    } catch (e) {
+      flash(e.message || "Couldn't keep that. It's all still here.");
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  function openDraft(d) {
+    if (something && d.id !== draftId && !window.confirm("Open this draft? What's in the box now will be replaced.")) return;
+    const f = fromDraft(d);
+    setTitle(f.title); setDescription(f.description); if (f.genre) setGenreQuiet(f.genre);
+    setFreestyle(f.freestyle); setVisibility(f.visibility); setSongMoods(f.moods); setNotMine(f.notMine); setAnonymous(f.anonymous);
+    setGates(f.gates); setSkillsUsed(f.skills); setDerived(f.derived); setPoll(f.poll); setWork(f.work); setPictures(f.pictures);
+    setDraftId(d.id); setAt(d.post_at ? toLocalInput(d.post_at) : "");
+    goToSpot("postz", "post-compose");
+  }
+
+  const searchTag = (tag) => { setFeed(""); setTyped(`#${tag}`); setQ(`#${tag}`); document.querySelector("[data-tour='postz-find']")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   if (posts === null && !loadErr) {
     return <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading PostZ…</p>;
@@ -376,9 +453,16 @@ export default function PostZ() {
           <TierUpgradePrompt limit="char" current={description.length} userTier={user?.tier} onUpgrade={() => window.dispatchEvent(new CustomEvent("mcz-goto-tab", { detail: "membershipz" }))} />
         )}
 
+        <MediaFields value={work} onChange={setWork} label="A recording, a video or lyrics" pictures={false} />
+        {cost?.pictures_max && (
+          <EntryAttachments key={draftId || "new"} value={pictures} onChange={setPictures} cap={cost.pictures_max} noun="post" what="pictures" onPlan={false} />
+        )}
+        {storage && <p className="text-xs text-white/60">{storageNote(storage)}</p>}
+        {poll ? <PollEdit poll={poll} onChange={setPoll} rules={cost?.poll || { max: 6, option_max: 80, days: [7] }} />
+          : cost?.poll && <button type="button" className="re-link py-1 text-sm" onClick={() => setPoll({ options: ["", ""], days: 7 })}>Add a poll · free</button>}
+
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Genre" data-memo="own" className="rounded-lg border border-white/[0.08] bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mcz-ember/60"
-                  value={genre} onChange={(e) => setGenre(e.target.value)}>
+          <select aria-label="Genre" data-memo="own" className="neon-input !w-auto" value={genre} onChange={(e) => setGenre(e.target.value)}>
             {GENRE_GROUPS.map((grp) => (
               <optgroup key={grp.key} label={`${grp.emoji} ${grp.label}`}>
                 {grp.genres.map(([name, emoji]) => (
@@ -387,88 +471,61 @@ export default function PostZ() {
               </optgroup>
             ))}
           </select>
-<UsualHint field="postz.genre" value={genre} onUse={setGenre} />
+          <UsualHint field="postz.genre" value={genre} onUse={setGenre} />
           {!IN_SHELL && <GenreDetect file={work.audio_blob || work.video_blob} genre={genre} onDetect={setGenreQuiet} />}
-          {/* Any genre can be freestyled, so this is a toggle next to the
-              genre rather than an entry inside it. */}
-          <button type="button" data-tour="post-freestyle"
-                  aria-pressed={freestyle}
-                  title="Off the top, unwritten — works with any genre"
-                  onClick={() => setFreestyle((v) => !v)}
-                  className={`pill !text-[12px] ${freestyle ? "!text-mcz-gold !border-mcz-gold/60" : ""}`}>
-            🆓 Freestyle
-          </button>
-          {cost?.incognito && (
-            <label className="flex w-full items-start gap-2 text-[12px] text-white/80" data-tour="post-incognito">
-              <input type="checkbox" checked={anonymous} disabled={!cost.incognito.allowed}
-                     onChange={(e) => setAnonymous(e.target.checked)} className="mt-0.5" />
-              <span>🕶️ Post anonymously{!cost.incognito.allowed && <span className="text-mcz-ember"> — Premium</span>}.{" "}
-                <span className="text-white/55">{cost.incognito.note} Free. You can't edit it afterwards, only delete it.</span></span>
-            </label>
-          )}
-          <label className="flex w-full items-start gap-2 text-[12px] text-white/80">
-            <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} className="mt-0.5" />
-            <span>This isn't my work — I'm sharing it. <span className="text-white/55">The post says so, shows no score as yours,
-              never counts toward your scores or earns you as its author. Free. You can change this later.</span></span>
-          </label>
-          {moodCat && (
-            <div className="w-full space-y-1">
-              <div className="text-[11px] text-white/60">
-                How it feels — up to {moodCat.song_max || 3} ({songMoods.length} picked). A tag people can filter by; it never changes a rating. <span className="text-emerald-300">Free</span>
-              </div>
-              <MoodPicker cat={moodCat} selected={songMoods}
-                          onPick={(k) => setSongMoods((cur) => toggleKey(cur, k, moodCat.song_max || 3))} />
-            </div>
-          )}
-          {derived && (
-            <div className="w-full rounded-xl border border-mcz-cyan/30 bg-black/30 p-2 text-[11px] text-white/70">
-              {derived.kind === "cover" ? "🫴🏼 Cover" : "🔄 Remix"} of "{derived.title}" — credited to the original on your post.
-              {derivedTerms?.text || ""}{" "}
-              <button type="button" className="text-mcz-cyan hover:underline" onClick={() => setDerived(null)}>Post as new work instead</button>
-            </div>
-          )}
-          <div className="flex gap-1">
-            {[
-              { value: "public", label: "Public", bonus: "+25%", tip: "People who rate it earn +25% ⚡, so it draws more ratings — and it shows on leaderboards" },
-              { value: "restricted", label: "Members", bonus: "1x", tip: "Visible to members only" },
-              { value: "private", label: "Private", bonus: "1x", tip: "Just you" },
-            ].map(({ value, label, bonus, tip }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setVisibility(value)}
-                title={tip}
-                className={`pill text-[12px] ${
-                  visibility === value
-                    ? "!border-mcz-cyan !text-mcz-cyan"
-                    : "!border-white/20 !text-white/50 hover:!border-white/40"
-                } transition`}
-              >
-                {label} <span className={value === "public" ? "text-emerald-300" : "text-white/55"}>{bonus}</span>
-              </button>
+          <span className="flex flex-wrap gap-1" role="group" aria-label="Who can see it">
+            {[["public", "Everyone", "Anybody, with or without an account"], ["restricted", "Members", "Signed-in members only"], ["private", "Only me", "Nobody else, until you publish it"]].map(([value, label, tip]) => (
+              <button key={value} type="button" onClick={() => setVisibility(value)} title={tip} aria-pressed={visibility === value}
+                      className={`pill !text-xs ${visibility === value ? "!border-mcz-cyan !text-mcz-cyan" : "!text-white/70"}`}>{label}</button>
             ))}
-          </div>
-          {visibility === "restricted" && (
-            <RangeGates requirements value={gates} onChange={setGates} title="Which members can join it" />
-          )}
-          <button data-tour="post-submit" className="re-btn !w-auto px-6" onClick={createPost} disabled={posting || !title.trim()}>
-            {posting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-            {posting && hasBlobs(work) ? " Uploading…" : " Post"}
-            {/* −N ⚡ on the control itself. A price you find out by paying it
-                is not a price, it's a bill. */}
-            {cost?.cost?.amount > 0
-              ? <span className="ml-1 text-mcz-ember">−{cost.cost.amount} {ENERGY}</span>
-              : <span className="ml-1 text-emerald-300">Free</span>}
-          </button>
+          </span>
         </div>
+        {visibility === "restricted" && <RangeGates requirements value={gates} onChange={setGates} title="Which members can join it" />}
+        {derived && (
+          <div className="rounded-xl border border-mcz-cyan/30 bg-black/30 p-2 text-xs text-white/75">
+            {derived.kind === "cover" ? "🫴🏼 Cover" : "🔄 Remix"} of "{derived.title}", credited to the original on your post.{" "}
+            {derivedTerms?.text || ""}{" "}
+            <button type="button" className="text-mcz-cyan hover:underline" onClick={() => setDerived(null)}>Post as new work instead</button>
+          </div>
+        )}
 
-        {/* Record it or attach it. The same component CollabZ and BattleZ use,
-            so the three composers can't drift apart. */}
-        <MediaFields value={work} onChange={setWork} label="Audio, video, image or lyrics" />
-        {storage && <p className="text-[10px] text-white/50">{storageNote(storage)}</p>}
-        {/* 2.2 required this on every example, and it's what makes a post
-            matchable to the people who have those skills. */}
-        <SkillsUsed value={skillsUsed} onChange={setSkillsUsed} label="Skills used on this" />
+        <button type="button" className="flex w-full items-center gap-2 py-1 text-left text-sm text-white/75 hover:text-white" aria-expanded={more} onClick={() => setMore(!more)}>
+          <SlidersHorizontal size={14} /> Skills, moods and more
+          <span className="text-xs text-white/55">{[skillsUsed.length && `${skillsUsed.length} skill${skillsUsed.length === 1 ? "" : "s"}`, songMoods.length && `${songMoods.length} mood${songMoods.length === 1 ? "" : "s"}`, freestyle && "freestyle", anonymous && "anonymous", notMine && "not my work"].filter(Boolean).join(" · ")}</span>
+          <ChevronDown size={15} className={`ml-auto transition-transform ${more ? "rotate-180" : ""}`} />
+        </button>
+        {more && (
+          <div className="space-y-3">
+            {/* What makes a post findable by the people who have those skills. */}
+            <SkillsUsed value={skillsUsed} onChange={setSkillsUsed} label="Skills used on this" />
+            {moodCat && (
+              <div className="space-y-1">
+                <div className="text-xs text-white/60">
+                  How it feels, up to {moodCat.song_max || 3} ({songMoods.length} picked). People can filter by it; it never changes a rating. <span className="text-emerald-300">Free</span>
+                </div>
+                <MoodPicker cat={moodCat} selected={songMoods} onPick={(k) => setSongMoods((cur) => toggleKey(cur, k, moodCat.song_max || 3))} />
+              </div>
+            )}
+            {/* Any genre can be freestyled, so it sits beside the genre and never in its list. */}
+            <label className="flex items-start gap-2 text-sm text-white/85" data-tour="post-freestyle">
+              <input type="checkbox" checked={freestyle} onChange={(e) => setFreestyle(e.target.checked)} className="mt-1" />
+              <span>🆓 Freestyle: off the top, unwritten. Works with any genre.</span>
+            </label>
+            {cost?.incognito && (
+              <label className="flex items-start gap-2 text-sm text-white/85" data-tour="post-incognito">
+                <input type="checkbox" checked={anonymous} disabled={!cost.incognito.allowed} onChange={(e) => setAnonymous(e.target.checked)} className="mt-1" />
+                <span>🕶️ Post anonymously{!cost.incognito.allowed && <span className="text-mcz-gold"> (Premium)</span>}.{" "}
+                  <span className="text-xs text-white/60">{cost.incognito.note} Free. You can't edit it afterwards, only delete it.</span></span>
+              </label>
+            )}
+            <label className="flex items-start gap-2 text-sm text-white/85">
+              <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} className="mt-1" />
+              <span>This isn't my work, I'm sharing it. <span className="text-xs text-white/60">The post says so, shows no score as yours,
+                never counts toward your scores or earns you as its author. Free. You can change this later.</span></span>
+            </label>
+          </div>
+        )}
+
         {cost && (
           <p className="text-[10px] leading-relaxed text-white/50">
             {cost.cost.amount > 0 ? (
@@ -488,53 +545,56 @@ export default function PostZ() {
           </p>
         )}
 
-        {/* Preview of where this post can go once created */}
-        {(work.audio || work.video || work.image || description.trim()) && (
-          <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 space-y-2">
-            <p className="text-[11px] font-semibold text-emerald-300">Once posted, this can go to:</p>
-            <div className="space-y-1 text-[10px] text-white/60">
-              {work.audio && (
-                <div>🎤 <strong>SingZ Coach</strong> — Get feedback + earn ⭐ for improvement</div>
-              )}
-              {(work.audio || work.video) && (
-                <div>🎬 <strong>DirectZ</strong> — Collaborate with other producers, +10% per collaborator</div>
-              )}
-              {work.video && (
-                <div>📺 <strong>BattleZ</strong> — Compete weekly for prizes</div>
-              )}
-              {description.trim() && (
-                <div>📝 <strong>SongwriteZ</strong> — Share lyrics, earn royalties</div>
-              )}
-              {(visibility === "public" || skillsUsed.length > 0) && (
-                <div className="pt-1 border-t border-emerald-300/20 space-y-0.5">
-                  {visibility === "public" && (
-                    <div>✨ <strong>Public bonus:</strong> +25% on all earnings from this post</div>
-                  )}
-                  {skillsUsed.length > 1 && (
-                    <div>🤝 <strong>Collab bonus:</strong> +10% per team member on rated work</div>
-                  )}
-                </div>
-              )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button data-tour="post-submit" className="re-btn !w-auto px-6" onClick={createPost} disabled={posting || !title.trim()}>
+            {posting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+            {posting && (hasBlobs(work) || pictures.some((p) => p.blob)) ? " Uploading…" : " Post now"}
+            {/* The price on the control itself, before it is pressed. */}
+            {cost?.cost?.amount > 0
+              ? <span className="ml-1 text-mcz-ember">−{cost.cost.amount} {ENERGY}</span>
+              : <span className="ml-1 text-emerald-300">Free</span>}
+          </button>
+          {drafts && !at && <button type="button" className="pill inline-flex items-center gap-1.5 whitespace-nowrap !px-3 !py-2 !text-sm" disabled={posting} onClick={() => setAt(firstTime())}><CalendarClock size={14} /> Post later</button>}
+          {drafts && <button type="button" className="pill inline-flex items-center gap-1.5 whitespace-nowrap !px-3 !py-2 !text-sm" disabled={posting || !something} onClick={() => keep("")}>Save draft</button>}
+          {draftId > 0 && <button type="button" className="re-link py-2 text-sm" onClick={clearComposer}>Close the draft</button>}
+        </div>
+        {drafts && at && (
+          <div className="space-y-2 rounded-xl border border-mcz-cyan/30 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-sm text-white/80">Goes out{" "}
+                <input type="datetime-local" className="neon-input !w-auto text-sm" value={at} min={toLocalInput(now + drafts.window.min_minutes * 60000)}
+                       max={toLocalInput(now + drafts.window.max_days * 86400000)} onChange={(e) => setAt(e.target.value)} />
+              </label>
+              <button type="button" className="re-btn !w-auto px-4" disabled={posting || !title.trim() || !at} onClick={() => keep(at)}>Schedule it · free</button>
+              <button type="button" className="re-link py-2 text-sm" onClick={() => setAt("")}>No time</button>
             </div>
+            <p className="text-xs text-white/60">Your own time. {drafts.limit != null && `${drafts.used} of ${drafts.limit} waiting on your plan. `}{drafts.note}</p>
           </div>
         )}
-
-        <p className="text-[11px] leading-relaxed text-white/55">
-          Rating unlocks <span className="text-white/70">30s</span> after posting (other members only) ·
-          comments unlock <span className="text-white/70">60s</span> after.
+        {something && !title.trim() && <p className="text-xs text-mcz-gold">It needs a title before it can go out.</p>}
+        <p className="text-xs text-white/60">
+          Other members can rate it 30 seconds after it's up and comment after 60.
           {rewardLine() && <> Raters earn <span className="text-emerald-300">{rewardLine()}</span>.</>}
         </p>
-        {visibility === "public" && (
-          <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[11px] leading-relaxed text-emerald-300/90">
-            📊 <strong>Public visibility bonus:</strong> You'll earn <span className="text-emerald-300">+25% 🍥</span> on all
-            rewards from this post and appear on the leaderboards for real earnings proof.
-          </div>
-        )}
         <CharLimit cl={cl} value={description} />
         <TierCharTable current={cl.tier} />
       </div>
 
-      <div className="flex gap-2">
+      {drafts && <PostDrafts data={drafts} onData={setDrafts} onOpen={openDraft} openId={draftId}
+                             onPosted={(p) => { setPosts((cur) => [mapPost(p), ...(cur || [])]); flash("Posted."); }} />}
+
+      <div className="flex flex-wrap items-center gap-2" data-tour="postz-find">
+        <span className="flex gap-1" role="group" aria-label="Whose posts">
+          {FEEDS.map(([k, label]) => (
+            <button key={k || "all"} aria-pressed={feed === k} className={`pill ${feed === k ? "pill-on" : ""}`} onClick={() => setFeed(k)}>{label}</button>
+          ))}
+        </span>
+        <label className="relative min-w-[12rem] flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" aria-hidden />
+          <input type="search" className="neon-input !pl-9" placeholder="Search posts, @name or #tag" aria-label="Search posts" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
         {SORTS.map(([k, label]) => (
           <button key={k} className={`pill ${sort === k ? "pill-on" : ""}`} onClick={() => setSort(k)}>
             {label}
@@ -565,12 +625,11 @@ export default function PostZ() {
       )}
 
       {posts?.length === 0 && !loadErr && (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center space-y-3">
-          <p className="text-sm text-white/75">Welcome to your feed!</p>
-          <p className="text-xs text-white/50">Follow members you want to hear from, or explore SkillZ drills to build your voice.</p>
-          <div className="flex gap-2 justify-center pt-2">
-            <a href="#" onClick={(e) => { e.preventDefault(); dispatchEvent(new CustomEvent('mcz-goto-tab', { detail: 'skillz' })); }} className="neon-btn-primary text-xs px-4 py-2">Try SkillZ</a>
-          </div>
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/75">
+          {q || moodFilter ? <p>No post matches that.</p>
+            : feed === "following" ? <><p>Nobody you follow has posted yet.</p><button className="re-link py-1" onClick={() => setFeed("")}>See everyone's posts</button></>
+              : feed === "saved" ? <p>Nothing saved yet. Press the bookmark on a post and it waits here. Only you can see it.</p>
+                : <p>No posts yet. Yours can be the first.</p>}
         </div>
       )}
 
@@ -578,8 +637,9 @@ export default function PostZ() {
         {(posts || []).map((p) => (
           <PostCard key={p.id} post={p} now={now} charLimit={charLimit} onFlash={flash}
             onDerive={(d) => { setDerived(d); setTitle((t) => t || `${d.kind === "cover" ? "Cover" : "Remix"}: ${d.title}`.slice(0, 160)); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                    isOwner={isOwner} onChanged={replacePost} />
+                    isOwner={isOwner} onChanged={replacePost} onTag={searchTag} />
         ))}
+        {next && <button className="re-btn re-btn-gold !w-auto px-5" disabled={olderBusy} onClick={older}>{olderBusy && <Loader2 size={14} className="animate-spin" />} Show older posts</button>}
       </div>
       </div>
 
@@ -591,7 +651,7 @@ export default function PostZ() {
   );
 }
 
-function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive }) {
+function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive, onTag }) {
   const talk = useSay();
   const { opening, openIn } = usePostDoors(post, onFlash);
   const { user } = useAuth();
@@ -616,23 +676,10 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
   const [eTitle, setETitle] = useState(post.title);
   const [eDesc, setEDesc] = useState(post.description || "");
   const [eWork, setEWork] = useState({});
-  const [commentDraft, setCommentDraft] = useState("");
-  // A comment of mine being edited in place: { id, draft }. `editWindow` is the
-  // server's edit_unlock_sec for this viewer's tier. Null until /limits/
-  // answers, and nothing is offered on a window nobody served.
-  const [editingComment, setEditingComment] = useState(null);
-  const [editWindow, setEditWindow] = useState(null);
-  useEffect(() => {
-    loadLimits().then((d) => setEditWindow(d?.edit_unlock_sec ?? null)).catch(() => {});
-  }, []);
   const [ratingVisibility, setRatingVisibility] = useState("restricted");
   // Why, in the listener's own words — optional. The performer reads it next to the AI's reasons.
   const [ratingReason, setRatingReason] = useState("");
-  const draft = useRef("");
   const item = `post:${post.id}`;
-
-  // Track comment char state for showing upgrade prompt
-  const commentCharState = commentDraft.length > charLimit * 0.9 ? "near" : "ok";
 
   // What the SERVER credited, never what the player counted — it clamps each
   // heartbeat to the wall clock, so an optimistic local total would promise an
@@ -642,41 +689,37 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
   const loadSocial = () => api(`/api/economy/social/?item=${encodeURIComponent(item)}`)
     .then(setSocial).catch(() => setSocial(null));
 
-  // Vote on a comment. The response carries the whole social payload back, so
-  // the counts on screen are the server's rather than a local guess — the same
-  // rule the rating control follows, and it matters more here because the
-  // reward is capped and the client must never claim a ⚡ that wasn't paid.
-  const voteComment = async (c, value) => {
-    try {
-      const next = await api("/api/economy/social/react/", {
-        method: "POST", body: { item, comment_id: c.id, value },
-      });
-      setSocial(next);
-      // `onFlash`, not `flash` — inside PostCard the toast arrives as a prop,
-      // and the bare name is the undefined-identifier bug this repo already
-      // shipped once on the Record button. esbuild resolves neither.
-      if (next?.voted?.energy) onFlash(`+${next.voted.energy} ${ENERGY} for voting`);
-      else if (next?.voted?.capped) onFlash("That's today's voting ⚡ — the vote still counts.");
-    } catch (e) {
-      onFlash(e.message || "That vote didn't go through.");
-    }
-  };
-
   const loadProgression = () => api(`/api/economy/postz/${post.id}/progression/`)
     .then(setProgression).catch(() => setProgression(null));
 
+  // Asked when the card is nearly on screen. Every card asking at once was two requests a post before anybody scrolled.
+  const cardRef = useRef(null);
   useEffect(() => {
-    loadSocial();
-    loadProgression();
+    const ask = () => { loadSocial(); loadProgression(); };
+    if (typeof IntersectionObserver === "undefined") { ask(); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: "600px" });
+    io.observe(cardRef.current);
+    return () => io.disconnect();
     /* eslint-disable-next-line */
   }, [post.id]);
+
+  async function savePost() {
+    const want = !post.saved;
+    try {
+      const r = await api(`/api/economy/postz/${post.id}/save/`, { method: "POST", body: { saved: want } });
+      onChanged(post.id, { ...post, age_sec: (Date.now() - post.localCreated) / 1000, saved: r.saved });
+      onFlash(r.saved ? "Saved. It's under Saved, and only you can see that." : "Taken out of Saved.");
+    } catch (e) { onFlash(e.message || "Couldn't save that."); }
+  }
+  const votePoll = (choice) => api(`/api/economy/postz/${post.id}/poll/`, { method: "POST", body: { choice } })
+    .then((poll) => onChanged(post.id, { ...post, age_sec: (Date.now() - post.localCreated) / 1000, poll }))
+    .catch((e) => onFlash(e.message || "That vote didn't go through."));
 
   const ageSec = Math.max(0, Math.floor((now - post.localCreated) / 1000));
   const rateLeft = Math.max(0, (post.rate_unlock_sec ?? 30) - ageSec);
   const commentLeft = Math.max(0, (post.comment_unlock_sec ?? 60) - ageSec);
   const canRate = rateLeft === 0 && !post.mine;
-  const canComment = commentLeft === 0;
-  const relTime = ageSec < 60 ? `${ageSec}s ago` : `${Math.floor(ageSec / 60)}m ago`;
+  const relTime = agoText(ageSec, now);
 
   // Share opens the sheet: who can open it (the author's visibility always
   // wins), the +5 ⚡ stated up front, and every way out. It used to copy a link
@@ -798,50 +841,6 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
   }
 
 
-  // Save an edit to my own comment. The server re-checks the owner and the
-  // window; its refusal reaches the screen as the server sent it.
-  async function saveCommentEdit() {
-    const ed = editingComment;
-    if (!ed) return;
-    const body = ed.draft.trim();
-    if (!body) return onFlash("A comment can't be empty. Nothing was saved.");
-    try {
-      setSocial(await api("/api/economy/social/comment/", {
-        method: "POST", body: { item, body, comment_id: ed.id },
-      }));
-      setEditingComment(null);
-      onFlash("Comment saved.");
-    } catch (e) {
-      const msg = e.message || "Couldn't save that comment.";
-      onFlash(msg);
-      // Window closed while it was open: the draft cannot be saved any more,
-      // so close the editor and show the comment as it now stands.
-      if (/edit_window_passed/.test(msg)) { setEditingComment(null); loadSocial(); }
-    }
-  }
-
-  async function comment() {
-    const body = commentDraft.trim();
-    if (!body) return;
-    try {
-      const r = await api("/api/economy/social/comment/", { method: "POST", body: { item, body } });
-      setSocial(r);
-      playSound("comment");
-      setCommentDraft("");
-      draft.current = "";
-      // What the promoted post ACTUALLY paid, as the server reported it (0 / absent = nothing, say nothing).
-      const paid = promoPaidLine(r?.promo_paid);
-      const held = promoHeldLine(r?.promo_held, r?.promo_hold_minutes);
-      // A held comment is NOT a payout, so it gets no celebration: nothing has arrived yet.
-      const said = paid || held || (typeof r?.promo_why === "string" ? r.promo_why : "");
-      onFlash(talk(P.postz_commented) + (said ? ` ${said}` : ""));
-      if (paid) celebrate("spinaz", r.promo_paid, { label: "for the comment" });
-    } catch (e) {
-      onFlash(e.message || "Couldn't comment.");
-      loadSocial();
-    }
-  }
-
   // How much more of it has to be played before rating opens. Zero for a post
   // with nothing to play, which is why the server gates only audio and video —
   // a listening test on lyrics would be a wall in front of nothing.
@@ -849,12 +848,11 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
     ? Math.max(0, social.listen_required_sec - (social.listened_sec || 0))
     : 0;
 
-  const comments = asList(social?.comments);
   const myRating = social?.my_rating || 0;
   const rating = social?.rating ?? post.rating;
 
   return (
-    <div ref={seenRef} className="re-card">
+    <div ref={(el) => { seenRef.current = el; cardRef.current = el; }} className="re-card">
       {/* Wraps: on a phone your own post carries six controls here, and in one row they left the name a sliver. */}
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {post.anonymous ? (
@@ -869,7 +867,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
           <div className="truncate text-sm font-bold">
             {post.anonymous ? <span>Anonymous</span> : <MemberName username={post.author} />}
             <ThoroughMark mark={post.author_mark} />
-            {post.mine && <span className="ml-2 text-[10px] font-normal text-white/55">you</span>}
+            {post.mine && post.author !== user?.username && <span className="ml-2 text-[10px] font-normal text-white/55">you</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/55">
             <span>{relTime}</span>
@@ -960,6 +958,10 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
               <Trash2 size={15} />
             </button>
           )}
+          <button onClick={savePost} title={post.saved ? "Take out of Saved" : "Save for later"} aria-pressed={!!post.saved}
+                  className={`rounded-lg p-1.5 hover:bg-white/[0.06] ${post.saved ? "text-mcz-cyan" : "text-white/55 hover:text-mcz-cyan"}`}>
+            {post.saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+          </button>
           <button onClick={share} title="Share this post"
                   className="rounded-lg p-1.5 text-white/55 hover:bg-white/[0.06] hover:text-mcz-ember">
             <Share2 size={15} className={shared ? "text-mcz-cyan" : ""} />
@@ -1042,8 +1044,9 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
           {!post.anonymous && <ChallengeButton post={post} />}
           <PromoLine promo={post.promo} />
           {post.description && (
-            <p className="mt-1 whitespace-pre-wrap text-sm text-white/80"><MentionText text={post.description} /></p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-white/80"><MentionText text={post.description} onHashtag={onTag} /></p>
           )}
+          {post.poll && <div className="mt-3"><PollView poll={post.poll} onVote={votePoll} /></div>}
         </>
       )}
       {/* An edit by anyone other than the author is said on the post itself.
@@ -1219,132 +1222,8 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive 
         )}
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
-        <div className="re-label">Comments · {comments.length}</div>
-        {/* The gain, visible: it lived only in each vote button's hover title, which a
-            phone never shows. */}
-        {comments.length > 0 && (
-          <p className="text-[11px] text-white/55">
-            Voting on someone else's comment pays <Gain amount={1} emoji={ENERGY} />, up or down — once per comment, up to a daily cap.
-          </p>
-        )}
-        {comments.map((c) => (
-          <div key={c.id} className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
-            {editingComment?.id === c.id ? (
-              <div className="space-y-2">
-                <textarea rows={2} aria-label="Edit your comment"
-                  className="w-full resize-none rounded-lg border border-white/[0.08] bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mcz-ember/60"
-                  maxLength={charLimit ?? undefined} value={editingComment.draft}
-                  onChange={(e) => setEditingComment({ ...editingComment, draft: e.target.value })} />
-                <div className="flex items-center gap-2 text-[11px]">
-                  <button className="re-btn !w-auto px-3 text-[12px]" onClick={saveCommentEdit}>Save changes</button>
-                  <button className="pill text-[11px]" onClick={() => setEditingComment(null)}>Cancel</button>
-                  <span className="text-emerald-300/70">Free</span>
-                </div>
-              </div>
-            ) : (
-              <div>
-                {c.user === "Anonymous" ? <span className="font-semibold">Anonymous</span> : <MemberName username={c.user} bare />}
-                {/* SuperfanZ: one of this artist's top fans — the server pins them first. */}
-                {c.superfan && <span className="ml-1 text-[11px]" title={`One of @${post.author}'s SuperfanZ — counted from plays, ratings, comments and shares`}>🫶</span>}{" "}
-                <span className="text-white/80" data-ugc="true">{c.body}</span>
-                {c.edited_at && <span className="ml-1 text-[10px] text-white/30">· {editedLabel(c)}</span>}
-              </div>
-            )}
-            {/* Up and down on a comment. Both pay the voter the SAME +1 ⚡ —
-                stated on the control, before it is pressed — because paying
-                more for an upvote would be the app buying its own praise, and
-                paying only for one would leave half the signal unused.
-
-                An hour after a comment lands, its net score is what its author
-                earns. That is the blueprint's own rule ("energy equal to its
-                median rating 1 hour after it's posted") and it is why comments
-                needed a vote at all. */}
-            <div className="mt-1 flex items-center gap-2 text-[11px]">
-              <button
-                onClick={() => voteComment(c, c.my_vote === 1 ? 0 : 1)}
-                title={`+1 ${ENERGY} for voting`}
-                className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors ${
-                  c.my_vote === 1 ? "bg-emerald-400/15 text-emerald-300"
-                                  : "text-white/55 hover:bg-white/10 hover:text-white/70"}`}>
-                <ThumbsUp size={11} /> {c.up ?? 0}
-              </button>
-              <button
-                onClick={() => voteComment(c, c.my_vote === -1 ? 0 : -1)}
-                title={`+1 ${ENERGY} for voting — a downvote pays the same`}
-                className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors ${
-                  c.my_vote === -1 ? "bg-mcz-ember/15 text-mcz-ember"
-                                   : "text-white/55 hover:bg-white/10 hover:text-white/70"}`}>
-                <ThumbsDown size={11} /> {c.down ?? 0}
-              </button>
-              {!c.my_vote && (
-                <span className="text-emerald-300/70">+1 {ENERGY} either way</span>
-              )}
-              {/* What it earned once settled. `null` is "not settled yet" and
-                  0 is "settled, nobody voted it up" — different things, so
-                  they read differently. */}
-              {c.karma_energy > 0 && (
-                <span className="text-emerald-300">earned +{c.karma_energy} {ENERGY}</span>
-              )}
-              {/* Only on my own comment, and only while the server's window is
-                  open by this device's clock. Free: no cost to state. */}
-              {canEditComment(c, user?.username) && editingComment?.id !== c.id
-                && editWindowLeft(c.at, editWindow, now) > 0 && (
-                <button className="ml-auto text-white/55 hover:text-mcz-cyan"
-                        title={`Editable for ${editWindowLeft(c.at, editWindow, now)}s more`}
-                        onClick={() => setEditingComment({ id: c.id, draft: c.body })}>
-                  Edit · {editWindowLeft(c.at, editWindow, now)}s left
-                </button>
-              )}
-              {isOwner && <OwnerCommentFix id={c.id} body={c.body} onDone={loadSocial} />}
-            </div>
-          </div>
-        ))}
-        {canComment ? (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <input
-                className="w-full rounded-lg border border-white/[0.08] bg-black/40 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-mcz-ember/60"
-                placeholder="What did you like about it?"
-                maxLength={charLimit ?? undefined}
-                value={commentDraft}
-                onChange={(e) => {
-                  setCommentDraft(e.target.value);
-                  draft.current = e.target.value;
-                }}
-                onKeyDown={(e) => e.key === "Enter" && comment()}
-              />
-              <button aria-label="Send" className="re-btn !w-auto px-3" onClick={comment}><Send size={14} /></button>
-            </div>
-            {social?.comment_cost_energy != null && (
-              <p className="mt-1 text-[11px]">
-                {social.comment_cost_energy > 0
-                  ? <><span className="text-mcz-ember">−{social.comment_cost_energy} {ENERGY}</span>{" "}
-                      <span className="text-white/60">per comment — your free ones today are used. Not posted means not charged.</span></>
-                  : <span className="text-emerald-300/80">
-                      {post.mine || post.author === user?.username
-                        ? "Free on your own post."
-                        : `Free · ${social.comment_free_left} of ${social.comment_free_per_day} free comments left today`}
-                    </span>}
-              </p>
-            )}
-
-            {/* Show tier comparison when user is near comment character limit */}
-            {commentCharState === "near" && charLimit && (
-              <TierUpgradePrompt
-                limit="char"
-                current={commentDraft.length}
-                userTier={user?.tier}
-                onUpgrade={() => window.dispatchEvent(new CustomEvent("mcz-goto-tab", { detail: "membershipz" }))}
-              />
-            )}
-          </div>
-        ) : (
-          <div className="re-label flex items-center gap-1.5 !text-white/55">
-            <Lock size={12} /> <span>Comments open in <span className="text-mcz-ember">{commentLeft}s</span></span>
-          </div>
-        )}
-      </div>
+      <PostComments item={item} post={post} social={social} setSocial={setSocial} reload={loadSocial} now={now} commentLeft={commentLeft}
+                    charLimit={charLimit} user={user} isOwner={isOwner} onFlash={onFlash} onTag={onTag} />
       <div className="mt-2 flex justify-end"><ViewCount target={`post:${post.id}`} /></div>
     </div>
   );

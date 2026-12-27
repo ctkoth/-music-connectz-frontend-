@@ -10,7 +10,7 @@ export const newKey = () => `n${++nextKey}`;
 // What is on this entry: pictures picked here (several at once), and, when editing, everything it already holds. Any of
 // them can be moved or taken off. Nothing is uploaded until the entry is saved. The plan's number and the file-size cap
 // are the server's. `others` is what the recorder form below is holding, which counts toward the same number.
-export default function EntryAttachments({ value, onChange, cap, original = 0, others = 0 }) {
+export default function EntryAttachments({ value, onChange, cap, original = 0, others = 0, noun = "entry", what = "attachments", onPlan = true }) {
   const input = useRef(null);
   const upload = useUploadLimit();
   const [msg, setMsg] = useState("");
@@ -27,7 +27,7 @@ export default function EntryAttachments({ value, onChange, cap, original = 0, o
       return !p;
     });
     const { fit, left } = takeWhatFits(good, room);
-    if (left) notes.push(`${left} didn't fit: ${cap} attachments an entry on your plan.`);
+    if (left) notes.push(`${left} didn't fit: ${cap} ${what} ${noun === "entry" ? "an" : "a"} ${noun}${onPlan ? " on your plan" : ""}.`);
     setMsg(notes.join(" "));
     if (!fit.length) return;
     onChange([...value, ...fit.map((blob) => {
@@ -46,10 +46,10 @@ export default function EntryAttachments({ value, onChange, cap, original = 0, o
           <ImagePlus size={14} /> Add pictures
         </button>
         <span className="text-[11px] text-white/60">
-          Free · several at once{Number.isInteger(cap) && ` · ${value.length + others} of ${Math.max(cap, original)} attachments`}
+          Free · several at once{Number.isInteger(cap) && ` · ${value.length + others} of ${Math.max(cap, original)} ${what}`}
         </span>
       </div>
-      {room === 0 && <p className="text-[11px] text-white/60">That's all this entry can hold on your plan. Everything on it stays.</p>}
+      {room === 0 && <p className="text-[11px] text-white/60">That's all this {noun} can hold{onPlan ? " on your plan" : ""}. Everything on it stays.</p>}
       {value.length > 0 && (
         <ul className="grid grid-cols-3 gap-2">
           {value.map((a, i) => (

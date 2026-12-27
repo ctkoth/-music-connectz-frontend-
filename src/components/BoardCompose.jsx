@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Send, X } from "lucide-react";
 import { api } from "../api.js";
 import CharLimit from "../CharLimit.jsx";
+import { PollEdit } from "./Poll.jsx";
 import { useCharLimit } from "../limits.js";
 import { uploadBlob } from "../uploadWork.js";
 import { completeMention, mentionQuery, suggestPeople } from "../sondayFields.js";
@@ -44,27 +45,6 @@ export async function sendFiles(files, onChange) {
     onChange([...out]);
   }
   return out.map(({ url }) => ({ url }));
-}
-
-function Poll({ poll, onChange, rules }) {
-  const set = (i, v) => onChange({ ...poll, options: poll.options.map((o, j) => (j === i ? v : o)) });
-  return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-semibold">Poll</legend>
-      {poll.options.map((o, i) => (
-        <input key={i} className="neon-input" placeholder={`Answer ${i + 1}`} aria-label={`Answer ${i + 1}`} maxLength={rules.option_max} value={o} onChange={(e) => set(i, e.target.value)} />
-      ))}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        {poll.options.length < rules.max && <button type="button" className="re-link py-1" onClick={() => onChange({ ...poll, options: [...poll.options, ""] })}>Add an answer</button>}
-        <label className="flex items-center gap-2 text-white/75">Runs for
-          <select className="neon-input !w-auto !py-1" value={poll.days} onChange={(e) => onChange({ ...poll, days: Number(e.target.value) })}>
-            {rules.days.map((d) => <option key={d} value={d}>{d === 1 ? "1 day" : `${d} days`}</option>)}
-          </select>
-        </label>
-        <button type="button" className="re-link py-1" onClick={() => onChange(null)}>No poll</button>
-      </div>
-    </fieldset>
-  );
 }
 
 /** A new thread. `board` fixed, or null to choose one. */
@@ -109,7 +89,7 @@ export function NewThread({ boards, board = "", draft = null, meta, onDone, onCa
         </p>
       )}
       <Files files={d.files} max={meta.files_max || 4} onChange={(files) => set({ files })} onSay={setMsg} />
-      {d.poll ? <Poll poll={d.poll} rules={meta.poll} onChange={(poll) => set({ poll })} />
+      {d.poll ? <PollEdit poll={d.poll} rules={meta.poll} onChange={(poll) => set({ poll })} />
         : meta.poll && <button type="button" className="re-link py-1 text-sm" onClick={() => set({ poll: { options: ["", ""], days: 7 } })}>Add a poll</button>}
       {d.poll && !pollBody(d.poll) && d.poll.options.filter((o) => o.trim()).length > 1 && <p className="text-sm text-mcz-gold">Two of those answers are the same.</p>}
       {msg && <p role="alert" className="text-sm text-mcz-gold">{msg}</p>}

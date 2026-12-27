@@ -37,7 +37,7 @@ export default function Discover() {
       {err && <p className="text-sm text-mcz-pink">{err}</p>}
       {posts === null ? <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>
         : posts.length === 0 && !err ? (
-          <p className="text-sm text-white/60">Nothing here yet. <button className="underline" onClick={() => goToSpot("postz", "postz:composer")}>Post the first track</button></p>
+          <p className="text-sm text-white/60">Nothing here yet. <button className="underline" onClick={() => goToSpot("postz", "composer")}>Post the first track</button></p>
         ) : (
           <div className="space-y-3">
             {posts.map((p, i) => {

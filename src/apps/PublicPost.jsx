@@ -24,6 +24,8 @@ import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import CoachReadCard from "../components/CoachReadCard.jsx";
 import MentionText from "../MentionParser.jsx";
+import { PollView } from "../components/Poll.jsx";
+import SocialBar from "../components/SocialBar.jsx";
 import PostEmbeds from "../PostEmbeds.jsx";
 import { ratingTone } from "../rating.js";
 import { LOGO } from "../logo.js";
@@ -72,8 +74,10 @@ export default function PublicPost() {
           <span className="font-display text-lg font-extrabold tracking-tight">Music ConnectZ</span>
         </Link>
         <div className="flex items-center gap-4">
+          {signedIn ? <Link to="/post" className="text-sm font-semibold text-white/80 hover:text-white">Open PostZ</Link> : <>
           <Link to="/login" className="text-sm font-semibold text-white/70 hover:text-white">Sign in</Link>
           <JoinLink owner={post?.author} className="rounded-xl bg-mcz-ember px-4 py-2 text-sm font-bold text-white hover:brightness-110">Join free</JoinLink>
+          </>}
         </div>
       </header>
 
@@ -129,6 +133,11 @@ export default function PublicPost() {
             <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-white/90"><MentionText text={post.description} /></p>
           )}
 
+          {post.poll && (
+            <div className="mt-3"><PollView poll={post.poll} onVote={signedIn ? (choice) => api(`/api/economy/postz/${id}/poll/`, { method: "POST", body: { choice } })
+              .then((poll) => setPost((p) => ({ ...p, poll }))).catch((e) => window.alert(e.message)) : undefined} /></div>
+          )}
+
           {post.links?.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {post.links.map((l, i) => (
@@ -152,6 +161,8 @@ export default function PublicPost() {
           )}
           <CoachReadCard coach={post.coach} signedIn={signedIn} author={post.author} />
 
+          {/* A member gets the controls (a notice about a comment opens here); a visitor gets the way in. */}
+          {signedIn ? <div className="mt-5"><SocialBar item={`post:${id}`} canRate={post.author !== user.username} /></div> : (
           <div className="mt-5 rounded-xl border border-mcz-ember/30 bg-mcz-ember/10 p-4 text-center text-sm">
             <p className="mb-2 text-white/80">Rate this, comment, and post your own — free.</p>
             <JoinLink owner={post?.author} invite className="inline-block rounded-xl bg-mcz-ember px-5 py-2 font-bold text-white hover:brightness-110">Create your account</JoinLink>
@@ -159,6 +170,7 @@ export default function PublicPost() {
               Or <TryLink owner={post?.author} app={postCoachApp(post)} className="text-mcz-cyan hover:underline">get a take scored first</TryLink> — no account needed.
             </p>
           </div>
+          )}
         </article>
       )}
       <div className="mt-6 text-center"><ViewCount target={`post:${id}`} /></div>

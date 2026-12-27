@@ -4,8 +4,9 @@ import { ArrowDown, ArrowLeft, ArrowUp, Bell, BellOff, Bookmark, BookmarkCheck, 
 import { api } from "../api.js";
 import MemberName from "../MemberName.jsx";
 import { dayLabel, messageTime } from "../chat.js";
-import { nextVote, pollLeft, replyCount, threadUrl, withQuotes } from "../boardz.js";
+import { nextVote, replyCount, threadUrl, withQuotes } from "../boardz.js";
 import MediaGallery from "./MediaGallery.jsx";
+import { PollView } from "./Poll.jsx";
 import SendTo from "./SendTo.jsx";
 import { Reply } from "./BoardCompose.jsx";
 
@@ -31,22 +32,6 @@ export function Votes({ p, onVote }) {
     <span className="inline-flex items-center" title={p.mine ? "You can't vote on your own post" : undefined}>
       {arrow(1, ArrowUp, "Useful")}<b className="min-w-[1.5rem] text-center text-sm tabular-nums">{p.score}</b>{arrow(-1, ArrowDown, "Not useful")}
     </span>
-  );
-}
-
-function Poll({ poll, onVote }) {
-  const top = Math.max(1, ...poll.options.map((o) => o.votes || 0));
-  return (
-    <div className="space-y-2">
-      {poll.options.map((o, i) => (
-        <button key={i} type="button" disabled={poll.closed} aria-pressed={poll.mine === i} onClick={() => onVote(i)}
-                className={`relative block w-full overflow-hidden rounded-xl border px-3 py-2.5 text-left text-sm ${poll.mine === i ? "border-mcz-cyan" : "border-white/15 hover:border-white/35"}`}>
-          {poll.shown && <span aria-hidden className="absolute inset-y-0 left-0 bg-mcz-cyan/15" style={{ width: `${(100 * o.votes) / top}%` }} />}
-          <span className="relative flex justify-between gap-3"><span className="min-w-0 break-words">{poll.mine === i ? "✓ " : ""}{o.text}</span>{poll.shown && <b className="tabular-nums">{o.votes}</b>}</span>
-        </button>
-      ))}
-      <p className="text-xs text-white/60">{poll.total === 1 ? "1 vote" : `${poll.total} votes`}. {pollLeft(poll.closes_at)}. {poll.note}</p>
-    </div>
   );
 }
 
@@ -121,7 +106,7 @@ export default function BoardThread({ id, spot = 0, meta, onBack }) {
               {p.body && <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{p.body}</p>}
               {isThread && <AboutCard about={t.about} />}
               {p.items?.length > 0 && <MediaGallery items={p.items} />}
-              {isThread && t.poll && <Poll poll={t.poll} onVote={(choice) => api(`${T}${id}/poll/`, { method: "POST", body: { choice } }).then((poll) => setD((x) => ({ ...x, thread: { ...x.thread, poll } }))).catch(say)} />}
+              {isThread && t.poll && <PollView poll={t.poll} onVote={(choice) => api(`${T}${id}/poll/`, { method: "POST", body: { choice } }).then((poll) => setD((x) => ({ ...x, thread: { ...x.thread, poll } }))).catch(say)} />}
             </>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Votes p={p} onVote={vote} />

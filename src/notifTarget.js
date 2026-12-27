@@ -23,6 +23,7 @@ export function notifTarget(n) {
   // A beat sold or an offer: BeatZ, on that list.
   if (id === "beatz:sales") return { label: "See your sales", tab: "beatz", view: "mine" };
   if (id === "beatz:offers") return { label: "See the offer", tab: "beatz", view: "offers" };
+  if (id === "postz:drafts") return { label: "Open your drafts", tab: "postz", target: "postz-drafts" };
   if (id === "breathz:go") return { label: "Breathe", tab: "breathz" };
   if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
   if (/^lilith:\d+$/.test(id)) return { label: "Open Lilith", tab: "lilith" };

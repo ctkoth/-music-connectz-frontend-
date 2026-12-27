@@ -5134,3 +5134,14 @@ Backend first (`chatz.py`, `msgparts.py`). `apps/MessageZ.jsx` (list, search, in
 - `joinMessages` keeps every message once: the newest page moves on while somebody reads back.
 - A link to `/economy/parcel/` in your OWN sent campaign is plain text: it counts for, or stops it for, the person it went to.
 - Driven with two members at 320, 360 and 1280px. **Not checked:** a real phone's microphone or file picker, Safari, a long group with fifty people.
+
+## PostZ: following, search, polls, scheduled posts, several pictures, answers (Dec 27, 2026)
+
+Backend first (its CLAUDE.md has the rules). `postFeed.js` is the pure half (tested); `components/PostDrafts.jsx`, `PostComments.jsx`, `Poll.jsx` (BoardZ draws the same one).
+
+- **A card asks for its ratings and comments when it is nearly on screen**, not when it mounts. Every card asking at once was two requests a post. A browser test has to scroll to a card before looking for its comments.
+- The 30-second refresh replaces the first page and keeps older pages somebody opened. It rests while the tab is hidden.
+- **Everything that goes with a post goes up first and keeps its address as it lands** (`readyBody`), for posting, keeping and scheduling alike, so a try that fails halfway never sends a file twice.
+- More than one picture makes it an album; the composer used to take one.
+- The composer promised +25% on "all earnings" from a public post, and an app that doesn't exist. The +25% is the RATER's, for rating in public. **A benefit line is a claim about the code.**
+- `/p/<id>` gives a signed-in member the social bar, because a notice about a comment opens there. It used to ask them to create an account.
