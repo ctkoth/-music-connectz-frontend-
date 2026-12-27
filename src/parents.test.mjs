@@ -48,12 +48,12 @@ test("remembering is per app and survives unreadable storage", () => {
   assert.equal(recalledParent("singz", broken), null);
 });
 
-test("the shell draws the button above the app's intro card, and the menu takes the handed-over parent", async () => {
+test("the shell draws the button above the app's intro card, and it goes to the parent's own address", async () => {
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
   assert.ok(app.indexOf("<ParentButton tab={tab} />") > 0 && app.indexOf("<ParentButton tab={tab} />") < app.indexOf("<AppIntro tab={tab}"));
-  const menu = readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
-  assert.match(menu, /onHandoff\('toolz'/);
+  const btn = readFileSync(new URL("./components/ParentButton.jsx", import.meta.url), "utf8");
+  assert.match(btn, /navigate\(categoryPath\(parent\)\)/);
 });
 
 import fs from "node:fs";

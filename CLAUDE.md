@@ -1015,6 +1015,7 @@ member's stale tab into everybody's.
 
 Every screen is `/<slug>` (`pathFor`), ToolZ included (`/tool`). `musicconnectz.net` alone is the home page: a signed-in
 member who arrives there is moved to their screen's own address, and a stranger who opens `/tool` gets the home page.
+Each ToolZ category is `/tool/<slug>` (`categoryPaths.js`), nested because `/battle`, `/profile` and others are apps.
 `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist (an unknown path silently redirects home).
 
 ## Deploys

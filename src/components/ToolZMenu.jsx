@@ -1,10 +1,14 @@
 import { purposeOf, matchesApp } from '../appPurpose.js';
 import VersionBadge from "./VersionBadge.jsx";
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import NeedsView from './NeedsView.jsx';
 import { goToSpot } from '../goto.js';
-import { handOff, onHandoff } from '../handoff.js';
+import { handOff } from '../handoff.js';
+import { categoryAt, categoryPath } from '../categoryPaths.js';
+import { openable } from '../openable.js';
+import { slugFor } from '../tabPaths.js';
+import { usePageTitle } from '../pageTitle.js';
 import { rememberParent } from '../parents.js';
 import { presetDirectzFormat } from '../directzPreset.js';
 import { canMini, pathFor } from '../App.jsx';
@@ -229,7 +233,7 @@ function ParentTile({ categoryKey, onOpen, big }) {
   const c = CATEGORIES.find((x) => x.key === categoryKey);
   if (!c || !hasApps(categoryKey)) return null;
   return (
-    <button className={`category-card ${c.color}${big ? ' coach-card' : ''}`} onClick={() => onOpen(categoryKey)}>
+    <a className={`category-card ${c.color}${big ? ' coach-card' : ''}`} {...openable(categoryPath(categoryKey), () => onOpen(categoryKey))}>
       <IconImg icon={CATEGORY_ICON_KEY[categoryKey]} alt={c.label} className="category-icon-img" />
       {big ? (
         <div className="category-text">
@@ -237,7 +241,7 @@ function ParentTile({ categoryKey, onOpen, big }) {
           {c.desc && <div className="category-tag">{c.desc}</div>}
         </div>
       ) : <div className="category-label">{c.label}</div>}
-    </button>
+    </a>
   );
 }
 
@@ -246,7 +250,7 @@ function FeaturedSkillZ({ onOpen }) {
   if (!c) return null;
   const coaches = ['songz', ...FOCUS_COACHES].filter((k, i, all) => all.indexOf(k) === i && ['songz', 'singz', 'rapz', 'guitarz', 'drumz', 'keyz', 'bassz'].includes(k));
   return (
-    <button type="button" data-tour="home-skillz" onClick={() => onOpen(HOME_FEATURED)}
+    <a data-tour="home-skillz" {...openable(categoryPath(HOME_FEATURED), () => onOpen(HOME_FEATURED))}
             aria-label="SkillZ — every coach and its skill tree"
             className="category-card magenta"
             style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16, width: '100%', textAlign: 'left', padding: 14, marginBottom: 14 }}>
@@ -260,16 +264,26 @@ function FeaturedSkillZ({ onOpen }) {
           {coaches.map((k) => TABS_LABEL[k] || k).join(' · ')} and more →
         </span>
       </span>
-    </button>
+    </a>
   );
 }
 const TABS_LABEL = { songz: 'SongZ', singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', drumz: 'DrumZ', keyz: 'KeyZ', bassz: 'BassZ' };
 
 export default function ToolZMenu() {
   const { user } = useAuth();
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  // "← SkillZ" on an app hands over the parent it wants opened (ParentButton); only a real category is taken.
-  useEffect(() => onHandoff('toolz', (p) => { if (p?.category && TOOLZ_MENU[p.category]) setSelectedCategory(p.category); }), []);
+  // The address says which category is open (/tool/skill). Beside another app in a split the address is that app's, so
+  // the menu there keeps its own place instead of moving the whole screen.
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const addressed = pathname.split('/')[1]?.toLowerCase() === slugFor('toolz');
+  const [localCategory, setLocalCategory] = useState(null);
+  const selectedCategory = addressed ? categoryAt(pathname) : localCategory;
+  const setSelectedCategory = (key) => {
+    if (!addressed) { setLocalCategory(key); return; }
+    navigate(key ? categoryPath(key) : pathFor('toolz'));
+    window.scrollTo(0, 0);
+  };
+  usePageTitle(CATEGORIES.find((c) => c.key === selectedCategory)?.label);
   // Focus mode: the coach leads and the thirteen categories wait behind one
   // tap. They are all still here — see focus.js for why they are not offered.
   const [showMore, setShowMore] = useState(!FOCUS_MODE);
@@ -310,6 +324,9 @@ export default function ToolZMenu() {
       handleAppClick(app);
     }
   };
+
+  // A name that is no category, or one with nothing in it here (the Play app): the menu, at its own address.
+  if (selectedCategory === undefined || (selectedCategory && !hasApps(selectedCategory))) return <Navigate to={pathFor('toolz')} replace />;
 
   if (selectedCategory) {
     const apps = appsIn(selectedCategory);
@@ -477,14 +494,14 @@ export default function ToolZMenu() {
       {showMore && (
       <div className="category-grid">
         {CATEGORIES.filter((c) => hasApps(c.key)).map((category) => (
-          <button
+          <a
             key={category.key}
             className={`category-card ${category.color}`}
-            onClick={() => setSelectedCategory(category.key)}
+            {...openable(categoryPath(category.key), () => setSelectedCategory(category.key))}
           >
             <IconImg icon={CATEGORY_ICON_KEY[category.key]} alt={category.label} className="category-icon-img" />
             <div className="category-label">{category.label}</div>
-          </button>
+          </a>
         ))}
       </div>
       )}

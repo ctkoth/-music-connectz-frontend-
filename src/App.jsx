@@ -35,6 +35,7 @@ import Dock, { isStatZTier, usePickConnectZ } from "./PickConnectZ.jsx";
 import NowPlayingBar, { useNpCompact } from "./components/NowPlayingBar.jsx";
 import { useNowPlaying } from "./nowPlaying.js";
 import { usePageTitle } from "./pageTitle.js";
+import { categoryAt } from "./categoryPaths.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Tour from "./Tour.jsx";
 import LilithEarned from "./components/LilithEarned.jsx";
@@ -460,6 +461,8 @@ function TrialOrApp({ tabKey, children }) {
   }, [loading, user, wantsDoors]);
   if (user) return children;
   // A stranger who opens /tool gets the landing page, not a sign-in form.
+  // One sent a category's link lands on it after signing in.
+  if (tabKey === "toolz" && !loading && categoryAt(here.pathname)) setLanding(`${here.pathname}${here.search}`);
   if (tabKey === "toolz" && !loading) return <Navigate to={`/${here.search}${here.hash}`} replace />;
   // LookZMaxZ opens for anybody, no account and no ID check: what a logged-out visitor gets is the EXAMPLE reading (it
   // scores nobody). The real reading still needs a verified adult, and says so once they are in.
@@ -819,7 +822,8 @@ function Home() {
   // listed explicitly (so an unknown address still redirects) and an explicit
   // path has no params to read.
   const here = useLocation();
-  const slug = here.pathname.replace(/^\/+|\/+$/g, "");
+  // First part only: /tool/skill is the ToolZ tab open on a category, which the menu reads for itself.
+  const slug = here.pathname.replace(/^\/+/, "").split("/")[0];
   const [tab, setTab] = useState(null); // decided from the URL or onboarded state
   useViewTracker(tab ? `tab:${tab}` : null);
   const [infoKey, setInfoKey] = useState(null);
@@ -1542,7 +1546,7 @@ export default function App() {
       {TABS.map((t) => (
         <Route
           key={t.key}
-          path={`/${slugFor(t.key)}`}
+          path={`/${slugFor(t.key)}${t.key === "toolz" ? "/:category?" : ""}`}
           element={
             <TrialOrApp tabKey={t.key}>
               <Home />

@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
 import { parentFor, recalledParent } from "../parents.js";
-import { handOff } from "../handoff.js";
+import { categoryPath } from "../categoryPaths.js";
+import { openable } from "../openable.js";
 import { historyReach, noteMove } from "../navReach.js";
 import { IconImg } from "../IconImg.jsx";
 import { CATEGORY_ICON_KEY } from "../toolzMenuData.js";
@@ -37,8 +38,8 @@ export default function ParentButton({ tab }) {
         <ChevronRight size={18} aria-hidden="true" />
       </button>
       {parent && (
-        <button type="button" data-parent-button={parent} data-tour="parent-button"
-                onClick={() => handOff("toolz", null, { category: parent })}
+        <a data-parent-button={parent} data-tour="parent-button"
+                {...openable(categoryPath(parent), () => { navigate(categoryPath(parent)); window.scrollTo(0, 0); })}
                 title={`Up to ${parent}, the group this app is in`}
                 aria-label={`Up to ${parent}`}
                 className="inline-flex items-center gap-2 rounded-full border border-mcz-cyan/40 py-1 pl-1 pr-3 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
@@ -46,7 +47,7 @@ export default function ParentButton({ tab }) {
             ? <IconImg icon={icon} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
             : <span aria-hidden="true" className="pl-2">↑</span>}
           {parent}
-        </button>
+        </a>
       )}
     </div>
   );
