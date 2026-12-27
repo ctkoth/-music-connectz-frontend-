@@ -459,6 +459,8 @@ function TrialOrApp({ tabKey, children }) {
     return () => { on = false; };
   }, [loading, user, wantsDoors]);
   if (user) return children;
+  // A stranger who opens /tool gets the landing page, not a sign-in form.
+  if (tabKey === "toolz" && !loading) return <Navigate to={`/${here.search}${here.hash}`} replace />;
   // LookZMaxZ opens for anybody, no account and no ID check: what a logged-out visitor gets is the EXAMPLE reading (it
   // scores nobody). The real reading still needs a verified adult, and says so once they are in.
   if (tabKey === "lookmaxz" && !loading) return <LookSample />;
@@ -988,9 +990,6 @@ function Home() {
   useEffect(() => {
     const t = tabForSlug(slug);
     if (t && t.key !== tab) setTab(t.key);
-    // The home screen's address is the bare domain; an old /tool link lands
-    // here and tidies itself.
-    if (slug === "tool") goTo(navigate, "toolz", { replace: true });
   }, [slug]);
 
   // New users land on OnboardZ until they've completed it (it pays a bonus);
@@ -1000,18 +999,21 @@ function Home() {
     // An address wins over the default landing — someone opening /battle asked
     // for BattleZ, not for wherever we would have sent them.
     if (tabForSlug(slug)) return;
-    // Sent here from another tab on purpose (the logo, the arrows): honour it.
-    if (TABS.some((t) => t.key === here.state?.tab)) {
-      setTab(here.state.tab);
-      return;
-    }
-    if (new URLSearchParams(window.location.search).has("checkout")) {
-      setTab("membershipz");
-      return;
-    }
+    // Only the home page keeps the bare domain (Corey's call): whatever a member is shown from "/" moves to that
+    // screen's own address, keeping what came on it.
+    const show = (key) => {
+      setTab(key);
+      navigate({ pathname: pathFor(key), search: here.search, hash: here.hash }, { replace: true });
+    };
+    const came = new URLSearchParams(here.search);
+    if (came.has("checkout")) { show("membershipz"); return; }
+    // The ID check comes back here, and the card that reads the answer is in ProfileZ.
+    if (came.has("verify")) { show("profilez"); return; }
+    let here_still = true; // don't pull somebody back who has already gone elsewhere
     api("/api/auth/me/")
-      .then((m) => setTab(m?.onboarded ? "toolz" : "onboardz"))
-      .catch(() => setTab("toolz"));
+      .then((m) => { if (here_still) show(m?.onboarded ? "toolz" : "onboardz"); })
+      .catch(() => { if (here_still) show("toolz"); });
+    return () => { here_still = false; };
   }, []);
 
   // Gate AFTER the hooks above, never before them. `tab` starts null, so an
@@ -1054,7 +1056,7 @@ function Home() {
             </a>
           </div>
 
-          <a {...openable("/", () => { if (!inDaw) openTab("toolz"); })} className="flex shrink-0 items-center gap-2"
+          <a {...openable(pathFor("toolz"), () => { if (!inDaw) openTab("toolz"); })} className="flex shrink-0 items-center gap-2"
              title="Music ConnectZ — every app">
             <img src={LOGO} alt="Music ConnectZ" className="h-10 w-10 shrink-0 rounded-lg object-cover shadow-neon" onError={e => { e.currentTarget.src = "/mcz-logo-mark.png"; }} />
             <span className="hidden font-display text-lg font-extrabold tracking-tight sm:inline">

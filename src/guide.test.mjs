@@ -45,8 +45,8 @@ test("every guide row with a link has an icon key, and it matches the tab's own 
 });
 
 test("guide links resolve to the tab's own address, and ToolZ is the home screen", () => {
-  assert.equal(pathFor("toolz"), "/");
+  assert.equal(pathFor("toolz"), "/tool");
   for (const r of rows) {
-    if (r.tab && r.tab !== "toolz") assert.match(pathFor(r.tab), /^\/[a-z0-9]+$/, `${r.name} has a bad address`);
+    if (r.tab) assert.match(pathFor(r.tab), /^\/[a-z0-9]+$/, `${r.name} has a bad address`);
   }
 });

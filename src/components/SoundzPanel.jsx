@@ -198,7 +198,7 @@ export default function SoundzPanel({ isOpen, onClose }) {
                             {isLocked && <Lock size={16} className="text-mcz-ember mt-0.5 shrink-0" />}
                           </div>
                           {isLocked && (
-                            <a href="/settings/membership" className="text-xs text-mcz-cyan hover:underline mt-1 block">
+                            <a href="/membership" className="text-xs text-mcz-cyan hover:underline mt-1 block">
                               Reach further
                             </a>
                           )}
