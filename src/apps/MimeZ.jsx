@@ -12,13 +12,16 @@
 // are the house rules, not decoration.
 import { celebrate } from "../celebrate.js";
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Check, Loader2, Flame, Lock, Zap } from "lucide-react";
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
 import { asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
+import { tabMeta } from "../App.jsx";
 import { ENERGY } from "../resources.js";
+import { questApps, questDoor, questFor } from "../questFilter.js";
 import SkillZPanel from "../skillz/SkillZPanel.jsx";
 
 const SCOPES = [
@@ -36,7 +39,7 @@ function Bar({ done, target }) {
   );
 }
 
-function Quest({ q, onClaim, busy }) {
+function Quest({ q, onClaim, busy, door }) {
   const done = q.done >= q.target;
   return (
     <div className={`rounded-xl border p-3 ${q.claimed
@@ -84,7 +87,7 @@ function Quest({ q, onClaim, busy }) {
           // Every quest is a doorway. Landing on the control beats landing on
           // the tab and leaving somebody to hunt for it.
           <button className="pill !text-[11px] hover:!text-white"
-                  onClick={() => goToSpot(q.app, q.target_anchor)}>
+                  onClick={() => goToSpot(door, q.target_anchor)}>
             Take me there →
           </button>
         )}
@@ -119,7 +122,13 @@ export default function MimeZ() {
     } finally { setBusy(""); }
   }
 
-  const quests = asList(board?.quests);
+  // One board for every app; ?for=rapz narrows it, and a coached take then opens RapZ rather than SingZ.
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const every = asList(board?.quests);
+  const asked = new URLSearchParams(search).get("for") || "";
+  const only = every.some((q) => questFor(q, asked)) ? asked : "";
+  const quests = every.filter((q) => questFor(q, only));
 
   return (
     <div className="space-y-6">
@@ -171,7 +180,16 @@ export default function MimeZ() {
           <Loader2 className="animate-spin" size={16} /> Loading quests…
         </p>
       ) : (
-        SCOPES.map(([scope, label, note]) => {
+        <>
+        {every.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quests by app" data-tour="questz-filter">
+            {["", ...questApps(every, only)].map((k) => (
+              <button key={k} type="button" aria-pressed={only === k} onClick={() => navigate(k ? `${pathname}?for=${k}` : pathname, { replace: true })}
+                      className={`pill ${only === k ? "text-mcz-cyan ring-1 ring-mcz-cyan" : ""}`}>{k ? tabMeta(k)?.label || k : "All quests"}</button>
+            ))}
+          </div>
+        )}
+        {SCOPES.map(([scope, label, note]) => {
           const rows = quests.filter((q) => q.scope === scope);
           if (!rows.length) return null;
           return (
@@ -183,11 +201,12 @@ export default function MimeZ() {
                 <span className="text-[11px] text-white/30">{note}</span>
               </div>
               {rows.map((q) => (
-                <Quest key={q.id} q={q} onClaim={claim} busy={busy === q.id} />
+                <Quest key={q.id} q={q} onClaim={claim} busy={busy === q.id} door={questDoor(q, only)} />
               ))}
             </div>
           );
-        })
+        })}
+        </>
       )}
 
       {/* The training tree MimeZ always had — lipsync, selfie and dance — kept

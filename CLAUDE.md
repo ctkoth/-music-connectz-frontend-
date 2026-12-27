@@ -1019,7 +1019,8 @@ and opens the app itself, with the apps inside it in a row at its top (`InsideTa
 have no app of their own, so they are menu pages. `categoryPaths.js` holds it, tested.
 The pages inside an app are nested under it, because two apps
 have a Today: `/lilith/today`, `/bodie/progress`, `/group/fans`, `/message/inbox`, `/sing/streak` (`innerPages.js`, `useInnerPage.js`; a page
-is listed only if the app has it). ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
+is listed only if the app has it). The 16 rap styles are a menu above RapZ's
+Record button (`rapStyles.js`), not tabs, and there is one quest board, narrowed by `/mime?for=rapz` (`questFilter.js`). ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
 
 ## Deploys
 

@@ -18,6 +18,8 @@ import { AlertTriangle, Loader2, Mic, Play, Square, Trash2, Upload, Video } from
 import { api } from "../api.js";
 import { beatVerdict } from "../challenge.js";
 import { EmailMe, ExampleCard, JoinWall, PracticeBeat } from "../components/TrialExtras.jsx";
+import RapStyle from "../components/RapStyle.jsx";
+import { coachStyle } from "../rapStyles.js";
 import { GENRE_GROUPS, GENRES, genreLabel } from "../genres.js";
 import { useRemembered } from "../useRemembered.js";
 import GenreDetect from "../components/GenreDetect.jsx";
@@ -1552,6 +1554,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {/* Before a take exists, so nobody performs first and finds out after; once there is
           a take, the same card sits beside Send instead. */}
       {!trial && !IN_SHELL_COACH && !url && !recording && <OutOfTakes price={price} />}
+      {appKey === "rapz" && !trial && !refMode && !recording && (
+        <RapStyle value={genre} onPick={(g) => { setGenre(g); setStyle(coachStyle(g, price?.styles)); }} />
+      )}
       {/* The two things a member comes here to do are the two biggest things on the screen: a round
           record button and an upload tile of the same weight. Both are one tap from the first screen
           on a phone. Camera, attach and discard are smaller and sit beneath. On the trial, Upload leads

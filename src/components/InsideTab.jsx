@@ -3,7 +3,7 @@ import { IN_SHELL } from "../standalone.js";
 import { categoryOfTab } from "../categoryPaths.js";
 import { CHILD_ROUTES } from "../childRoutes.js";
 import { presetDirectzFormat } from "../directzPreset.js";
-import { goToSpot } from "../goto.js";
+import { goToSpot, spotlight } from "../goto.js";
 import { INNER_PAGES, innerPath } from "../innerPages.js";
 import { openable } from "../openable.js";
 import { rememberParent } from "../parents.js";
@@ -14,7 +14,7 @@ import { TOOLZ_MENU, flattenApps } from "../toolzMenuData.js";
 // What the blueprint puts under SingZ and RapZ that lives in another app.
 const COACHED = ["singz", "rapz"];
 const BESIDE_COACH = [
-  { key: "questz", label: "QuestZ 🗺️", tab: "mimez", target: "questz-daily" },
+  { key: "questz", label: "QuestZ 🗺️", tab: "mimez", target: "questz-filter" },
 ];
 const tabName = (tab) => `${tab[0].toUpperCase()}${tab.slice(1, -1)}Z`;
 
@@ -26,14 +26,14 @@ export default function InsideTab({ tab }) {
   if (IN_SHELL) return null;
   // Parts of the app's own screen, then the apps inside it. An app that draws its own tabs (Lilith, BodieZ) lists none here.
   const parts = (INNER_PAGES[tab] || []).filter((p) => p.label).map((p) => ({ ...p, tab, route: innerPath(tab, p.key) }));
-  const elsewhere = COACHED.includes(tab) ? BESIDE_COACH.filter((a) => playHas(a.tab)) : [];
+  const elsewhere = COACHED.includes(tab) ? BESIDE_COACH.filter((a) => playHas(a.tab)).map((a) => ({ ...a, route: `${pathFor(a.tab)}?for=${tab}` })) : [];
   const apps = flattenApps(TOOLZ_MENU[group]).filter((a) => !a.soon && a.key !== tab && playHas(a.tab || a.key))
     .map((a) => ({ ...a, tab: a.tab || a.key, route: CHILD_ROUTES.find((r) => r.path === `/${a.key}`)?.path }))
     .filter((a) => a.route || a.tab !== tab || a.target);
   const kids = [...parts, ...elsewhere, ...apps];
   if (!kids.length) return null;
   const open = (a) => {
-    if (a.route) { navigate(a.route); return; }
+    if (a.route) { navigate(a.route); if (a.target) spotlight(a.target); return; }
     if (a.preset) presetDirectzFormat(a.preset);   // ReelZ, EpisodeZ and MovieZ are DirectZ opened on their length
     if (group && a.tab !== tab) rememberParent(a.tab, group);
     goToSpot(a.tab, a.target);

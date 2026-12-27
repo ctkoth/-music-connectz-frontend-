@@ -17,7 +17,7 @@ export const INNER_PAGES = {
     { key: "rewardz", at: "lilith-rewards" }, { key: "automationz", at: "lilith-auto" }],
   bodiez: pages("today", "sessionz", "routinez", "scheduler", "bodymap", "coach", "goals", "recovery", "progress", "stepz", "ai"),
   singz: coach("singz", { key: "bosssongz", label: "Boss SongZ 👑" }),
-  rapz: coach("rapz", { key: "bosstake", label: "Boss Take 👑" }),
+  rapz: [{ key: "stylez", label: "StyleZ 🎭", at: "rapz-style" }, ...coach("rapz", { key: "bosstake", label: "Boss Take 👑" })],
 };
 
 export const innerPath = (tab, key) => `${pathFor(tab)}/${slugFor(key)}`;
