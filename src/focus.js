@@ -28,7 +28,7 @@ export const FOCUS_COACH_PARENTS = ["SkillZ"];
 // and IntelligenceZ (every AI app and what each costs before it is opened). These are the ToolZ
 // CATEGORIES (ToolZMenu's TOOLZ_MENU keys), so one tap opens the whole group, not one app in it.
 // They were two cards among thirteen behind "More apps"; a parent nobody can find is not one.
-export const FOCUS_PARENTS = ["ToolZ", "IntelligenceZ", "StudioZ", "SocialiZeZ", "CollabZ", "BattleZ", "VenueZ"];   // Corey's line-up; StudioZ is DawZ, MangaZ and AnimeZ
+export const FOCUS_PARENTS = ["ToolZ", "IntelligenceZ", "SocialiZeZ", "CollabZ", "BattleZ", "VenueZ"];   // Corey's line-up
 // The apps a parent opens onto that must still be offered up front in the ⊞ drawer.
 const FOCUS_PARENT_APPS = ["intelligencez"];
 
@@ -42,7 +42,7 @@ export const FOCUS_SUPPORT = [
   // Not music, kept on purpose: Corey uses them.
   "bodiez", "lilith",
   "lookmaxz",                  // Corey: up front too; opens for anybody (an example reading, no account or ID)
-  "imagez", "dawz", "gamez",   // Corey: up front on the home screen (DawZ is also in StudioZ)
+  "imagez", "dawz", "gamez",   // Corey: up front on the home screen
   "sentencez",                 // Corey: his notes, up front
 ];
 

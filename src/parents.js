@@ -1,4 +1,4 @@
-// Back to the parent: every app that lives under a ToolZ category (SingZ under SkillZ, DawZ under StudioZ,
+// Back to the parent: every app that lives under a ToolZ category (SingZ under SkillZ, Arsenal under DawZ,
 // VideoZ under ToolZ…) carries a button to it at the top, so a member who opened a coach never has to go
 // Home and hunt for the group it came from. Pure, and read off the one menu list (toolzMenuData.js), so the
 // button and the menu cannot disagree about what a parent holds.

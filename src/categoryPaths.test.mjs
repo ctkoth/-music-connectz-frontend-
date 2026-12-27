@@ -22,6 +22,9 @@ test("every group has one address of its own, named after it, and none is nested
   assert.equal(categoryPath("ToolZ"), "/tool");
   assert.equal(categoryPath("BattleZ"), "/battle");
   assert.equal(categoryAt("/"), null);
+  // Corey: no StudioZ, DawZ is the DAW.
+  assert.ok(!keys.includes("StudioZ"));
+  assert.equal(categoryPath("DawZ"), "/daw");
 });
 
 test("ToolZ holds the blueprint's tools and not the main tabs", () => {

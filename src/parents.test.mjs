@@ -66,7 +66,7 @@ test("the parent button wears the parent's own icon, read from the same list the
   assert.match(btn, /CATEGORY_ICON_KEY\[parent\]/);
   assert.match(btn, /from "\.\.\/toolzMenuData\.js"/);
   const data = fs.readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
-  for (const cat of ["SkillZ", "StudioZ", "ToolZ", "BodieZ"]) assert.match(data, new RegExp(`${cat}: "[a-z_.]+\\.png"`));
+  for (const cat of ["SkillZ", "DawZ", "ToolZ", "BodieZ"]) assert.match(data, new RegExp(`${cat}: "[a-z_.]+\\.png"`));
   const menu = fs.readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(menu, /const CATEGORY_ICON_KEY/);
 });

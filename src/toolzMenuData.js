@@ -241,6 +241,16 @@ export const TOOLZ_MENU = {
         VOICEZ_STYLEZ,
       ]
     },
+    {
+      group: 'DirectZ',
+      apps: [
+        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
+        // DirectZ's children BY LENGTH — the three bands the server enforces.
+        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
+        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
+        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
+      ]
+    },
   ],
   'VenueZ': [
     { key: 'venuez', label: 'VenueZ', color: 'orange', desc: 'Discover venues' },
@@ -252,34 +262,10 @@ export const TOOLZ_MENU = {
   'Lilith': [
     { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
   ],
-  // Corey: DawZ, MangaZ and AnimeZ on one screen — make music, draw it, animate it.
-  'StudioZ': [
-    {
-      group: 'Make music',
-      apps: [
-        { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW on one engine — tap an icon to open it as a tab, split window or new window' },
-        { key: 'arsenal', label: 'Arsenal', color: 'yellow', desc: 'Multitrack DAW like Pro Tools — record takes, playlists, edit, mix with built-in effects, bounce a WAV; free' },
-      ]
-    },
-    {
-      group: 'Draw & animate',
-      apps: [
-        { key: 'mangaz', label: 'MangaZ', color: 'magenta', desc: 'Manga pages from your CharacterZ and your idea' },
-        { key: 'animez', label: 'AnimeZ', color: 'cyan', desc: 'Episodes from your manga pages and anime pieces — subtitles, camera moves, cut in VideoZ' },
-      ]
-    },
-    {
-      group: 'DirectZ',
-      apps: [
-        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
-        // DirectZ's children BY LENGTH — the three bands the server enforces.
-        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
-        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
-        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
-        CHARACTERZ,
-        VOICEZ_STYLEZ,
-      ]
-    },
+  // Corey: no StudioZ. DawZ is the DAW, at /daw; the drawing and video apps are in DesignZ.
+  'DawZ': [
+    { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW on one engine — tap an icon to open it as a tab, split window or new window' },
+    { key: 'arsenal', label: 'Arsenal', color: 'yellow', desc: 'Multitrack DAW like Pro Tools — record takes, playlists, edit, mix with built-in effects, bounce a WAV; free' },
   ],
   'BodieZ': [
     { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
@@ -295,5 +281,5 @@ export const CATEGORY_ICON_KEY = {
   ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
   MessageZ: "messagez.png", CallZ: "callz.png", BugZ: "bugz.png", DistributeZ: "distributez.png", RoyaltieZ: "royaltiez.png",
   LabelZ: "labelz.png",
-  Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png",
+  Lilith: "lilithz.png", BodieZ: "bodiez.png", DawZ: "dawz.png",
 };

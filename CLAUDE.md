@@ -1015,8 +1015,8 @@ member's stale tab into everybody's.
 
 Corey: "not everything belongs in ToolZ; follow [the blueprint] only for organization" — so it decides grouping and addresses, never a
 price, a limit or a feature. The home menu is `/` and nothing else is. Each main tab is its own address (`/battle`, `/collab`, `/royaltie`)
-and opens the app itself, with the apps inside it in a row at its top (`InsideTab.jsx`). ToolZ (`/tool`), SkillZ (`/skill`) and StudioZ
-(`/studioz`; `/studio` is the public recorder) have no app of their own, so they are menu pages. `categoryPaths.js` holds it, tested.
+and opens the app itself, with the apps inside it in a row at its top (`InsideTab.jsx`). ToolZ (`/tool`) and SkillZ (`/skill`)
+have no app of their own, so they are menu pages. `categoryPaths.js` holds it, tested.
 ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
 
 ## Deploys
@@ -2661,8 +2661,8 @@ untouched. Also: a one-word product name ending in a capital Z is never sent to 
 
 ## The home screen and the first session
 
-- `focus.js` `HOME_PARENTS` / `HOME_APPS` are Corey's set, always shown at the top whatever folds below. StudioZ is a
-  category (DawZ, MangaZ, AnimeZ on one screen); its name was my pick and is one line to change. The grid uses
+- `focus.js` `HOME_PARENTS` / `HOME_APPS` are Corey's set, always shown at the top whatever folds below. There is no
+  StudioZ (Corey dropped it): DawZ is the DAW, and MangaZ, AnimeZ and DirectZ are in DesignZ. The grid uses
   `auto-fill` so one tile never stretches into a giant box, and Poppins, not Courier New.
 - OnboardZ leads with ONE step, "Get your first score", on the coach they tried (else picked, else SingZ), then one
   next step at a time; profile fields come after posting and rating. The bonus needs a score, a post and 3 ratings and
@@ -2920,7 +2920,7 @@ find"; reversible by restoring the old picker in `EditWindow.jsx`.
 
 ## MixEZ: mix-engineer ear training, scored by measurement (first slice)
 
-`src/apps/MixEZ.jsx` (StudioZ, `public/icons/studioz.mixez.jpg` is Corey's logo at 512px) with three drills (the third, **Balance the mix**, plays rendered drums and chords on separate gains and scores the dB gap between your chord level and the hidden target; within 1 dB is matched) — the first two on a rendered chord loop
+`src/apps/MixEZ.jsx` (DesignZ, `public/icons/studioz.mixez.jpg` is Corey's logo at 512px) with three drills (the third, **Balance the mix**, plays rendered drums and chords on separate gains and scores the dB gap between your chord level and the hidden target; within 1 dB is matched) — the first two on a rendered chord loop
 through real peaking filters: **Find the frequency** (name the boosted band) and **Match the EQ** (five sliders against a hidden
 curve; score = RMS dB between the two RBJ responses, under 1.5 dB is "matched"). `src/mixez.js` is pure and tested. Free, on the
 device, no AI, nothing charged, and a wrong answer costs nothing. Progress is a practice count kept in localStorage, never a rating,
@@ -4105,7 +4105,7 @@ accept again. Each row carries a SocialBar on `skill:<post>:<skill>`, which is w
 ## Every child app has a button to its parent (SingZ → SkillZ)
 
 `ParentButton.jsx` sits at the top of every app that lives under a ToolZ category, above the "what is this app" card: "← SkillZ" over
-SingZ, "← StudioZ" over DawZ. It opens the parent's own screen, not Home, and it is free and leaves nothing behind. `parents.js` decides
+SingZ, "← DawZ" over Arsenal. It opens the parent's own screen, not Home, and it is free and leaves nothing behind. `parents.js` decides
 which parent: it reads `toolzMenuData.js` (the menu's list, moved out of `ToolZMenu.jsx` so the shell can read it without the menu), so
 the button and the menu cannot disagree. An app under several parents shows the one the member OPENED IT FROM (remembered per tab in
 sessionStorage by the menu's open handler), else the narrowest; ToolZ and GroupZ hold nearly everything and are only the answer when

@@ -96,7 +96,7 @@ const CATEGORIES = [
   { key: 'ToolZ', label: 'ToolZ', color: 'yellow' },
   { key: 'SkillZ', label: 'SkillZ', color: 'magenta' },
   { key: 'IntelligenceZ', label: 'IntelligenceZ', color: 'magenta' },
-  { key: 'StudioZ', label: 'StudioZ', color: 'cyan' },
+  { key: 'DawZ', label: 'DawZ', color: 'cyan' },
   { key: 'DesignZ', label: 'DesignZ', color: 'magenta' },
   { key: 'BodieZ', label: 'BodieZ', color: 'orange' },
   { key: 'Lilith', label: 'Lilith', color: 'magenta' },

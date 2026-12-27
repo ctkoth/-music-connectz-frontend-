@@ -1537,6 +1537,7 @@ export default function App() {
       <Route path="/pl/:id" element={<PublicPlaylist />} />
       <Route path="/guide" element={<GuidePage />} />
       <Route path="/studio" element={<PublicStudio />} />
+      <Route path="/studioz" element={<Navigate to="/daw" replace />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/x/:token" element={<PublicShared />} />

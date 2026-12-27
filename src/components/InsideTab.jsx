@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
 import { categoryOfTab } from "../categoryPaths.js";
 import { CHILD_ROUTES } from "../childRoutes.js";
+import { presetDirectzFormat } from "../directzPreset.js";
 import { goToSpot } from "../goto.js";
 import { openable } from "../openable.js";
 import { rememberParent } from "../parents.js";
@@ -21,6 +22,7 @@ export default function InsideTab({ tab }) {
   if (!kids.length) return null;
   const open = (a) => {
     if (a.route) { navigate(a.route); return; }
+    if (a.preset) presetDirectzFormat(a.preset);   // ReelZ, EpisodeZ and MovieZ are DirectZ opened on their length
     if (a.tab !== tab) rememberParent(a.tab, group);
     goToSpot(a.tab, a.target);
   };
