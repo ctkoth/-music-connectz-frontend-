@@ -11,10 +11,10 @@ rating people's looks are **not in the Play app** (`HIDE_SENSITIVE`). They exist
 | Name (username), email address, password | yes | account | no | no |
 | Phone number, birthday | yes | account; birthday sets the under-18 rules | no | yes |
 | Other personal info: gender, languages, personality type, zodiac, skills, a bio | yes, if typed | profile | no | yes |
-| Audio: voice recordings and music files | yes | scoring, posts, sessions | Google (Gemini) scores it | yes |
-| Videos | yes, if recorded or attached | scoring, posts | Google (Gemini), when scored | yes |
-| Photos | yes, if added | profile picture, posts | no | yes |
-| Messages in the app | yes | MessageZ | no | yes |
+| Audio: voice recordings and music files | yes | scoring, posts, sessions, voice messages | Google (Gemini) scores it | yes |
+| Videos | yes, if recorded or attached | scoring, posts, messages | Google (Gemini), when scored | yes |
+| Photos | yes, if added | profile picture, posts, messages | no | yes |
+| Messages in the app, and files sent in them | yes | MessageZ, one to one and in groups | no | yes |
 | Other content: posts, comments, ratings, notes, lyrics, coach scores | yes | app function | text you ask the AI about goes to Google or Anthropic | yes |
 | App activity: which apps you open, steps through sign-up | yes | analytics; only the owner reads it | no | no |
 | Device or other IDs: a random browser number, IP address | yes | security, duplicate accounts, analytics | no | no |

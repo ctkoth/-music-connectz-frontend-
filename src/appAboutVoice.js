@@ -79,7 +79,7 @@ export const VOICES = {
     gets: { slang: "Your experience counted in years you actually put in, with ratings on each skill from AI coaches and members who rate your work." },
   },
   messagez: {
-    does: { slang: "DMs with other members. Everybody decides who can message and call them." },
+    does: { slang: "DMs and group chats, with files and voice notes. Everybody decides who can message and call them, and nobody gets thrown in a group: you say yes first." },
     gets: { slang: "A way to open a convo about a collab, a lesson or a post." },
   },
   onboardz: {

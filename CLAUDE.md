@@ -5113,3 +5113,13 @@ Backend first (`collabspace.py`; its CLAUDE.md has the rules). `components/Colla
 - **Premium and StatZ go on sale in it through Google Play billing before the public launch** (Corey). Backend `GOOGLE_PLAY.md` section 9.
 - The service worker answers a page load with no internet, and still caches nothing.
 - To see it: any local page with `?app=play`.
+
+## MessageZ: group chats, files, voice messages, search (Dec 27, 2026)
+
+Backend first (`chatz.py`, `msgparts.py`). `apps/MessageZ.jsx` (list, search, invites), `components/ChatThread.jsx` (one chat, a person or a group), `components/MessageBox.jsx` (writing), `components/GroupPeople.jsx`, words in `chat.js` (tested).
+
+- **One screen draws both kinds of chat** because the server sends one shape. A chat is `{user}` or `{chat}` everywhere, and `/message?with=ann` or `?chat=3` opens it (what a phone notice does).
+- **What another app hands over is a draft until a chat is picked.** `about` ("post:12") goes as a card, the member's own upload as a file, anything else as a link (`sendto.js`, `TAKES.messagez`). Use `payloadFor("messagez", thing)`, never a pasted address.
+- `joinMessages` keeps every message once: the newest page moves on while somebody reads back.
+- A link to `/economy/parcel/` in your OWN sent campaign is plain text: it counts for, or stops it for, the person it went to.
+- Driven with two members at 320, 360 and 1280px. **Not checked:** a real phone's microphone or file picker, Safari, a long group with fifty people.

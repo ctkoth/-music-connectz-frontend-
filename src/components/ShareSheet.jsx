@@ -55,7 +55,7 @@ export default function ShareSheet({ item, onClose }) {
     try { await navigator.share({ title: item.title || "Music ConnectZ", text: item.text || "", url: url || undefined }); setDone("shared"); record(); }
     catch { /* cancelled — nothing went out, nothing is counted */ }
   }
-  function toMessage() { record(); onClose?.(); handOff("messagez", "messagez-compose", { title: item.title, description: [item.text, url].filter(Boolean).join("\n\n") }); }
+  function toMessage() { record(); onClose?.(); handOff("messagez", "messagez-compose", item.postId ? { title: item.title || "A post", about: `post:${item.postId}` } : { title: item.title, description: item.text || "" }); }
   function toPost() { record(); onClose?.(); handOff("postz", "composer", { title: item.title, description: [item.text, url].filter(Boolean).join("\n\n") }); }
 
   return (

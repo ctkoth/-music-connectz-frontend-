@@ -35,10 +35,11 @@ function Row({ row, onDone }) {
         <span className="font-semibold text-white">{refTitle(row.ref)}</span>
         <span className="text-[11px] text-white/55">{row.count} report{row.count === 1 ? "" : "s"}</span>
       </div>
-      {it?.author && <p className="text-[11px] text-white/60">by <button className="text-mcz-cyan underline" onClick={() => openMember(it.author)}>@{it.author}</button>{it.to ? ` to @${it.to}` : ""}</p>}
+      {it?.author && <p className="text-[11px] text-white/60">by <button className="text-mcz-cyan underline" onClick={() => openMember(it.author)}>@{it.author}</button>{it.to ? (it.kind === "chat" ? ` in the chat “${it.to}”` : ` to @${it.to}`) : ""}{it.taken_back ? ", taken back since" : ""}</p>}
       {it?.locked ? <p className="text-[11px] text-white/55">{it.detail}</p>
         : it?.gone ? <p className="text-[11px] text-white/55">Already gone.</p>
         : it?.text ? <p className="whitespace-pre-wrap break-words text-white/85" data-ugc="true">{it.text}</p> : null}
+      {it?.files?.length > 0 && <p className="break-words text-[11px] text-white/60">With: {it.files.join(", ")}</p>}
       <ul className="space-y-0.5 text-[11px] text-white/60">
         {row.reports.map((r, i) => <li key={i}>{r.reason}{r.note ? ` — “${r.note}”` : ""} <span className="text-white/40">(@{r.reporter})</span></li>)}
       </ul>

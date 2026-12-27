@@ -86,7 +86,7 @@ export const ABOUT = {
     next: ["profilez", "singz", "postz"],
   },
   messagez: {
-    does: "Direct messages with other members. Each member decides who can message and call them.",
+    does: "Messages with one member or a group, with files and voice messages. Each member decides who can message and call them, and you join a group only if you say yes.",
     gets: "A way to start a conversation about a collab, a lesson or a post.",
     cost: "Messages follow each member's own settings; anything that costs shows before you send.",
     next: ["collabz", "profilez"],

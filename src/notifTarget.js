@@ -5,6 +5,7 @@
 //   new:<key>:<tab>        -> the app something new is in
 //   calendarz:<id>:<day>   -> CalendarZ on that day
 //   board:<thread>:<reply> -> that reply
+//   chat:<id>              -> that group chat
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
 export function notifTarget(n) {
@@ -31,6 +32,8 @@ export function notifTarget(n) {
   // An answer on a board: that thread, at the reply.
   m = id.match(/^board:(\d+):(\d+)$/);
   if (m) return { label: m[1] === m[2] ? "Open the thread" : "Open the reply", tab: "boardz", hand: { thread: Number(m[1]), reply: m[1] === m[2] ? 0 : Number(m[2]) } };
+  m = id.match(/^chat:(\d+)$/);
+  if (m) return { label: "Open the chat", tab: "messagez", hand: { chat: Number(m[1]) } };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
   m = id.match(/^(battle|venue|collab|playlist):\d+$/);
   if (m) {

@@ -78,7 +78,7 @@ export default function Doors({ item, className = "", noPost = false, noCoach = 
           <MessagesSquare size={12} /> BoardZ
         </button>
       )}
-      <button type="button" className={btn} onClick={() => handOff("messagez", "messagez-compose", { ...carry, description: [item.text, url].filter(Boolean).join("\n\n") })}>
+      <button type="button" className={btn} onClick={() => handOff("messagez", "messagez-compose", payloadFor("messagez", thing))}>
         <MessageSquare size={12} /> Message
       </button>
       <button type="button" className={btn} onClick={() => handOff("journalz", "journalz-composer", carry)}>

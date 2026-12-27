@@ -129,7 +129,7 @@ export const CHARACTERS = {
       gets: "Experience counted in years you actually put in, and ratings on each skill from AI coaches and from members who rate your work. 📈",
     },
     messagez: {
-      does: "💬 Direct messages with other members, and everybody decides who can message and call them, so nobody's ambushed.",
+      does: "💬 Message one person or the whole crew, with files and voice notes. Everybody decides who can message and call them, and you say yes before you're in a group, so nobody's ambushed.",
       gets: "A way to start a conversation about a collab, a lesson or a post. 🤝",
     },
     onboardz: {
@@ -216,7 +216,7 @@ export const CHARACTERS = {
       gets: "Your experience counted in the years you've really put in, and ratings on each skill from AI coaches and from members who rate your work.",
     },
     messagez: {
-      does: "Direct messages with other members. Everyone chooses who can message and call them, so you only hear from the people you've said yes to.",
+      does: "Messages with one person or a small group, with files and your voice when typing isn't enough. Everyone chooses who can message and call them, and you're asked before you're in a group.",
       gets: "A gentle way to start a conversation about a collab, a lesson or a post.",
     },
     onboardz: {
@@ -289,7 +289,7 @@ export const CHARACTERS = {
     filez: { does: "📁 Here's what I see: every file you uploaded or kept. Takes, tracks, videos, pictures. Open, play, send to another app.", gets: "Your library, and your storage use." },
     profilez: { does: "🪪 Your page. Who you are, personas and skills with start dates, links, and what to show or hide.", gets: "A findable profile with your rank and skill ratings." },
     personaz: { does: "🎭 Pick what you are. Add your skills and when you started. A year is enough.", gets: "Experience in real years, plus ratings per skill from AI coaches and members." },
-    messagez: { does: "💬 Direct messages. Each member sets who can message and call them.", gets: "A way to open a conversation about a collab, lesson or post." },
+    messagez: { does: "💬 Messages, one to one or in a group. Files and voice messages. Each member sets who can message and call them. Groups: you join only if you say yes.", gets: "A way to open a conversation about a collab, lesson or post." },
     onboardz: { does: "🚀 Guided start: first score from a coach, post it, rate others' work. In that order.", gets: "A first score, a first post, and the habit." },
     collabz: {
       does: "🤝 Work with members, split the earnings. Name who is on the deal and what each part is worth. Money is held until delivery.",
@@ -346,7 +346,7 @@ export const CHARACTERS = {
       gets: "Your experience in real years, and ratings on each skill from AI coaches and from members who rate your work. 🌌",
     },
     messagez: {
-      does: "💬 Messages with other members. Everybody picks who can message and call them, so you only hear from people you said yes to.",
+      does: "💬 Messages with a friend or a little group. You can send files, or your voice. Everybody picks who can message and call them, and a group asks you first.",
       gets: "A soft way to start talking about a collab, a lesson or a post. 🤝",
     },
     onboardz: {

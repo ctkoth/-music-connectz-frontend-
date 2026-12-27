@@ -39,9 +39,13 @@ const TAKES = {
   collabz: (i, f) => (i.title || Object.keys(f).length ? { title: i.title || "", ...slotUrls(f) } : null),
   boardz: (i, f) => (i.title || words(i) || i.item || i.post_id || Object.keys(f).length
     ? { title: i.title || "", text: i.text || i.description || "", link: i.link || "", item: i.item || (i.post_id ? `post:${i.post_id}` : ""), ...slotUrls(f) } : null),
+  // A thing with its own page goes as its card, your own file as the file, and anything else as a link.
   messagez: (i, f) => {
-    const d = joined(i.text || i.description, i.link || Object.values(f).find((u) => /^https?:/.test(u)));
-    return i.title || d ? { title: i.title || "", description: d } : null;
+    const about = i.item || (i.post_id ? `post:${i.post_id}` : "");
+    if (about) return { title: i.title || "", about };
+    const files = i.upload_id ? Object.entries(f).map(([type, url]) => ({ type, url })) : [];
+    const d = joined(i.text || i.description, i.link || (files.length ? "" : Object.values(f).find((u) => /^https?:/.test(u))));
+    return i.title || d || files.length ? { title: files.length ? "" : i.title || "", description: d, ...(files.length ? { files } : {}) } : null;
   },
   sentenceconnectz: (i) => (i.text || i.description ? { text: i.text || i.description } : null),
   sentencez: (i) => (i.text || i.description ? { title: i.title || "", text: i.text || i.description } : null),
