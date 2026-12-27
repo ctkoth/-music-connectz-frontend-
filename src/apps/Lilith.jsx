@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
+import { useInnerPage, useInnerSpot } from "../useInnerPage.js";
 import { asDict, asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
 import { ENERGY, SPINAZ, XP } from "../resources.js";
@@ -65,11 +66,14 @@ function Gain({ spinaz = 0, energy = 0, xp = 0, className = "" }) {
 
 export default function Lilith() {
   const [board, setBoard] = useState(null);
-  const [bucket, setBucket] = useState("today");
+  const [page, setBucket] = useInnerPage("lilith", "today");
+  const bucket = page === "rewardz" || page === "automationz" ? "today" : page;   // those two are parts of this screen
+  useInnerSpot("lilith");
   const [info, setInfo] = useState(null);   // the tab whose icon was pressed: its description opens in a modal
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showRewards, setShowRewards] = useState(false);
+  const [showRewards, setShowRewards] = useState(page === "rewardz");
+  useEffect(() => { if (page === "rewardz") setShowRewards(true); }, [page]);
   // What the LAST tick actually paid, as the server reported it — never what
   // the row predicted. The daily cap is the server's, and a client printing
   // its own optimistic figure would be the second place the cap lives.
@@ -289,7 +293,7 @@ export default function Lilith() {
 
       {/* Today's remaining coin, ABOVE the board. A cap met by hitting it is a
           bug; a cap met by reading it is a rule. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px]" data-tour="lilith-rewards">
         <span className="text-white/60">
           Coin today: <b className="text-emerald-300">{today.self_paid ?? 0}</b>
           <span className="text-white/55"> / {today.self_cap ?? 0} {SPINAZ}</span>
@@ -368,6 +372,9 @@ export default function Lilith() {
               <span className="text-white/50">{b.key === "logbook" ? logInfo.total ?? logRows.length : asList(buckets[b.key]).length}</span>
             </button>
           </span>
+        ))}
+        {[["rewardz", "🎁 RewardZ", true], ["automationz", "🤖 AutomationZ", !!board?.auto]].map(([k, label, there]) => there && (
+          <button key={k} type="button" onClick={() => setBucket(k)} className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[12px] text-white/60 hover:bg-white/10">{label}</button>
         ))}
       </div>
       <TabInfoModal open={!!info} onClose={() => setInfo(null)} icon={info && BUCKET_ICON[info.key]}

@@ -20,15 +20,18 @@ export const findChats = (chats, query) => {
   return q ? chats.filter((c) => `${c.user || c.name} ${c.last}`.toLowerCase().includes(q)) : chats;
 };
 
-// The chat list's filters. "Sent by me" is the chats whose last message is mine, so it is the ones waiting on a reply.
+// The chat list's filters. Inbox is the chats where the other side wrote last; Outbox is the ones where the last word is
+// mine, so it is the ones waiting on a reply.
 export const CHAT_FILTERS = [
   { key: "all", label: "All" },
   { key: "unread", label: "Unread" },
-  { key: "sent", label: "Sent by me" },
+  { key: "inbox", label: "Inbox 📥" },
+  { key: "outbox", label: "Outbox 📤" },
 ];
 export const filterChats = (chats, filter) =>
   filter === "unread" ? chats.filter((c) => c.unread > 0)
-    : filter === "sent" ? chats.filter((c) => c.last_mine === true)
+    : filter === "inbox" ? chats.filter((c) => c.last_mine === false)
+    : filter === "outbox" ? chats.filter((c) => c.last_mine === true)
     : chats;
 
 /** Both kinds of chat in one list, newest first. A row has `user` or `chat`, and that is also how a chat is opened. */

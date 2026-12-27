@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { moveItem, moveRun, moveWithinRun } from "../dragReorder.js";
+import { useInnerPage } from "../useInnerPage.js";
 import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
@@ -187,7 +188,7 @@ const TABS = [
 const MaybeAI = ({ children }) => (IN_SHELL ? children : <BodieZAIProvider>{children}</BodieZAIProvider>);
 
 export default function BodieZ() {
-  const [tab, setTab] = useState("today");
+  const [tab, setTab] = useInnerPage("bodiez", "today");
   const [unit, setUnitState] = useState(getUnit);
   const setUnit = (u) => { setUnitState(u); saveUnit(u); };
   const [exercises, setExercises] = useState([]);

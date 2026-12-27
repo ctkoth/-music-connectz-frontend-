@@ -23,6 +23,7 @@ import Empty from "../components/Empty.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Mail, Eye, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { api } from "../api.js";
+import { useInnerSpot } from "../useInnerPage.js";
 import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import ThoroughGroup from "../components/ThoroughGroup.jsx";
@@ -47,6 +48,7 @@ export default function GroupZ({ onViewProfile, onMessage }) {
   const [msg, setMsg] = useState("");
   const [names, setNames] = useState({});
   const [customTitle, setCustomTitle] = useState("");
+  useInnerSpot("groupz");
 
   const load = useCallback(() => {
     api("/api/groupz/").then((d) => setGroups(asList(d))).catch((e) => setMsg(e.message));
@@ -111,7 +113,7 @@ export default function GroupZ({ onViewProfile, onMessage }) {
             const list = byKind[kind] || [];
             const meta = KIND[kind] || { label: kind, icon: "groupz.png" };
             return (
-              <section key={kind} className="neon-frame p-4">
+              <section key={kind} data-tour={`groupz-${kind}`} className="neon-frame p-4">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2 font-semibold">
                     <IconImg icon={meta.icon} alt="" className="h-7 w-7 rounded-lg" /> {meta.label}

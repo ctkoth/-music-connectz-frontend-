@@ -54,6 +54,7 @@ import AppText, { registerAppNames } from "./AppText.jsx";
 import { IconImg, IconLinks, CUSTOM_ICONS, iconSources } from "./IconImg.jsx";
 import { slugFor, pathFor, goTo } from "./tabPaths.js";
 import { CHILD_ROUTES } from "./childRoutes.js";
+import { INNER_PAGES, innerAt, innerTabAt } from "./innerPages.js";
 import { handInPlace } from "./handoff.js";
 // Re-exported: many screens still import these from here, and a re-export costs nothing.
 export { IconImg, CUSTOM_ICONS, iconSources, slugFor, pathFor, goTo };
@@ -822,7 +823,9 @@ function Home() {
   // listed explicitly (so an unknown address still redirects) and an explicit
   // path has no params to read.
   const here = useLocation();
-  const slug = here.pathname.replace(/^\/+|\/+$/g, "");
+  // /lilith/today is Lilith, open on a page she reads off the address herself.
+  const innerTab = innerTabAt(here.pathname);
+  const slug = innerTab ? slugFor(innerTab) : here.pathname.replace(/^\/+|\/+$/g, "");
   const [tab, setTab] = useState(null); // decided from the URL or onboarded state
   useViewTracker(tab ? `tab:${tab}` : null);
   const [infoKey, setInfoKey] = useState(null);
@@ -994,6 +997,10 @@ function Home() {
     const t = tabForSlug(slug);
     if (t && t.key !== tab) setTab(t.key);
   }, [slug]);
+  // A page the app doesn't have: the app itself.
+  useEffect(() => {
+    if (innerTab && innerAt(innerTab, here.pathname) === null) goTo(navigate, innerTab, { replace: true });
+  }, [here.pathname]);
 
   // New users land on OnboardZ until they've completed it (it pays a bonus);
   // everybody else lands on ToolZ — every app, one tap away (Corey's call).
@@ -1550,7 +1557,7 @@ export default function App() {
       {TABS.filter((t) => t.key !== "toolz").map((t) => (
         <Route
           key={t.key}
-          path={`/${slugFor(t.key)}`}
+          path={`/${slugFor(t.key)}${INNER_PAGES[t.key] ? "/:page?" : ""}`}
           element={
             <TrialOrApp tabKey={t.key}>
               <Home />

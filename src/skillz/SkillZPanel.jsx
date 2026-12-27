@@ -95,7 +95,7 @@ export default function SkillZPanel({ basePath, accent = "#22e6ff" }) {
     <div className="space-y-6">
       {/* Stat header */}
       <div className="neon-frame p-5">
-        <div className="flex flex-wrap items-center gap-4">
+        <div data-tour="skillz-streak" className="flex flex-wrap items-center gap-4">
           <Stat icon={Star} label="Level" value={profile?.level ?? 0} accent={accent} />
           <Stat icon={Zap} label="XP" value={profile?.xp ?? 0} accent={accent} />
           <Stat icon={Flame} label="Streak" value={`${profile?.current_streak ?? 0}d`} accent="#ff7a2bff" />
@@ -149,7 +149,7 @@ export default function SkillZPanel({ basePath, accent = "#22e6ff" }) {
       </div>
 
       {/* Badges */}
-      <div>
+      <div data-tour="skillz-badges">
         <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
           <Award size={14} /> Badges
         </h3>

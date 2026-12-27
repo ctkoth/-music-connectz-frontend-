@@ -1,3 +1,4 @@
+import { useInnerSpot } from "../useInnerPage.js";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import SkillZPanel from "../skillz/SkillZPanel.jsx";
@@ -29,6 +30,7 @@ const DrumZ = lazy(lazyRoute(() => import("./DrumZ.jsx")));
 // the same failure one layer up, on the member Dock, which that fix never
 // touched because it was verified from the trial side, not the Dock.
 export default function InstrumentZ({ appKey, icon, title, tagline, accent }) {
+  useInnerSpot(appKey);
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">

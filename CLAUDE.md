@@ -1017,7 +1017,9 @@ Corey: "not everything belongs in ToolZ; follow [the blueprint] only for organiz
 price, a limit or a feature. The home menu is `/` and nothing else is. Each main tab is its own address (`/battle`, `/collab`, `/royaltie`)
 and opens the app itself, with the apps inside it in a row at its top (`InsideTab.jsx`). ToolZ (`/tool`) and SkillZ (`/skill`)
 have no app of their own, so they are menu pages. `categoryPaths.js` holds it, tested.
-ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
+The pages inside an app are nested under it, because two apps
+have a Today: `/lilith/today`, `/bodie/progress`, `/group/fans`, `/message/inbox`, `/sing/streak` (`innerPages.js`, `useInnerPage.js`; a page
+is listed only if the app has it). ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
 
 ## Deploys
 

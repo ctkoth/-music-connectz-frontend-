@@ -5,6 +5,7 @@ import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { onHandoff } from "../handoff.js";
+import { useInnerPage } from "../useInnerPage.js";
 import { ENERGY } from "../resources.js";
 import KarmaRewards from "../KarmaRewards.jsx";
 import Empty from "../components/Empty.jsx";
@@ -12,7 +13,7 @@ import ChatThread from "../components/ChatThread.jsx";
 import { NewGroup } from "../components/GroupPeople.jsx";
 import { CHAT_FILTERS, chatFrom, chatRows, draftFrom, filterChats, findChats, listTime, peopleLine, sameChat } from "../chat.js";
 
-const home = () => window.location.pathname === "/message";
+const home = () => /^\/message(\/|$)/.test(window.location.pathname);
 
 export default function MessageZ() {
   const [data, setData] = useState(null);
@@ -23,7 +24,7 @@ export default function MessageZ() {
   const [to, setTo] = useState("");
   const [search, setSearch] = useState("");
   const [found, setFound] = useState(null);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useInnerPage("messagez", "all");
   const at = useLocation(), navigate = useNavigate();
 
   const load = useCallback(() => { api("/api/economy/messages/").then((d) => { setData(d); setMsg(""); }).catch((e) => setMsg(e.message)); }, []);
@@ -114,7 +115,7 @@ export default function MessageZ() {
           {!data ? (msg ? null : <p className="flex items-center gap-2 text-white/60"><Loader2 className="animate-spin" size={16} /> Loading…</p>) : (
             <div className="neon-frame divide-y divide-white/5">
               {all.length === 0 && <Empty className="p-4" text="No chats yet." action="Write one" onAction={() => setMaking("message")} />}
-              {all.length > 0 && rows.length === 0 && !found?.length && <p className="p-4 text-sm text-white/65">{search ? "Nothing matches that." : filter === "unread" ? "Nothing unread." : "No chat is waiting on a reply from them."}</p>}
+              {all.length > 0 && rows.length === 0 && !found?.length && <p className="p-4 text-sm text-white/65">{search ? "Nothing matches that." : filter === "unread" ? "Nothing unread." : filter === "inbox" ? "No chat is waiting on your reply." : "No chat is waiting on a reply from them."}</p>}
               {rows.map((c) => <ChatRow key={c.chat || `@${c.user}`} c={c} on={sameChat(open, c)} onOpen={() => go(c.chat ? { chat: c.chat } : { user: c.user })} />)}
             </div>
           )}

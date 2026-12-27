@@ -9,7 +9,8 @@ const chats = [
 ];
 test("unread is chats with unread, sent is chats whose last message is mine, all is everything", () => {
   assert.deepEqual(filterChats(chats, "unread").map((c) => c.user), ["a"]);
-  assert.deepEqual(filterChats(chats, "sent").map((c) => c.user), ["b"]);
+  assert.deepEqual(filterChats(chats, "outbox").map((c) => c.user), ["b"]);
+  assert.ok(filterChats(chats, "inbox").every((c) => c.last_mine === false));
   assert.equal(filterChats(chats, "all").length, 4);
   assert.equal(filterChats(chats, undefined).length, 4);
 });
