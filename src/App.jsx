@@ -15,6 +15,7 @@ import { goToSpot, openMember } from "./goto.js";
 import AppIntro from "./components/AppIntro.jsx";
 import NextBar from "./components/NextBar.jsx";
 import ParentButton from "./components/ParentButton.jsx";
+import InsideTab from "./components/InsideTab.jsx";
 import { heldTabs, stableSlots, stopAll } from "./recordingHold.js";
 import { TabSlotContext, useHolds } from "./useRecordingHold.js";
 import RecordingBar from "./components/RecordingBar.jsx";
@@ -35,7 +36,7 @@ import Dock, { isStatZTier, usePickConnectZ } from "./PickConnectZ.jsx";
 import NowPlayingBar, { useNpCompact } from "./components/NowPlayingBar.jsx";
 import { useNowPlaying } from "./nowPlaying.js";
 import { usePageTitle } from "./pageTitle.js";
-import { categoryAt } from "./categoryPaths.js";
+import { CATEGORY_PAGE, categoryAt } from "./categoryPaths.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Tour from "./Tour.jsx";
 import LilithEarned from "./components/LilithEarned.jsx";
@@ -245,7 +246,7 @@ export const canMini = () => true;
 const MAX_MINIS = 4;
 
 export const tabForSlug = (slug) =>
-  TABS.find((t) => slugFor(t.key) === String(slug || "").toLowerCase());
+  TABS.find((t) => (categoryAt(`/${slug}`) ? t.key === "toolz" : pathFor(t.key) === `/${String(slug || "").toLowerCase()}` && t.key !== "toolz"));
 
 const ALL_TABS = [
   { key: "toolz", label: "Music ConnectZ", icon: "musicconnectz.png", el: <ToolZMenu /> },
@@ -460,9 +461,8 @@ function TrialOrApp({ tabKey, children }) {
     return () => { on = false; };
   }, [loading, user, wantsDoors]);
   if (user) return children;
-  // A stranger who opens /tool gets the landing page, not a sign-in form.
-  // One sent a category's link lands on it after signing in.
-  if (tabKey === "toolz" && !loading && categoryAt(here.pathname)) setLanding(`${here.pathname}${here.search}`);
+  // A stranger who opens /tool or /skill gets the landing page, not a sign-in form, and lands on it after signing in.
+  if (tabKey === "toolz" && !loading) setLanding(`${here.pathname}${here.search}`);
   if (tabKey === "toolz" && !loading) return <Navigate to={`/${here.search}${here.hash}`} replace />;
   // LookZMaxZ opens for anybody, no account and no ID check: what a logged-out visitor gets is the EXAMPLE reading (it
   // scores nobody). The real reading still needs a verified adult, and says so once they are in.
@@ -822,8 +822,7 @@ function Home() {
   // listed explicitly (so an unknown address still redirects) and an explicit
   // path has no params to read.
   const here = useLocation();
-  // First part only: /tool/skill is the ToolZ tab open on a category, which the menu reads for itself.
-  const slug = here.pathname.replace(/^\/+/, "").split("/")[0];
+  const slug = here.pathname.replace(/^\/+|\/+$/g, "");
   const [tab, setTab] = useState(null); // decided from the URL or onboarded state
   useViewTracker(tab ? `tab:${tab}` : null);
   const [infoKey, setInfoKey] = useState(null);
@@ -1003,6 +1002,8 @@ function Home() {
     // An address wins over the default landing — someone opening /battle asked
     // for BattleZ, not for wherever we would have sent them.
     if (tabForSlug(slug)) return;
+    // Sent home from another screen on purpose (the logo, Back): honour it, OnboardZ finished or not.
+    if (here.state?.tab === "toolz") { setTab("toolz"); return; }
     // Only the home page keeps the bare domain (Corey's call): whatever a member is shown from "/" moves to that
     // screen's own address, keeping what came on it.
     const show = (key) => {
@@ -1015,8 +1016,8 @@ function Home() {
     if (came.has("verify")) { show("profilez"); return; }
     let here_still = true; // don't pull somebody back who has already gone elsewhere
     api("/api/auth/me/")
-      .then((m) => { if (here_still) show(m?.onboarded ? "toolz" : "onboardz"); })
-      .catch(() => { if (here_still) show("toolz"); });
+      .then((m) => { if (here_still) { if (m?.onboarded) setTab("toolz"); else show("onboardz"); } })
+      .catch(() => { if (here_still) setTab("toolz"); });
     return () => { here_still = false; };
   }, []);
 
@@ -1199,6 +1200,7 @@ function Home() {
             </ErrorBoundary>
             {/* The way back to the group this app lives in (SingZ → SkillZ). */}
             <ParentButton tab={tab} />
+            <InsideTab tab={tab} />
             {/* What this app is, for somebody who has never opened it. */}
             <AppIntro tab={tab} label={active?.label} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
             {/* One slot per mounted app: the one on screen, plus any that is
@@ -1543,10 +1545,11 @@ export default function App() {
       {/* LogicZ: one address per tab. Listed explicitly rather than as a
           catch-all so an unknown path still falls through to the redirect
           below instead of rendering an app shell with no tab in it. */}
-      {TABS.map((t) => (
+      {Object.values(CATEGORY_PAGE).map((p) => <Route key={p} path={p} element={<TrialOrApp tabKey="toolz"><Home /></TrialOrApp>} />)}
+      {TABS.filter((t) => t.key !== "toolz").map((t) => (
         <Route
           key={t.key}
-          path={`/${slugFor(t.key)}${t.key === "toolz" ? "/:category?" : ""}`}
+          path={`/${slugFor(t.key)}`}
           element={
             <TrialOrApp tabKey={t.key}>
               <Home />

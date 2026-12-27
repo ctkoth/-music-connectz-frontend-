@@ -30,7 +30,10 @@ test("an app under no category gets no button, and a category's own entry is not
 
 test("a tile that points at another tab is found by that tab", () => {
   const menu = { SocialiZeZ: [{ key: "socialiZeZ", tab: "social" }] };
-  assert.equal(parentFor("social", null, menu), "SocialiZeZ");
+  assert.deepEqual(parentsOf("social", menu), ["SocialiZeZ"]);
+  assert.equal(parentFor("social", null, menu), null, "a main tab is not its own parent");
+  assert.equal(parentFor("lilith"), "ToolZ");
+  assert.equal(parentFor("logz"), "RoyaltieZ");
 });
 
 test("every parent offered is a real category", () => {

@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
 import { parentFor, recalledParent } from "../parents.js";
-import { categoryPath } from "../categoryPaths.js";
+import { CATEGORY_TAB, categoryPath } from "../categoryPaths.js";
+import { playHas } from "../playApp.js";
 import { openable } from "../openable.js";
 import { historyReach, noteMove } from "../navReach.js";
 import { IconImg } from "../IconImg.jsx";
@@ -25,7 +26,8 @@ export default function ParentButton({ tab }) {
   if (IN_SHELL) return null;
   const ahead = noteMove(window.history.state?.idx, type);
   const { canBack, canForward } = historyReach(window.history.state, ahead);
-  const parent = tab === "toolz" ? null : parentFor(tab, recalledParent(tab));
+  const found = tab === "toolz" ? null : parentFor(tab, recalledParent(tab));
+  const parent = found && playHas(CATEGORY_TAB[found] || "toolz") ? found : null;
   const icon = parent ? CATEGORY_ICON_KEY[parent] : null;
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2" data-tour="app-nav">

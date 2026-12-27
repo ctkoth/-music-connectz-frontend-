@@ -24,8 +24,7 @@ export const flattenApps = (categoryData) => {
   return result;
 };
 // App categories and configuration
-// The instrument coaches live under BOTH ToolZ and SkillZ — one list, so
-// the two menus can never disagree about what a coach is.
+// The instrument coaches, in SkillZ.
 // SongZ leads: Corey's order (Dec 23).
 export const COACH_GROUPS = [
     {
@@ -72,6 +71,7 @@ export const TOOLZ_MENU = {
         { key: 'vybez', label: 'VybeZ', color: 'cyan', desc: 'Find your frequency' },
         { key: 'calendarz', label: 'CalendarZ', color: 'cyan', desc: 'Every date you have, from every app' },
         { key: 'boardz', label: 'BoardZ', color: 'purple', desc: 'Message boards, by topic and by service' },
+        { key: 'personalitiez', tab: 'profilez', target: 'personalitiez', label: 'PersonalitieZ', color: 'purple', desc: 'Your four letters — take the test, or set them yourself' },
         { key: 'ratez', label: 'Rate ConnectZ', color: 'gold', desc: 'Rate work and earn ⚡ — and see every rating you have, by kind' },
       ]
     },
@@ -85,7 +85,6 @@ export const TOOLZ_MENU = {
       group: 'Share & Communicate',
       apps: [
         { key: 'postz', label: 'PostZ', color: 'green', desc: 'Share & connect' },
-        { key: 'messagez', label: 'MessageZ', color: 'yellow', desc: 'Connect meaningfully' },
         { key: 'parcel', label: 'Parcel Primate', color: 'orange', desc: 'A newsletter to your followers — post, DM, and email for whoever wants it' },
       ]
     },
@@ -104,61 +103,34 @@ export const TOOLZ_MENU = {
   'GroupZ': [
     { key: 'groupz', label: 'GroupZ', color: 'cyan', desc: 'Belong & grow together' },
   ],
+  // The blueprint's main tabs that had no place on the menu, or were filed inside ToolZ.
+  'MessageZ': [
+    { key: 'messagez', label: 'MessageZ', color: 'yellow', desc: 'Connect meaningfully' },
+  ],
+  'CallZ': [
+    { key: 'callz', label: 'CallZ', color: 'cyan', desc: 'Live calls — the rate is shown before it rings' },
+  ],
+  'BugZ': [
+    { key: 'bugz', label: 'BugZ', color: 'red', desc: 'Report a bug and follow it to squashed' },
+  ],
+  'DistributeZ': [
+    { key: 'distributez', label: 'DistributeZ', color: 'cyan', desc: 'Your posts and collabs become releases — Free sends 1 a month' },
+  ],
+  'RoyaltieZ': [
+    { key: 'royaltiez', label: 'RoyaltieZ', color: 'gold', desc: 'What your releases earn, and cashing it out' },
+    { key: 'logz', label: 'LogZ', color: 'yellow', desc: 'Transaction history & ledger' },
+  ],
+  'LabelZ': [
+    { key: 'labelz', label: 'LabelZ', color: 'yellow', desc: 'Label groups, with signed terms' },
+  ],
+  // Creative and productivity tools only (the blueprint). What makes, releases or pays for music has its own group.
   'ToolZ': [
-    // The coaches live in SkillZ (Corey: "SkillZ has the coaches"); ToolZ is the tools around them.
-    {
-      group: 'Practice Tools',
-      apps: [
-        { key: 'metz', label: 'MetZ', color: 'gold', desc: 'Metronome — tempo, time signature, subdivisions' },
-        { key: 'tunerz', label: 'TunerZ', color: 'cyan', desc: 'Tune any instrument by ear' },
-        { key: 'chordz', label: 'ChordZ', color: 'magenta', desc: 'Chords, progressions & voicings' },
-        { key: 'breathz', label: 'BreathZ', color: 'cyan', desc: 'Free breath training — box, long exhale, bar breathing' },
-        { key: 'bookz', label: 'BookZ', color: 'magenta', desc: 'Any book in 5 to 15 minutes, read to you in your VoiceZ voice' },
-        { key: 'journalz', label: 'JournalZ', color: 'yellow', desc: 'A private practice diary' },
-        { key: 'budgetz', label: 'BudgetZ', color: 'green', desc: 'Planner for finances — free by hand, StatZ links your bank' },
-      ]
-    },
     {
       group: 'Editors',
       apps: [
         { key: 'sentencez', label: 'SentenceZ', color: 'cyan', desc: 'Notes with Word-style formatting, plus the writing coach' },
-        { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
         IMAGEZ,
-        { key: 'arsenal', label: 'Arsenal', color: 'yellow', desc: 'Multitrack DAW like Pro Tools — record takes, playlists, edit, mix with built-in effects, bounce a WAV; free' },
-        { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW we are building — open one, vote for the next' },
-      ]
-    },
-    {
-      group: 'DirectZ',
-      apps: [
-        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
-        // DirectZ's children BY LENGTH — the three bands the server enforces.
-        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
-        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
-        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
-        CHARACTERZ,
-        VOICEZ_STYLEZ,
-      ]
-    },
-    {
-      group: 'Release & Earn',
-      apps: [
-        { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'Hear beats and license them, or sell your own' },
-        { key: 'distributez', label: 'DistributeZ', color: 'cyan', desc: 'Your posts and collabs become releases — Free sends 1 a month' },
-        { key: 'royaltiez', label: 'RoyaltieZ', color: 'gold', desc: 'What your releases earn, and cashing it out' },
-      ]
-    },
-    {
-      group: 'Progress & Analytics',
-      apps: [
-        { key: 'logz', label: 'LogZ', color: 'yellow', desc: 'Transaction history & ledger' },
-        { key: 'viewz', label: 'ViewZ', color: 'cyan', desc: 'Who viewed your posts & profile — a DAW timeline (StatZ)' },
-      ]
-    },
-    {
-      group: 'Utilities',
-      apps: [
-        { key: 'widgetz', tab: 'profilez', label: 'WidgetZ', color: 'magenta', desc: 'Your links open on screen — add them in ProfileZ' },
+        { key: 'videoz', label: 'VideoZ', color: 'magenta', desc: 'Multitrack video editor like Sony Vegas — your videos, photos & audio in order, filters, FX, titles, free; lip-sync is StatZ' },
         { key: 'keyconnectz', label: 'KeyConnectZ', color: 'green', desc: 'Transcribe & read-aloud' },
       ]
     },
@@ -168,22 +140,28 @@ export const TOOLZ_MENU = {
         { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
         { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
         { key: 'sonday', label: 'Sonday', color: 'gold', desc: 'Boards for your projects — drafts to released, shared with your team' },
-      ],
+        { key: 'journalz', label: 'JournalZ', color: 'yellow', desc: 'A private practice diary' },
+        { key: 'budgetz', label: 'BudgetZ', color: 'green', desc: 'Planner for finances — free by hand, StatZ links your bank' },
+      ]
     },
   ],
   'SkillZ': [
     ...COACH_GROUPS,
     {
+      group: 'Practice tools',
+      apps: [
+        { key: 'metz', label: 'MetZ', color: 'gold', desc: 'Metronome — tempo, time signature, subdivisions' },
+        { key: 'tunerz', label: 'TunerZ', color: 'cyan', desc: 'Tune any instrument by ear' },
+        { key: 'chordz', label: 'ChordZ', color: 'magenta', desc: 'Chords, progressions & voicings' },
+        { key: 'breathz', label: 'BreathZ', color: 'cyan', desc: 'Free breath training — box, long exhale, bar breathing' },
+        { key: 'bookz', label: 'BookZ', color: 'magenta', desc: 'Any book in 5 to 15 minutes, read to you in your VoiceZ voice' },
+      ]
+    },
+    {
       // Designers' skill is shown by the work: DesignZ is where it is put up to be rated, reacted to and commented on.
       group: 'Designers',
       apps: [
         { key: 'designz', label: 'DesignZ', color: 'magenta', desc: 'Post your design work — members rate it, react and comment' },
-      ]
-    },
-    {
-      group: 'Progression',
-      apps: [
-        { key: 'skillz', category: 'SkillZ', label: 'SkillZ', color: 'gold', desc: 'Every coach and its skill tree' },
       ]
     },
   ],
@@ -234,6 +212,13 @@ export const TOOLZ_MENU = {
       ]
     },
     {
+      group: 'Your views & links',
+      apps: [
+        { key: 'viewz', label: 'ViewZ', color: 'cyan', desc: 'Who viewed your posts & profile — a DAW timeline (StatZ)' },
+        { key: 'widgetz', tab: 'profilez', label: 'WidgetZ', color: 'magenta', desc: 'Your links open on screen — add them in ProfileZ' },
+      ]
+    },
+    {
       group: 'Members by metric',
       apps: [
         { key: 'preferencez', label: 'PreferenceZ', color: 'magenta', desc: 'Who members are attracted to (18+)' },
@@ -262,15 +247,39 @@ export const TOOLZ_MENU = {
   ],
   'MercheZ': [
     { key: 'merchz', label: 'MercheZ', color: 'magenta', desc: 'Sell and buy from other creators — and design your own towels, shirts, hoodies, bandanas, wave caps, durags, baseball caps, mugs, phone cases, stickers, posters, tote bags, hats, beanies, tank tops, skirts, dresses, backpacks, crewnecks, long sleeves, sweatpants, socks, fanny packs, crop tops, shorts, pillows and blankets' },
+    { key: 'beatz', label: 'BeatZ', color: 'purple', desc: 'Hear beats and license them, or sell your own' },
   ],
   'Lilith': [
     { key: 'lilith', label: 'Lilith', color: 'magenta', desc: 'Apple Things-style productivity with XP-based streaks' },
   ],
   // Corey: DawZ, MangaZ and AnimeZ on one screen — make music, draw it, animate it.
   'StudioZ': [
-    { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW on one engine — tap an icon to open it as a tab, split window or new window' },
-    { key: 'mangaz', label: 'MangaZ', color: 'magenta', desc: 'Manga pages from your CharacterZ and your idea' },
-    { key: 'animez', label: 'AnimeZ', color: 'cyan', desc: 'Episodes from your manga pages and anime pieces — subtitles, camera moves, cut in VideoZ' },
+    {
+      group: 'Make music',
+      apps: [
+        { key: 'dawz', label: 'DawZ', color: 'cyan', desc: 'Every DAW on one engine — tap an icon to open it as a tab, split window or new window' },
+        { key: 'arsenal', label: 'Arsenal', color: 'yellow', desc: 'Multitrack DAW like Pro Tools — record takes, playlists, edit, mix with built-in effects, bounce a WAV; free' },
+      ]
+    },
+    {
+      group: 'Draw & animate',
+      apps: [
+        { key: 'mangaz', label: 'MangaZ', color: 'magenta', desc: 'Manga pages from your CharacterZ and your idea' },
+        { key: 'animez', label: 'AnimeZ', color: 'cyan', desc: 'Episodes from your manga pages and anime pieces — subtitles, camera moves, cut in VideoZ' },
+      ]
+    },
+    {
+      group: 'DirectZ',
+      apps: [
+        { key: 'directz', label: 'DirectZ', color: 'cyan', desc: 'Post a video into its length band' },
+        // DirectZ's children BY LENGTH — the three bands the server enforces.
+        { key: 'reelz', tab: 'directz', preset: 'reelz', label: 'ReelZ', color: 'magenta', desc: '30 seconds to 30 minutes' },
+        { key: 'episodez', tab: 'directz', preset: 'episodez', label: 'EpisodeZ', color: 'cyan', desc: '30 to 60 minutes' },
+        { key: 'moviez', tab: 'directz', preset: 'moviez', label: 'MovieZ', color: 'magenta', desc: '1 to 3 hours' },
+        CHARACTERZ,
+        VOICEZ_STYLEZ,
+      ]
+    },
   ],
   'BodieZ': [
     { key: 'bodiez', label: 'BodieZ', color: 'orange', desc: 'Strength training, body transformation & workout planning' },
@@ -284,5 +293,7 @@ export const CATEGORY_ICON_KEY = {
   SocialiZeZ: "social_connectz.png", CollabZ: "collabz.png", BattleZ: "battlez.png",
   GroupZ: "groupz.png", SkillZ: "skillz.png", ToolZ: "toolz.png", IntelligenceZ: "intelligencez.png",
   ProfileZ: "profilez.png", DesignZ: "designz.png", VenueZ: "venuez.png", MercheZ: "merchz.png",
+  MessageZ: "messagez.png", CallZ: "callz.png", BugZ: "bugz.png", DistributeZ: "distributez.png", RoyaltieZ: "royaltiez.png",
+  LabelZ: "labelz.png",
   Lilith: "lilithz.png", BodieZ: "bodiez.png", StudioZ: "dawz.png",
 };

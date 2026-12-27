@@ -7,6 +7,7 @@
 // OPENED IT FROM when that is known (`rememberParent`), else the most specific one: ToolZ holds nearly
 // everything, so it is only the answer when nothing narrower is.
 import { TOOLZ_MENU, flattenApps } from "./toolzMenuData.js";
+import { categoryOfTab } from "./categoryPaths.js";
 
 const BROAD = ["ToolZ", "GroupZ"];   // catch-all parents: used only when nothing narrower holds the app
 const KEY = (tab) => `mcz_parent_${tab}`;
@@ -16,7 +17,7 @@ export function parentsOf(tab, menu = TOOLZ_MENU) {
   if (!tab) return [];
   const found = [];
   for (const [cat, data] of Object.entries(menu)) {
-    const holds = flattenApps(data).some((a) => !a.category && (a.tab || a.key) === tab);
+    const holds = flattenApps(data).some((a) => !a.category && !a.target && (a.tab || a.key) === tab);
     if (holds) found.push(cat);
   }
   return [...found.filter((c) => !BROAD.includes(c)), ...found.filter((c) => BROAD.includes(c))];
@@ -24,7 +25,7 @@ export function parentsOf(tab, menu = TOOLZ_MENU) {
 
 /** The parent to offer for this tab, or null. `remembered` wins only if it really holds the app. */
 export function parentFor(tab, remembered, menu = TOOLZ_MENU) {
-  const all = parentsOf(tab, menu);
+  const all = parentsOf(tab, menu).filter((c) => c !== categoryOfTab(tab));   // BattleZ is not its own parent
   if (!all.length) return null;
   return remembered && all.includes(remembered) ? remembered : all[0];
 }

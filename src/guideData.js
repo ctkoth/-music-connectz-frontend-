@@ -210,7 +210,7 @@ export const GUIDE = [
       does: "A workout log inspired by Jefit." },
   ] },
   { heading: "🏠 Home", rows: [
-    { icon: "💡", name: "ToolZ", tab: "toolz",
+    { icon: "💡", name: "Music ConnectZ", tab: "toolz",
       does: "The home screen. Your most-used apps lead, the rest are grouped by purpose, and search covers all of them." },
   ] },
 ];

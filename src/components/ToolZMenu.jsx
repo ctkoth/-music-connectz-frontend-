@@ -5,9 +5,9 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import NeedsView from './NeedsView.jsx';
 import { goToSpot } from '../goto.js';
 import { handOff } from '../handoff.js';
-import { categoryAt, categoryPath } from '../categoryPaths.js';
+import { CATEGORY_TAB, categoryAt, categoryPath } from '../categoryPaths.js';
 import { openable } from '../openable.js';
-import { slugFor } from '../tabPaths.js';
+import { goTo } from '../tabPaths.js';
 import { usePageTitle } from '../pageTitle.js';
 import { rememberParent } from '../parents.js';
 import { presetDirectzFormat } from '../directzPreset.js';
@@ -81,21 +81,28 @@ const countLine = (apps, unit = false) => {
 
 
 // Category info for the main grid
+// The blueprint's main tabs first, in its order, then the groups it doesn't name.
 const CATEGORIES = [
-  { key: 'SocialiZeZ', label: 'SocialiZeZ', color: 'magenta' },
   { key: 'CollabZ', label: 'CollabZ', color: 'cyan' },
   { key: 'BattleZ', label: 'BattleZ', color: 'red' },
+  { key: 'SocialiZeZ', label: 'SocialiZeZ', color: 'magenta' },
+  { key: 'MessageZ', label: 'MessageZ', color: 'yellow' },
+  { key: 'CallZ', label: 'CallZ', color: 'cyan' },
+  { key: 'BugZ', label: 'BugZ', color: 'red' },
+  { key: 'DistributeZ', label: 'DistributeZ', color: 'cyan' },
+  { key: 'RoyaltieZ', label: 'RoyaltieZ', color: 'yellow' },
   { key: 'GroupZ', label: 'GroupZ', color: 'cyan' },
-  { key: 'SkillZ', label: 'SkillZ', color: 'magenta' },
+  { key: 'LabelZ', label: 'LabelZ', color: 'orange' },
   { key: 'ToolZ', label: 'ToolZ', color: 'yellow' },
+  { key: 'SkillZ', label: 'SkillZ', color: 'magenta' },
   { key: 'IntelligenceZ', label: 'IntelligenceZ', color: 'magenta' },
-  { key: 'ProfileZ', label: 'ProfileZ', color: 'cyan' },
+  { key: 'StudioZ', label: 'StudioZ', color: 'cyan' },
   { key: 'DesignZ', label: 'DesignZ', color: 'magenta' },
+  { key: 'BodieZ', label: 'BodieZ', color: 'orange' },
+  { key: 'Lilith', label: 'Lilith', color: 'magenta' },
+  { key: 'ProfileZ', label: 'ProfileZ', color: 'cyan' },
   { key: 'VenueZ', label: 'VenueZ', color: 'orange' },
   { key: 'MercheZ', label: 'MercheZ', color: 'magenta' },
-  { key: 'Lilith', label: 'Lilith', color: 'magenta' },
-  { key: 'BodieZ', label: 'BodieZ', color: 'orange' },
-  { key: 'StudioZ', label: 'StudioZ', color: 'cyan' },
 ];
 
 // Labels for the focus tiles that no ToolZ category names (see focus.js).
@@ -271,16 +278,22 @@ const TABS_LABEL = { songz: 'SongZ', singz: 'SingZ', rapz: 'RapZ', guitarz: 'Gui
 
 export default function ToolZMenu() {
   const { user } = useAuth();
-  // The address says which category is open (/tool/skill). Beside another app in a split the address is that app's, so
-  // the menu there keeps its own place instead of moving the whole screen.
+  // The address says which group's page is open (/tool, /skill). A group with an app of its own opens that app instead.
+  // Kept here, with no address, only where neither works: this menu inside a split pane (the address is the other app's),
+  // and the Play app, where a group can hold apps without its own screen being there.
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const addressed = pathname.split('/')[1]?.toLowerCase() === slugFor('toolz');
   const [localCategory, setLocalCategory] = useState(null);
-  const selectedCategory = addressed ? categoryAt(pathname) : localCategory;
+  const pageHere = categoryAt(pathname);
+  const addressed = pageHere || pathname === '/';
+  const selectedCategory = localCategory || pageHere;
   const setSelectedCategory = (key) => {
-    if (!addressed) { setLocalCategory(key); return; }
-    navigate(key ? categoryPath(key) : pathFor('toolz'));
+    const own = CATEGORY_TAB[key];
+    if (own && playHas(own)) { goToSpot(own); return; }
+    if (key && (own || !addressed)) { setLocalCategory(key); return; }
+    setLocalCategory(null);
+    if (!addressed || (!key && !pageHere)) return;
+    if (key) navigate(categoryPath(key)); else goTo(navigate, 'toolz');
     window.scrollTo(0, 0);
   };
   usePageTitle(CATEGORIES.find((c) => c.key === selectedCategory)?.label);
@@ -309,7 +322,7 @@ export default function ToolZMenu() {
     if (app.preset) presetDirectzFormat(app.preset);
     if (app.battleKind) { handOff('battlez', 'battlez:main', { kind: app.battleKind }); return; }
     if (selectedCategory) rememberParent(tabOf(app), selectedCategory);   // so the app's button names where it came from
-    goToSpot(tabOf(app), `${tabOf(app)}:main`);
+    goToSpot(tabOf(app), app.target || `${tabOf(app)}:main`);
   };
 
   const handleOpenOption = (app, openType) => {
@@ -325,8 +338,8 @@ export default function ToolZMenu() {
     }
   };
 
-  // A name that is no category, or one with nothing in it here (the Play app): the menu, at its own address.
-  if (selectedCategory === undefined || (selectedCategory && !hasApps(selectedCategory))) return <Navigate to={pathFor('toolz')} replace />;
+  // A group with nothing in it here (the Play app): the home page.
+  if (selectedCategory && !hasApps(selectedCategory)) return <Navigate to={pathFor('toolz')} replace />;
 
   if (selectedCategory) {
     const apps = appsIn(selectedCategory);

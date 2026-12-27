@@ -1011,12 +1011,13 @@ Still worth doing host-side, untested from here so not shipped: make a missing
 `text/html` for a `.js` URL is also something a CDN can cache, which turns one
 member's stale tab into everybody's.
 
-## One address format, and only the home page has the bare domain
+## Where things live follows the blueprint, and only the home page has the bare domain
 
-Every screen is `/<slug>` (`pathFor`), ToolZ included (`/tool`). `musicconnectz.net` alone is the home page: a signed-in
-member who arrives there is moved to their screen's own address, and a stranger who opens `/tool` gets the home page.
-Each ToolZ category is `/tool/<slug>` (`categoryPaths.js`), nested because `/battle`, `/profile` and others are apps.
-`appLinks.test.mjs` fails on a hard-coded link to a route that does not exist (an unknown path silently redirects home).
+Corey: "not everything belongs in ToolZ; follow [the blueprint] only for organization" — so it decides grouping and addresses, never a
+price, a limit or a feature. The home menu is `/` and nothing else is. Each main tab is its own address (`/battle`, `/collab`, `/royaltie`)
+and opens the app itself, with the apps inside it in a row at its top (`InsideTab.jsx`). ToolZ (`/tool`), SkillZ (`/skill`) and StudioZ
+(`/studioz`; `/studio` is the public recorder) have no app of their own, so they are menu pages. `categoryPaths.js` holds it, tested.
+ToolZ is creative and productivity tools only. `appLinks.test.mjs` fails on a hard-coded link to a route that does not exist.
 
 ## Deploys
 
@@ -4109,7 +4110,7 @@ which parent: it reads `toolzMenuData.js` (the menu's list, moved out of `ToolZM
 the button and the menu cannot disagree. An app under several parents shows the one the member OPENED IT FROM (remembered per tab in
 sessionStorage by the menu's open handler), else the narrowest; ToolZ and GroupZ hold nearly everything and are only the answer when
 nothing narrower does. A category's own entry is not its child, an app under no category gets no button, and a standalone shell gets none
-(it has no ToolZ). The press hands the category to the menu (`handOff("toolz", …)`), which takes it only if it is a real category.
+(it has no ToolZ). The press goes to the group's own address (`categoryPath`).
 `parents.test.mjs` pins it; every coach's parent is SkillZ. Not driven in a browser here (no backend running).
 
 ## The dock is on every page, on a phone too, and holds the tier's number of apps
