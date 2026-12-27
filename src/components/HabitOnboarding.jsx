@@ -280,7 +280,7 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
                 {free ? ` (you get ${free.energy_per_hour})` : ""}.
               </p>
             )}
-            <Link to="/settings/membership" className="inline-flex items-center gap-1 text-xs font-medium text-mcz-gold hover:text-mcz-gold/80">
+            <Link to="/membership" className="inline-flex items-center gap-1 text-xs font-medium text-mcz-gold hover:text-mcz-gold/80">
               View membership plans <ChevronRight size={12} />
             </Link>
           </div>

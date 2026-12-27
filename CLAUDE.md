@@ -1011,6 +1011,12 @@ Still worth doing host-side, untested from here so not shipped: make a missing
 `text/html` for a `.js` URL is also something a CDN can cache, which turns one
 member's stale tab into everybody's.
 
+## One address format, and only the home page has the bare domain
+
+Every screen is `/<slug>` (`pathFor`), ToolZ included (`/tool`). `musicconnectz.net` alone is the home page: a signed-in
+member who arrives there is moved to their screen's own address, and a stranger who opens `/tool` gets the home page.
+`appLinks.test.mjs` fails on a hard-coded link to a route that does not exist (an unknown path silently redirects home).
+
 ## Deploys
 
 **Both repos auto-deploy from `main`, so merging to `main` IS the deploy.**
