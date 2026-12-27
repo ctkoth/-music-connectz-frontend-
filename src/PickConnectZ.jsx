@@ -136,8 +136,8 @@ function DockButton({ app, active, badge, onClick, small }) {
       title={`${app.label} — ctrl/cmd-click for a new tab`}
       className={`relative shrink-0 rounded-xl border p-1.5 transition ${
         active
-          ? "border-mcz-ember bg-white/[0.08] shadow-neon"
-          : "border-transparent hover:border-white/15 hover:bg-white/[0.06]"
+          ? "border-[#c6ff3a] bg-[#c6ff3a]/10 shadow-[0_0_14px_rgba(198,255,58,0.55)]"
+          : "border-transparent hover:border-mcz-cyan/50 hover:bg-mcz-cyan/[0.06]"
       }`}
     >
       <IconImg icon={app.icon} alt={app.label} className={`${small ? "h-8 w-8" : "h-9 w-9"} rounded-lg object-cover`} />
@@ -548,15 +548,21 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
         })}
       </nav>
 
-      <div className="neon-frame hidden items-center gap-1.5 bg-mcz-bg/90 p-1.5 backdrop-blur sm:flex">
+      {/* Desktop footer, styled after the PickConnectZ reference art: cyan neon edge, lime accents, and the member's
+          tier shown as a chip. Only the look changed; the tier limits and the pin/most-used/last-used logic above are the same. */}
+      <div className="hidden items-center gap-1.5 rounded-2xl border border-mcz-cyan/50 bg-black/85 p-1.5 shadow-[0_0_24px_rgba(34,230,255,0.25),inset_0_0_18px_rgba(34,230,255,0.08)] backdrop-blur sm:flex">
         <a
           {...openable(pathFor(apps[0]?.key || "postz"), () => onOpen(apps[0]?.key))}
           title="PickConnectZ — home · ctrl/cmd-click for a new tab"
-          className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-mcz-cyan hover:bg-mcz-cyan/10 hover:text-white"
         >
-          <IconImg icon="pickconz.png" alt="PickConnectZ" className="h-7 w-7 rounded-lg" />
-          <Home size={13} className="hidden sm:block" />
+          <IconImg icon="pickconz.png" alt="PickConnectZ" className="h-7 w-7 rounded-lg shadow-[0_0_10px_rgba(34,230,255,0.5)]" />
+          <span className="hidden font-mono text-[11px] font-bold uppercase tracking-wider text-mcz-cyan lg:inline">PickConnectZ</span>
         </a>
+        <span className="shrink-0 rounded-md border border-[#c6ff3a]/60 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#c6ff3a] shadow-[0_0_8px_rgba(198,255,58,0.35)]"
+              title={`${tierLabel} plan · ${limit === Infinity ? "unlimited pins" : `dock holds ${limit}`}`}>
+          &gt; {tierLabel}
+        </span>
 
         <div className="h-8 w-px shrink-0 bg-white/10" />
 
