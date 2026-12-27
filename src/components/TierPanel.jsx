@@ -1,5 +1,6 @@
 import { APP_BENEFITS, TIER_BLURB, TIER_ORDER } from "../tierBenefits.js";
 import { TIER_LABEL, useTierLadder } from "../limits.js";
+import { HIDE_PURCHASES } from "../platform.js";
 import { goToSpot } from "../goto.js";
 
 // What each tier buys in THIS app, in every app's ⓘ panel, with the door to
@@ -26,7 +27,7 @@ export default function TierPanel({ tab, label, onGo }) {
               <span className={`font-bold ${t === mine ? "text-mcz-ember" : "text-white/80"}`}>
                 {TIER_LABEL[t]}{t === mine && <span className="ml-1 font-normal">· yours</span>}
               </span>
-              {ladder && (
+              {ladder && !HIDE_PURCHASES() && (
                 <span className="text-white/60">
                   {ladder.month_cents ? `${money(ladder.month_cents)}/mo · ${money(ladder.year_cents)}/yr` : "free"}
                   {" · "}{ladder.char_limit >= 1e8 ? "unlimited" : Number(ladder.char_limit).toLocaleString()} characters

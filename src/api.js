@@ -2,6 +2,8 @@
 // Default: call the backend DIRECTLY at its absolute URL. This avoids the Vercel
 // SPA fallback returning 405 for /api/* when the proxy rewrite isn't active.
 // Override by setting VITE_API_BASE (e.g. "" to use a same-origin proxy instead).
+import { NO_BUY, sellsHere } from "./playApp.js";
+
 const RAW_BASE = import.meta.env.VITE_API_BASE;
 const API_BASE = (
   RAW_BASE === undefined || RAW_BASE === null || RAW_BASE === ""
@@ -279,6 +281,8 @@ export async function api(path, {
   // Lets a request finish after the page is gone (leaving, closing the tab). The browser caps such a body at 64 KB.
   keepalive,
 } = {}) {
+  // The Play app may not sell digital things (playApp.js): refused here as well, so a button somebody forgot to hide cannot.
+  if (sellsHere(path, method)) throw Object.assign(new Error(NO_BUY), { status: 0 });
   // FormData bodies (file uploads) go as multipart — let the browser set the
   // Content-Type + boundary; don't JSON-encode.
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;

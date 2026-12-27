@@ -5,6 +5,8 @@
 // Both are built by CI on every push to main that touches `desktop/**` or
 // `android/**` and published to a fixed release tag, so these links never go
 // stale and never need a version in them.
+import { HIDE_DOWNLOADS } from "./platform.js";
+
 const REPO = "https://github.com/ctkoth/-music-connectz-frontend-/releases/download";
 
 export const BUILDS = [
@@ -54,7 +56,7 @@ export function detectPlatform() {
 // the Windows installer for everyone else (iOS/Mac/Linux have no build yet,
 // so Windows stays the fallback rather than showing nothing).
 export function recommendedBuild() {
-  if (detectPlatform() === "ios") return null;
+  if (HIDE_DOWNLOADS() || detectPlatform() === "ios") return null;
   return BUILDS.find((b) => b.key === detectPlatform()) || WINDOWS_EXE;
 }
 
@@ -62,10 +64,11 @@ export function recommendedBuild() {
 // visitor sees it; on a computer it was a file to carry across, and is gone. The Play bundle (.aab) is shown on a computer, which
 // is where Play Console is used — for now (Corey will say when to take it down). Pure on `platform` so it can be tested.
 export function buildsFor(platform) {
+  if (HIDE_DOWNLOADS()) return [];
   return BUILDS.filter((b) => (b.key === "android" ? platform === "android" : b.key === "android-aab" ? platform !== "ios" : true));
 }
 
 /** The Play bundle link on a computer (Windows, Mac, Linux or unidentified); never on a phone, where it would not install. */
 export function aabOnDesktop(platform = detectPlatform()) {
-  return platform === "win" || platform === "other";
+  return !HIDE_DOWNLOADS() && (platform === "win" || platform === "other");
 }

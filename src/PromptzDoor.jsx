@@ -3,7 +3,7 @@
 import Term from "./components/Term.jsx";
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
-import { HIDE_PURCHASES } from "./platform.js";
+import { HIDE_PURCHASES, isIOS } from "./platform.js";
 import { MONEY, PROMPTZ, SPINAZ } from "./resources.js";
 
 export default function PromptzDoor() {
@@ -18,8 +18,8 @@ export default function PromptzDoor() {
   };
   useEffect(load, []);
   // iOS 1.0 sells nothing (platform.js); converting earned 🍥 is still fine but the cash door is not.
-  if (HIDE_PURCHASES()) return null;
-  if (!conv && !buy) return null;
+  if (isIOS()) return null;
+  if (!conv && (!buy || HIDE_PURCHASES())) return null;
 
   const per = conv?.spinaz_per_promptz || 0;
   const spinN = Math.max(0, Math.floor(Number(spin) || 0));
@@ -51,7 +51,7 @@ export default function PromptzDoor() {
           </div>
         </div>
       )}
-      {buy && (
+      {buy && !HIDE_PURCHASES() && (
         <div className="space-y-1 border-t border-white/10 pt-2">
           <p className="text-[11px] text-white/50">Or buy with your balance (${((buy.money_cents || 0) / 100).toFixed(2)}).</p>
           <div className="flex flex-wrap items-center gap-2">

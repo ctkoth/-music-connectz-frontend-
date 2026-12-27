@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { FOCUS_COACHES, FOCUS_SUPPORT, inFocus } from "./focus.js";
 
 const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
-const start = app.indexOf("const TABS = [");
+const start = app.indexOf("const ALL_TABS = [");
 const tabs = new Set([...app.slice(start, app.indexOf("\n];", start)).matchAll(/key: "([a-z_]+)"/g)].map((m) => m[1]));
 
 test("every focus app is a real tab", () => {

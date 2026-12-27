@@ -14,6 +14,7 @@ import { readStore } from '../PickConnectZ.jsx';
 import { LAST_KEY, PINS_KEY, USAGE_KEY, hasOwnApps, rankApps, readSeeds, readChosen, writeChosen, toggleChosen } from '../yourApps.js';
 import { planWords } from '../tierCount.js';
 import { loadLimits } from '../limits.js';
+import { inPlay, playHas } from '../playApp.js';
 import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SUPPORT, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
 import './ToolZMenu.css';
 import AppsForYou from './AppsForYou.jsx';
@@ -95,7 +96,7 @@ const CATEGORIES = [
 
 // Labels for the focus tiles that no ToolZ category names (see focus.js).
 const FOCUS_LABEL = {
-  sentencez: 'SentenceZ',
+  sentencez: 'SentenceZ', arsenal: 'Arsenal',
   singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', bassz: 'BassZ', keyz: 'KeyZ',
   drumz: 'DrumZ', producez: 'ProduceZ', songz: 'SongZ', violinz: 'ViolinZ', flutez: 'FluteZ', saxz: 'SaxZ', clarinetz: 'ClarinetZ', trumpetz: 'TrumpetZ', postz: 'PostZ', profilez: 'ProfileZ',
   messagez: 'MessageZ', battlez: 'BattleZ', metz: 'MetZ', tunerz: 'TunerZ',
@@ -138,6 +139,7 @@ function HomeAppSearch({ onOpen }) {
 }
 
 function FocusTile({ appKey, onOpen, big }) {
+  if (!playHas(appKey)) return null;
   return (
     <button className={`category-card ${big ? 'cyan coach-card' : 'magenta'}`} onClick={() => onOpen(appKey)}>
       {ICON_KEY[appKey] ? (
@@ -218,9 +220,14 @@ function YourAppTile({ appKey, onOpen }) {
   );
 }
 
+// What a category really opens onto here. The Play app holds a first set of apps, so a group with none of them isn't drawn.
+const appsIn = (categoryKey) => flattenApps(TOOLZ_MENU[categoryKey])
+  .filter((a) => !inPlay() || (!a.soon && (a.category ? a.category !== categoryKey && hasApps(a.category) : playHas(a.tab || a.key))));
+function hasApps(categoryKey) { return !inPlay() || appsIn(categoryKey).length > 0; }
+
 function ParentTile({ categoryKey, onOpen, big }) {
   const c = CATEGORIES.find((x) => x.key === categoryKey);
-  if (!c) return null;
+  if (!c || !hasApps(categoryKey)) return null;
   return (
     <button className={`category-card ${c.color}${big ? ' coach-card' : ''}`} onClick={() => onOpen(categoryKey)}>
       <IconImg icon={CATEGORY_ICON_KEY[categoryKey]} alt={c.label} className="category-icon-img" />
@@ -305,7 +312,7 @@ export default function ToolZMenu() {
   };
 
   if (selectedCategory) {
-    const apps = flattenApps(TOOLZ_MENU[selectedCategory]);
+    const apps = appsIn(selectedCategory);
     const category = CATEGORIES.find(c => c.key === selectedCategory);
 
     return (
@@ -409,9 +416,9 @@ export default function ToolZMenu() {
         </p>
       </div>
 
-      <Link to="/guide" className="mx-auto mb-3 flex max-w-xl items-center justify-center gap-2 rounded-xl border border-mcz-cyan/30 bg-mcz-cyan/[0.06] px-4 py-3 text-sm font-semibold text-white hover:border-mcz-cyan/60">
+      {!inPlay() && <Link to="/guide" className="mx-auto mb-3 flex max-w-xl items-center justify-center gap-2 rounded-xl border border-mcz-cyan/30 bg-mcz-cyan/[0.06] px-4 py-3 text-sm font-semibold text-white hover:border-mcz-cyan/60">
         <img src="/icons/guidez.jpg" alt="" className="h-8 w-8 rounded-lg" /> GuideZ: every app, what it does, what it costs <span className="text-mcz-cyan underline">musicconnectz.net/guide</span>
-      </Link>
+      </Link>}
 
       {FOCUS_MODE && user && <AppsForYou />}
       {FOCUS_MODE && <FeaturedSkillZ onOpen={setSelectedCategory} />}
@@ -451,6 +458,7 @@ export default function ToolZMenu() {
             {/* ToolZ and DawZ lead. The coaches live in SkillZ now (a tab on the profile), so they are not tiles here. */}
             <ParentTile categoryKey="ToolZ" onOpen={setSelectedCategory} big />
             <FocusTile appKey="dawz" onOpen={openFocus} big />
+            {inPlay() && <FocusTile appKey="arsenal" onOpen={openFocus} big />}
             <FocusTile appKey="sentencez" onOpen={openFocus} big />
             <ParentTile categoryKey="IntelligenceZ" onOpen={setSelectedCategory} big />
           </div>
@@ -460,7 +468,7 @@ export default function ToolZMenu() {
             {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "lilith", "sentencez"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
           </div>
           <button className="toolz-more-button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
-            {showMore ? 'Hide the other apps' : `More apps (${CATEGORIES.length} categories)`}
+            {showMore ? 'Hide the other apps' : `More apps (${CATEGORIES.filter((c) => hasApps(c.key)).length} categories)`}
           </button>
         </>
       )}
@@ -468,7 +476,7 @@ export default function ToolZMenu() {
       {/* Category Grid */}
       {showMore && (
       <div className="category-grid">
-        {CATEGORIES.map((category) => (
+        {CATEGORIES.filter((c) => hasApps(c.key)).map((category) => (
           <button
             key={category.key}
             className={`category-card ${category.color}`}

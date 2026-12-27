@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { playHas } from "../playApp.js";
 import { appsFor } from "../beginnerApps.js";
 import { aspectApps } from "../aspectApps.js";
 import { personalityApps } from "../personalityApps.js";
@@ -23,9 +24,9 @@ export default function AppsForYou() {
     return () => { live = false; };
   }, []);
   if (names === null) return null;
-  const list = appsFor(names, 6);
-  const more = aspectApps(prof).filter((a) => !list.some((x) => x.tab === a.tab));
-  const fit = personalityApps(pers).filter((a) => !list.some((x) => x.tab === a.tab));
+  const list = appsFor(names, 6).filter((a) => playHas(a.tab));
+  const more = aspectApps(prof).filter((a) => playHas(a.tab) && !list.some((x) => x.tab === a.tab));
+  const fit = personalityApps(pers).filter((a) => playHas(a.tab) && !list.some((x) => x.tab === a.tab));
   return (
     <section className="re-card space-y-1.5" data-tour="home-apps-for-you">
       <p className="text-sm font-bold text-white">Apps for you</p>

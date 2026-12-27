@@ -9,7 +9,6 @@
 import { useEffect, useState } from "react";
 import { Watch } from "lucide-react";
 import { api } from "../api.js";
-import { STANDALONE } from "../standalone.js";
 import { bars, dayLabel, launchHref, onAndroid } from "../healthSteps.js";
 
 export default function WatchSteps() {
@@ -64,7 +63,7 @@ export default function WatchSteps() {
               <p className="text-3xl font-extrabold tracking-[0.3em] text-mcz-cyan">{code.code}</p>
               <p className="text-xs text-white/60">{code.how} Good for {code.minutes} minutes, once.</p>
               {android
-                ? <a className="neon-btn inline-block" href={launchHref(STANDALONE)}>Open the Android app</a>
+                ? <a className="neon-btn inline-block" href={launchHref()}>Open the BodieZ app</a>
                 : <p className="text-xs text-amber-300">Open this on your Android phone to continue — a computer can't read Health Connect.</p>}
               <div><button type="button" className="pill" onClick={load}>I've linked it — check</button></div>
             </div>
@@ -75,7 +74,7 @@ export default function WatchSteps() {
       {st.linked && (
         <div className="mt-3 space-y-2">
           {rows.length === 0
-            ? <p className="text-sm text-white/70">Linked, nothing sent yet. In the Android app, press Send steps now.</p>
+            ? <p className="text-sm text-white/70">Linked, nothing sent yet. In the BodieZ app, press Send steps now.</p>
             : rows.map((r) => (
               <div key={r.day} className="flex items-center gap-2 text-xs">
                 <span className="w-14 shrink-0 text-white/60">{dayLabel(r.day)}</span>

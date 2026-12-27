@@ -17,13 +17,14 @@
 // (not pins, so they never eat into the Free tier's 2-pin limit) until the
 // member's own usage replaces them with real AI picks.
 import { useCallback, useEffect, useState } from "react";
-import { AudioLines, Clock, Columns2, Compass, Home, LayoutGrid, User, Minus, Pencil, Pin, Plus, Search, Sparkles, X, PictureInPicture2 } from "lucide-react";
+import { AudioLines, Clock, Columns2, Compass, Home, LayoutGrid, MessageCircle, User, Minus, Pencil, Pin, Plus, Search, Sparkles, X, PictureInPicture2 } from "lucide-react";
 import { IconImg } from "./IconImg.jsx";
 import { pathFor } from "./tabPaths.js";
 import { useWaiting } from "./waiting.js";
 import { openable } from "./openable.js";
 import { matchesApp, purposeOf } from "./appPurpose.js";
 import { FOCUS_MODE, inFocus } from "./focus.js";
+import { inPlay } from "./playApp.js";
 import { dockSlots, clampAuto } from "./dockSlots.js";
 
 import { loadLimits } from "./limits.js";
@@ -152,7 +153,8 @@ function DockButton({ app, active, badge, onClick, small }) {
 const PHONE_TABS = [
   { key: "toolz", label: "Home", Icon: Home },
   { key: "discover", label: "Explore", Icon: Compass },
-  { key: "connect", label: "Connect", Icon: AudioLines },
+  // The Play app has none of the four apps Connect opens, so messages take its place there.
+  inPlay() ? { key: "messagez", label: "Messages", Icon: MessageCircle } : { key: "connect", label: "Connect", Icon: AudioLines },
   { key: "profilez", label: "Profile", Icon: User },
 ];
 

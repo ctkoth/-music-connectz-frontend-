@@ -78,7 +78,7 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
       {err && <p role="alert" className="text-mcz-ember">{err}</p>}
       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
         <span className="text-white/50">Next:</span>
-        {about.next.map((k) => (
+        {about.next.filter((k) => labelOf(k)).map((k) => (
           <button key={k} type="button" onClick={() => onOpen(k)}
                   className="rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white/80 hover:border-white/40">
             {labelOf(k) || k}

@@ -1,4 +1,5 @@
 import { IconImg } from "../IconImg.jsx";
+import { HIDE_SENSITIVE } from "../platform.js";
 import { goToSpot } from "../goto.js";
 
 // Settings — one door to every control that sets how Music ConnectZ behaves. It holds no settings of its own:
@@ -24,12 +25,12 @@ export default function SettingsHub() {
         <p className="text-[14px] text-white/60">How the app behaves for you — each one opens where it lives.</p>
       </header>
       <div className="space-y-2">
-        {DOORS.map((d) => (
+        {DOORS.filter((d) => !HIDE_SENSITIVE() || d.target !== "verify-18").map((d) => (
           <button key={d.label} onClick={() => goToSpot(d.tab, d.target)}
             className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left hover:border-white/25">
             <IconImg icon={d.icon} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
-            <span className="min-w-0 flex-1"><span className="block text-[16px] font-bold text-white">{d.label}</span>
-              <span className="block text-[12px] text-white/60">{d.note}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[16px] font-bold text-white">{HIDE_SENSITIVE() ? d.label.replace(" & Casino look", "") : d.label}</span>
+              <span className="block text-[12px] text-white/60">{HIDE_SENSITIVE() ? d.note.replace(", the beep and the neon casino look", " and the beep") : d.note}</span></span>
             <span aria-hidden="true" className="text-white/40">›</span>
           </button>
         ))}

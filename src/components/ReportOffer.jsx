@@ -2,12 +2,17 @@
 // (apps/economy/songoffer.py); this counts down to that one time and goes away when it comes, and the checkout refuses it after.
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { HIDE_PURCHASES } from "../platform.js";
 import { goToSpot } from "../goto.js";
 import { clockSkew, timeLeft } from "../songReport.js";
 
 const usd = (c) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
-export default function ReportOffer({ offer, onEnd, onDecline, title = "Open the full report with StatZ",
+export default function ReportOffer(props) {
+  return HIDE_PURCHASES() ? null : <Offer {...props} />;
+}
+
+function Offer({ offer, onEnd, onDecline, title = "Open the full report with StatZ",
   blurb = "Every coach score for every part of your song, and the report is yours to keep." }) {
   const [now, setNow] = useState(() => Date.now());
   const [skew, setSkew] = useState(0);        // server clock minus this device's

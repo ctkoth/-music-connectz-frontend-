@@ -1,3 +1,6 @@
+> **Start with `checklist.md`.** The build comes from the backend repository's `android/` (section 3 of its GOOGLE_PLAY.md), not from
+> Bubblewrap; the Bubblewrap steps below are the older route and are kept for reference.
+
 # Google Play release kit — Music ConnectZ
 
 Everything needed to ship the existing web app to Google Play as a **TWA**
@@ -21,20 +24,6 @@ play/
 ├── content-rating.md      ← every answer to the IARC questionnaire
 └── checklist.md           ← what to have done before you press Submit
 ```
-
-## ⚠️ Read `data-safety.md` before you build anything
-
-Two things in this app are **policy risks that can get a listing rejected or
-pulled**, and both need a decision from you rather than a config value:
-
-1. **The app collects sexual orientation** (`attracted_to`, `asexual` on the
-   profile) and **substance use** (`substances`). Both are sensitive categories
-   under Play's User Data policy.
-2. **The app has a teen-safe mode _and_ attractiveness ratings.** If under-18s
-   can reach a screen where people are rated on looks, or where orientation is
-   collected, that is a Families policy problem, not a disclosure problem.
-
-`data-safety.md` sets out the options. Do not submit until you've picked one.
 
 ## Prerequisites
 
@@ -102,7 +91,7 @@ Copy the text from `listing/`. Graphics you still need to make:
 | Asset | Size | Notes |
 |---|---|---|
 | App icon | 512 × 512 PNG | `public/icons/app/icon-512.png` — already exists |
-| Feature graphic | 1024 × 500 PNG | **Not made yet.** Shows at the top of the listing. No transparency. |
+| Feature graphic | 1024 × 500 PNG | backend `brand/play/feature-graphic-1024x500.png` |
 | Phone screenshots | ≥ 2, up to 8 | 16:9 or 9:16, min 320px on the short edge |
 | Tablet screenshots | optional | Fills out the listing, not required |
 

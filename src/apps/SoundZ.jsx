@@ -18,6 +18,7 @@ import { api } from "../api.js";
 import { PACKS, PACK_KEYS, SOUND_KEYS, playSoundNow, setSoundPack,
          isSoundOn, setSoundOn } from "../sound.js";
 import { goToTab } from "../goto.js";
+import { HIDE_SENSITIVE } from "../platform.js";
 import { isCasinoLook, setCasinoLook } from "../casinoLook.js";
 
 // The sounds worth auditioning, in the order they make sense as a demo: money
@@ -126,7 +127,7 @@ export default function SoundZ() {
         </p>
       </div>
 
-      <CasinoLookToggle />
+      {!HIDE_SENSITIVE() && <CasinoLookToggle />}
 
       <div className="space-y-2">
         <p className="re-label">Sound pack</p>

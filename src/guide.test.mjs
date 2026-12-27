@@ -8,7 +8,7 @@ import { GUIDE, GUIDE_ICON } from "./guideData.js";
 import { pathFor } from "./tabPaths.js";
 
 const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
-const start = app.indexOf("const TABS = [");
+const start = app.indexOf("const ALL_TABS = [");
 const tabs = new Set([...app.slice(start, app.indexOf("\n];", start)).matchAll(/key: "([a-z_]+)"/g)].map((m) => m[1]));
 
 const rows = GUIDE.flatMap((g) => g.rows);

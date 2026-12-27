@@ -2,10 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { androidPackage, launchHref, onAndroid, bars, dayLabel } from "./healthSteps.js";
 
-test("the BodieZ shell opens the BodieZ app, everything else the main one", () => {
-  assert.equal(androidPackage("bodiez"), "net.musicconnectz.bodiez");
-  assert.equal(androidPackage(""), "net.musicconnectz.app");
-  assert.match(launchHref("bodiez"), /^intent:\/\/link#Intent;scheme=mczhealth;package=net\.musicconnectz\.bodiez;end$/);
+test("the steps screen is in the BodieZ app, so that is the one opened", () => {
+  assert.equal(androidPackage(), "net.musicconnectz.bodiez");
+  assert.match(launchHref(), /^intent:\/\/link#Intent;scheme=mczhealth;package=net\.musicconnectz\.bodiez;end$/);
 });
 
 test("only Android gets the open-the-app button", () => {

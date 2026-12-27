@@ -2,6 +2,7 @@
 // constant that actually gates it. Nothing here is typed: the old typed matrix said DistributeZ was
 // "1 / month" for a day after the server moved it to 3 / 6 / 12. Every row opens the app it
 // gates (cross-pollination), the member's own column is marked, and a search finds a limit by name.
+import { playHas } from "../playApp.js";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
@@ -14,7 +15,7 @@ export default function LadderTable() {
   const groups = useMemo(() => {
     if (!d) return [];
     const needle = q.trim().toLowerCase();
-    const rows = d.rows.filter((r) => !needle || `${r.label} ${r.group} ${r.note || ""}`.toLowerCase().includes(needle));
+    const rows = d.rows.filter((r) => !r.tab || playHas(r.tab)).filter((r) => !needle || `${r.label} ${r.group} ${r.note || ""}`.toLowerCase().includes(needle));
     const by = new Map();
     for (const r of rows) { if (!by.has(r.group)) by.set(r.group, []); by.get(r.group).push(r); }
     return [...by.entries()];

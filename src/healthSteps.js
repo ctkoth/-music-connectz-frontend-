@@ -2,15 +2,13 @@
 // note and whether a phone is linked are the server's (`/api/economy/health/`); this only words them and builds the link
 // that opens the Android app's native screen (a web page cannot read a watch, so linking happens there).
 
-/** Which Android app to open: the BodieZ app's own package inside the BodieZ shell, else the main one. */
-export function androidPackage(standalone) {
-  return standalone === "bodiez" ? "net.musicconnectz.bodiez" : "net.musicconnectz.app";
-}
+/** Which Android app to open: BodieZ, the only one with the steps screen (the Music ConnectZ app dropped it for its first Play release). */
+export const androidPackage = () => "net.musicconnectz.bodiez";
 
 /** The link that opens the native "Link steps" screen in the installed app. An intent:// link only means something to
  *  Chrome on Android; elsewhere the card says so instead of offering a button that does nothing. */
-export function launchHref(standalone) {
-  return `intent://link#Intent;scheme=mczhealth;package=${androidPackage(standalone)};end`;
+export function launchHref() {
+  return `intent://link#Intent;scheme=mczhealth;package=${androidPackage()};end`;
 }
 
 export const onAndroid = (ua) => /Android/i.test(ua || "");

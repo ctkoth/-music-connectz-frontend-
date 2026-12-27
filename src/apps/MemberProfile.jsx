@@ -14,6 +14,7 @@ import { playSound } from "../sound.js";
 import { useEffect, useState } from "react";
 import { Loader2, MapPin, Star, Users, X, Edit, Trash2, MessageSquare, Phone, Share2, Handshake, Swords, Heart } from "lucide-react";
 import { api } from "../api.js";
+import { HIDE_SENSITIVE } from "../platform.js";
 import { IconImg } from "../IconImg.jsx";
 import CopyLink, { profileUrl } from "../CopyLink.jsx";
 import { handOff } from "../handoff.js";
@@ -81,7 +82,7 @@ function CardActions({ username, data }) {
       </div>
 
       {data?.reach_block && <p className="text-[11px] text-amber-200">{data.reach_block}</p>}
-      <div className="space-y-1">
+      <div className="space-y-1" hidden={HIDE_SENSITIVE()}>
         <p className="flex items-center gap-1 text-[11px] text-white/60"><Heart size={11} /> Rate attractiveness
           {data?.rating_reward?.amount > 0 && <span className="text-emerald-300">+{data.rating_reward.amount} {ENERGY} for a first rating</span>}
         </p>

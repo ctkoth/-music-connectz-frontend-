@@ -1,3 +1,4 @@
+import { HIDE_PURCHASES } from "../platform.js";
 import { Check, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SPINAZ } from "../resources.js";
@@ -35,7 +36,7 @@ function Tier({ t, title, accent, items }) {
   return (
     <div className={`rounded-lg border p-3 ${accent}`}>
       <p className="mb-2 font-semibold text-white">
-        {title} <span className="text-[12px] font-normal text-white/55">{t.month_cents ? `${money(t.month_cents)}/mo` : "$0"}</span>
+        {title} <span className="text-[12px] font-normal text-white/55">{HIDE_PURCHASES() ? "" : t.month_cents ? `${money(t.month_cents)}/mo` : "$0"}</span>
       </p>
       <ul className="space-y-1 text-[12px] text-white/75">
         {items.filter(Boolean).map((x, i) => (

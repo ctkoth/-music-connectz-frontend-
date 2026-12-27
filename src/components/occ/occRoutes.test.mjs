@@ -8,7 +8,7 @@ const read = (p) => readFileSync(`${ROOT}${p}`, "utf8");
 
 // The keys App.jsx really mounts: every `key: "…"` of an entry in TABS.
 const appSrc = read("src/App.jsx");
-const tabsBlock = appSrc.slice(appSrc.indexOf("const TABS = ["));
+const tabsBlock = appSrc.slice(appSrc.indexOf("const ALL_TABS = ["));
 const REAL = new Set([...tabsBlock.slice(0, tabsBlock.indexOf("\n];")).matchAll(/\{\s*key:\s*"([a-z0-9_]+)"/g)].map((m) => m[1]));
 
 test("the parse of App.jsx found the tabs (so the checks below mean something)", () => {

@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { Compass, Download, Mic2, Music4, Sparkles, Star, Timer, Users2 } from "lucide-react";
 import { api } from "./api.js";
 import { track } from "./track.js";
+import { inPlay } from "./playApp.js";
+import { HIDE_PURCHASES } from "./platform.js";
 import DownloadTile, { AabLink } from "./components/DownloadTile.jsx";
 import { recommendedBuild, aabOnDesktop } from "./downloadBuilds.js";
 import { ENERGY, MONEY, PROMPTZ, SPINAZ, XP } from "./resources.js";
@@ -215,7 +217,7 @@ function Compare({ coaches }) {
 function UpgradeCTAs({ tiers }) {
   if (!tiers) return null;
   const statz = tiers.tiers?.find((t) => t.key === "statz");
-  if (!statz) return null;
+  if (!statz || HIDE_PURCHASES()) return null;
   const founding = statz.founding;
 
   return (
@@ -392,7 +394,7 @@ export default function Landing() {
 
       {/* What the platform is, before anyone signs up: the same guide as /guide, collapsed so the homepage
           keeps its first screen. Each app shows what it does and what it costs before you use it. */}
-      <details className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <details className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4" hidden={inPlay()}>
         <summary className="cursor-pointer text-sm font-semibold text-white/85 hover:text-white">
           What's on Music ConnectZ: every app, what it does, what it costs
         </summary>

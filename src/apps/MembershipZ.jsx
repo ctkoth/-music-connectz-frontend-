@@ -4,6 +4,8 @@ import { memberStep } from "../memberStep.js";
 import Term from "../components/Term.jsx";
 import WhyPlans from "../components/WhyPlans.jsx";
 import { HIDE_PURCHASES } from "../platform.js";
+import { inPlay } from "../playApp.js";
+import PlayPlan from "../components/PlayPlan.jsx";
 import { useEffect, useState } from "react";
 import { StatzSampleOffer } from "../components/StatzSample.jsx";
 import { Check, Crown, Loader2, Lock, Sparkles, Star, Zap } from "lucide-react";
@@ -403,6 +405,7 @@ function MembershipZInner() {
 }
 
 export default function MembershipZ() {
+  if (inPlay()) return <PlayPlan />;
   if (HIDE_PURCHASES()) {
     return <div className="re-card text-sm text-white/70">Membership isn't available in this version of the app. Everything on the free tier works as it always has.</div>;
   }

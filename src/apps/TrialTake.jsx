@@ -7,6 +7,7 @@
 // The take is not a dead end. The score comes back with a claim token, kept
 // here and handed to /register, so the thing they made at the door opens
 // inside SingZ once they join.
+import { HIDE_PURCHASES } from "../platform.js";
 import Term from "../components/Term.jsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -394,7 +395,7 @@ export default function TrialTake() {
         </div>
       )}
 
-      {tiers && (
+      {tiers && !HIDE_PURCHASES() && (
         <div className="mt-8">
           <style>{`
             @keyframes statz-pulse {
@@ -488,7 +489,7 @@ export default function TrialTake() {
         </div>
       )}
 
-      <p className="mt-8 text-center text-sm text-white/60">
+      <p className="mt-8 text-center text-sm text-white/60" hidden={HIDE_PURCHASES()}>
         Curious what else is here?{" "}
         <Link to="/guide" className="text-white/80 underline hover:text-white">See every app on Music ConnectZ</Link>
         {!STANDALONE && (

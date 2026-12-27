@@ -37,6 +37,7 @@ import {
   Rocket,
 } from "lucide-react";
 import { api } from "../api.js";
+import { HIDE_PURCHASES } from "../platform.js";
 import AddMoney from "../components/AddMoney.jsx";
 import { PushAsk } from "../components/PushSettings.jsx";
 import { playTrack, useNowPlaying } from "../nowPlaying.js";
@@ -1440,6 +1441,7 @@ function BuyBar({ post, onChanged, onFlash }) {
   const loadQuote = () => api(`/api/economy/postz/${post.id}/sale/`).then(setQuote)
     .catch((e) => setErr(e.message || "Couldn't load the price."));
 
+  if (HIDE_PURCHASES()) return null;
   if (post.mine) {
     const savePrice = async () => {
       const cents = Math.round(parseFloat(draft || "0") * 100) || 0;

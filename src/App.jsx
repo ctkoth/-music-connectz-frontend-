@@ -1,3 +1,4 @@
+import { inPlay, notHereLine, playHas } from "./playApp.js";
 import { clearLanding, peekLanding, setLanding } from "./landing.js";
 import { needsDoorList, trialPathFor, TRIAL_DOOR_FALLBACK } from "./trialLinks.js";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -245,7 +246,7 @@ const MAX_MINIS = 4;
 export const tabForSlug = (slug) =>
   TABS.find((t) => slugFor(t.key) === String(slug || "").toLowerCase());
 
-const TABS = [
+const ALL_TABS = [
   { key: "toolz", label: "Music ConnectZ", icon: "musicconnectz.png", el: <ToolZMenu /> },
   { key: "onboardz", label: "OnboardZ", icon: "onboardz.png", el: <OnboardZ /> },
   { key: "postz", label: "PostZ", icon: "postz.png", el: <PostZ /> },
@@ -416,7 +417,10 @@ const TABS = [
   // have no use for a list of what is missing.
   { key: "iconz", label: "IconZ", icon: "logo.png", el: <IconZ /> },
 ];
-registerAppNames(TABS);
+// The Play app holds the first-release apps only (playApp.js). Everything below reads TABS, so menus, search, the dock, PaneZ and the
+// minis all follow; ALL_TABS is for saying what is missing when something points at it.
+const TABS = ALL_TABS.filter((t) => playHas(t.key));
+registerAppNames(ALL_TABS);
 
 // Key, label and icon of every tab, for screens that list apps (SendTo) without
 // needing the elements. Derived, so it can never miss a tab.
@@ -888,7 +892,10 @@ function Home() {
 
   // One way in and out of a tab: set the state AND the address, together. Two
   // paths would let the URL say one thing while the screen showed another.
+  const [notHere, setNotHere] = useState("");      // an app this version doesn't have, by name
+  const missing = (key) => { const t = !playHas(key) && ALL_TABS.find((x) => x.key === key); if (t) setNotHere(t.label); return !!t; };
   const openTab = (key) => {
+    if (missing(key)) return;
     setTab(key);
     setSplitKey(null);
     goTo(navigate, key, { replace: false });
@@ -931,6 +938,7 @@ function Home() {
   // Lets any tab (e.g. OnboardZ steps) jump to another tab.
   useEffect(() => {
     const h = (e) => {
+      if (missing(e.detail)) return;
       if (TABS.some((t) => t.key === e.detail)) {
         setTab(e.detail);
         goTo(navigate, e.detail);
@@ -945,7 +953,7 @@ function Home() {
   // Dock's split opens, with the same StatZ / sample note on it.
   useEffect(() => {
     const h = async (e) => {
-      if (!TABS.some((t) => t.key === e.detail)) return;
+      if (missing(e.detail) || !TABS.some((t) => t.key === e.detail)) return;
       // Swapping the app in an open split is free; a new split asks the server, which counts the day.
       if (splitRef.current) { setSplitKey(e.detail); return; }
       try {
@@ -1231,6 +1239,8 @@ function Home() {
         </div>
       </main>
 
+      {notHere && <NotHere label={notHere} onClose={() => setNotHere("")} />}
+
       {/* Tab description modal — opened by clicking the active tab / its icon. */}
       {infoTab && (
         <div
@@ -1433,6 +1443,23 @@ function PublicTool({ title, heading, blurb, el, pitch, cta }) {
 // Reaper and Pro Tools all use every pixel. Everything else keeps the readable column.
 const DAW_TABS = new Set(["arsenal", "fruitymobius", "witchcraft", "azrael", "trumptoupee", "formulawon", "intuition", "studiodragon"]);
 
+// Something pointed at an app the Play version doesn't have: say so, rather than a button that does nothing.
+function NotHere({ label, onClose }) {
+  return (
+    <div role="alertdialog" aria-label={`${label} isn't in this app`} className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div className="re-card max-w-sm space-y-3 !bg-mcz-bg" onClick={(e) => e.stopPropagation()}>
+        <p className="text-sm text-white/85">{notHereLine(label)}</p>
+        <button autoFocus className="re-btn" onClick={onClose}>OK</button>
+      </div>
+    </div>
+  );
+}
+// The same, for a link that opens one of those apps directly.
+function NotHerePage({ label }) {
+  const navigate = useNavigate();
+  return <div className="min-h-screen"><NotHere label={label} onClose={() => navigate("/", { replace: true })} /></div>;
+}
+
 // The guide, one tap from every page: fixed top right, above the sticky header's content.
 function GuideIcon() {
   // On /guide itself it would link to the page you are on, and cover that page's own Sign in.
@@ -1521,10 +1548,12 @@ export default function App() {
           }
         />
       ))}
+      {ALL_TABS.filter((t) => !playHas(t.key)).map((t) => <Route key={t.key} path={`/${slugFor(t.key)}`} element={<NotHerePage label={t.label} />} />)}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {!user && <JoinBar />}
-    {!user && <GuideIcon />}
+    {/* GuideZ describes every app and its price, most of which the Play version doesn't have. */}
+    {!user && !inPlay() && <GuideIcon />}
     </Suspense>
   );
 }

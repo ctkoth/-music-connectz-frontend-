@@ -5102,3 +5102,14 @@ Backend first (`collabspace.py`; its CLAUDE.md has the rules). `components/Colla
 - "The work" on a deal is the lasting record of what was delivered; this is where it is made. They are two lists on purpose.
 - Driven with a StatZ member at 1280px and a Free one at 360px. **Not checked:** two real devices, a phone holding a session of several GB, Safari.
 - `WhyPlans.jsx` is the one sentence on why plans cost money (files and AI runs cost us to provide). A reason, never guilt; use it rather than writing another.
+
+## The Google Play app is this site, told where it is (Dec 27, 2026)
+
+`src/playApp.js` (pure, tested) is the only file that decides. The Android app opens the site with `?app=play`; it is remembered for the TAB (`sessionStorage`), never `localStorage`, which the app shares with the phone's own Chrome.
+
+- **`PLAY_TABS` is the first release** (coaches, Arsenal, Mix ConnectZ, practice tools, BookZ, notes and writer, posts, messages, profile). `TABS` in App.jsx is already filtered by it, so menus, search, dock and PaneZ follow; `ALL_TABS` is everything. Something pointing at a missing app says so in words. **Adding a tab to it changes the store listing and `play/data-safety.md` too.**
+- **Nothing is sold in it**: `HIDE_PURCHASES`, plus `api.js` refusing the request itself (`sellsHere`). **A new endpoint that takes money goes in `SELLS`.** 🍥 are earned, so paying with them stays. MembershipZ is `PlayPlan.jsx` there.
+- `HIDE_SENSITIVE` (beliefs, orientation, substances, looks, distance, casino look) and `HIDE_DOWNLOADS` (Google refuses an app that offers another way to install itself) are true there.
+- **Premium and StatZ go on sale in it through Google Play billing before the public launch** (Corey). Backend `GOOGLE_PLAY.md` section 9.
+- The service worker answers a page load with no internet, and still caches nothing.
+- To see it: any local page with `?app=play`.

@@ -38,6 +38,7 @@ import ReachGates from "../ReachGates.jsx";
 import SoundCloudImport from "../SoundCloudImport.jsx";
 import PortfolioLinks from "../PortfolioLinks.jsx";
 import LocationShare from "../components/LocationShare.jsx";
+import { HIDE_SENSITIVE } from "../platform.js";
 import HealthNote from "../components/HealthNote.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
 import InventoryZ from "../components/InventoryZ.jsx";
@@ -907,10 +908,10 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
 
       <VoiceCard />
 
-      <ProfileChecklist />
-      <Verify18Card />
+      {!HIDE_SENSITIVE() && <ProfileChecklist />}
+      {!HIDE_SENSITIVE() && <Verify18Card />}
       <TwoFactorCard />
-      <HealthNote where="profile" />
+      {!HIDE_SENSITIVE() && <HealthNote where="profile" />}
       <SupportInbox />
 
       {/* HandleZ — customize your profile handle/username (Premium only) */}
@@ -1065,7 +1066,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
         </div>
         {/* Opt-in, approximate, adults only — the server has read it for distance gates for a
             long time and nothing let a member turn it on. */}
-        <div className="border-t border-white/10 pt-3">
+        <div className="border-t border-white/10 pt-3" hidden={HIDE_SENSITIVE()}>
           <LocationShare initial={!!me.shares_location} />
         </div>
         {/* What they play, wear and work with — rated by members piece by piece and in total. */}
@@ -1164,10 +1165,10 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           families (Christianity → Catholic, Lutheran, ...; Islam → Sunni,
           Shia, ...). Same shape and same reasoning as PersonalitieZ above:
           a declaration filterable everywhere, never a score. */}
-      <ReligionZ value={religion} onChange={setReligion} />
+      {!HIDE_SENSITIVE() && <ReligionZ value={religion} onChange={setReligion} />}
 
       {/* PoliticZ — same shape, but PRIVATE until the member chooses who may see it; the note says so before anything is picked. */}
-      <PoliticZ value={politics} onChange={setPolitics} />
+      {!HIDE_SENSITIVE() && <PoliticZ value={politics} onChange={setPolitics} />}
 
       {/* LanguageZ — languages spoken AND how well, grouped by region.
           Multi-select where ReligionZ is one-of, because a member commonly
@@ -1175,7 +1176,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       <LanguageZ value={languages} onChange={setLanguages} />
 
       {/* PreferenceZ — partner genderZ. Any one, any mix, or all three. */}
-      <div data-tour="preferencez">
+      <div data-tour="preferencez" hidden={HIDE_SENSITIVE()}>
         <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
           <Heart size={13} className="text-mcz-pink" /> PreferenceZ — partner genderZ ({partners.length} selected)
         </p>
@@ -1197,7 +1198,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       </div>
 
       {/* SubstanceZ — declared use and how often, another searchable metric. */}
-      <div data-tour="substancez">
+      <div data-tour="substancez" hidden={HIDE_SENSITIVE()}>
         <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
           <IconImg icon="substancez.png" alt="" className="h-5 w-5 rounded" />
           SubstanceZ ({sober ? "sober by choice" : `${Object.keys(subs).length} declared`})

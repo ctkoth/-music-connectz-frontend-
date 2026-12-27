@@ -1,3 +1,4 @@
+import { HIDE_PURCHASES } from "../platform.js";
 import { useEffect, useState } from "react";
 import { Crown, Loader2 } from "lucide-react";
 import { api } from "../api.js";
@@ -40,9 +41,9 @@ export default function SpinazPlans({ onBought }) {
     <div className="re-card space-y-3" data-tour="membershipz-spinaz">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="re-label flex items-center gap-2"><Crown size={14} className="text-mcz-ember" /> Pay with {SPINAZ}</span>
-        <span className="text-xs text-white/70">You have <b className="text-white">{Number(d.balance || 0).toLocaleString()} {SPINAZ}</b> · {d.rate?.per_dollar} {SPINAZ} = $1</span>
+        <span className="text-xs text-white/70">You have <b className="text-white">{Number(d.balance || 0).toLocaleString()} {SPINAZ}</b>{HIDE_PURCHASES() ? "" : ` · ${d.rate?.per_dollar} ${SPINAZ} = $1`}</span>
       </div>
-      <p className="text-[11px] leading-relaxed text-white/60">{d.note}</p>
+      <p className="text-[11px] leading-relaxed text-white/60">{HIDE_PURCHASES() ? "Pay with 🍥 you earned. It buys a fixed period, never renews by itself, and isn't refunded." : d.note}</p>
       {here && <p className="text-xs text-emerald-300">{here}</p>}
       {d.seats && d.seats.remaining > 0 && !d.current?.founding && (
         <p className="text-[11px] text-mcz-ember">The Founding 50 discount works here: {d.seats.remaining} of {d.seats.limit} seats left.</p>
