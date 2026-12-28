@@ -12,7 +12,7 @@
 // the drawing is render.js's. This file is wiring and words.
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AudioLines, Bookmark, ClipboardPaste, Download, FolderOpen, Loader2, Magnet, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload, X } from "lucide-react";
+import { AudioLines, Bookmark, ClipboardPaste, Download, FolderOpen, Loader2, Magnet, MoreHorizontal, Pause, Play, Plus, Redo2, Save, SkipBack, Square, Type, Undo2, Upload, X } from "lucide-react";
 import { api } from "../api.js";
 import { onHandoff } from "../handoff.js";
 import { handOff } from "../handoff.js";
@@ -21,6 +21,7 @@ import Doors from "../components/Doors.jsx";
 import { useStatzTrial } from "../components/StatzSample.jsx";
 import { loadLimits, TIER_LABEL } from "../limits.js";
 import { goToSpot } from "../goto.js";
+import { planWords } from "../tierCount.js";
 import Timeline from "../videoedit/Timeline.jsx";
 import Inspector from "../videoedit/Inspector.jsx";
 import DuckPanel from "../videoedit/Duck.jsx";
@@ -33,6 +34,7 @@ import {
 import { canRecord, createEngine, fetchAsLocal, grabFrame, probeMedia, recordType } from "../videoedit/render.js";
 import Shelf from "../videoedit/Shelf.jsx";
 import VoiceOver from "../videoedit/VoiceOver.jsx";
+import { ZOOM, cleanZoom, fitZoom } from "../videoedit/touch.js";
 import { loadSound, onSounds, soundsFor } from "../videoedit/wave.js";
 import { idOf, keepFile, listProjects, openProject, pack, removeProject, saveProject, sweepFiles } from "../videoedit/store.js";
 import { askToKeep } from "../daw/store.js";
@@ -122,10 +124,30 @@ export default function VideoZ() {
   const [storage, setStorage] = useState(null);
   const [muteExport, setMuteExport] = useState(false);
   const canvasRef = useRef(null);
+  // The room this screen really has, which beside another app is not the window's.
+  const root = useRef(null);
+  const [room, setRoom] = useState({ w: 0, top: 0, pin: false });
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    const measure = () => {
+      let own = el.parentElement;
+      while (own && own !== document.body && !/(auto|scroll)/.test(getComputedStyle(own).overflowY)) own = own.parentElement;
+      const pane = own && own !== document.body && own.scrollHeight > own.clientHeight, head = document.querySelector("header.sticky");
+      const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mcz-addr")) || 0;
+      setRoom((was) => { const next = { w: el.clientWidth, top: pane ? 0 : (head?.offsetHeight || 0) + bar, pin: window.innerHeight >= 600 }; return Object.keys(next).every((k) => next[k] === was[k]) ? was : next; });
+    };
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el); const head = document.querySelector("header.sticky"); if (head) ro?.observe(head);
+    window.addEventListener("resize", measure);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+  const small = room.w > 0 && room.w < 700;
   const engine = useRef(null);
   const tRef = useRef(0);
   const { s: statz } = useStatzTrial();
-  // Corey's numbers for every list: tracks, filters and transitions — Free 3, Premium 6, StatZ all.
+  // Corey's numbers for every list: tracks, filters and transitions — the server's own (`imagez_layers`).
   // Read from the server (the same served count ImageZ uses); unknown while it loads, nothing guessed.
   const [lim, setLim] = useState(null);
   useEffect(() => { loadLimits().then(setLim).catch(() => {}); }, []);
@@ -133,8 +155,9 @@ export default function VideoZ() {
   const premiumOn = ["premium", "statz", "debug"].includes(lim?.tier) || !!statz?.active;
   const [scaleOut, setScaleOut] = useState(1);
   const tierName = TIER_LABEL[lim?.tier] || "your tier";
+  const above = planWords(lim, "imagez_layers");
   const addTrackChecked = (kind) => {
-    if (!canAddTrack(project, count)) { setErr(`${tierName} edits with ${count} tracks — upgrade for more (Premium 6, StatZ every one).`); return; }
+    if (!canAddTrack(project, count)) { setErr(`${tierName} edits with ${count} tracks ${above ? ` (${above})` : ""}.`); return; }
     commit((p) => addTrack(p, kind));
   };
   const lipAllowed = !!(statz?.is_statz || statz?.active);
@@ -474,62 +497,13 @@ export default function VideoZ() {
   const { w: W, h: H } = ASPECTS[project.aspect];
   const bottomVideo = project.tracks.filter((x) => x.kind === "video").at(-1)?.id;
 
-  return (
-    <div className="space-y-4">
-      <header className="flex items-center gap-4">
-        <IconImg icon="videoz.png" alt="VideoZ" className="h-16 w-16 rounded-2xl shadow-neon" />
-        <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">VideoZ</h2>
-          <p className="text-sm text-white/60">A multitrack editor on your device — finished videos, photos, titles and sound, in the order you want, with filters and FX.</p>
-        </div>
-      </header>
-      <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
-        <span className="text-emerald-300">Free.</span> Everything runs on your device and nothing is uploaded until you press Save to FileZ
-        {storage?.storage_free_mb != null ? <> (counts against your storage — {storage.storage_free_mb} MB free)</> : " (counts against your storage)"}.
-      </p>
-      <Shelf name={vid.name} onName={(name) => renameTo({ ...vidRef.current, name })} state={kept} rows={shelf} current={vid.id} busy={!!busy || !!exp || talking} onOpen={openKept} onNew={startNew}
-        onRemove={(id) => removeProject(id).then(refresh).catch((e) => setErr(e.message))} />
-
-      {/* Add */}
-      <div className="flex flex-wrap items-center gap-2" data-tour="videoz-add">
-        <label className="neon-btn-primary !w-auto cursor-pointer px-4">
-          <Upload size={14} /> Add videos, photos or audio
-          <input type="file" multiple accept="video/*,image/*,audio/*" className="hidden" onChange={onFiles} />
-        </label>
-        <button className="re-btn !w-auto px-3" onClick={() => setLib(true)}><FolderOpen size={14} /> From FileZ / Video ConnectZ</button>
-        <button className="re-btn !w-auto px-3" onClick={addTitle}><Type size={14} /> Title at playhead</button>
-        <button className="re-btn !w-auto px-3" onClick={addVisualizer} title="A picture that moves with your sound. Free."><AudioLines size={14} /> Visualizer · free</button>
-        <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("video")}>+ Video track</button>
-        <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("audio")}>+ Audio track</button>
-        {busy && <span className="text-xs text-white/55"><Loader2 size={12} className="mr-1 inline animate-spin" />{busy}</span>}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-2">
-          <div className={`mx-auto overflow-hidden rounded-xl bg-black ${project.aspect === "9:16" ? "max-w-xs" : project.aspect === "1:1" ? "max-w-md" : ""}`}>
-            <canvas ref={canvasRef} width={W} height={H} className="block h-auto w-full" aria-label="Preview" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <button className="re-btn !w-auto px-3" onClick={() => seek(0)} title="Go to start"><SkipBack size={14} /></button>
-            <button className="re-btn !w-auto px-3 text-xs" title="Open the frame at the playhead in ImageZ — free"
-              onClick={() => {
-                try { handOff("imagez", "", { url: canvasRef.current.toDataURL("image/png"), name: `Frame at ${clock(t)}` }); }
-                catch { setErr("This frame can't be copied out — a clip from another site is in it."); }
-              }}>Frame → ImageZ</button>
-            <button className="neon-btn-primary !w-auto px-4" onClick={play} disabled={!length || !!exp} title="Play / pause (Space)">
-              {playing ? <Pause size={14} /> : <Play size={14} />} {playing ? "Pause" : "Play"}
-            </button>
-            <span className="tabular-nums text-white/70">{clock(t, true)} / {clock(length, true)}</span>
-            <span className="mx-1 h-4 w-px bg-white/15" />
-            <button className="re-btn !w-auto px-2" onClick={undo} disabled={!past.current.length} title="Undo (Ctrl+Z)"><Undo2 size={14} /></button>
-            <button className="re-btn !w-auto px-2" onClick={redo} disabled={!future.current.length} title="Redo (Ctrl+Shift+Z)"><Redo2 size={14} /></button>
-            <button className="re-btn !w-auto px-2" onClick={mark} disabled={(project.markers || []).length >= MAX_MARKERS} title="Marker at the playhead (M) — [ and ] jump between them"><Bookmark size={14} /></button>
-            <button className="re-btn !w-auto px-2" onClick={paste} disabled={!haveClip} title="Paste at the playhead (Ctrl+V)"><ClipboardPaste size={14} /></button>
-            <button className={`re-btn !w-auto px-2 ${snapOn ? "!border-mcz-cyan" : ""}`} onClick={() => setSnapOn(!snapOn)} aria-pressed={snapOn} title="Snap to edges and the playhead"><Magnet size={14} /></button>
-            <label className="flex items-center gap-1 text-xs text-white/60">Zoom
-              <input type="range" min={8} max={200} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="w-24 accent-mcz-cyan" />
-            </label>
-          </div>
+  const has = project.clips.length > 0;
+  const touching = useMemo(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches, []);
+  const fitAll = () => setZoom(fitZoom(length, (small ? room.w - 62 : room.w - 148)));
+  // One tree whatever the width, in a different order: the engine draws on this canvas, so it is never taken down and put up again.
+  const at = (phone, desk) => ({ order: small ? phone : desk });
+  const pinned = small && has && room.pin;
+  const shapeRow = (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {Object.entries(ASPECTS).map(([k, a]) => (
               <button key={k} onClick={() => commit((p) => ({ ...p, aspect: k }))}
@@ -547,24 +521,115 @@ export default function VideoZ() {
                 onChange={(e) => commit((p) => ({ ...p, fadeOut: Math.max(0, Math.min(10, Number(e.target.value) || 0)) }))} />s
             </label>
           </div>
+  );
+
+  return (
+    <div ref={root} className={small ? "flex flex-col gap-3" : "grid grid-cols-[minmax(0,1fr)_340px] gap-4"} data-small={small ? "1" : "0"}>
+      <header className="col-span-2 flex items-center gap-4" style={at(0, 0)}>
+        <IconImg icon="videoz.png" alt="VideoZ" className={`${small ? "h-10 w-10 rounded-xl" : "h-16 w-16 rounded-2xl"} shadow-neon`} />
+        <div className="min-w-0">
+          <h2 className={`font-display font-extrabold text-mcz-cyan ${small ? "text-xl" : "text-3xl"}`}>VideoZ</h2>
+          {small && has
+            ? <p className="text-xs text-white/60"><span className="text-emerald-300">Free.</span> Nothing leaves your device until you press Save to FileZ.</p>
+            : <p className="text-sm text-white/60">A multitrack editor on your device — finished videos, photos, titles and sound, in the order you want, with filters and FX.</p>}
         </div>
-        <div className="neon-frame max-h-[70vh] overflow-y-auto p-3">
-          <Inspector project={project} clip={sel} t={t} lipAllowed={lipAllowed} count={count} tierName={tierName}
+      </header>
+      {!(small && has) && (
+      <p className="col-span-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70" style={at(1, 1)}>
+        <span className="text-emerald-300">Free.</span> Everything runs on your device and nothing is uploaded until you press Save to FileZ
+        {storage?.storage_free_mb != null ? <> (counts against your storage — {storage.storage_free_mb >= 1024 ? `${(storage.storage_free_mb / 1024).toFixed(1)} GB` : `${Math.floor(storage.storage_free_mb)} MB`} free)</> : " (counts against your storage)"}.
+      </p>
+      )}
+      <div className="col-span-2 min-w-0" style={at(has ? 8 : 2, 2)}>
+      <Shelf name={vid.name} onName={(name) => renameTo({ ...vidRef.current, name })} state={kept} rows={shelf} current={vid.id} busy={!!busy || !!exp || talking} onOpen={openKept} onNew={startNew}
+        onRemove={(id) => removeProject(id).then(refresh).catch((e) => setErr(e.message))} />
+
+      </div>
+
+      {/* Add */}
+      <div className="col-span-2 flex flex-wrap items-center gap-2" style={at(has ? 6 : 3, 3)} data-tour="videoz-add">
+        <label className="neon-btn-primary !w-auto cursor-pointer px-4">
+          <Upload size={14} /> Add videos, photos or audio
+          <input type="file" multiple accept="video/*,image/*,audio/*" className="hidden" onChange={onFiles} />
+        </label>
+        <button className="re-btn !w-auto px-3" onClick={() => setLib(true)}><FolderOpen size={14} /> From FileZ / Video ConnectZ</button>
+        <button className="re-btn !w-auto px-3" onClick={addTitle}><Type size={14} /> Title at playhead</button>
+        <button className="re-btn !w-auto px-3" onClick={addVisualizer} title="A picture that moves with your sound. Free."><AudioLines size={14} /> Visualizer · free</button>
+        <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("video")}>+ Video track</button>
+        <button className="re-btn !w-auto px-3" onClick={() => addTrackChecked("audio")}>+ Audio track</button>
+        {busy && <span className="text-xs text-white/55"><Loader2 size={12} className="mr-1 inline animate-spin" />{busy}</span>}
+      </div>
+
+      <div className={`min-w-0 space-y-2 ${pinned ? `sticky z-20 rounded-b-xl bg-mcz-bg py-2 shadow-lg shadow-black/60 ${room.top ? "-mx-2 px-2" : ""}` : ""}`} style={{ ...at(4, 4), ...(pinned ? { top: room.top } : {}) }} data-tour="videoz-stage">
+          <div className={`mx-auto overflow-hidden rounded-xl bg-black ${small ? "flex justify-center" : project.aspect === "9:16" ? "max-w-xs" : project.aspect === "1:1" ? "max-w-md" : ""}`}>
+            <canvas ref={canvasRef} width={W} height={H} className={small ? "block h-auto w-auto max-w-full" : "block h-auto w-full"} style={small ? { maxHeight: room.pin ? "30vh" : "70vh" } : undefined} aria-label="Preview" />
+          </div>
+          <div className={`flex items-center text-sm ${small ? "gap-1.5 [&>button]:!px-2.5" : "flex-wrap gap-2"}`}>
+            <button className="re-btn !w-auto px-3" onClick={() => seek(0)} aria-label="Go to start" title="Go to start"><SkipBack size={14} /></button>
+            <button className="neon-btn-primary !w-auto px-4" onClick={play} disabled={!length || !!exp} aria-label={playing ? "Pause" : "Play"} title="Play / pause (Space)">
+              {playing ? <Pause size={14} /> : <Play size={14} />} {small ? null : playing ? "Pause" : "Play"}
+            </button>
+            <span className={`tabular-nums text-white/70 ${small ? "min-w-0 flex-1 text-[11px]" : ""}`}>{clock(t, true)} / {clock(length, true)}</span>
+            {!small && <span className="mx-1 h-4 w-px bg-white/15" />}
+            <button className="re-btn !w-auto px-2" onClick={undo} disabled={!past.current.length} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={14} /></button>
+            <button className="re-btn !w-auto px-2" onClick={redo} disabled={!future.current.length} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={14} /></button>
+            {small && <button className={`re-btn !w-auto px-2 ${more ? "!border-mcz-cyan" : ""}`} aria-expanded={more} aria-label="More tools" onClick={() => setMore(!more)}><MoreHorizontal size={14} /></button>}
+            {!small && <>
+            <button className="re-btn !w-auto px-2" onClick={mark} disabled={(project.markers || []).length >= MAX_MARKERS} aria-label="Marker at the playhead" title="Marker at the playhead (M) — [ and ] jump between them"><Bookmark size={14} /></button>
+            <button className="re-btn !w-auto px-2" onClick={paste} disabled={!haveClip} aria-label="Paste at the playhead" title="Paste at the playhead (Ctrl+V)"><ClipboardPaste size={14} /></button>
+            <button className={`re-btn !w-auto px-2 ${snapOn ? "!border-mcz-cyan" : ""}`} onClick={() => setSnapOn(!snapOn)} aria-pressed={snapOn} aria-label="Snap" title="Snap to edges and the playhead"><Magnet size={14} /></button>
+            <label className="flex items-center gap-1 text-xs text-white/60">Zoom
+              <input type="range" min={Math.log2(ZOOM.min)} max={Math.log2(ZOOM.max)} step={0.05} value={Math.log2(zoom)} onChange={(e) => setZoom(cleanZoom(2 ** Number(e.target.value)))} className="w-24 accent-mcz-cyan" />
+            </label>
+            <button className="re-btn !w-auto px-2 text-xs" onClick={fitAll} disabled={!length} title="Show the whole video on the timeline">Fit</button>
+            <button className="re-btn !w-auto px-3 text-xs" title="Open the frame at the playhead in ImageZ — free"
+              onClick={() => {
+                try { handOff("imagez", "", { url: canvasRef.current.toDataURL("image/png"), name: `Frame at ${clock(t)}` }); }
+                catch { setErr("This frame can't be copied out — a clip from another site is in it."); }
+              }}>Frame → ImageZ</button>
+            </>}
+          </div>
+          {!small && shapeRow}
+      </div>
+      {small && more && (
+        <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3" style={at(4, 5)} data-tour="videoz-more">
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="re-btn !w-auto px-2" onClick={mark} disabled={(project.markers || []).length >= MAX_MARKERS} aria-label="Marker at the playhead" title="Marker at the playhead (M) — [ and ] jump between them"><Bookmark size={14} /> Marker</button>
+            <button className="re-btn !w-auto px-2" onClick={paste} disabled={!haveClip} aria-label="Paste at the playhead" title="Paste at the playhead (Ctrl+V)"><ClipboardPaste size={14} /> Paste</button>
+            <button className={`re-btn !w-auto px-2 ${snapOn ? "!border-mcz-cyan" : ""}`} onClick={() => setSnapOn(!snapOn)} aria-pressed={snapOn} aria-label="Snap" title="Snap to edges and the playhead"><Magnet size={14} /> Snap</button>
+            <button className="re-btn !w-auto px-3 text-xs" title="Open the frame at the playhead in ImageZ — free"
+              onClick={() => {
+                try { handOff("imagez", "", { url: canvasRef.current.toDataURL("image/png"), name: `Frame at ${clock(t)}` }); }
+                catch { setErr("This frame can't be copied out — a clip from another site is in it."); }
+              }}>Frame → ImageZ</button>
+            <label className="flex items-center gap-1 text-xs text-white/60">Zoom
+              <input type="range" min={Math.log2(ZOOM.min)} max={Math.log2(ZOOM.max)} step={0.05} value={Math.log2(zoom)} onChange={(e) => setZoom(cleanZoom(2 ** Number(e.target.value)))} className="w-24 accent-mcz-cyan" />
+            </label>
+            <button className="re-btn !w-auto px-2 text-xs" onClick={fitAll} disabled={!length} title="Show the whole video on the timeline">Fit</button>
+          </div>
+          {shapeRow}
+        </div>
+      )}
+      <div className={`neon-frame min-w-0 p-3 ${small ? "" : "max-h-[70vh] overflow-y-auto"}`} style={at(5, 4)}>
+          <Inspector project={project} tabbed={small} clip={sel} t={t} lipAllowed={lipAllowed} count={count} tierName={tierName} above={above}
             onChange={(patch) => commit((p) => updateClip(p, sel.id, patch))}
             onLive={(patch, done) => (done ? settle(true) : live((p) => updateClip(p, sel.id, patch)))}
             onSplit={split} onDuplicate={() => commit((p) => duplicateClip(p, sel.id))} onDelete={del}
             onRipple={ripple} onDetach={detach} onFreeze={freeze} onCopy={copy} onSeek={seek} />
-        </div>
       </div>
 
-      <Timeline project={project} t={t} zoom={zoom} selected={selected} snapOn={snapOn} length={length}
+      <div className="col-span-2 min-w-0" style={at(4, 5)}>
+      <Timeline project={project} compact={small} playing={playing} onZoom={setZoom} t={t} zoom={zoom} selected={selected} snapOn={snapOn} length={length}
         onSelect={setSelected} onSeek={seek} onClipDrag={onClipDrag} onClipDone={settle} onTrack={onTrack} />
+        {touching && has && <p className="mt-1 text-[11px] text-white/55">Swipe to look along it, pinch to zoom. Tap a clip to pick it, then drag its white ends to trim. Hold a clip to move it. <button className="re-link" onClick={fitAll}>Show it all</button></p>}
+      </div>
+      <div className="col-span-2 min-w-0 space-y-4" style={at(7, 7)}>
       <VoiceOver engine={engine} from={Math.min(t, length)} length={length} disabled={!!busy || !!exp || playing} onTick={(now) => { tRef.current = now; setT(now); }} onTake={addTalk} onBusy={setTalking} />
       <CaptionsPanel project={project} t={t} length={length} playing={playing} getTime={() => tRef.current}
         onChange={(fn) => commit(fn)} onSeek={seek} onPlay={play} />
       <DuckPanel project={project} onChange={(fn) => commit(fn)} />
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="text-white/60">Upper video tracks play over lower ones. Overlap two clips on one track to crossfade. S splits at the playhead (every clip it crosses when none is selected), Space plays, M drops a marker, Shift+Del deletes and closes the gap, Ctrl+C / Ctrl+V copies and pastes.</span>
+        <span className="text-white/60">Upper video tracks play over lower ones. Overlap two clips on one track to crossfade. {touching ? "" : "S splits at the playhead (every clip it crosses when none is selected), Space plays, M drops a marker, Shift+Del deletes and closes the gap, Ctrl+C / Ctrl+V copies and pastes."}</span>
         {bottomVideo && clipsOn(project, bottomVideo).length > 1 && (
           <>
             <button className="re-link" onClick={() => commit((p) => orderByTaken(p, bottomVideo))}>Put {trackName(project, bottomVideo)} in the order they were taken</button>
@@ -640,7 +705,9 @@ export default function VideoZ() {
         )}
         {err && <p role="alert" className="text-sm text-mcz-ember">{err}</p>}
         {note && <p role="status" className="text-sm text-emerald-300">{note} <button className="re-link" onClick={() => setNote("")}>OK</button></p>}
-        <p className="text-[11px] text-white/55">Up to {clock(MAX_SECONDS)} per export. The editor is free at every tier. Tracks, filters and transitions: the first {count ?? "…"} on {tierName} (Premium 6, StatZ all); 2× export is Premium; lip-sync is StatZ.</p>
+        <p className="text-[11px] text-white/55">Up to {clock(MAX_SECONDS)} per export. The editor is free at every tier. Tracks, filters and transitions: {!lim || !("imagez_layers" in lim) ? "as many as your plan holds" : count == null ? `every one on ${tierName}` : `the first ${count} on ${tierName}${above ? ` (${above})` : ""}`}; 2× export is Premium; lip-sync is StatZ.</p>
+      </div>
+
       </div>
 
       {lib && <Library onAdd={addFromLibrary} onClose={() => setLib(false)} />}

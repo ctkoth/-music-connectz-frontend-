@@ -5145,3 +5145,18 @@ Backend first (its CLAUDE.md has the rules). `postFeed.js` is the pure half (tes
 - More than one picture makes it an album; the composer used to take one.
 - The composer promised +25% on "all earnings" from a public post, and an app that doesn't exist. The +25% is the RATER's, for rating in public. **A benefit line is a claim about the code.**
 - `/p/<id>` gives a signed-in member the social bar, because a notice about a comment opens there. It used to ask them to create an account.
+
+## VideoZ on a phone: the preview stays put, and a finger is not a mouse (Dec 28, 2026)
+
+On a 390px phone the preview began 1,030px down the page and the timeline 2,038px, and **a finger could not scroll the timeline at all** (`touch-action: pan-y` on a sideways strip). `videoedit/touch.js` is the pure half (tested). No backend change.
+
+- **The layout answers to the room it really has** (`room`, measured with a ResizeObserver; under 700px is `small`), so beside another app it is right too. Small: preview and transport pinned under the header, then the timeline, the clip's settings as tabs, adding, the rest.
+  It is **one tree in a different `order`, never two trees**: the engine draws on that canvas, and a canvas taken down and put up again would leave it drawing on nothing.
+- **Touch on the timeline** (`Timeline.jsx`): swipe scrolls, tap selects or moves the playhead, hold (`HOLD_MS`) picks a clip up, the picked clip wears a grip outside each end, two fingers zoom. The browser scrolls by itself; it is stopped (a non-passive
+  `touchmove`) only while a clip is held or two fingers are down. **Every pointer that is followed must also listen for `pointercancel`**, which is what a browser sends when it takes a touch for scrolling; without it the next touch dragged the last clip.
+- Held at the edge of the lanes, the lanes move along. The playhead is followed while it plays. Mouse and pen are as they were.
+- Anything sticky inside the timeline sits in its own `isolate`, or the track names are drawn over the pinned preview.
+- **"This file's sound couldn't be read" was said about videos that have no sound.** A browser refuses both with the same error, so `fileSound.js` (the visualizer and lip-sync both use it) asks the file whether it has a sound track: none is silence and not an error, and sound the plain
+  reader can't open is read with mediabunny. An error names the file.
+- The plan's numbers on this screen were typed ("Premium 6") and out of date. They are `planWords(lim, "imagez_layers")` now.
+- Driven by touch at 390 and 320px and by mouse at 1280, plus 820 and 844x390; an exported file opened and checked. **Not checked:** a real phone, Safari, a phone's own video (HEVC).

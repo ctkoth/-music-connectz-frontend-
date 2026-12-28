@@ -2,6 +2,7 @@
 // range is, 30 times a second, so a frame is always the same frame: scrubbing, playing and exporting draw the same thing, which an analyser on live
 // sound could not promise. `readSound` and everything above the last section is pure and tested; the drawing needs a canvas.
 import { fft } from "../mastering/dsp.js";
+import { fileSound } from "./fileSound.js";
 
 export const READ_FPS = 30;
 export const BANDS = 48;
@@ -100,12 +101,10 @@ export function loadSound(src) {
   const say = (x) => { sounds.set(src, x); waiting.forEach((f) => f()); };
   say({ state: "loading" });
   (async () => {
-    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, audio = await new AC(1, 1, 32000).decodeAudioData(await (await fetch(src)).arrayBuffer());
-    if (audio.duration > MAX_READ_SECONDS) throw new Error(`The visualizer reads up to ${MAX_READ_SECONDS / 60} minutes of a sound.`);
-    const mono = new Float32Array(audio.length);
-    for (let c = 0; c < audio.numberOfChannels; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels; }
-    const g = readSound(mono, audio.sampleRate); let r = g.next();
+    const heard = await fileSound(src, { rate: 32000, max: MAX_READ_SECONDS, tooLong: `The visualizer reads up to ${MAX_READ_SECONDS / 60} minutes of a sound.` });
+    if (!heard) { say({ state: "ready", silent: true, sound: null }); return; }
+    const g = readSound(heard.mono, heard.rate); let r = g.next();
     while (!r.done) { await new Promise((ok) => setTimeout(ok, 0)); r = g.next(); }
     say({ state: "ready", sound: r.value });
-  })().catch((e) => say({ state: "error", error: /reads up to/.test(e?.message) ? e.message : "This file's sound couldn't be read, so the visualizer can't follow it." }));
+  })().catch((e) => say({ state: "error", error: /reads up to/.test(e?.message) ? e.message : "has a kind of sound this browser can't read, so the visualizer can't follow it." }));
 }

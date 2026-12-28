@@ -34,12 +34,12 @@ export const ASPECTS = {
 export const FPS = 30;
 export const MAX_CLIPS = 80;
 // The tab's own bound on tracks; how many a member may ADD is their tier's (`videoz_tracks`,
-// Free 3, Premium 6, StatZ up to this), checked by the screen with canAddTrack.
+// the server's `imagez_layers`, up to this), checked by the screen with canAddTrack.
 export const MAX_TRACKS = 32;
 export const canAddTrack = (p, cap) => p.tracks.length < Math.min(MAX_TRACKS, cap ?? MAX_TRACKS);
 
 // How the incoming clip arrives where it overlaps the one before it on its track. Ladder order:
-// a tier may use the first N (Free 3, Premium 6, StatZ all), so the everyday ones come first.
+// a tier may use the first N (the server's number), so the everyday ones come first.
 export const TRANSITIONS = [
   ["crossfade", "Crossfade"], ["dipblack", "Dip to black"], ["wipe", "Wipe"],
   ["slide", "Slide"], ["zoom", "Zoom"], ["circle", "Circle reveal"],

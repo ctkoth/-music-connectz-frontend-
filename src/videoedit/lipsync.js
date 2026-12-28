@@ -10,6 +10,8 @@
 // `voiceTrack` is pure (samples in, a per-frame mouth out) and tested under
 // node; `loadVoice` decodes a file in the browser and caches its track.
 
+import { fileSound } from "./fileSound.js";
+
 export const TRACK_FPS = 60;
 export const MAX_VOICE_SECONDS = 8 * 60;   // decoding holds the whole file in memory
 export const DEFAULT_BOX = Object.freeze({ x: 0.42, y: 0.62, w: 0.16, h: 0.04 });
@@ -128,17 +130,9 @@ export function loadVoice(src) {
   voices.set(src, { state: "loading" });
   told();
   (async () => {
-    const buf = await (await fetch(src)).arrayBuffer();
-    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const ac = new AC(1, 1, 44100);
-    const audio = await ac.decodeAudioData(buf);
-    if (audio.duration > MAX_VOICE_SECONDS) throw new Error(`Lip-sync reads up to ${MAX_VOICE_SECONDS / 60} minutes of a voice.`);
-    const mono = new Float32Array(audio.length);
-    for (let ch = 0; ch < audio.numberOfChannels; ch++) {
-      const d = audio.getChannelData(ch);
-      for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels;
-    }
-    voices.set(src, { state: "ready", track: voiceTrack(mono, audio.sampleRate) });
-  })().catch((e) => voices.set(src, { state: "error", error: e?.message || "Couldn't read that file's sound." }))
+    const tooLong = `Lip-sync reads up to ${MAX_VOICE_SECONDS / 60} minutes of a voice.`;
+    const heard = await fileSound(src, { max: MAX_VOICE_SECONDS, tooLong });
+    voices.set(src, heard ? { state: "ready", track: voiceTrack(heard.mono, heard.rate) } : { state: "ready", silent: true, track: null });
+  })().catch((e) => voices.set(src, { state: "error", error: /reads up to/.test(e?.message) ? e.message : "This browser can't read that file's sound." }))
     .finally(told);
 }

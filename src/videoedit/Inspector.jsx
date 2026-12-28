@@ -2,7 +2,7 @@
 // picture-in-picture, title, sound and (for a photo) lip-sync. It decides
 // nothing about what a value means: ranges and filters are look.js's, and the
 // edit is project.js's.
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Copy, Diamond, Scissors, Trash2 } from "lucide-react";
 import { ADJUST, FILTERS, MOTIONS, TEXT_MAX, TEXT_SPOTS } from "./look.js";
 import { TRANSITIONS } from "./project.js";
@@ -12,25 +12,32 @@ import { DEFAULT_BOX, NOTE as LIP_NOTE, cleanBox, onVoices, voices } from "./lip
 import GreenScreen from "./GreenScreen.jsx";
 import { CROP_MAX, longest } from "./project.js";
 import { WAVE_LOOKS, onSounds, soundsFor, sounds } from "./wave.js";
+import { tabsFor } from "./touch.js";
 import { StatzSample } from "../components/StatzSample.jsx";
 
 function Slider({ label, value, min, max, step = 1, unit = "", onChange }) {
   return (
     <label className="flex items-center gap-2 text-xs">
       <span className="w-24 shrink-0 text-white/60">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} className="flex-1 accent-mcz-cyan"
+      <input type="range" min={min} max={max} step={step} value={value} className="min-w-0 flex-1 accent-mcz-cyan"
         onChange={(e) => onChange(Number(e.target.value))} />
       <span className="w-12 text-right tabular-nums text-white/70">{value}{unit}</span>
     </label>
   );
 }
 
-const Section = ({ title, children, tour }) => (
-  <div className="space-y-2 border-t border-white/10 pt-3" data-tour={tour}>
-    <p className="text-[11px] font-semibold uppercase tracking-widest text-white/55">{title}</p>
-    {children}
-  </div>
-);
+// On a small screen the settings are tabs and one is open; everywhere else they are one list. A section says which tab it is under.
+const OpenTab = createContext(null);
+function Section({ title, children, tour, tab }) {
+  const open = useContext(OpenTab);
+  if (open && open !== tab) return null;
+  return (
+    <div className="space-y-2 border-t border-white/10 pt-3" data-tour={tour}>
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-white/55">{title}</p>
+      {children}
+    </div>
+  );
+}
 
 /** Drag the box onto the closed lips; drag its corner to size it. */
 function MouthBox({ src, box, onChange }) {
@@ -64,9 +71,10 @@ function MouthBox({ src, box, onChange }) {
 function WaveSection({ project, clip: c, set }) {
   const [, bump] = useState(0);
   useEffect(() => onSounds(() => bump((n) => n + 1)), []);
-  const from = project.clips.filter((x) => x.kind === "video" || x.kind === "audio"), st = soundsFor({ clips: [...from, c] }).map((s) => sounds.get(s)), bad = st.find((x) => x?.state === "error");
+  const from = project.clips.filter((x) => x.kind === "video" || x.kind === "audio"), read = soundsFor({ clips: [...from, c] }).map((src) => [src, sounds.get(src)]), st = read.map(([, x]) => x), bad = read.find(([, x]) => x?.state === "error");
+  const quiet = st.length > 0 && st.every((x) => x?.silent);
   return (
-    <Section title="Visualizer 🎶" tour="videoz-wave">
+    <Section tab="wave" title="Visualizer 🎶" tour="videoz-wave">
       <div className="flex flex-wrap gap-1">
         {Object.entries(WAVE_LOOKS).map(([k, label]) => (
           <button key={k} aria-pressed={c.wave.look === k} onClick={() => set({ wave: { ...c.wave, look: k } })} className={`rounded-full border px-2 py-0.5 text-xs ${c.wave.look === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>{label}</button>
@@ -84,7 +92,8 @@ function WaveSection({ project, clip: c, set }) {
       </label>
       {!from.length && <p className="text-xs text-mcz-gold">Add a song or a video with sound: it has nothing to move to yet.</p>}
       {st.some((x) => x?.state === "loading") && <p className="text-xs text-white/50" role="status">Listening to the sound…</p>}
-      {bad && <p className="text-xs text-mcz-ember">{bad.error}</p>}
+      {quiet && <p className="text-xs text-mcz-gold">{c.wave.source === "mix" ? "Nothing on the timeline has any sound in it" : "That video has no sound in it"}, so there is nothing to move to. Add your song and it will follow that.</p>}
+      {bad && <p className="text-xs text-mcz-ember">{/^The visualizer/.test(bad[1].error) ? bad[1].error : `“${from.find((x) => x.src === bad[0])?.name || "A file"}” ${bad[1].error}`}</p>}
       <p className="text-[11px] text-white/55">Free, and the export moves exactly as it does here. It follows the sound itself; it doesn&apos;t know the words or the genre.</p>
     </Section>
   );
@@ -94,7 +103,7 @@ function WaveSection({ project, clip: c, set }) {
 function CropSection({ clip: c, set }) {
   const k = c.crop || { l: 0, r: 0, t: 0, b: 0 }, edge = (p, v) => { const o = { l: "r", r: "l", t: "b", b: "t" }[p]; set({ crop: { ...k, [p]: Math.min(v, CROP_MAX - k[o]) } }); };
   return (
-    <Section title="Crop ✂️" tour="videoz-crop">
+    <Section tab="crop" title="Crop ✂️" tour="videoz-crop">
       {[["l", "Left"], ["r", "Right"], ["t", "Top"], ["b", "Bottom"]].map(([p, label]) => <Slider key={p} label={label} value={Math.round(k[p])} min={0} max={CROP_MAX} unit="%" onChange={(v) => edge(p, v)} />)}
       <p className="text-[11px] text-white/55">{c.crop ? <button className="re-link" onClick={() => set({ crop: null })}>Bring the whole picture back</button> : "Free. What is left is fitted to the frame. Handy when a green screen doesn't reach the edges."}</p>
     </Section>
@@ -125,10 +134,11 @@ function FreezeFrame({ project, clip: c, t, onFreeze }) {
   );
 }
 
-export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onDetach, onFreeze, onCopy, onSeek }) {
+export default function Inspector({ project, clip: c, t, lipAllowed, count = null, tierName = "your tier", above = "", onChange, onLive, onSplit, onDuplicate, onDelete, onRipple, onDetach, onFreeze, onCopy, onSeek, tabbed = false }) {
   const v = useVoices();
+  const [tab, setTab] = useState("");
   if (!c) {
-    return <p className="text-xs text-white/60">Select a clip on the timeline to trim it, give it a look, add FX, make it picture-in-picture or put words on it.</p>;
+    return <p className="text-xs text-white/60">{tabbed ? "Tap" : "Select"} a clip on the timeline to trim it, give it a look, add FX, make it picture-in-picture or put words on it.</p>;
   }
   const visual = c.kind !== "audio";
   const media = c.kind === "video" || c.kind === "audio";
@@ -153,25 +163,38 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
   const pip = (field, val) => (animated ? set({ keys: setKeyAt(c, rel, { [field]: val }) }) : set({ [field]: val }));
   const keyPoint = (field) => (animated ? Math.round(shown[field] * 10) / 10 : c[field]);
 
+  const tabs = tabsFor(c.kind), open = tabbed ? (tabs.some(([k]) => k === tab) ? tab : tabs[0][0]) : null;
+  const act = `re-btn !w-auto text-xs ${tabbed ? "min-h-[40px] !px-3 !py-2" : "px-2 py-1"}`;
+
   return (
+    <OpenTab.Provider value={open}>
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="truncate text-sm font-semibold">{c.kind === "text" ? "Title" : c.kind === "wave" ? "Visualizer" : c.name || c.kind} <span className="text-xs font-normal text-white/60">· {trackName(project, c.track)}</span></p>
-        <div className="flex gap-1">
-          <button className="re-btn !w-auto px-2 py-1 text-xs" disabled={!inside} onClick={onSplit} title="Split at the playhead (S)"><Scissors size={12} /> Split</button>
-          <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onDuplicate} title="Duplicate"><Copy size={12} /></button>
-          <button className="re-btn !w-auto px-2 py-1 text-xs" onClick={onCopy} title="Copy (Ctrl+C) — then Ctrl+V pastes at the playhead">Copy</button>
-          <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onDelete} title="Delete (Del) — leaves a gap"><Trash2 size={12} /></button>
+        <p className="min-w-0 max-w-full truncate text-sm font-semibold">{c.kind === "text" ? "Title" : c.kind === "wave" ? "Visualizer" : c.name || c.kind} <span className="text-xs font-normal text-white/60">· {trackName(project, c.track)}</span></p>
+        <div className="flex flex-wrap gap-1">
+          <button className={act} disabled={!inside} onClick={onSplit} title="Split at the playhead (S)"><Scissors size={12} /> Split</button>
+          <button className={act} onClick={onDuplicate} title="Duplicate" aria-label="Duplicate"><Copy size={12} /></button>
+          <button className={act} onClick={onCopy} title="Copy (Ctrl+C) — then Ctrl+V pastes at the playhead">Copy</button>
+          <button className={`${act} text-mcz-ember`} onClick={onDelete} title="Delete (Del) — leaves a gap" aria-label="Delete"><Trash2 size={12} /></button>
           {c.kind === "video" && (
-            <button className="re-btn !w-auto px-2 py-1 text-xs disabled:opacity-40" onClick={onDetach} disabled={!!detachProblem(project, c.id)}
+            <button className={`${act} disabled:opacity-40`} onClick={onDetach} disabled={!!detachProblem(project, c.id)}
                     title={detachProblem(project, c.id) || "Split this clip's sound onto its own audio track. Free; Undo puts it back."}>🔊 Detach sound</button>
           )}
-          {c.kind === "video" && onFreeze && <FreezeFrame project={project} clip={c} t={t} onFreeze={onFreeze} />}
-          <button className="re-btn !w-auto px-2 py-1 text-xs text-mcz-ember" onClick={onRipple} title="Ripple delete (Shift+Del) — takes it out and closes the gap on this track">Ripple ✂</button>
+          {!tabbed && c.kind === "video" && onFreeze && <FreezeFrame project={project} clip={c} t={t} onFreeze={onFreeze} />}
+          <button className={`${act} text-mcz-ember`} onClick={onRipple} title="Ripple delete (Shift+Del) — takes it out and closes the gap on this track">Ripple ✂</button>
         </div>
       </div>
 
-      <Section title="Timing">
+      {open && (
+        <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Clip settings">
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={open === k} onClick={() => setTab(k)}
+              className={`min-h-[40px] shrink-0 rounded-full border px-3 text-xs ${open === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/70"}`}>{label}</button>
+          ))}
+        </div>
+      )}
+
+      <Section tab="timing" title="Timing">
         <p className="text-xs text-white/55">Starts {c.at.toFixed(2)}s · lasts {lenOf(c).toFixed(2)}s{media ? ` · from ${c.in.toFixed(2)}s to ${c.out.toFixed(2)}s of the file` : ""}</p>
         {!media && <Slider label="Length" value={Number(c.seconds.toFixed(1))} min={STILL_SECONDS.min} max={c.kind === "wave" ? Math.min(longest("wave"), Math.max(60, Math.ceil(c.seconds), Math.ceil(lengthOf(project)))) : STILL_SECONDS.max} step={0.1} unit="s" onChange={(x) => set({ seconds: x })} />}
         {media && (
@@ -190,24 +213,25 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
           {TRANSITIONS.map(([k, label], i) => {
             const ok = count == null || i < count;
             return (
-              <button key={k} disabled={!ok} onClick={() => set({ transition: k })} title={ok ? "" : `Not on ${tierName} — Premium has 6, StatZ all`}
+              <button key={k} disabled={!ok} onClick={() => set({ transition: k })} title={ok ? "" : `Not on ${tierName} yet${above ? ` — ${above}` : ""}`}
                 className={`rounded-full border px-2 py-0.5 ${c.transition === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"} ${ok ? "" : "opacity-40"}`}>{label}</button>
             );
           })}
         </div>
         <p className="text-[11px] text-white/55">A transition plays where this clip overlaps the one before it on the same track — drag it onto that clip&apos;s end.</p>
+        {tabbed && c.kind === "video" && onFreeze && <FreezeFrame project={project} clip={c} t={t} onFreeze={onFreeze} />}
       </Section>
 
       {c.lost && <p className="rounded-lg border border-mcz-ember/50 p-2 text-xs text-mcz-ember">This clip&apos;s file isn&apos;t on this device any more, so it plays as nothing. Add the file again and put it in its place.</p>}
       {c.kind === "wave" && <WaveSection project={project} clip={c} set={set} />}
 
       {(c.kind === "video" || c.kind === "image") && (
-        <Section title="Look — filters and FX">
+        <Section tab="look" title="Look — filters and FX">
           <div className="flex flex-wrap gap-1">
             {Object.entries(FILTERS).map(([k, f], i) => {
               const ok = count == null || i < count;
               return (
-                <button key={k} disabled={!ok} onClick={() => set({ filter: k, adj: {} })} title={ok ? "" : `Not on ${tierName} — Premium has 6, StatZ all`}
+                <button key={k} disabled={!ok} onClick={() => set({ filter: k, adj: {} })} title={ok ? "" : `Not on ${tierName} yet${above ? ` — ${above}` : ""}`}
                   className={`rounded-full border px-2 py-0.5 text-xs ${c.filter === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"} ${ok ? "" : "opacity-40"}`}>{f.label}</button>
               );
             })}
@@ -230,13 +254,13 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
       {(c.kind === "video" || c.kind === "image") && <CropSection clip={c} set={set} />}
 
       {(c.kind === "video" || c.kind === "image") && (
-        <Section title="Green screen 🟩" tour="videoz-chroma">
+        <Section tab="green" title="Green screen 🟩" tour="videoz-chroma">
           <GreenScreen key={c.id} project={project} clip={c} t={t} onChange={set} Slider={Slider} />
         </Section>
       )}
 
       {visual && (
-        <Section title={c.kind === "text" || c.kind === "wave" ? "Size and place" : "Picture-in-picture"}>
+        <Section tab="place" title={c.kind === "text" || c.kind === "wave" ? "Size and place" : "Picture-in-picture"}>
           <Slider label="Size" value={keyPoint("scale")} min={5} max={c.kind === "text" ? 300 : 200} unit="%" onChange={(x) => pip("scale", x)} />
           <Slider label="Left / right" value={keyPoint("x")} min={-100} max={100} unit="%" onChange={(x) => pip("x", x)} />
           <Slider label="Up / down" value={keyPoint("y")} min={-100} max={100} unit="%" onChange={(x) => pip("y", x)} />
@@ -246,7 +270,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
       )}
 
       {visual && (
-        <Section title="Animate — keyframes" tour="videoz-keys">
+        <Section tab="place" title="Animate — keyframes" tour="videoz-keys">
           {!animated ? (
             <>
               <p className="text-xs text-white/60">Make the size, place or opacity change over time — a title that slides in, a photo that drifts, a picture that fades out. Free.</p>
@@ -286,7 +310,7 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
       )}
 
       {visual && c.kind !== "wave" && (
-        <Section title={c.kind === "text" ? "Title" : "Words on it"}>
+        <Section tab="words" title={c.kind === "text" ? "Title" : "Words on it"}>
           <input className="neon-input w-full" maxLength={TEXT_MAX} value={c.text} placeholder={c.kind === "text" ? "Your title" : "A caption (optional)"}
             aria-label="Text" onChange={(e) => set({ text: e.target.value })} />
           <div className="flex flex-wrap items-center gap-1 text-xs">
@@ -300,13 +324,13 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
       )}
 
       {media && (
-        <Section title="Sound">
+        <Section tab="sound" title="Sound">
           <Slider label="Volume" value={c.volume} min={0} max={200} unit="%" onChange={(x) => set({ volume: x })} />
         </Section>
       )}
 
       {c.kind === "image" && (
-        <Section title="Lip-sync 👄" tour="videoz-lipsync">
+        <Section tab="lip" title="Lip-sync 👄" tour="videoz-lipsync">
           {!lipAllowed ? (
             <>
               <p className="text-xs text-white/60">Make this photo's mouth move with a voice — the video's own sound or a separate audio track.</p>
@@ -344,5 +368,6 @@ export default function Inspector({ project, clip: c, t, lipAllowed, count = nul
         </Section>
       )}
     </div>
+    </OpenTab.Provider>
   );
 }
