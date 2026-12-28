@@ -64,6 +64,13 @@ export const GENRE_GROUPS = [
     emoji: "⭐",
     genres: [
       ["Pop", "⭐"],
+      ["Dance Pop", "🪩"],
+      ["Electropop", "⚡"],
+      ["Synth-Pop", "🎹"],
+      ["Indie Pop", "🌼"],
+      ["Pop Rap", "🍭"],
+      ["Pop Punk", "🛹"],
+      ["Art Pop", "🖼️"],
       ["Rock", "🎸"],
       ["Indie", "🌾"],
       ["Alternative", "🌀"],
@@ -73,6 +80,19 @@ export const GENRE_GROUPS = [
       ["Folk", "🪕"],
       ["Country", "🤠"],
       ["Singer-Songwriter", "✍️"],
+    ],
+  },
+  {
+    key: "club",
+    label: "Club",
+    emoji: "🪩",
+    genres: [
+      ["Club", "🪩"],
+      ["EDM", "🎆"],
+      ["Dance", "💃"],
+      ["Tech House", "🔧"],
+      ["Trance", "🌀"],
+      ["Baltimore Club", "🦀"],
     ],
   },
   {

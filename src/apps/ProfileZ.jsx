@@ -729,7 +729,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       setSel((d.personas || []).map((x) =>
         typeof x === "string" ? { key: x, name: x, skills: [] }
                               : { key: x.key || x.name, name: x.name || x.key, skills: x.skills || [],
-                                  bio: x.bio || "", interests: x.interests || [], pet_peeves: x.pet_peeves || [],
+                                  genres: x.genres || [], bio: x.bio || "", interests: x.interests || [], pet_peeves: x.pet_peeves || [],
                                   declared_brands: x.declared_brands || [], declared_strengths: x.declared_strengths || [] }));
       if (Array.isArray(d.nationalities) && d.nationalities.length) setNats(d.nationalities);
     }).catch((e) => setLoadErr(e.message || "Your profile didn't load."));

@@ -5,7 +5,7 @@ import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import VoiceCard from "../components/VoiceCard.jsx";
 import { PERSONAS, PERSONA_READ } from "../personaVoice.js";
-import { GENRE_GROUPS, genreLabel } from "../genres.js";
+import GenreMulti from "../components/GenreMulti.jsx";
 import { PERSONA_SKILLS, labelForSkill, periodsOf, skillDurationShown, rateUnitOf, suggestedRateUnit } from "../personaSkills.js";
 import SkillDateInput from "../components/SkillDateInput.jsx";
 import { say, useVoice } from "../voice.js";
@@ -58,29 +58,7 @@ function Skill({ k, have, onToggle, onDate, onPrice, onGenres, personaKey }) {
               <option value="work">per work</option>
             </select>
           </span>
-          {/* The same emoji genres every picker offers: Singing in Gospel, Rapping in Trap. */}
-          <span className="flex w-full flex-wrap items-center gap-1.5 text-[11px] text-white/60">
-            {(have.genres || []).map((g) => (
-              <span key={g} className="pill !py-0.5">
-                {genreLabel(g)}
-                <button type="button" className="ml-1 text-white/55 hover:text-white" aria-label={`Remove ${g}`}
-                        onClick={() => onGenres((have.genres || []).filter((x) => x !== g))}>✕</button>
-              </span>
-            ))}
-            {(have.genres || []).length < 8 && (
-              <select data-nomemo="true" value="" aria-label={`Add a genre to ${labelForSkill(k)}`}
-                      className="neon-input !w-auto !py-0.5 text-[11px]"
-                      onChange={(e) => e.target.value && !(have.genres || []).includes(e.target.value)
-                        && onGenres([...(have.genres || []), e.target.value])}>
-                <option value="">+ genre</option>
-                {GENRE_GROUPS.map((grp) => (
-                  <optgroup key={grp.key} label={`${grp.emoji} ${grp.label}`}>
-                    {grp.genres.map(([name, emoji]) => <option key={name} value={name}>{name} {emoji}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            )}
-          </span>
+          <GenreMulti personaKey={personaKey} value={have.genres || []} onChange={onGenres} label={labelForSkill(k)} />
         </>
       )}
     </div>
@@ -143,6 +121,11 @@ export default function PersonaZ() {
       return next;
     }),
   })));
+  const setPersonaGenres = (key, genres) => edit((cur) => cur.map((p) => {
+    if (p.key !== key) return p;
+    const { genres: _old, ...rest } = p;
+    return genres.length ? { ...rest, genres } : rest;
+  }));
   const setPrice = (key, sk, { dollars, unit }) => edit((cur) => cur.map((p) => (p.key !== key ? p : {
     ...p, skills: p.skills.map((s) => {
       if (s.name !== sk) return s;
@@ -232,7 +215,9 @@ export default function PersonaZ() {
 
                 {isOpen && mode === "mine" && (
                   <div className="mt-3 space-y-3">
-                    {!mine && <p className="text-xs text-white/50">Press “This is me” to add skills and their start dates.</p>}
+                    {!mine && <p className="text-xs text-white/50">Press “This is me” to add genres, skills and their start dates.</p>}
+                    {mine && <GenreMulti personaKey={key} value={mine.genres || []} label={label}
+                      onChange={(g) => setPersonaGenres(key, g)} />}
                     {Object.entries(tree).map(([cat, skills]) => (
                       <div key={cat}>
                         <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-white/60">{cat}</p>

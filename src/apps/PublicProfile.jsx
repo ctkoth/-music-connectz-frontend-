@@ -9,7 +9,7 @@
 // login, because those exist for matching inside the app and are nobody's
 // business from outside it. The server enforces that; this page just renders
 // what it sends.
-import { genreLabel } from "../genres.js";
+import { personaGenreLabel } from "../personaGenres.js";
 import { useViewTracker } from "../viewz.js";
 import ViewCount from "../components/ViewCount.jsx";
 import { useEffect, useState } from "react";
@@ -104,12 +104,15 @@ export default function PublicProfile() {
                   <span className="ml-2 normal-case tracking-normal text-mcz-cyan/80">· {persona.roles.join(", ")}</span>
                 )}
               </p>
+              {(persona.genres || []).length > 0 && (
+                <p className="mt-0.5 text-[11px] text-white/55">{persona.genres.map(personaGenreLabel).join(", ")}</p>
+              )}
               <div className="mt-1 flex flex-wrap gap-2">
                 {(persona.skills || []).map((s, j) => (
                   <span key={j} className="pill">
                     {s.name}
                     {(s.genres || []).length > 0 && (
-                      <span className="ml-1 text-white/55">in {s.genres.map(genreLabel).join(", ")}</span>
+                      <span className="ml-1 text-white/55">in {s.genres.map(personaGenreLabel).join(", ")}</span>
                     )}
                     {s.rate_cents ? (
                       <span className="ml-1 text-mcz-gold">{money(s.rate_cents)}/{s.rate_unit === "work" ? "work" : "hr"}</span>
