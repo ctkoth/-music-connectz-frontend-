@@ -81,13 +81,14 @@ const PERCUSSION = {
   cymbals: "Cymbals 🥁",
 };
 
-// The blueprint's rap style tracks — the same 17 RapZ is built around.
+// The blueprint's rap style tracks — the 16 RapZ is built around, plus Club Trap and Pop Rap (Corey).
 const RAPPING = {
   any_rapping: "Any Rapping 🎤",
   alternative_rap: "Alternative Rap 🎸",
   boom_bap: "Boom Bap 🥁",
   chopper: "Chopper 🚁",
   cloud_rap: "Cloud Rap ☁️",
+  club_trap: "Club Trap 🪩",
   conscious_rap: "Conscious Rap 🧠",
   crunk: "Crunk 🔥",
   drill: "Drill ⚔️",
@@ -98,6 +99,7 @@ const RAPPING = {
   jazz_rap: "Jazz Rap 🎷",
   mumble_rap: "Mumble Rap 💤",
   old_school: "Old School 📻",
+  pop_rap: "Pop Rap 🍭",
   snap: "Snap 🫰",
   trap: "Trap 🏚️",
 };
