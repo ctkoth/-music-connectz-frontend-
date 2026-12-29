@@ -18,6 +18,8 @@ export const DRAWN_SKILLS = new Set([
   "photoshop", "illustrator", "indesign", "figma", "canva", "affinity", "coreldraw", "sketch", "blender", "after_effects_design",
   "graphic_design", "composition", "color_theory", "typography", "brand_identity", "ui_ux", "visual_storytelling", "asset_production", "icon_design",
   "bars", "hooks", "toplines", "storytelling", "concept_development", "punch_ins",
+  "acoustic_guitar", "electric_guitar", "bass_guitar", "ukulele", "banjo", "mandolin", "violin", "viola", "cello", "double_bass", "harp",
+  "digital_piano", "synthesizer", "harpsichord", "drums_snare", "drums_bass", "drums_bongo", "cymbals", "fan_building",
   "mixing", "mastering", "eq", "compression", "reverb_fx", "vocal_tuning", "stem_prep",
   "beat_making", "sampling", "sound_design", "arrangement", "synthesis", "drum_programming",
   "ableton", "audition", "bitwig", "cakewalk", "cubase", "flstudio", "garageband", "logic", "luna", "mixcraft", "studioone", "protools", "reason", "reaper", "waveform",
