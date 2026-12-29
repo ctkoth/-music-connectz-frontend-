@@ -235,9 +235,9 @@ export default function CallZ() {
     <div className="space-y-4">
       <audio ref={remoteAudio} autoPlay />
       <header className="flex items-center gap-3">
-        <IconImg icon="callz.png" alt="CallZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="callz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">CallZ</h2>
+          <h2 className="sr-only">CallZ</h2>
           <p className="text-sm text-white/60">A live 1:1 voice call with another member. Their per-minute rate, your balance and the minutes it buys are shown before anything rings.</p>
         </div>
       </header>

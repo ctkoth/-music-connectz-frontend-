@@ -74,9 +74,9 @@ export default function FaceZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="facez.png" alt="FaceZ" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+        <IconImg icon="facez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">FaceZ</h2>
+          <h2 className="sr-only">FaceZ</h2>
           <p className="text-sm text-white/60">Faces for your AI videos — clear, front-facing photos work best.</p>
         </div>
       </header>

@@ -494,9 +494,9 @@ export default function CollabZ() {
     <div className="space-y-6">
       <CreditsWaiting />
       <header className="flex items-center gap-4">
-        <IconImg icon="collabz.png" alt="CollabZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="collabz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#facc15" }}>CollabZ</h2>
+          <h2 className="sr-only">CollabZ</h2>
           <p className="text-sm text-white/60">
             PostZ is for show. This is where it becomes work — <Term k="escrow">escrowed</Term>, so a stranger can take the first deal.
           </p>

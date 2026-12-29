@@ -19,9 +19,9 @@ function AdZInner() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="adz.png" alt="AdZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="adz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">AdZ</h2>
+          <h2 className="sr-only">AdZ</h2>
           <p className="text-xs text-white/60">Rewarded video ads are off right now.</p>
         </div>
       </header>

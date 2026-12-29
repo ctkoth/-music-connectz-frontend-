@@ -134,9 +134,9 @@ export default function KeyConnectZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="keyconnectz.png" alt="KeyConnectZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="keyconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">KeyConnectZ</h2>
+          <h2 className="sr-only">KeyConnectZ</h2>
           <p className="text-xs text-white/60">
             Type in your language, send in theirs. Free on every tier.
           </p>

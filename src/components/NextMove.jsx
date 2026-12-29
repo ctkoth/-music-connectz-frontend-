@@ -1,48 +1,97 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
-import { nextMove } from "../nextMove.js";
+import { doneMap, justDone, nextMove, startersDone } from "../nextMove.js";
+import { SPINAZ } from "../resources.js";
+import AppIcon from "./AppIcon.jsx";
 import { firstCoach } from "../onboardOrder.js";
 import { storedTrialApp } from "../trialToken.js";
 import { readSeeds } from "../yourApps.js";
 
 const COACH_NAMES = { singz: "SingZ", rapz: "RapZ", guitarz: "GuitarZ", bassz: "BassZ", keyz: "KeyZ", drumz: "DrumZ", violinz: "ViolinZ", flutez: "FluteZ", saxz: "SaxZ", clarinetz: "ClarinetZ", trumpetz: "TrumpetZ" };
 
+const fresh = { who: "", at: 0, engage: null, before: null };   // this tab's memory of the last look, per member
+const QUESTS_MS = 60_000;   // the quest board is a heavier read than the rest, and this bar is on every screen
+
+async function look(who) {
+  if (fresh.who !== who) Object.assign(fresh, { who, at: 0, engage: null, before: null });
+  const [o, p] = await Promise.all([api("/api/auth/onboard/complete/"), api("/api/economy/profile/")]);
+  const state = { progress: o?.progress, personality: p?.personality || "" };
+  if (startersDone(state)) {
+    if (Date.now() - fresh.at > QUESTS_MS) {
+      const board = await api("/api/economy/lilith/").catch(() => null);
+      if (board) Object.assign(fresh, { engage: board.engage, at: Date.now() });
+    }
+    state.engage = fresh.engage;
+  }
+  return state;
+}
+
+// The path: one picture per move. Lit and ticked when done, glowing when it is the one to do, dim until then. Any can be tapped.
+function Path({ all, current }) {
+  return (
+    <ol className="flex flex-wrap justify-center gap-2" aria-label="Your moves">
+      {all.map((m) => (
+        <li key={m.key} className="relative">
+          <button type="button" onClick={() => goToSpot(m.tab, m.target)} title={m.title} aria-label={`${m.title}${m.done ? ", done" : ""}`}
+            className={`block rounded-2xl border-2 p-0.5 transition active:scale-90 ${m.done ? "border-emerald-400" : m.key === current ? "border-mcz-cyan shadow-neon motion-safe:animate-pulse" : "border-white/10 opacity-40 grayscale"}`}>
+            <AppIcon app={m.app} className="h-10 w-10" />
+          </button>
+          {m.done && <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-black">✓</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // One thing to do, one button. A failed read shows nothing: a guessed "next move" could send somebody to redo what they did.
-export default function NextMove({ compact = false, tab = "" }) {
+export default function NextMove({ compact = false, tab = "", who = "" }) {
   const [state, setState] = useState(null);
+  const [won, setWon] = useState([]);
+  const coach = firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() });
+  const coachName = COACH_NAMES[coach];
   useEffect(() => {
     let on = true;
-    Promise.all([api("/api/auth/onboard/complete/"), api("/api/economy/profile/")])
-      .then(([o, p]) => on && setState({ progress: o?.progress, personality: p?.personality || "" }))
-      .catch(() => {});
+    look(who).then((s) => {
+      if (!on) return;
+      const n = nextMove({ ...s, coach, coachName });
+      if (n) { setWon(justDone(fresh.before, n.all)); fresh.before = { ...fresh.before, ...doneMap(n.all) }; }
+      setState(s);
+    }).catch(() => {});
     return () => { on = false; };
-  }, []);
-  if (!state) return null;
-  const coach = firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() });
-  const next = nextMove({ ...state, coach, coachName: COACH_NAMES[coach] });
+  }, [who, coach, coachName]);
+  const next = state && nextMove({ ...state, coach, coachName });
   if (!next) return null;
-  const { move, done, total, steps } = next;
+  const { move, all, daily, cleared, done, total } = next;
+  const pays = move.spinaz ? <span className="whitespace-nowrap font-bold text-emerald-300">+{move.spinaz} {SPINAZ}</span> : null;
+  const cheer = won.length > 0 && (
+    <p role="status" className="text-sm font-bold text-emerald-300" style={{ animation: "mczpop .5s ease-out" }}>🎉 Done: {won.map((m) => m.title).join(", ")}</p>
+  );
   if (compact) {
-    if (move.tab === tab) return null;   // already there: a button to where you are is noise
-    return (
+    // Already there: a button to where you are is noise.
+    const bar = move.tab !== tab && (
       <button type="button" data-tour="next-move-bar" onClick={() => goToSpot(move.tab, move.target)}
-        className="mb-3 flex min-h-[2.75rem] w-full items-center gap-2 rounded-full border border-mcz-cyan/40 bg-mcz-cyan/[0.08] px-4 text-left text-sm font-semibold text-white active:scale-[0.98]">
-        <span aria-hidden="true">{move.emoji}</span>
-        <span className="min-w-0 flex-1 truncate">Next: {move.title}</span>
-        <span className="text-[11px] text-white/55">{done}/{total}</span>
-        <span className="text-mcz-cyan">{move.cta} →</span>
+        className="flex min-h-[3rem] w-full items-center gap-2.5 rounded-2xl border border-mcz-cyan/40 bg-mcz-cyan/[0.08] py-1.5 pl-1.5 pr-3 text-left text-sm font-semibold text-white active:scale-[0.98]">
+        <AppIcon app={move.app} className="h-9 w-9" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2"><span className="min-w-0 truncate">{move.title}</span>{pays}</span>
+          <span className="mt-1 flex gap-1" aria-label={`${done} of ${total} done`}>
+            {all.map((m, i) => <span key={m.key} className={`h-1.5 flex-1 rounded-full ${i < done ? "bg-emerald-400" : "bg-white/15"}`} />)}
+          </span>
+        </span>
+        <span className="shrink-0 text-mcz-cyan">{move.cta} →</span>
       </button>
     );
+    return cheer || bar ? <div className="mb-3 space-y-1.5">{cheer}{bar}</div> : null;
   }
   return (
     <section className="neon-frame mx-auto mb-3 max-w-xl space-y-3 p-4 text-center" data-tour="next-move" aria-label="Your next move">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan">Your next move · {done}/{total}</p>
-      <div className="flex gap-1.5" aria-hidden="true">
-        {steps.map((d, i) => <span key={i} className={`h-2 flex-1 rounded-full ${d ? "bg-mcz-cyan shadow-neon" : "bg-white/15"}`} />)}
-      </div>
-      <p className="text-4xl" aria-hidden="true">{move.emoji}</p>
-      <p className="text-xl font-extrabold text-white">{move.title}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan">
+        {cleared ? (daily ? "🏆 Today's quests cleared" : "🏆 All cleared") : daily ? "Today's quests" : "Your next move"} · {done}/{total}
+      </p>
+      {cheer}
+      <Path all={all} current={move.key} />
+      <p className="text-xl font-extrabold text-white">{move.title} {pays}</p>
       <p className="text-sm text-white/70">{move.line}</p>
       <button type="button" className="re-btn re-btn-cyan min-h-[3rem] w-full text-base font-bold active:scale-95" onClick={() => goToSpot(move.tab, move.target)}>
         {move.cta} →

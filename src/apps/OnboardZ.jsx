@@ -395,9 +395,9 @@ export default function OnboardZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="onboardz.png" alt="OnboardZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="onboardz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-extrabold">OnboardZ</h2>
+          <h2 className="sr-only">OnboardZ</h2>
           <p className="text-xs text-white/60">{next ? "One step at a time — here's your next one." : "All done."}</p>
         </div>
       </header>

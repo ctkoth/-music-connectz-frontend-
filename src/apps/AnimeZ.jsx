@@ -65,7 +65,7 @@ export default function AnimeZ() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="re-card space-y-1">
         <h2 className="flex items-center gap-3 font-display text-xl font-extrabold">
-          <IconImg icon="animez.png" alt="" className="h-11 w-11 rounded-xl" /> AnimeZ
+          <IconImg icon="animez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" /> <span className="sr-only">AnimeZ</span>
         </h2>
         <p className="text-sm text-white/60">
           Put an episode together from your manga pages and anime pieces — subtitles, camera moves and order — then cut it in VideoZ.

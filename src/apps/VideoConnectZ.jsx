@@ -184,9 +184,9 @@ export default function VideoConnectZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="videoconnectz.png" alt="Video ConnectZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="videoconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">Video ConnectZ</h2>
+          <h2 className="sr-only">Video ConnectZ</h2>
           <p className="text-sm text-white/60">Music, bio and promo videos — starring your FaceZ if you want.</p>
         </div>
       </header>

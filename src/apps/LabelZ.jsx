@@ -71,9 +71,9 @@ export default function LabelZ() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <IconImg icon="labelz.png" alt="LabelZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="labelz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#a78bfa" }}>LabelZ</h2>
+          <h2 className="sr-only">LabelZ</h2>
           <p className="text-sm text-white/60">Public label groups · e-signed artist agreements · terms. Advances are a shared record; the money settles off-platform.</p>
           <span className="pill mt-1 inline-block">Contracts: adults only · signatures audit-logged</span>
         </div>

@@ -491,9 +491,9 @@ export default function BookZ() {
   return (
     <div ref={top} className="scroll-mt-28 space-y-6 sm:scroll-mt-20">
       <header className="flex items-center gap-4">
-        <IconImg icon="bookz.jpg" alt="BookZ" className="h-24 w-24 rounded-2xl shadow-neon sm:h-32 sm:w-32" />
+        <IconImg icon="bookz.jpg" alt="" className="h-24 w-24 rounded-2xl shadow-neon sm:h-32 sm:w-32" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-pink">BookZ</h2>
+          <h2 className="sr-only">BookZ</h2>
           <p className="text-sm text-white/70">Any book in {d.lengths[0].minutes} to {d.lengths[d.lengths.length - 1].minutes} minutes, read to you.</p>
           <SpeakingIn surface="book" className="mt-1 !text-[13px]" />
           <Wording w={d.wording} />

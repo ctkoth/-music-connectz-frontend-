@@ -87,9 +87,9 @@ export default function SocialConnectZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="social_connectz.png" alt="SocialiZeZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="social_connectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">SocialiZeZ</h2>
+          <h2 className="sr-only">SocialiZeZ</h2>
           <p className="text-xs text-white/60">Who's here — filter by NationalitieZ heritage.</p>
         </div>
       </header>
@@ -100,8 +100,8 @@ export default function SocialConnectZ() {
         {[["postz", "PostZ", "postz.png"], ["messagez", "MessageZ", "messagez.png"], ["vybez", "VybeZ", "vybez.png"], ["infernoz", "InfernoZ", "infernoz.png"]].map(([k, label, icon]) => (
           <button key={k} onClick={() => goToSpot(k, `${k}:main`)}
             className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left hover:border-white/25">
-            <IconImg icon={icon} alt={label} className="h-12 w-12 shrink-0 rounded-lg" />
-            <span className="min-w-0"><span className="block text-[16px] font-bold text-white">{label}</span>
+            <IconImg icon={icon} alt={label} className="h-20 w-20 shrink-0 rounded-xl" />
+            <span className="min-w-0">
               <span className="block text-[12px] text-white/60">{k === "infernoz" ? "Swipe yes or pass. 18+ and ID-checked; a like stays silent until it is mutual." : purposeOf(k)}</span></span>
           </button>
         ))}

@@ -63,9 +63,9 @@ export default function MessageZ() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <IconImg icon="messagez.png" alt="MessageZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="messagez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h2 className="font-display text-3xl font-extrabold text-mcz-purple" style={{ color: "#a855f7" }}>MessageZ</h2>
+          <h2 className="sr-only">MessageZ</h2>
           <p className="text-sm text-white/70">Free{data?.dm_cost_energy ? `, except the first message to somebody new: ${data.dm_cost_energy} ${ENERGY}` : ""}.</p>
         </div>
       </header>

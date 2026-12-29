@@ -254,9 +254,9 @@ export default function CleanConnectZ() {
          style={{ background: "radial-gradient(ellipse at top, #2d1b69 0%, #150a2e 40%, #0a0418 100%)" }}>
       <style>{FLOAT}</style>
       <header className="flex items-center gap-2.5">
-        <IconImg icon="cleanconnectz.png" alt="" className="h-10 w-10 rounded-full object-cover" />
+        <IconImg icon="cleanconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="bg-gradient-to-r from-white to-violet-200 bg-clip-text font-display text-[27px] font-bold leading-none tracking-tight text-transparent">Clean ConnectZ</h2>
+          <h2 className="sr-only">Clean ConnectZ</h2>
           <p className="text-[13px] font-medium text-violet-300">Device cleaner — you see every file first.</p>
         </div>
       </header>

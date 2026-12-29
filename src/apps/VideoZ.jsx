@@ -526,9 +526,9 @@ export default function VideoZ() {
   return (
     <div ref={root} className={small ? "flex flex-col gap-3" : "grid grid-cols-[minmax(0,1fr)_340px] gap-4"} data-small={small ? "1" : "0"}>
       <header className="col-span-2 flex items-center gap-4" style={at(0, 0)}>
-        <IconImg icon="videoz.png" alt="VideoZ" className={`${small ? "h-10 w-10 rounded-xl" : "h-16 w-16 rounded-2xl"} shadow-neon`} />
+        <IconImg icon="videoz.png" alt="VideoZ" className={`${small ? "h-14 w-14 rounded-xl" : "h-20 w-20 rounded-2xl"} shadow-neon`} />
         <div className="min-w-0">
-          <h2 className={`font-display font-extrabold text-mcz-cyan ${small ? "text-xl" : "text-3xl"}`}>VideoZ</h2>
+          <h2 className="sr-only">VideoZ</h2>
           {small && has
             ? <p className="text-xs text-white/60"><span className="text-emerald-300">Free.</span> Nothing leaves your device until you press Save to FileZ.</p>
             : <p className="text-sm text-white/60">A multitrack editor on your device — finished videos, photos, titles and sound, in the order you want, with filters and FX.</p>}

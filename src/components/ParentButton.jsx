@@ -1,3 +1,4 @@
+import { nameInArt } from "../appIcons.js";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { IN_SHELL } from "../standalone.js";
@@ -44,11 +45,11 @@ export default function ParentButton({ tab }) {
                 {...openable(categoryPath(parent), () => { navigate(categoryPath(parent)); window.scrollTo(0, 0); })}
                 title={`Up to ${parent}, the group this app is in`}
                 aria-label={`Up to ${parent}`}
-                className="inline-flex items-center gap-2 rounded-full border border-mcz-cyan/40 py-1 pl-1 pr-3 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
+                className="inline-flex items-center gap-2 rounded-2xl border border-mcz-cyan/40 p-1 text-[12px] font-semibold text-white hover:bg-mcz-cyan/15">
           {icon
-            ? <IconImg icon={icon} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            ? <IconImg icon={icon} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             : <span aria-hidden="true" className="pl-2">↑</span>}
-          {parent}
+          {!(icon && nameInArt(parent)) && <span className="pr-2">{parent}</span>}
         </a>
       )}
     </div>

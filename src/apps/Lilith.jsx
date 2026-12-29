@@ -279,9 +279,9 @@ export default function Lilith() {
   return (
     <div className="space-y-5" data-tour="lilith">
       <header className="flex items-center gap-4">
-        <IconImg icon="lilithz.png" alt="Lilith" className="h-14 w-14 rounded-2xl shadow-neon" />
+        <IconImg icon="lilithz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-2xl font-extrabold text-fuchsia-300">Lilith</h2>
+          <h2 className="sr-only">Lilith</h2>
           {/* Her line, from the server. She is warm and never a nag — a task
               manager that scolds is one people close. */}
           <p className="text-sm text-white/60">{board?.said}</p>

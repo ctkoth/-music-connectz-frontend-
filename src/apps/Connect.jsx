@@ -1,3 +1,4 @@
+import { nameInArt } from "../appIcons.js";
 import "../components/ToolZMenu.css";
 import { IconImg } from "../IconImg.jsx";
 import { tabMeta } from "../App.jsx";
@@ -21,10 +22,10 @@ export default function Connect() {
           const t = tabMeta(k);
           if (!t) return null;
           return (
-            <button key={k} className="category-card cyan coach-card" onClick={() => goToSpot(k, `${k}:main`)}>
+            <button key={k} className={`category-card cyan coach-card${nameInArt(k) ? " art" : ""}`} onClick={() => goToSpot(k, `${k}:main`)}>
               <IconImg icon={t.icon} alt={t.label} className="category-icon-img" />
               <div className="category-text">
-                <div className="category-label">{t.label}</div>
+                <div className={nameInArt(k) ? "sr-only" : "category-label"}>{t.label}</div>
                 <div className="category-tag">{purposeOf(k)}</div>
               </div>
             </button>

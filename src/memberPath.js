@@ -19,6 +19,10 @@ export function tabsLine(m) {
 }
 /** One row of the log, in words. */
 export const stepLine = (s) => (s?.kind === "tab" ? `opened ${s.key}` : s?.kind === "join" ? `joined (${s.key})` : `downloaded ${fileName(s?.key)}`);
+const DEVICE = { phone: "📱 phone", tablet: "📲 tablet", desktop: "💻 computer" };
+/** The screens a member was on, most used first. Empty for a member with nothing recorded, never a guess. */
+export const devicesLine = (m) => (m?.devices || []).map((d) => DEVICE[d]).filter(Boolean).join(" · ");
+export const deviceMark = (s) => (DEVICE[s?.device] || "").split(" ")[0];
 export const downloadsLine = (m) => (m?.downloads || []).map((d) => `${fileName(d.file)}${d.times > 1 ? ` ×${d.times}` : ""}`).join(", ");
 /** Members who joined and then opened nothing: the ones who did not know what to do. */
 export const lost = (members) => (members || []).filter((m) => m.recorded && m.tier !== "owner" && m.tabs_total === 0);

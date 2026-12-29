@@ -42,9 +42,9 @@ export default function BoardZ() {
   return (
     <div className="space-y-4" data-tour="boardz">
       <header className="flex items-center gap-4">
-        <IconImg icon="boardz.png" alt="BoardZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="boardz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#a855f7" }}>BoardZ</h2>
+          <h2 className="sr-only">BoardZ</h2>
           <p className="text-sm text-white/70">{meta.note || "Message boards."}</p>
         </div>
       </header>

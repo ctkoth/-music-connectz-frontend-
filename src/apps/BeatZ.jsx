@@ -37,9 +37,9 @@ export default function BeatZ() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4">
       <header className="flex items-center gap-3">
-        <IconImg icon="beatz.png" alt="" className="h-12 w-12 rounded-lg" />
+        <IconImg icon="beatz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-2xl font-extrabold">BeatZ</h2>
+          <h2 className="sr-only">BeatZ</h2>
           <p className="text-sm text-white/60">Find a beat for your next song, or sell your own for {MONEY}.</p>
         </div>
       </header>

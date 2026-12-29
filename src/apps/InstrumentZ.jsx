@@ -34,14 +34,9 @@ export default function InstrumentZ({ appKey, icon, title, tagline, accent }) {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <IconImg icon={icon} alt={title} className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon={icon} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2
-            className="font-display text-3xl font-extrabold"
-            style={{ color: accent, textShadow: `0 0 12px ${accent}80` }}
-          >
-            {title}
-          </h2>
+          <h2 className="sr-only">{title}</h2>
           <p className="text-sm text-white/60">{tagline}</p>
           {/* "Teen-safe" is a claim about a screen that scores a stranger's recording and
               takes free text; the standalone listing makes no such claim and neither

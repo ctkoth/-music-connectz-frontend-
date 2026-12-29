@@ -168,7 +168,7 @@ export default function AnimeConnectZ() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="re-card space-y-1">
         <h2 className="flex items-center gap-3 font-display text-xl font-extrabold">
-          <IconImg icon="animeconnectz.png" alt="" className="h-11 w-11 rounded-xl" /> Anime ConnectZ
+          <IconImg icon="animeconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" /> <span className="sr-only">Anime ConnectZ</span>
         </h2>
         <p className="text-sm text-white/60">Your characters and your idea, animated by AI. You edit the shots before anything renders.</p>
         <p className="text-[11px] text-mcz-gold">{s.ai_label}</p>

@@ -1152,7 +1152,7 @@ function Home() {
         <StorageNotice />
         <DesktopSiteHint />
         {/* On Home the next move is the first thing on the screen, above the numbers. */}
-        {user && !IN_SHELL && tab === "toolz" && <NextMove />}
+        {user && !IN_SHELL && tab === "toolz" && <NextMove who={user.username} />}
         <CommunityBar onOpenMembership={() => openTab("membershipz")}
                       onOpenBirthday={() => goToSpot("profilez", "birthday")} />
         <StorageWarning />
@@ -1214,7 +1214,7 @@ function Home() {
             <InsideTab tab={tab} />
             {/* One thing to do next, on every tab. Keyed by tab so it re-reads what the server holds on each visit.
                 Not on the home menu (it draws the full card) or OnboardZ (that screen is the list itself). */}
-            {user && !IN_SHELL && tab !== "toolz" && tab !== "onboardz" && <NextMove key={tab} compact tab={tab} />}
+            {user && !IN_SHELL && tab !== "toolz" && tab !== "onboardz" && <NextMove key={tab} compact tab={tab} who={user.username} />}
             {/* What this app is, for somebody who has never opened it. */}
             <AppIntro tab={tab} label={active?.label} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
             {/* One slot per mounted app: the one on screen, plus any that is

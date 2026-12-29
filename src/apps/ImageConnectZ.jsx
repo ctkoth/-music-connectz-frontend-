@@ -154,9 +154,9 @@ export default function ImageConnectZ() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <header className="flex items-center gap-3">
-        <IconImg icon="imageconnectz.png" alt="Image ConnectZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="imageconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">Image ConnectZ</h2>
+          <h2 className="sr-only">Image ConnectZ</h2>
           <p className="text-sm text-white/60">Pick what the picture is for and AI makes it the right shape for that job.</p>
         </div>
       </header>

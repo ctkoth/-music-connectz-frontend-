@@ -170,9 +170,9 @@ function HealthZInner() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="healthz.jpg" alt="HealthZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="healthz.jpg" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#4ade80" }}>HealthZ</h2>
+          <h2 className="sr-only">HealthZ</h2>
           <p className="text-sm text-white/60">Your sleep and the conditions you say you have — typed by you, private to you.</p>
         </div>
       </header>

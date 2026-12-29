@@ -114,7 +114,7 @@ export default function PersonalitieZ({ value, onChange, axes: given, status }) 
   }
 
   return (
-    <div data-tour="personalitiez" className="neon-frame space-y-3 p-4">
+    <div data-tour="personalitiez" className="neon-frame mx-auto w-full max-w-xl space-y-3 p-4">
       <style>{"@keyframes mczpop{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.08) rotate(2deg);opacity:1}100%{transform:none}}"}</style>
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
         <IconImg icon="personalitiez.png" alt="" className="h-6 w-6 rounded object-cover" fallback={<span>🧭</span>} /> PersonalitieZ
@@ -141,7 +141,7 @@ export default function PersonalitieZ({ value, onChange, axes: given, status }) 
           <div className="grid grid-cols-2 gap-3">
             {[axis.left, axis.right].map((s) => (
               <button key={s.code} type="button" onClick={() => pick(s.code)} aria-pressed={picked[axis.key] === s.code}
-                className={`flex min-h-[8rem] min-w-0 flex-col items-center justify-center rounded-2xl border p-3 text-center transition active:scale-95 ${
+                className={`flex min-h-[8rem] min-w-0 [@media(max-height:500px)]:min-h-[5rem] flex-col items-center justify-center rounded-2xl border p-3 text-center transition active:scale-95 ${
                   picked[axis.key] === s.code ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon"
                     : "border-white/15 bg-black/30 hover:bg-white/5"}`}>
                 <span className="text-4xl font-extrabold text-white">{s.code}</span>

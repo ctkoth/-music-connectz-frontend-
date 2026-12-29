@@ -53,9 +53,9 @@ export default function InfernoZ() {
   return (
     <div className="space-y-4" data-tour="infernoz">
       <header className="flex items-center gap-4">
-        <IconImg icon="infernoz.png" alt="InfernoZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="infernoz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#fb923c" }}>InfernoZ</h2>
+          <h2 className="sr-only">InfernoZ</h2>
           <p className="text-sm text-white/60">{st?.note || "Where sparks look for kindling. Swipe right to feed the flame, left to let it drift."}</p>
         </div>
       </header>

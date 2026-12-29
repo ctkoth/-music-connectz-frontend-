@@ -924,11 +924,9 @@ export default function VenueZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="venuez.png" alt="VenueZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="venuez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#facc15" }}>
-            VenueZ
-          </h2>
+          <h2 className="sr-only">VenueZ</h2>
           <p className="text-sm text-white/60">
             CollabZ when everyone's in the same room. Whoever receives the skill
             pays for it, and the price comes from whoever brings it.

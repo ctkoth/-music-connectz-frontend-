@@ -463,9 +463,9 @@ export default function FunnelZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="funnelz.png" alt="FunnelZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="funnelz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold">FunnelZ</h2>
+          <h2 className="sr-only">FunnelZ</h2>
           <p className="text-xs text-white/60">
             Both halves of the funnel: the join path measured — landing → trial → register,
             real events and real unique visitors, nothing modeled — and every offer the

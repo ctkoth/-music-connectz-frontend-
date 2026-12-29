@@ -546,9 +546,9 @@ export default function OCC() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="occ.png" alt="OCC" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="occ.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">Ocular Code ConnectZ</h2>
+          <h2 className="sr-only">Ocular Code ConnectZ</h2>
           <p className="text-xs text-white/60">
             {IN_SHELL ? "Ask OCC, and keep what it makes." : "AI that builds with you — ask it, keep what it makes, run what you write."}
           </p>

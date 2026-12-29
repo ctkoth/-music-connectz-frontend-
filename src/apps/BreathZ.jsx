@@ -104,9 +104,9 @@ export default function BreathZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="breathz.png" alt="BreathZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="breathz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">BreathZ</h2>
+          <h2 className="sr-only">BreathZ</h2>
           <p className="text-sm text-white/60">Breath training for your next take. Free — always.</p>
         </div>
       </header>

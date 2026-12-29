@@ -728,9 +728,9 @@ export default function BodieZ() {
     <MaybeAI>
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="bodiez.png" alt="BodieZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="bodiez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-extrabold">BodieZ</h2>
+          <h2 className="sr-only">BodieZ</h2>
           <p className="text-xs text-white/60">Strength training and workout planning.</p>
         </div>
         <div className="flex shrink-0 rounded-full bg-white/5 p-0.5 ring-1 ring-white/10" role="group" aria-label="Weight unit">

@@ -247,9 +247,9 @@ export default function ParcelPrimate() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="parcel.png" alt="Parcel Primate" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+        <IconImg icon="parcel.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">Parcel Primate</h2>
+          <h2 className="sr-only">Parcel Primate</h2>
           <p className="text-sm text-white/60">A newsletter to the people who follow you — as a post, a DM, and email for whoever wants it.</p>
         </div>
       </header>

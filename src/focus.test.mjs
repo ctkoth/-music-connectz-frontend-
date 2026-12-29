@@ -27,7 +27,12 @@ import { FOCUS_COACHES as COACHES, FOCUS_COACH_PARENTS as COACH_PARENTS, FOCUS_P
 
 const menu = readFileSync(new URL("./components/ToolZMenu.jsx", import.meta.url), "utf8");
 const menuData = readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
+const appIcons = readFileSync(new URL("./appIcons.js", import.meta.url), "utf8");
 const block = (name) => {
+  if (name === "ICON_KEY" || name === "EMOJI") {   // shared by the menu, the app row and the next move
+    const at = appIcons.indexOf(`export const ${name} = {`);
+    return appIcons.slice(at, appIcons.indexOf("\n};", at));
+  }
   // CATEGORY_ICON_KEY moved to the menu's data file so the parent button can draw the same icons.
   const src = name === "CATEGORY_ICON_KEY" ? menuData : menu;
   const start = src.indexOf(`${name === "CATEGORY_ICON_KEY" ? "export " : ""}const ${name} = {`);

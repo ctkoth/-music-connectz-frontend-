@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, UserRound, Users } from "lucide-react";
+import { Loader2, Sparkles, UserRound, Users } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
@@ -7,6 +7,8 @@ import VoiceCard from "../components/VoiceCard.jsx";
 import { PERSONAS, PERSONA_READ } from "../personaVoice.js";
 import { forgetMySkills } from "../components/SkillTagger.jsx";
 import { flatSkills } from "../skillsUsed.js";
+import PersonaCard from "../components/PersonaCard.jsx";
+import { roster } from "../personaRoster.js";
 import SkillBoard from "../components/SkillBoard.jsx";
 import { PERSONA_SKILLS, labelForSkill, mergeSkills, periodsOf, skillDurationShown, suggestedRateUnit } from "../personaSkills.js";
 import { say, useVoice } from "../voice.js";
@@ -44,10 +46,18 @@ export default function PersonaZ() {
     api("/api/economy/ratez/skills/").then((d) => setProof(Object.fromEntries(flatSkills(d).map((s) => [s.skill, s])))).catch(() => {});
   }, []);
 
+  // Somebody with no persona yet starts on the ones they can pick. Once only, and never over a tab they chose or were sent to.
+  const picked = useRef(false);
+  useEffect(() => {
+    if (!sel || picked.current) return;
+    picked.current = true;
+    if (!sel.some((p) => PERSONAS.some(([k]) => k === p.key))) setMode("more");
+  }, [sel]);
+
   // OnboardZ (and anything else) can hand over WHICH persona to open, so "add your skills" lands on
   // that persona's skills rather than at the top of the list.
   useEffect(() => onHandoff("personaz", (h) => {
-    if (h?.persona) { setMode("mine"); setOpen(h.persona); }
+    if (h?.persona) { setMode("mine"); picked.current = true; setOpen(h.persona); }
   }), []);
 
   useEffect(() => {
@@ -76,7 +86,7 @@ export default function PersonaZ() {
     edit((cur) => cur.filter((p) => p.key !== key));
   };
   // A tap on a tile claims it and opens it. A tap on one already yours only opens it, so nothing is lost by tapping.
-  const tap = (key, label) => { if (!mineOf(key)) claim(key, label); setOpen(key); };
+  const tap = (key, label) => { if (!mineOf(key)) claim(key, label); setMode("mine"); setOpen(key); };
   const toggleSkill = (key, sk) => edit((cur) => cur.map((p) => (p.key !== key ? p : {
     ...p, skills: p.skills.some((s) => s.name === sk) ? p.skills.filter((s) => s.name !== sk) : [...p.skills, { name: sk }],
   })));
@@ -144,20 +154,23 @@ export default function PersonaZ() {
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { pending.current?.(); }, []);
 
+  const { yours, rest } = roster(PERSONAS, sel, proof);
+  const cards = mode === "mine" ? yours : mode === "more" ? rest : PERSONAS.map((row) => ({ row, card: null }));
+  const go = (k) => { picked.current = true; setMode(k); setOpen(null); };
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="personaz.png" alt="PersonaZ" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+        <IconImg icon="personaz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">PersonaZ</h2>
-          <p className="text-sm text-white/60">Pick who you are. Tap a tile.</p>
+          <h2 className="sr-only">PersonaZ</h2>
+          <p className="text-sm text-white/60">Your characters. Tap one to open it.</p>
         </div>
       </header>
 
-      <div className="flex gap-2" role="tablist">
-        {[["mine", "Mine", UserRound], ["members", "Members", Users]].map(([k, l, Icon]) => (
-          <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
-            className={`flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm ${mode === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {[["mine", `Yours ${sel ? yours.length : ""}`, UserRound], ["more", `Not yet ${sel ? rest.length : ""}`, Sparkles], ["members", "Members", Users]].map(([k, l, Icon]) => (
+          <button key={k} role="tab" aria-selected={mode === k} onClick={() => go(k)}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${mode === k ? "border-mcz-cyan bg-mcz-cyan/15" : "border-white/15 text-white/60"}`}>
             <Icon size={14} /> {l}
           </button>
         ))}
@@ -168,28 +181,21 @@ export default function PersonaZ() {
 
       {sel && (
         <div className="space-y-3" data-tour="personaz-skills">
-          {mode === "mine" && (
-            <p role="status" className="text-center text-sm font-bold text-mcz-gold">
-              {sel.length ? `🎭 You play ${sel.length}: ${sel.map((p) => PERSONAS.find(([k]) => k === p.key)?.[1] || p.name).join(" · ")}` : "🎭 Who are you? Tap every one that fits."}
+          {mode === "mine" && !yours.length && (
+            <p className="text-center text-sm text-white/75">No characters yet. <button type="button" className="re-link" onClick={() => go("more")}>Pick your first →</button></p>
+          )}
+          {mode === "more" && <p className="text-center text-sm text-white/75">{rest.length ? "Tap every one that fits. Free, and you can undo it." : "🏆 You have every one."}</p>}
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+            {cards.map(({ row, card }) => (
+              <PersonaCard key={row[0]} row={row} card={card} open={open === row[0]} cta={mode === "members" ? "Who plays this?" : undefined}
+                onClick={() => (mode === "members" ? setOpen(open === row[0] ? null : row[0]) : tap(row[0], row[1]))} />
+            ))}
+          </div>
+          {mode === "mine" && yours.length > 0 && (
+            <p className="text-center text-[11px] text-white/55">
+              <b className="text-mcz-gold">+</b> skills · <b>yrs</b> your longest skill · <span className="text-mcz-gold">★</span> median of the ratings your skills have · <span className="text-mcz-ember">●</span> something to add
             </p>
           )}
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {PERSONAS.map(([key, label, icon, emoji]) => {
-              const mine = mineOf(key);
-              const lit = mode === "mine" ? !!mine : open === key;
-              return (
-                <button key={key} type="button" aria-pressed={lit} data-tour={`personaz-${key}`}
-                  onClick={() => (mode === "mine" ? tap(key, label) : setOpen(open === key ? null : key))}
-                  className={`relative flex min-w-0 flex-col items-center gap-1 rounded-2xl border p-2 text-center transition active:scale-95 ${
-                    lit ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon" : "border-white/10 bg-black/30"} ${open === key ? "ring-2 ring-mcz-gold" : ""}`}>
-                  <IconImg link={false} icon={icon} alt="" className="h-16 w-16 rounded-xl object-cover"
-                    fallback={<span className="flex h-16 w-16 items-center justify-center text-3xl">{emoji}</span>} />
-                  <span className="w-full text-[11px] font-semibold leading-tight">{label}</span>
-                  {mode === "mine" && mine && <span className="absolute right-1 top-1 rounded-full bg-mcz-cyan px-1.5 text-[10px] font-bold text-black">✓{mine.skills.length ? ` ${mine.skills.length}` : ""}</span>}
-                </button>
-              );
-            })}
-          </div>
 
           {PERSONAS.filter(([key]) => key === open).map(([key, label, , emoji]) => {
             const mine = mineOf(key);
@@ -203,6 +209,9 @@ export default function PersonaZ() {
                 </div>
                 {PERSONA_READ[key] && <p className="text-[13px] leading-relaxed text-white/75">{say(PERSONA_READ[key], voice)}</p>}
 
+                {mode === "mine" && yours.find((c) => c.row[0] === key)?.card.todo && (
+                  <p className="text-sm font-semibold text-mcz-gold">● {yours.find((c) => c.row[0] === key).card.todo}</p>
+                )}
                 {mode === "mine" && (mine ? (
                   <SkillBoard personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
                     onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}

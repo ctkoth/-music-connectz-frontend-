@@ -42,9 +42,9 @@ export default function DesignZ() {
   return (
     <div className="space-y-4">
       <header className="flex items-center gap-3">
-        <IconImg icon="designz.png" alt="" className="h-16 w-16 rounded-xl object-cover" />
+        <IconImg icon="designz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h1 className="font-display text-3xl font-extrabold text-white">DesignZ</h1>
+          <h1 className="sr-only">DesignZ</h1>
           <p className="text-sm text-white/65">Put your design work up. Members rate it, react to it and comment — and the rating is the median of what other people gave.</p>
         </div>
       </header>

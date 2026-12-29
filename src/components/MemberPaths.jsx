@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { tierOf } from "../tierColor.js";
 import MemberChart, { UseChart } from "./MemberChart.jsx";
-import { downloadsLine, fileName, fromLabel, lost, stepLine, tabsLine } from "../memberPath.js";
+import { deviceMark, devicesLine, downloadsLine, fileName, fromLabel, lost, stepLine, tabsLine } from "../memberPath.js";
 
 export default function MemberPaths() {
   const [days, setDays] = useState(30);
@@ -62,7 +62,7 @@ export default function MemberPaths() {
                 : (
                   <ol className="max-h-72 space-y-0.5 overflow-y-auto">
                     {d.log.map((s, i) => (
-                      <li key={i}>{new Date(s.at).toLocaleString()} · <span style={{ color: tierOf(s.tier).hex }}>@{s.username}</span> {stepLine(s)}</li>
+                      <li key={i}>{new Date(s.at).toLocaleString()} · <span style={{ color: tierOf(s.tier).hex }}>@{s.username}</span> {stepLine(s)} {deviceMark(s)}</li>
                     ))}
                   </ol>
                 )}
@@ -74,13 +74,14 @@ export default function MemberPaths() {
                 <button type="button" className="flex w-full flex-wrap items-baseline gap-x-2 text-left" onClick={() => show(m.username)}>
                   <span className="font-semibold text-mcz-cyan">@{m.username}</span>
                   <span className="text-white/60">{fromLabel(m)}</span>
+                  {devicesLine(m) && <span className="text-white/80">{devicesLine(m)}</span>}
                   {downloadsLine(m) && <span className="text-emerald-300">⬇ {downloadsLine(m)}</span>}
                 </button>
                 <p className="text-white/70">{tabsLine(m)}</p>
                 {open === m.username && (
                   <div className="mt-1 border-t border-white/10 pt-1 text-white/70">
                     {trail === null ? "Loading…" : trail.length === 0 ? "No steps in this window."
-                      : <ol className="space-y-0.5">{trail.map((s, i) => <li key={i}>{new Date(s.at).toLocaleString()} · {stepLine(s)}</li>)}</ol>}
+                      : <ol className="space-y-0.5">{trail.map((s, i) => <li key={i}>{new Date(s.at).toLocaleString()} · {stepLine(s)} {deviceMark(s)}</li>)}</ol>}
                   </div>
                 )}
               </li>

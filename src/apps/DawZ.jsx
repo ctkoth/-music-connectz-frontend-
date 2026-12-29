@@ -14,6 +14,7 @@
 // a vote count, the same rule every tier number and instrument profile in
 // this codebase follows. Voting is free and pays nothing: the cost/gain
 // rule has nothing to say about a click that moves no resource.
+import { nameInArt } from "../appIcons.js";
 import { useEffect, useState } from "react";
 import { Loader2, Play, Vote } from "lucide-react";
 import { goToSpot } from "../goto.js";
@@ -100,16 +101,16 @@ export default function DawZ() {
             {d.built && d.tab ? (
               <button type="button" onClick={() => openDaw(d.tab, how)} aria-label={`Open ${d.name} (${OPEN_MODES.find((m) => m.key === how)?.label})`}
                       className="shrink-0 rounded-xl transition hover:scale-105 hover:shadow-neon">
-                <IconImg icon={d.icon} alt={d.name} className="h-12 w-12 rounded-xl object-cover sm:h-16 sm:w-16"
+                <IconImg icon={d.icon} alt={d.name} className="h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24"
                          fallback={<span className="text-4xl">{d.emoji}</span>} />
               </button>
             ) : (
-              <IconImg icon={d.icon} alt={d.name} className="h-12 w-12 shrink-0 rounded-xl object-cover opacity-70 sm:h-16 sm:w-16"
+              <IconImg icon={d.icon} alt={d.name} className="h-20 w-20 shrink-0 rounded-xl object-cover opacity-70 sm:h-24 sm:w-24"
                        fallback={<span className="text-4xl">{d.emoji}</span>} />
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-bold text-white">
+                <h2 className={d.tab && nameInArt(d.tab) ? "sr-only" : "font-bold text-white"}>
                   {d.emoji} {d.name}
                 </h2>
                 {d.built ? (

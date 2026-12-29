@@ -930,6 +930,23 @@ with no direction. So, on every screen touched from here on:
 - **Show the result the moment it is done**, and save it without asking for a second press.
 - **Few words.** `PersonalitieZ.jsx` is the model: four rounds, one tap each, the badge at the end.
 
+### The picture is the title, and the next move becomes today's quests (Corey, Dec 29 2026)
+
+"The title is included in the icon, so you don't need both." Where an app's art is drawn big enough to read (about 56px up), its name
+is not written beside it. The name stays for screen readers (`sr-only`, `aria-label`).
+
+- **`nameInArt(key)` (`appIcons.js`) is the allow-list**: every icon was looked at. A NEW app keeps its written name until somebody has
+  seen that its art spells it, then goes on the list. Off it: WidgetZ, MembershipZ, Studio Dragon, BossTake (borrowed art), Rate
+  ConnectZ (its art says RateZ), Battle Cypher (too small to read).
+- Small pictures (search rows, the dock, GuideZ lines) keep the name: art is a blur at 24px.
+- **`NextMove` turns into today's quests once the four starters are done.** They are Lilith's own daily rewards, so every 🍥 named is one
+  the server pays; one that no longer fits under the day's ceiling is not offered. "🎉 Done" shows only when the server's answer changed.
+- **PersonaZ is a character roster** (`personaRoster.js`, `PersonaCard.jsx`): Yours / Not yet / Members. `+N` is skills, `yrs` the longest-held
+  skill, the stars the median of ratings the skills already have, the red dot one thing to add. **There is no level on it**: a level nobody
+  earned is the substance rule's failure case. Unrated says so.
+- **FunnelZ names the screen each member was on** (`MemberStep.device`, phone / tablet / computer, measured by `deviceShape()`); blank before
+  Dec 29 2026. The privacy policy says so.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via

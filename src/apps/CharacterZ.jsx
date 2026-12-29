@@ -302,7 +302,7 @@ export default function CharacterZ() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="re-card space-y-1">
         <h2 className="flex items-center gap-3 font-display text-xl font-extrabold">
-          <IconImg icon="characterz.png" alt="" className="h-11 w-11 rounded-xl" /> CharacterZ
+          <IconImg icon="characterz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" /> <span className="sr-only">CharacterZ</span>
         </h2>
         <p className="text-sm text-white/60">A face, a personality and a voice. MangaZ draws them and writes their lines in that voice.</p>
         <p className="text-[11px] text-white/55">{mine.length} / {d.limit} on your plan

@@ -87,9 +87,9 @@ export default function CalendarZ() {
   return (
     <div className="space-y-4" data-tour="calendarz">
       <header className="flex items-center gap-4">
-        <IconImg icon="calendarz.png" alt="CalendarZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="calendarz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#22d3ee" }}>CalendarZ</h2>
+          <h2 className="sr-only">CalendarZ</h2>
           <p className="text-sm text-white/60">{data?.note || "Every date you have, from the apps that own them."}</p>
         </div>
       </header>

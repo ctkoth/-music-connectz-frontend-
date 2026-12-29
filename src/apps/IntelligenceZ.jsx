@@ -1,3 +1,4 @@
+import { nameInArt } from "../appIcons.js";
 import { useEffect, useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { api } from "../api.js";
@@ -110,10 +111,10 @@ function AppCard({ app, daily, priced }) {
   return (
     <article className="neon-frame flex flex-col gap-3 p-4" aria-labelledby={`iz-${app.key}`} data-tour={`iz-app-${app.key}`}>
       <div className="flex items-start gap-3">
-        <IconImg icon={app.icon} alt="" className="h-14 w-14 shrink-0 rounded-xl shadow-neon" />
+        <IconImg icon={app.icon} alt="" className="h-20 w-20 shrink-0 rounded-xl shadow-neon" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={`iz-${app.key}`} className="font-display text-lg font-bold text-mcz-cyan">{app.label}</h3>
+            <h3 id={`iz-${app.key}`} className={nameInArt(app.key) ? "sr-only" : "font-display text-lg font-bold text-mcz-cyan"}>{app.label}</h3>
             <Status app={app} />
           </div>
           {app.desc && <p className="mt-1 text-sm text-white/65">{app.desc}</p>}
@@ -198,9 +199,9 @@ export default function IntelligenceZ() {
   return (
     <div className="space-y-5" data-tour="iz-hub">
       <header className="flex items-center gap-4">
-        <IconImg icon="intelligencez.png" alt="IntelligenceZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="intelligencez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">IntelligenceZ</h2>
+          <h2 className="sr-only">IntelligenceZ</h2>
           <p className="text-sm text-white/60">
             {IN_SHELL
               ? "Write, chat, compose and master — and what each one costs, before you open it."

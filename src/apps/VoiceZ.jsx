@@ -109,9 +109,9 @@ export default function VoiceZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="voicez.png" alt="VoiceZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="voicez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">VoiceZ</h2>
+          <h2 className="sr-only">VoiceZ</h2>
           <p className="text-sm text-white/60">A voice changes how things are worded. It never changes a score, a price or a rule.</p>
         </div>
       </header>

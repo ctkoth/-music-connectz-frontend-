@@ -207,9 +207,9 @@ export default function LogZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="logz.png" alt="LogZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="logz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold">LogZ</h2>
+          <h2 className="sr-only">LogZ</h2>
           <p className="text-xs text-white/60">What Music ConnectZ did — every move, and when.</p>
         </div>
         <button onClick={() => load(filter)} title="Refresh"

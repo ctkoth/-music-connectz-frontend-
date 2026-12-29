@@ -113,9 +113,9 @@ export default function BugZ() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <IconImg icon="bugz.png" alt="BugZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="bugz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold" style={{ color: "#22e6ff" }}>BugZ</h2>
+          <h2 className="sr-only">BugZ</h2>
           <p className="text-sm text-white/60">
             Find a bug, report it. <Star size={12} className="inline text-mcz-pink" /> Squashed
             = {meta?.bounty_spinaz ?? 200} SpinaZ to the reporter.

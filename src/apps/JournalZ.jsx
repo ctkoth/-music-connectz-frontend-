@@ -429,9 +429,9 @@ export default function JournalZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="journalz.png" alt="JournalZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="journalz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold">JournalZ</h2>
+          <h2 className="sr-only">JournalZ</h2>
           <p className="text-xs text-white/60">
             Your diary. Private until you say otherwise — tagging somebody here tells them nothing.
           </p>

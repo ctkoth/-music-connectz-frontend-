@@ -616,9 +616,9 @@ export default function PlaylistZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="playlistz.png" alt="PlaylistZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="playlistz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">PlaylistZ</h2>
+          <h2 className="sr-only">PlaylistZ</h2>
           <p className="text-xs text-white/60">
             Your posts and your Spotify, YouTube, SoundCloud and Bandcamp links — one running order.
           </p>

@@ -4,11 +4,12 @@
 // so calling it on every sign-in is safe and cannot rewrite where somebody came from.
 import { api, tokenStore } from "./api.js";
 import { stepBody } from "./memberStepCore.js";
+import { deviceShape } from "./useScreenShape.js";
 
 export function memberStep(kind, key = "") {
   const body = stepBody(kind, key);
   if (!body) return false;
   try { if (!tokenStore.get()) return false; } catch { return false; }
-  api("/api/economy/memberstep/", { method: "POST", body }).catch(() => {});
+  api("/api/economy/memberstep/", { method: "POST", body: { ...body, device: deviceShape() } }).catch(() => {});
   return true;
 }

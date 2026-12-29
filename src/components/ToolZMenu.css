@@ -594,3 +594,15 @@
   }
   .coach-grid .category-card.coach-card .category-tag { display: block; margin-top: 6px; color: #fff; font-size: 0.95rem; text-shadow: none; }
 }
+
+/* Art that spells the app's name fills the tile: the picture is the title, so nothing is written under it. */
+.category-card.art { padding: 6px; }
+.category-card.art .category-icon-img { width: 100%; height: 100%; margin: 0; border-radius: 12px; object-fit: cover; }
+.category-card.art .category-text:not(:has(.category-tag)) { display: contents; }
+@media (max-width: 640px) {
+  .coach-grid .category-card.coach-card.art { padding: 10px 14px; }
+  .coach-grid .category-card.coach-card.art .category-icon-img { width: 104px; height: 104px; }
+  .coach-grid .category-card.coach-card.art .category-tag { margin-top: 0; }
+}
+.app-icon-small.art { width: 104px; height: 104px; }
+.app-icon-small.art img { border-radius: 14px; object-fit: cover; }

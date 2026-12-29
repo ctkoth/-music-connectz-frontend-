@@ -287,9 +287,9 @@ export default function InstrumentalConnectZ() {
     <div className="space-y-5">
       {!IN_SHELL && <ReloadOnSample onChange={load} />}
       <header className="flex items-center gap-4">
-        <IconImg icon="instrumentalconnectz.png" alt="Instrumental ConnectZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="instrumentalconnectz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">Instrumental ConnectZ</h2>
+          <h2 className="sr-only">Instrumental ConnectZ</h2>
           <p className="text-sm text-white/60">AI-composed MIDI loops — pick the sound, the speed and the mood.</p>
         </div>
       </header>

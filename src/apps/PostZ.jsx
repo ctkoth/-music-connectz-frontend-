@@ -416,9 +416,9 @@ export default function PostZ() {
       <KarmaRewards />
 
       <header className="flex items-center gap-3">
-        <IconImg icon="postz.png" alt="PostZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="postz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold">PostZ</h2>
+          <h2 className="sr-only">PostZ</h2>
           <p className="text-xs text-white/60">Community rating &amp; comments open on a timer.</p>
         </div>
         <button className="rounded-lg p-2 text-white/50 hover:bg-white/[0.06] hover:text-white"

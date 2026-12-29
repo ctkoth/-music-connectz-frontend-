@@ -23,6 +23,7 @@ import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SU
 import './ToolZMenu.css';
 import AppsForYou from './AppsForYou.jsx';
 import { LOGO } from "../logo.js";
+import { EMOJI, ICON_KEY, iconFor, nameInArt } from '../appIcons.js';
 import { TOOLZ_MENU, flattenApps, CATEGORY_ICON_KEY } from '../toolzMenuData.js';
 
 // Each tile draws through the SAME registry key the tab strip uses (App.jsx
@@ -30,41 +31,6 @@ import { TOOLZ_MENU, flattenApps, CATEGORY_ICON_KEY } from '../toolzMenuData.js'
 // the backup. This menu used to keep its own path list, which pointed VenueZ
 // at the OpportunitieZ glyph and MercheZ at SoundZ's, and never saw the custom
 // art at all. A third copy of "which picture is this app" is how that happens.
-const ICON_KEY = {
-  singz: "singz.png", rapz: "rapz.png", guitarz: "guitarz.png", bassz: "bassz.png",
-  keyz: "keyz.png", drumz: "drumz.png", producez: "producez.png", songz: "songz.png", violinz: "violinz.png",
-  flutez: "flutez.png", saxz: "saxz.png", clarinetz: "clarinetz.png", trumpetz: "trumpetz.png",
-  coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
-  battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
-  socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
-  messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "coachz.jpg",
-  onboardz: "onboardz.png", logz: "logz.png", profilez: "profilez.png", voicez: "voicez.png",
-  widgetz: "playlistz.png", personalitiez: "personalitiez.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
-  directz: "directz.png", statez: "statsz.png", funnelz: "funnelz.png", groupz: "groupz.png",
-  budgetz: "budgetz.jpg", merchz: "merchz.png", beatz: "beatz.png", lilith: "lilithz.png", bodiez: "bodiez.png", healthz: "healthz.jpg", lookmaxz: "lookmaxz.png",
-  journalz: "journalz.jpg", metz: "metz.jpg", tunerz: "tunerz.jpg", chordz: "chordz.jpg", breathz: "breathz.png", bookz: "bookz.jpg", viewz: "viewz.png",
-  intelligencez: "intelligencez.png", mixconnectz: "mixconnectz.png", imageconnectz: "imageconnectz.png", videoconnectz: "videoconnectz.png",
-  instrumentalconnectz: "instrumentalconnectz.png", sentenceconnectz: "sentencez.png",
-  membershipz: "money.png", preferencez: "preferencez.png", substancez: "substancez.png", zodiacz: "zodiacz.png", facez: "facez.png", personaz: "personaz.png", distributez: "distributez.png", ratez: "ratez.png", sonday: "sonday.png", parcel: "parcel.png", royaltiez: "royaltiez.png",
-  reelz: "reelz.png", episodez: "episodez.png", moviez: "moviez.png",
-  mangaz: "mangaz.png", designz: "designz.png", mixez: "mixez.png", animez: "animez.png", animeconnectz: "animeconnectz.png", characterz: "characterz.png", voicezstylez: "voicezstylez.png",
-  sentencez: "sentencez_editor.png", videoz: "videoz.png", imagez: "imagez.png", arsenal: "arsenal.png", witchcraft: "witchcraft.png", azrael: "azrael.png", dawz: "dawz.png", gamez: "gamez.png", lookmaxz: "lookmaxz.png",
-  // FileZ had art registered in App.jsx's ICONS and no entry here, so its home tile fell back to a
-  // music note and the raw key — the registry knowing a picture is not this menu knowing it.
-  filez: "filez.png",
-};
-const EMOJI = {
-  singz: "🎤", rapz: "🎙️", guitarz: "🎸", bassz: "🎸", keyz: "🎹", drumz: "🥁", producez: "🎚️", songz: "🧠", violinz: "🎻", flutez: "🪈", saxz: "🎷", clarinetz: "🎼", trumpetz: "🎺",
-  battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", boardz: "🪧", calendarz: "📅", postz: "📝",
-  messagez: "💬", skillz: "⭐", occ: "👨‍🏫", bosttake: "🎬", onboardz: "🚀", logz: "📊",
-  profilez: "👤", voicez: "🎙️", widgetz: "🔗", personalitiez: "🧭", keyconnectz: "🔑", venuez: "🎪", directz: "🎥", statez: "📈",
-  budgetz: "💰", funnelz: "📉", groupz: "👫", merchz: "🛍️", beatz: "🎹", lilith: "💃", bodiez: "💪", healthz: "💚", lookmaxz: "✨", journalz: "📔",
-  membershipz: "💳", metz: "🎚️", tunerz: "🎯", chordz: "🎼", breathz: "🫁", bookz: "📖", viewz: "👁️",
-  intelligencez: "🧠", mixconnectz: "🎛️", imageconnectz: "🖼️", videoconnectz: "🎬", instrumentalconnectz: "🎹", sentenceconnectz: "✍️",
-  preferencez: "💞", substancez: "🧠", zodiacz: "♈", reelz: "🎞️", episodez: "📺", moviez: "🎥",
-  mangaz: "📚", designz: "🎨", mixez: "🎚️", animez: "🌸", animeconnectz: "🌸", characterz: "🦁", voicezstylez: "🗣️", sentencez: "✍️", videoz: "🎞️", imagez: "🖼️", arsenal: "⚔️", witchcraft: "🔮", azrael: "☠️", dawz: "🎛️", gamez: "🎮",
-  filez: "🗂️",
-};
 
 
 // "N ready · M coming soon" — what a group actually holds. An app listed twice
@@ -152,7 +118,7 @@ function HomeAppSearch({ onOpen }) {
 function FocusTile({ appKey, onOpen, big }) {
   if (!playHas(appKey)) return null;
   return (
-    <button className={`category-card ${big ? 'cyan coach-card' : 'magenta'}`} onClick={() => onOpen(appKey)}>
+    <button className={`category-card ${big ? 'cyan coach-card' : 'magenta'}${nameInArt(appKey) ? ' art' : ''}`} onClick={() => onOpen(appKey)}>
       {ICON_KEY[appKey] ? (
         <IconImg icon={ICON_KEY[appKey]} alt={FOCUS_LABEL[appKey]} className="category-icon-img"
                  fallback={<span>{EMOJI[appKey] || '🎵'}</span>} />
@@ -160,7 +126,7 @@ function FocusTile({ appKey, onOpen, big }) {
         <span style={{ fontSize: 28 }}>{EMOJI[appKey] || '🎵'}</span>
       )}
       <div className="category-text">
-        <div className="category-label">{FOCUS_LABEL[appKey] || appKey}</div>
+        <div className={`category-label${nameInArt(appKey) ? ' sr-only' : ''}`}>{FOCUS_LABEL[appKey] || appKey}</div>
         {big && purposeOf(appKey) && <div className="category-tag">{purposeOf(appKey)}</div>}
       </div>
     </button>
@@ -223,10 +189,10 @@ function YourAppTile({ appKey, onOpen }) {
   const t = tabMeta(appKey);
   if (!t) return null;
   return (
-    <button className="category-card cyan" onClick={() => onOpen(appKey)}>
+    <button className={`category-card cyan${nameInArt(appKey) ? ' art' : ''}`} onClick={() => onOpen(appKey)}>
       <IconImg icon={t.icon} alt={t.label} className="category-icon-img"
                fallback={<span style={{ fontSize: 28 }}>{EMOJI[appKey] || '🎵'}</span>} />
-      <div className="category-label">{t.label}</div>
+      <div className={`category-label${nameInArt(appKey) ? ' sr-only' : ''}`}>{t.label}</div>
     </button>
   );
 }
@@ -240,14 +206,14 @@ function ParentTile({ categoryKey, onOpen, big }) {
   const c = CATEGORIES.find((x) => x.key === categoryKey);
   if (!c || !hasApps(categoryKey)) return null;
   return (
-    <a className={`category-card ${c.color}${big ? ' coach-card' : ''}`} {...openable(categoryPath(categoryKey), () => onOpen(categoryKey))}>
+    <a className={`category-card ${c.color}${big ? ' coach-card' : ''}${nameInArt(categoryKey) ? ' art' : ''}`} {...openable(categoryPath(categoryKey), () => onOpen(categoryKey))}>
       <IconImg icon={CATEGORY_ICON_KEY[categoryKey]} alt={c.label} className="category-icon-img" />
       {big ? (
         <div className="category-text">
-          <div className="category-label">{c.label}</div>
+          <div className={`category-label${nameInArt(categoryKey) ? ' sr-only' : ''}`}>{c.label}</div>
           {c.desc && <div className="category-tag">{c.desc}</div>}
         </div>
-      ) : <div className="category-label">{c.label}</div>}
+      ) : <div className={`category-label${nameInArt(categoryKey) ? ' sr-only' : ''}`}>{c.label}</div>}
     </a>
   );
 }
@@ -260,10 +226,10 @@ function FeaturedSkillZ({ onOpen }) {
     <a data-tour="home-skillz" {...openable(categoryPath(HOME_FEATURED), () => onOpen(HOME_FEATURED))}
             aria-label="SkillZ — every coach and its skill tree"
             className="category-card magenta"
-            style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16, width: '100%', textAlign: 'left', padding: 14, marginBottom: 14 }}>
+            style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16, aspectRatio: 'auto', width: '100%', textAlign: 'left', padding: 14, marginBottom: 14 }}>
       <IconImg icon={CATEGORY_ICON_KEY[HOME_FEATURED]} alt="" className="category-icon-img !h-24 !w-24 shrink-0 !rounded-2xl sm:!h-36 sm:!w-36" />
       <span style={{ minWidth: 0 }}>
-        <span className="category-label" style={{ display: 'block', fontSize: '1.5rem' }}>{c.label}</span>
+        <span className="sr-only">{c.label}</span>
         <span style={{ display: 'block', fontSize: 13, opacity: 0.8, margin: '4px 0 8px' }}>
           Every coach and its skill tree — score a take, watch the number move.
         </span>
@@ -357,7 +323,7 @@ export default function ToolZMenu() {
           <div className="toolz-icon-main">
             <IconImg icon={CATEGORY_ICON_KEY[category.key]} alt={category.label} className="category-icon-img" />
           </div>
-          <h1>{category.label}</h1>
+          <h1 className={nameInArt(category.key) ? 'sr-only' : undefined}>{category.label}</h1>
         </div>
 
         <div className="apps-detail-grid">
@@ -366,16 +332,11 @@ export default function ToolZMenu() {
           {[...apps.filter((a) => !a.soon), ...apps.filter((a) => a.soon)].map((app) => (
             <div key={app.key} className={`app-detail-card ${app.color}${app.soon ? ' soon' : ''}`}>
               <div className="app-detail-header">
-                <div className="app-icon-small">
-                  {ICON_KEY[app.key] ? (
-                    <IconImg icon={ICON_KEY[app.key]} alt={app.label}
-                      fallback={<span>{EMOJI[app.key] || "🎵"}</span>} />
-                  ) : (
-                    <span>{EMOJI[app.key] || "🎵"}</span>
-                  )}
+                <div className={`app-icon-small${nameInArt(app.key) ? ' art' : ''}`}>
+                  <IconImg icon={iconFor(app.key)} alt={app.label} fallback={<span>{EMOJI[app.key] || "🎵"}</span>} />
                 </div>
                 <div className="app-detail-info">
-                  <h3>{app.label}</h3>
+                  <h3 className={nameInArt(app.key) ? 'sr-only' : undefined}>{app.label}</h3>
                   <p>{app.desc}</p>
                 </div>
               </div>
@@ -509,11 +470,11 @@ export default function ToolZMenu() {
         {CATEGORIES.filter((c) => hasApps(c.key)).map((category) => (
           <a
             key={category.key}
-            className={`category-card ${category.color}`}
+            className={`category-card ${category.color}${nameInArt(category.key) ? ' art' : ''}`}
             {...openable(categoryPath(category.key), () => setSelectedCategory(category.key))}
           >
             <IconImg icon={CATEGORY_ICON_KEY[category.key]} alt={category.label} className="category-icon-img" />
-            <div className="category-label">{category.label}</div>
+            <div className={`category-label${nameInArt(category.key) ? ' sr-only' : ''}`}>{category.label}</div>
           </a>
         ))}
       </div>

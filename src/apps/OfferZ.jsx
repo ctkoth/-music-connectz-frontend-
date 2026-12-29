@@ -50,9 +50,9 @@ export default function OfferZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="offerz.png" alt="OfferZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="offerz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-xl font-extrabold">OfferZ</h2>
+          <h2 className="sr-only">OfferZ</h2>
           <p className="text-xs text-white/60">Complete offers — surveys, sign-ups, installs — and earn SpinaZ.</p>
         </div>
       </header>

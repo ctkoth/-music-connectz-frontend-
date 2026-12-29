@@ -16,7 +16,7 @@ rating people's looks are **not in the Play app** (`HIDE_SENSITIVE`). They exist
 | Photos | yes, if added | profile picture, posts, messages | no | yes |
 | Messages in the app, and files sent in them | yes | MessageZ, one to one and in groups | no | yes |
 | Other content: posts, comments, ratings, notes, lyrics, coach scores | yes | app function | text you ask the AI about goes to Google or Anthropic | yes |
-| App activity: which apps you open, steps through sign-up | yes | analytics; only the owner reads it | no | no |
+| App activity: which apps you open (and whether on a phone, tablet or computer), steps through sign-up | yes | analytics; only the owner reads it | no | no |
 | Device or other IDs: a random browser number, IP address | yes | security, duplicate accounts, analytics | no | no |
 | Purchase history | yes, if you have a plan bought elsewhere | shows your plan | no | n/a |
 | Location, contacts, calendar, health, orientation, beliefs | **no** | | | |

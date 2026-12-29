@@ -81,9 +81,9 @@ function MerchZInner() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
-        <IconImg icon="merchz.png" alt="MercheZ" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
+        <IconImg icon="merchz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div>
-          <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">MercheZ</h2>
+          <h2 className="sr-only">MercheZ</h2>
           <p className="text-sm text-white/60">Sell and buy from other creators — apparel, art, beats, packs, routines. Legal goods only.</p>
         </div>
       </header>

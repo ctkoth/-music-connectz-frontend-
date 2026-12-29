@@ -19,6 +19,7 @@ import { handInPlace, handOff, onHandoff } from "../handoff.js";
 import { mediaError } from "../recorder.js";
 import { useRecordingHold, useTabActive } from "../useRecordingHold.js";
 import { createDaw } from "./engine.js";
+import { nameInArt } from "../appIcons.js";
 import ChannelRack from "./ChannelRack.jsx";
 import { renderPattern } from "./rack.js";
 import { applyRender, liveCounts, placeLive, refreshSnapshots, stalePatterns, unlinkRegion } from "./livepat.js";
@@ -2299,10 +2300,10 @@ export default function Workspace({ workflow }) {
   return (
     <div className="space-y-3" style={skinFilter(skin) ? { filter: skinFilter(skin) } : undefined}>
       <header className="flex items-center gap-3">
-        <IconImg icon={workflow.icon} alt={workflow.name} className="h-14 w-14 rounded-2xl shadow-neon"
+        <IconImg icon={workflow.icon} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24"
                  fallback={<span className="text-4xl">{workflow.emoji}</span>} />
         <div className="min-w-0">
-          <h2 className="font-display text-2xl font-extrabold text-mcz-cyan">{workflow.emoji} {workflow.name}</h2>
+          <h2 className={nameInArt(workflow.key) ? "sr-only" : "font-display text-2xl font-extrabold text-mcz-cyan"}>{workflow.emoji} {workflow.name}</h2>
           <p className="text-sm text-white/60">{workflow.tagline}</p>
         </div>
       </header>

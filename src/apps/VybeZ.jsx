@@ -249,8 +249,8 @@ export default function VybeZ() {
     return (
       <div className="space-y-4" data-vybez-locked>
         <header className="flex items-center gap-3">
-          <IconImg icon="vybez.png" alt="VybeZ" className="h-11 w-11 rounded-xl" />
-          <h2 className="font-display text-xl font-extrabold">VybeZ</h2>
+          <IconImg icon="vybez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
+          <h2 className="sr-only">VybeZ</h2>
         </header>
         <div className="neon-frame space-y-3 p-4">
           <p className="text-sm text-white/80">{locked}</p>
@@ -274,9 +274,9 @@ export default function VybeZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="vybez.png" alt="VybeZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="vybez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold">VybeZ</h2>
+          <h2 className="sr-only">VybeZ</h2>
           <p className="text-xs text-white/60">
             Find people by what they've actually said about themselves — four personality axes,
             plus everything else on their profile. Free, and nothing here costs a resource:
