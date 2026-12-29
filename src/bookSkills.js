@@ -43,7 +43,7 @@ export const SKILL_BOOKS = {
     "Rapping": {
       "*": ["the-rap-year-book"], any_rapping: ["how-to-rap", "book-of-rhymes"], alternative_rap: ["dilla-time"], boom_bap: ["check-the-technique"], chopper: ["how-to-rap"],
       conscious_rap: ["decoded"], crunk: ["third-coast"], snap: ["third-coast"], drill: ["ballad-of-the-bullet"], emo_rap: ["nothing-feels-good"], g_funk: ["original-gangstas"], gangsta_rap: ["original-gangstas"],
-      hardcore_hip_hop: ["the-tao-of-wu"], jazz_rap: ["go-ahead-in-the-rain"], mumble_rap: ["rap-capital"], club_rap: ["third-coast"], pop_rap: ["the-song-machine"], old_school: ["can-t-stop-won-t-stop"], trap: ["the-autobiography-of-gucci-mane"],
+      hardcore_hip_hop: ["the-tao-of-wu"], jazz_rap: ["go-ahead-in-the-rain"], mumble_rap: ["rap-capital"], club_rap: ["rap-capital"], pop_rap: ["the-song-machine"], old_school: ["can-t-stop-won-t-stop"], trap: ["the-autobiography-of-gucci-mane"],
     },
     "Singing": {
       "*": ["singing-for-dummies"], any_singing: ["set-your-voice-free", "singing-for-dummies"], bass: ["the-structure-of-singing"], baritone: ["discover-your-voice"],
