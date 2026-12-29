@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { IconImg } from "./IconImg.jsx";
 import { api } from "./api.js";
+import { writeupFor } from "./personalityWriteups.js";
 
 /** The four axes, or [] until they arrive. A failed fetch renders nothing —
  *  an empty axis row reads as a broken feature; absent, it reads as one that
@@ -79,35 +80,97 @@ function Axis({ axis, value, onChange, size = "md" }) {
   );
 }
 
-/** The profile control: four axes, three states each.
+/** The profile control: one question at a time, one tap each, and the type on screen as soon as the last one lands.
  *
- * `value` is the stored code ("INFP", "IN--", ""); `onChange` gets the code
- * back, so the caller stores exactly what the server stores. */
-export default function PersonalitieZ({ value, onChange, axes: given }) {
+ * `value` is the stored code ("INFP", "IN--", ""); `onChange` gets the code back, so the caller stores exactly what
+ * the server stores. Tapping the side already picked clears it, and Skip leaves a question blank. `status` is the
+ * caller's word on whether that tap was saved. */
+export default function PersonalitieZ({ value, onChange, axes: given, status }) {
   const fetched = usePersonalityAxes();
   const axes = given?.length ? given : fetched;
+  // null = wherever the first blank is; a number = the question the member is on; axes.length = the result.
+  const [at, setAt] = useState(null);
   if (!axes.length) return null;
   const picked = axesFrom(axes, value);
-  const answered = Object.keys(picked).length;
+  const blank = axes.findIndex((a) => !picked[a.key]);
+  const i = at ?? (blank < 0 ? axes.length : blank);
+  const axis = axes[i];
+  const code = axes.map((a) => picked[a.key] || "?").join("");
+  const complete = !code.includes("?");
+  const writeup = complete ? writeupFor(code) : null;
+
+  function pick(letter) {
+    const next = { ...picked };
+    if (next[axis.key] === letter) {
+      delete next[axis.key];
+      setAt(i);
+    } else {
+      next[axis.key] = letter;
+      const todo = axes.findIndex((a, n) => n > i && !next[a.key]);
+      const any = axes.findIndex((a) => !next[a.key]);
+      setAt(todo >= 0 ? todo : any >= 0 ? any : axes.length);
+    }
+    onChange(codeFrom(axes, next));
+  }
 
   return (
-    <div data-tour="personalitiez">
-      <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-        <IconImg icon="personalitiez.png" alt="" className="h-6 w-6 rounded object-cover" fallback={<span>🧭</span>} /> PersonalitieZ ({answered} of {axes.length} answered)
+    <div data-tour="personalitiez" className="neon-frame space-y-3 p-4">
+      <style>{"@keyframes mczpop{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.08) rotate(2deg);opacity:1}100%{transform:none}}"}</style>
+      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
+        <IconImg icon="personalitiez.png" alt="" className="h-6 w-6 rounded object-cover" fallback={<span>🧭</span>} /> PersonalitieZ
+        <span role="status" className="ml-auto normal-case tracking-normal">{status}</span>
       </p>
-      <p className="mb-3 text-[11px] leading-relaxed text-white/55">
-        Four axes, and neither side of any of them is better — this is something you say
-        about yourself, not a score, and it never moves a rating or a skill level. It becomes
-        a filter people can find you with. Leave any of them blank; blank stays blank.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {axes.map((a) => (
-          <Axis key={a.key} axis={a} value={picked[a.key] || ""}
-                onChange={(letter) => onChange(codeFrom(axes,
-                  letter ? { ...picked, [a.key]: letter }
-                         : Object.fromEntries(Object.entries(picked).filter(([k]) => k !== a.key))))} />
+
+      <div className="flex justify-center gap-2">
+        {axes.map((a, n) => (
+          <button key={a.key} type="button" onClick={() => setAt(n)} aria-label={a.question} aria-current={n === i}
+            className={`h-10 w-10 rounded-full border text-base font-extrabold transition ${
+              n === i ? "border-mcz-cyan text-white shadow-neon"
+                : picked[a.key] ? "border-mcz-cyan/50 bg-mcz-cyan/10 text-white" : "border-white/15 text-white/40"}`}>
+            {picked[a.key] || "?"}
+          </button>
         ))}
       </div>
+
+      {axis ? (
+        <>
+          <p className="text-center text-[11px] uppercase tracking-widest text-mcz-cyan">
+            Round {i + 1} of {axes.length}{complete ? "" : " · finish to unlock your badge"}
+          </p>
+          <p className="text-center text-base font-semibold text-white">{axis.question}</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[axis.left, axis.right].map((s) => (
+              <button key={s.code} type="button" onClick={() => pick(s.code)} aria-pressed={picked[axis.key] === s.code}
+                className={`flex min-h-[8rem] min-w-0 flex-col items-center justify-center rounded-2xl border p-3 text-center transition active:scale-95 ${
+                  picked[axis.key] === s.code ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon"
+                    : "border-white/15 bg-black/30 hover:bg-white/5"}`}>
+                <span className="text-4xl font-extrabold text-white">{s.code}</span>
+                <span className="mt-1 text-sm font-semibold text-white">{s.label}</span>
+                {s.blurb && <span className="mt-1 text-[11px] leading-snug text-white/55">{s.blurb}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-white/55">
+            <span>No wrong answers. People can find you by it.</span>
+            <button type="button" className="re-link min-h-[2.25rem] px-2" onClick={() => setAt(i + 1)}>Skip</button>
+          </div>
+        </>
+      ) : (
+        <div className="space-y-2 text-center" data-tour="personality-result">
+          {complete && <p className="text-sm font-bold uppercase tracking-widest text-mcz-gold">🏆 Badge unlocked</p>}
+          {complete && (
+            <IconImg link={false} icon={`badge_personality_${code.toLowerCase()}.png`} alt=""
+              className="mx-auto h-40 w-40 rounded-2xl object-contain shadow-neon motion-safe:animate-[mczpop_0.45s_ease-out]" fallback={null} />
+          )}
+          <p className="text-3xl font-extrabold tracking-widest text-white">{code}</p>
+          <p className="text-sm text-white/70">
+            {axes.map((a) => [a.left, a.right].find((s) => s.code === picked[a.key])?.label).filter(Boolean).join(" · ") || "Nothing picked yet"}
+          </p>
+          {writeup && <p className="text-sm text-white">{writeup.about}</p>}
+          {writeup && <p className="text-xs text-white/60">✨ {writeup.shines}</p>}
+          <p className="text-[11px] text-white/55">Tap a letter above to change it.</p>
+        </div>
+      )}
     </div>
   );
 }

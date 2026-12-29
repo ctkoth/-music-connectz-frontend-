@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Info, X } from "lucide-react";
-import { markSeen, readSeen } from "../appAbout.js";
 import { aboutInVoice, plainSource, rewriteFits } from "../appAboutVoice.js";
 import { useVoice } from "../voice.js";
 import { PROMPTZ } from "../resources.js";
@@ -8,8 +7,8 @@ import { voiceArt } from "../voiceArt.js";
 import { useGuideVoice } from "../guideVoice.js";
 
 // The card at the top of an app that says what it is. Read from `appAbout.js` and nothing else, and it decides nothing:
-// it never gates an app, never charges, and a missing description simply draws nothing. After it has been read it
-// folds to one quiet line ("What is this?") instead of greeting a member on every open for ever.
+// it never gates an app, never charges, and a missing description simply draws nothing. It is one quiet line, with the cost on it,
+// until the member opens it: a wall of words above every app is not a game.
 export default function AppIntro({ tab, label, onOpen, labelOf }) {
   const voice = useVoice();
   const { guide, options, pick, rewrites, price, voiceName, write } = useGuideVoice();
@@ -17,20 +16,17 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
   const [busy, setBusy] = useState(false);
   const own = String(guide).startsWith("custom:");
   const about = aboutInVoice(tab, voice, guide, rewrites[tab]);
-  const storage = typeof window !== "undefined" ? window.localStorage : null;
-  const [seen, setSeen] = useState(() => readSeen(storage));
-  const [forced, setForced] = useState(null);   // the tab the member re-opened it for
+  const [forced, setForced] = useState(null);   // the tab the member opened it on
   if (!about) return null;
-  const open = forced === tab || !seen.includes(tab);
-  if (!open) {
+  const close = () => setForced(null);
+  if (forced !== tab) {
     return (
       <button type="button" onClick={() => setForced(tab)} data-app-intro-toggle
-              className="mb-2 inline-flex items-center gap-1 text-[11px] text-white/50 hover:text-white">
-        <Info size={12} /> What is {label || "this"}?
+              className="mb-2 flex min-h-[2rem] items-center gap-1 text-left text-[11px] text-white/55 hover:text-white">
+        <Info size={12} className="shrink-0" /> <span>What is {label || "this"}? · Cost: {about.cost}</span>
       </button>
     );
   }
-  const close = () => { setSeen(markSeen(storage, tab)); setForced(null); };
   return (
     <section data-app-intro={tab} aria-label={`What ${label || "this app"} is`}
              className="mb-3 space-y-1.5 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.04] p-3 text-[12px] leading-relaxed text-white/75">

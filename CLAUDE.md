@@ -919,6 +919,17 @@ the corner, so `Medal` draws it whole (`SIGN_ART`) instead of cropping it round,
 hold it, with no button. No badge from the server (partial result, older server) renders nothing. Driven at 412px logged out.
 Merge the backend first.
 
+## The site is a game: one next move, tap to pick, result right away (Corey, Dec 2026)
+
+"The whole site should be like a game. Should be fun and easy. Not feel like work." And: there is too much to do
+with no direction. So, on every screen touched from here on:
+
+- **Say what to do now.** One obvious button. The home screen leads with `NextMove` (`nextMove.js`), one move at a
+  time, ticked off only by what the server holds.
+- **Tap to pick.** One question at a time, big targets, no form to fill where taps will do.
+- **Show the result the moment it is done**, and save it without asking for a second press.
+- **Few words.** `PersonalitieZ.jsx` is the model: four rounds, one tap each, the badge at the end.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via

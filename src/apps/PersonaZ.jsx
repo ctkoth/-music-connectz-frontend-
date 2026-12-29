@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Loader2, Save, UserRound, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, UserRound, Users } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
@@ -35,6 +35,9 @@ export default function PersonaZ() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const version = useRef(0);
+  const latest = useRef(null);
+  const queue = useRef(Promise.resolve());
   // The work and rating behind each of my skills, by the name it is stored under. Optional: the board works without it.
   const [proof, setProof] = useState({});
   useEffect(() => {
@@ -58,10 +61,22 @@ export default function PersonaZ() {
       .then((r) => setMembers((m) => ({ ...m, [open]: r.members || [] }))).catch(() => setMembers((m) => ({ ...m, [open]: [] })));
   }, [mode, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The opened persona sits under the board, so bring it into view or the tap looks like it did nothing.
+  const panel = useRef(null);
+  const loaded = !!sel;
+  useEffect(() => { if (open && loaded) panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [open, loaded]);
+
   const mineOf = (key) => sel?.find((p) => p.key === key);
-  const edit = (fn) => { setSel((cur) => fn(cur || [])); setDirty(true); setMsg(""); };
-  const togglePersona = (key, label) => edit((cur) => (cur.some((p) => p.key === key)
-    ? cur.filter((p) => p.key !== key) : [...cur, { key, name: label, skills: [] }]));
+  const edit = (fn) => { version.current += 1; setSel((cur) => fn(cur || [])); setDirty(true); setMsg(""); };
+  const claim = (key, label) => edit((cur) => (cur.some((p) => p.key === key) ? cur : [...cur, { key, name: label, skills: [] }]));
+  // Removing takes its skills and dates with it, and it saves at once: so it asks first when there is something to lose.
+  const drop = (key, label) => {
+    const n = mineOf(key)?.skills.length || 0;
+    if (n && !window.confirm(`Remove ${label}? Its ${n} skill${n === 1 ? "" : "s"} and their dates go too.`)) return;
+    edit((cur) => cur.filter((p) => p.key !== key));
+  };
+  // A tap on a tile claims it and opens it. A tap on one already yours only opens it, so nothing is lost by tapping.
+  const tap = (key, label) => { if (!mineOf(key)) claim(key, label); setOpen(key); };
   const toggleSkill = (key, sk) => edit((cur) => cur.map((p) => (p.key !== key ? p : {
     ...p, skills: p.skills.some((s) => s.name === sk) ? p.skills.filter((s) => s.name !== sk) : [...p.skills, { name: sk }],
   })));
@@ -105,13 +120,29 @@ export default function PersonaZ() {
     }),
   })));
 
+  // Every change saves itself, a short pause after the last one. Writes are chained so an older list can never land
+  // after a newer one, and leaving the screen inside the pause still sends it.
   async function save() {
+    const list = latest.current, mine = version.current;
     setBusy(true); setMsg("");
-    try {
-      await api("/api/auth/me/", { method: "PATCH", body: { personas: sel } });
-      forgetMySkills(); setDirty(false); setMsg("Saved — your PersonaZ and skill dates are live on your profile.");
-    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+    queue.current = queue.current.then(async () => {
+      try {
+        await api("/api/auth/me/", { method: "PATCH", body: { personas: list } });
+        forgetMySkills();
+        if (version.current === mine) { setDirty(false); setMsg("Saved ✓"); }
+      } catch (e) { setMsg(e.message || "Not saved."); } finally { setBusy(false); }
+    });
+    return queue.current;
   }
+  latest.current = sel;
+  const pending = useRef(null);
+  pending.current = dirty ? save : null;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const t = setTimeout(() => { pending.current?.(); pending.current = null; }, 700);
+    return () => clearTimeout(t);
+  }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { pending.current?.(); }, []);
 
   return (
     <div className="space-y-5">
@@ -119,16 +150,9 @@ export default function PersonaZ() {
         <IconImg icon="personaz.png" alt="PersonaZ" className="h-16 w-16 rounded-2xl object-cover shadow-neon" />
         <div>
           <h2 className="font-display text-3xl font-extrabold text-mcz-cyan">PersonaZ</h2>
-          <p className="text-sm text-white/60">Every persona and every skill. Say which are yours and since when — or find who else has them.</p>
+          <p className="text-sm text-white/60">Pick who you are. Tap a tile.</p>
         </div>
       </header>
-
-      <details className="rounded-xl border border-white/10 bg-black/20 p-2">
-        <summary className="cursor-pointer text-xs text-white/60">
-          Read in your voice — slang {voice.slang ? "on" : "off"} · emoji {voice.emoji ? "on" : "off"} · explicit {voice.explicit ? "on" : "off"}
-        </summary>
-        <div className="mt-2"><VoiceCard /></div>
-      </details>
 
       <div className="flex gap-2" role="tablist">
         {[["mine", "Mine", UserRound], ["members", "Members", Users]].map(([k, l, Icon]) => (
@@ -137,63 +161,59 @@ export default function PersonaZ() {
             <Icon size={14} /> {l}
           </button>
         ))}
-        {mode === "mine" && dirty && (
-          <button className="neon-btn-primary ml-auto !w-auto px-4 py-1.5 text-sm" disabled={busy} onClick={save}>
-            {busy ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />} Save
-          </button>
-        )}
+        <span role="status" className={`ml-auto self-center text-sm ${/Saved/.test(msg) || busy ? "text-emerald-300" : "text-mcz-ember"}`}>{busy ? "Saving…" : msg}</span>
+        {mode === "mine" && dirty && !busy && msg && !/Saved/.test(msg) && <button type="button" className="re-link" onClick={save}>Try again</button>}
       </div>
-      {msg && <p className={`text-sm ${/Saved/.test(msg) ? "text-emerald-300" : "text-mcz-ember"}`}>{msg}</p>}
       {!sel && !msg && <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
 
       {sel && (
-        <div className="space-y-2" data-tour="personaz-skills">
-          {PERSONAS.map(([key, label, icon, emoji]) => {
+        <div className="space-y-3" data-tour="personaz-skills">
+          {mode === "mine" && (
+            <p role="status" className="text-center text-sm font-bold text-mcz-gold">
+              {sel.length ? `🎭 You play ${sel.length}: ${sel.map((p) => PERSONAS.find(([k]) => k === p.key)?.[1] || p.name).join(" · ")}` : "🎭 Who are you? Tap every one that fits."}
+            </p>
+          )}
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {PERSONAS.map(([key, label, icon, emoji]) => {
+              const mine = mineOf(key);
+              const lit = mode === "mine" ? !!mine : open === key;
+              return (
+                <button key={key} type="button" aria-pressed={lit} data-tour={`personaz-${key}`}
+                  onClick={() => (mode === "mine" ? tap(key, label) : setOpen(open === key ? null : key))}
+                  className={`relative flex min-w-0 flex-col items-center gap-1 rounded-2xl border p-2 text-center transition active:scale-95 ${
+                    lit ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon" : "border-white/10 bg-black/30"} ${open === key ? "ring-2 ring-mcz-gold" : ""}`}>
+                  <IconImg link={false} icon={icon} alt="" className="h-16 w-16 rounded-xl object-cover"
+                    fallback={<span className="flex h-16 w-16 items-center justify-center text-3xl">{emoji}</span>} />
+                  <span className="w-full text-[11px] font-semibold leading-tight">{label}</span>
+                  {mode === "mine" && mine && <span className="absolute right-1 top-1 rounded-full bg-mcz-cyan px-1.5 text-[10px] font-bold text-black">✓{mine.skills.length ? ` ${mine.skills.length}` : ""}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {PERSONAS.filter(([key]) => key === open).map(([key, label, , emoji]) => {
             const mine = mineOf(key);
-            const tree = PERSONA_SKILLS[key] || {};
-            const total = Object.values(tree).reduce((n, cat) => n + Object.keys(cat).length, 0);
-            const isOpen = open === key;
             return (
-              <section key={key} data-tour={`personaz-${key}`} className={`neon-frame p-3 ${mine ? "border-mcz-cyan/40" : ""}`}>
-                <div className="flex items-start gap-3">
-                  <IconImg icon={icon} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                    fallback={<span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/5 text-2xl">{emoji}</span>} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold">{label}</h3>
-                      {mine && <span className="pill !border-mcz-cyan/50 !text-mcz-cyan text-[10px]">yours · {mine.skills.length} skill{mine.skills.length === 1 ? "" : "s"}</span>}
-                      <span className="text-[11px] text-white/55">{total} skills</span>
-                    </div>
-                    {PERSONA_READ[key] && <p className="mt-0.5 text-[13px] leading-relaxed text-white/75">{say(PERSONA_READ[key], voice)}</p>}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {mode === "mine" && (
-                        <button className={`rounded-full border px-3 py-1 text-xs ${mine ? "border-mcz-ember/50 text-mcz-ember" : "border-mcz-cyan/50 text-mcz-cyan"}`}
-                          onClick={() => { togglePersona(key, label); if (!mine) setOpen(key); }}>{mine ? "Remove" : "This is me"}</button>
-                      )}
-                      <button className="flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-xs text-white/70"
-                        onClick={() => setOpen(isOpen ? null : key)}>
-                        {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                        {mode === "mine" ? "Skills" : `Members who are ${label}s`}
-                      </button>
-                    </div>
-                  </div>
+              <section key={key} ref={panel} className="neon-frame space-y-3 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold">{emoji} {label}</h3>
+                  {mode === "mine" && mine && (
+                    <button type="button" className="ml-auto rounded-full border border-mcz-ember/50 px-3 py-1 text-xs text-mcz-ember" onClick={() => drop(key, label)}>Not me</button>
+                  )}
                 </div>
+                {PERSONA_READ[key] && <p className="text-[13px] leading-relaxed text-white/75">{say(PERSONA_READ[key], voice)}</p>}
 
-                {isOpen && mode === "mine" && (
-                  <div className="mt-3">
-                    {mine ? (
-                      <SkillBoard personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
-                        onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}
-                        onDate={(sk, d, prec) => setStart(key, sk, d, prec)} onPrice={(sk, v) => setPrice(key, sk, v)}
-                        onGenres={(sk, g) => setGenres(key, sk, g)} onPersonaGenres={(g) => setPersonaGenres(key, g)}
-                        proof={proof} dirty={dirty} busy={busy} msg={msg} onSave={save} />
-                    ) : (
-                      <button type="button" className="neon-btn-primary !w-auto px-5 py-2 text-sm" onClick={() => togglePersona(key, label)}>{emoji} This is me — pick my skills</button>
-                    )}
-                  </div>
-                )}
+                {mode === "mine" && (mine ? (
+                  <SkillBoard personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
+                    onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}
+                    onDate={(sk, d, prec) => setStart(key, sk, d, prec)} onPrice={(sk, v) => setPrice(key, sk, v)}
+                    onGenres={(sk, g) => setGenres(key, sk, g)} onPersonaGenres={(g) => setPersonaGenres(key, g)}
+                    proof={proof} dirty={dirty} busy={busy} msg={msg} onSave={save} />
+                ) : (
+                  <button type="button" className="neon-btn-primary !w-auto px-5 py-2 text-sm" onClick={() => claim(key, label)}>{emoji} This is me — pick my skills</button>
+                ))}
 
-                {isOpen && mode === "members" && (
+                {mode === "members" && (
                   <div className="mt-3">
                     {members[key] === undefined && <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 className="animate-spin" size={12} /> Finding {label}s…</p>}
                     {members[key]?.length === 0 && <p className="text-xs text-white/55">Nobody else has said they're a {label} yet.</p>}
@@ -222,6 +242,14 @@ export default function PersonaZ() {
           })}
         </div>
       )}
+
+      <details className="rounded-xl border border-white/10 bg-black/20 p-2">
+        <summary className="cursor-pointer text-xs text-white/60">
+          Read in your voice — slang {voice.slang ? "on" : "off"} · emoji {voice.emoji ? "on" : "off"} · explicit {voice.explicit ? "on" : "off"}
+        </summary>
+        <div className="mt-2"><VoiceCard /></div>
+      </details>
+
     </div>
   );
 }

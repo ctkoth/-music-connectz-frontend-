@@ -14,6 +14,8 @@ import { useMyAvatar, resetMyAvatar } from "./myAvatar.js";
 import { goToSpot, openMember } from "./goto.js";
 import AppIntro from "./components/AppIntro.jsx";
 import NextBar from "./components/NextBar.jsx";
+import NextMove from "./components/NextMove.jsx";
+import { IN_SHELL } from "./standalone.js";
 import ParentButton from "./components/ParentButton.jsx";
 import InsideTab from "./components/InsideTab.jsx";
 import { heldTabs, stableSlots, stopAll } from "./recordingHold.js";
@@ -1149,6 +1151,8 @@ function Home() {
         </p>
         <StorageNotice />
         <DesktopSiteHint />
+        {/* On Home the next move is the first thing on the screen, above the numbers. */}
+        {user && !IN_SHELL && tab === "toolz" && <NextMove />}
         <CommunityBar onOpenMembership={() => openTab("membershipz")}
                       onOpenBirthday={() => goToSpot("profilez", "birthday")} />
         <StorageWarning />
@@ -1208,6 +1212,9 @@ function Home() {
             {/* The way back to the group this app lives in (SingZ → SkillZ). */}
             <ParentButton tab={tab} />
             <InsideTab tab={tab} />
+            {/* One thing to do next, on every tab. Keyed by tab so it re-reads what the server holds on each visit.
+                Not on the home menu (it draws the full card) or OnboardZ (that screen is the list itself). */}
+            {user && !IN_SHELL && tab !== "toolz" && tab !== "onboardz" && <NextMove key={tab} compact tab={tab} />}
             {/* What this app is, for somebody who has never opened it. */}
             <AppIntro tab={tab} label={active?.label} onOpen={openTab} labelOf={(k) => TABS.find((t) => t.key === k)?.label} />
             {/* One slot per mounted app: the one on screen, plus any that is

@@ -204,6 +204,7 @@ export const TOOLZ_MENU = {
       group: 'Your Profile',
       apps: [
         { key: 'profilez', label: 'ProfileZ', color: 'cyan', desc: 'Edit your profile' },
+        { key: 'personalitiez', tab: 'profilez', target: 'personalitiez', label: 'PersonalitieZ', color: 'cyan', desc: 'Say your type on four axes, so people can find you by it' },
         { key: 'voicez', label: 'VoiceZ', color: 'magenta', desc: 'Your voices — and which one the coach, the writer and OCC speak in' },
         // LookZMaxZ had a route and no door — reachable only by typing its address. Corey's
         // art files it under ProfileZ (profilez.lookzmaxz.jpg). Adults only: the screen

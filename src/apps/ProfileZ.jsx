@@ -639,6 +639,17 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
   // axis not answered. Kept as the code rather than four pieces of state so
   // what this screen holds is exactly what the column holds.
   const [personality, setPersonality] = useState("");
+  // A PersonalitieZ tap saves itself. The saves are chained so a quick run of taps lands in the order tapped.
+  const [personalitySaved, setPersonalitySaved] = useState("");
+  const personalityQueue = useRef(Promise.resolve());
+  function pickPersonality(code) {
+    setPersonality(code);
+    setPersonalitySaved("Saving…");
+    personalityQueue.current = personalityQueue.current
+      .then(() => api("/api/economy/profile/", { method: "POST", body: { personality: code } }))
+      .then(() => setPersonalitySaved("Saved ✓"))
+      .catch((e) => setPersonalitySaved(e.message || "Not saved. Tap Save below."));
+  }
   // ReligionZ — one declared branch (the leaf key, e.g. "catholic"), or ""
   // for "hasn't said". Same shape as personality: what this screen holds is
   // exactly what the column holds.
@@ -1166,7 +1177,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           would be the fourth copy of a profile filter within a year. */}
       {pf && <ProfileFieldsEditor value={pf} onChange={setPf} />}
 
-      <PersonalitieZ value={personality} onChange={setPersonality} />
+      <PersonalitieZ value={personality} onChange={pickPersonality} status={personalitySaved} />
 
       {/* ReligionZ — one declared branch out of fifty, grouped into
           families (Christianity → Catholic, Lutheran, ...; Islam → Sunni,
