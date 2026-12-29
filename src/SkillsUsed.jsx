@@ -13,6 +13,7 @@
 //     "Any" both claims the category AND opens it. A member who knows they used
 //     a DAW but not which one is telling the truth; forcing them to pick a
 //     specific one would make them lie.
+import { groupArt } from "./skillGroupArt.js";
 import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Loader2, X } from "lucide-react";
 import { api } from "./api.js";
@@ -217,7 +218,9 @@ function CatalogueSkills({ value = [], onChange, label = "Skills used" }) {
             const catOpen = openCat === `${persona}:${cat}`;
             return (
               <div key={cat} className="ml-4 border-l border-white/10 pl-3">
-                <p className="py-1 text-[10px] uppercase tracking-widest text-white/30">{cat}</p>
+                {groupArt(cat)
+                  ? <img src={groupArt(cat)} alt={cat} loading="lazy" className="my-1.5 h-20 w-20 rounded-xl" />
+                  : <p className="py-1 text-[10px] uppercase tracking-widest text-white/30">{cat}</p>}
                 <div className="flex flex-wrap gap-1.5 pb-1">
                   {anyEntry && (
                     // 2.2's rule: the wildcard claims the category and opens it.

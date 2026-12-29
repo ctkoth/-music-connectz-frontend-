@@ -5,6 +5,7 @@ import { SkillWork } from "./SkillProof.jsx";
 import { RatingNumber } from "./Rating.jsx";
 import { genreTitle } from "../personaGenres.js";
 import { PERSONA_SKILLS, findSkill, parseYear, periodsOf, skillDurationShown, skillLabel, splitLabel, suggestedRateUnit, yearOnlyStart } from "../personaSkills.js";
+import { groupArt, groupOfSkill } from "../skillGroupArt.js";
 import { playSound } from "../sound.js";
 
 // One persona's skills as a board you play with: tap a tile to add it, tap it again to tune it.
@@ -37,6 +38,7 @@ function Row({ emoji, title, hint, children }) {
 
 function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onClose }) {
   const { name, emoji } = splitLabel(skillLabel(personaKey, s.name));
+  const art = groupArt(groupOfSkill(PERSONA_SKILLS[personaKey], s.name) || "");
   const stints = periodsOf(s);
   const first = stints[0];
   const thisYear = new Date().getFullYear();
@@ -58,7 +60,7 @@ function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onCl
   return (
     <div className="mcz-reveal space-y-3 rounded-2xl border border-mcz-cyan/50 bg-black/60 p-3 shadow-neon" role="group" aria-label={`Tune ${name}`}>
       <div className="flex items-center gap-3">
-        <span className="text-4xl" aria-hidden>{emoji}</span>
+        {art ? <img src={art} alt="" className="h-20 w-20 shrink-0 rounded-xl" /> : <span className="text-4xl" aria-hidden>{emoji}</span>}
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-lg font-extrabold">{name}</p>
           <p className="text-xs text-mcz-gold">{skillDurationShown(s) || "No time set yet"}</p>
@@ -178,14 +180,17 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
           </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Skill groups">
+      <div className="flex gap-2 overflow-x-auto p-1 pb-2" role="tablist" aria-label="Skill groups">
         {cats.map((c) => {
           const keys = Object.keys(tree[c]);
           const n = keys.filter((k) => findSkill(personaKey, skills, k)).length;
+          const art = groupArt(c);
           return (
-            <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)}
-              className={`min-h-[40px] shrink-0 rounded-full border px-3 text-xs ${cat === c ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/60"}`}>
-              {splitLabel(tree[c][keys[0]]).emoji} {c}{n > 0 && <b className="ml-1 text-mcz-gold">{n}</b>}
+            <button key={c} type="button" role="tab" aria-selected={cat === c} aria-label={`${c}${n ? `, ${n} picked` : ""}`} title={c} onClick={() => setCat(c)}
+              className={`relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-2 text-center text-sm font-bold transition active:scale-95 ${cat === c ? "border-mcz-cyan bg-mcz-cyan/15 text-white shadow-neon" : "border-white/15 text-white/70"}`}>
+              {art ? <img src={art} alt="" loading="lazy" className={`h-full w-full object-cover ${cat === c ? "" : "opacity-70"}`} />
+                : <><span className="text-3xl" aria-hidden>{splitLabel(tree[c][keys[0]]).emoji}</span><span className="px-1 leading-tight">{c}</span></>}
+              {n > 0 && <b className="absolute right-1 top-1 rounded-full bg-mcz-gold px-1.5 text-[11px] text-black">{n}</b>}
             </button>
           );
         })}
