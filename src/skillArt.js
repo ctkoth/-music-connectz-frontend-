@@ -1,6 +1,6 @@
 // Corey's art for single skills (public/skill-art/<skill key>.jpg, 384px). Every picture spells its skill's name, so where it is drawn
 // big the name is not written beside it. A skill not listed keeps its emoji and name: add the file, then the key here.
-// Where two personas use one key for different skills, the picture is "<persona>.<key>" (Freestyle: a dancer's, not a rapper's).
+// Where two personas use one key for different skills, the picture is "<persona>.<key>" (Freestyle: a dancer's and an artist's; Drama and Comedy: a mime's masks, not the film genres).
 import { skillLabel, skillsFor } from "./personaSkills.js";
 
 export const DRAWN_SKILLS = new Set([
@@ -23,6 +23,9 @@ export const DRAWN_SKILLS = new Set([
   "mixing", "mastering", "eq", "compression", "reverb_fx", "vocal_tuning", "stem_prep",
   "beat_making", "sampling", "sound_design", "arrangement", "synthesis", "drum_programming",
   "ableton", "audition", "bitwig", "cakewalk", "cubase", "flstudio", "garageband", "logic", "luna", "mixcraft", "studioone", "protools", "reason", "reaper", "waveform",
+  "vocals", "indieartist.freestyle", "stage_presence", "touring", "self_release", "cover_art", "playlist_pitching",
+  "choreography", "video_dance", "live_performance", "backup_dancer", "soloist", "teaching",
+  "lipsync", "selfie", "dance", "mime.drama", "mime.comedy", "pantomime", "character_movement",
 ]);
 /** A skill is stored under its key ("trap") or its label ("Trap 🏚️"); either finds the picture, or null. */
 export function skillArt(personaKey, stored) {

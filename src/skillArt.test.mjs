@@ -24,6 +24,8 @@ test("a skill finds its picture by key or by stored label; one without art gets 
   assert.equal(skillArt(persona, "Trap 🏚️"), "/skill-art/trap.jpg");
   assert.equal(skillArt(persona, "drill"), null);
   assert.equal(skillArt("dancer", "freestyle"), "/skill-art/dancer.freestyle.jpg");
-  assert.equal(skillArt(persona, "freestyle"), null);
+  assert.equal(skillArt(persona, "freestyle"), "/skill-art/indieartist.freestyle.jpg");
+  assert.equal(skillArt("mime", "drama"), "/skill-art/mime.drama.jpg");
+  assert.equal(skillArt("actor", "drama"), "/skill-art/drama.jpg");
   assert.equal(skillArt(persona, "Something typed"), null);
 });
