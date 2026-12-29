@@ -18,7 +18,9 @@ export const DRAWN_SKILLS = new Set([
   "photoshop", "illustrator", "indesign", "figma", "canva", "affinity", "coreldraw", "sketch", "blender", "after_effects_design",
   "graphic_design", "composition", "color_theory", "typography", "brand_identity", "ui_ux", "visual_storytelling", "asset_production", "icon_design",
   "bars", "hooks", "toplines", "storytelling", "concept_development", "punch_ins",
-  "mixing", "mastering", "eq", "compression", "reverb_fx", "vocal_tuning", "stem_prep", "drum_programming",
+  "mixing", "mastering", "eq", "compression", "reverb_fx", "vocal_tuning", "stem_prep",
+  "beat_making", "sampling", "sound_design", "arrangement", "synthesis", "drum_programming",
+  "ableton", "audition", "bitwig", "cakewalk", "cubase", "flstudio", "garageband", "logic", "luna", "mixcraft", "studioone", "protools", "reason", "reaper", "waveform",
 ]);
 /** A skill is stored under its key ("trap") or its label ("Trap 🏚️"); either finds the picture, or null. */
 export function skillArt(personaKey, stored) {
