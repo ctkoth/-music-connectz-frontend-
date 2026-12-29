@@ -944,8 +944,10 @@ is not written beside it. The name stays for screen readers (`sr-only`, `aria-la
 - **PersonaZ is a character roster** (`personaRoster.js`, `PersonaCard.jsx`): Yours / Not yet / Members. `+N` is skills, `yrs` the longest-held
   skill, the stars the median of ratings the skills already have, the red dot one thing to add. **There is no level on it**: a level nobody
   earned is the substance rule's failure case. Unrated says so.
-- **Skill groups have art** (`skillGroupArt.js`, `public/skill-icons/`, all 31): one picture a group, never one a skill (there are 273).
+- **Skill groups have art** (`skillGroupArt.js`, `public/skill-icons/`, all 31): one picture a group.
   A group without a file keeps its emoji and name. Add the 384px file and its slug together; a test holds the two and the real groups equal.
+- **Single skills have art too, as Corey makes it** (`skillArt.js`, `public/skill-art/<skill key>.jpg`; first nine: rap styles, Dec 29 2026). It spells
+  the skill, so the name is not written beside it. One without a file keeps its emoji and name. A key two personas use differently can't have one.
 - **FunnelZ names the screen each member was on** (`MemberStep.device`, phone / tablet / computer, measured by `deviceShape()`); blank before
   Dec 29 2026. The privacy policy says so.
 

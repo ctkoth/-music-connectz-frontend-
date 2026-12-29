@@ -6,6 +6,7 @@ import { RatingNumber } from "./Rating.jsx";
 import { genreTitle } from "../personaGenres.js";
 import { PERSONA_SKILLS, findSkill, parseYear, periodsOf, skillDurationShown, skillLabel, splitLabel, suggestedRateUnit, yearOnlyStart } from "../personaSkills.js";
 import { groupArt, groupOfSkill } from "../skillGroupArt.js";
+import { skillArt } from "../skillArt.js";
 import { playSound } from "../sound.js";
 
 // One persona's skills as a board you play with: tap a tile to add it, tap it again to tune it.
@@ -38,7 +39,8 @@ function Row({ emoji, title, hint, children }) {
 
 function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onClose }) {
   const { name, emoji } = splitLabel(skillLabel(personaKey, s.name));
-  const art = groupArt(groupOfSkill(PERSONA_SKILLS[personaKey], s.name) || "");
+  const own = skillArt(personaKey, s.name);   // spells the skill, so the name is not written again
+  const art = own || groupArt(groupOfSkill(PERSONA_SKILLS[personaKey], s.name) || "");
   const stints = periodsOf(s);
   const first = stints[0];
   const thisYear = new Date().getFullYear();
@@ -62,7 +64,7 @@ function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onCl
       <div className="flex items-center gap-3">
         {art ? <img src={art} alt="" className="h-20 w-20 shrink-0 rounded-xl" /> : <span className="text-4xl" aria-hidden>{emoji}</span>}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-lg font-extrabold">{name}</p>
+          <p className={own ? "sr-only" : "truncate font-display text-lg font-extrabold"}>{name}</p>
           <p className="text-xs text-mcz-gold">{skillDurationShown(s) || "No time set yet"}</p>
         </div>
         <button type="button" onClick={onClose} aria-label={`Close ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70"><X size={16} /></button>
@@ -154,11 +156,14 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
           {!skills.length && <p className="w-full text-center text-sm text-white/55">✨ Your skills light up here</p>}
           {skills.map((s) => {
             const { name, emoji } = splitLabel(skillLabel(personaKey, s.name));
+            const art = skillArt(personaKey, s.name);
             return (
               <button key={s.name} type="button" aria-pressed={tuning === s.name} aria-label={`Tune ${name}`} onClick={() => (tuning === s.name ? setTuning(null) : tune(s.name))}
                 className={`flex h-[74px] w-[84px] shrink-0 flex-col items-center justify-center rounded-xl border bg-black/50 px-1 ${s.name === fresh ? "mcz-rung-in" : ""} ${tuning === s.name ? "border-mcz-cyan shadow-neon" : "border-white/15"}`}>
-                <span className="text-xl leading-tight" aria-hidden>{emoji}</span>
-                <span className="w-full truncate text-center text-[11px] font-semibold">{name}</span>
+                {art ? <img src={art} alt="" className="h-14 w-14 rounded-lg" /> : <>
+                  <span className="text-xl leading-tight" aria-hidden>{emoji}</span>
+                  <span className="w-full truncate text-center text-[11px] font-semibold">{name}</span>
+                </>}
                 <Marks s={s} proof={proof[s.name]} />
               </button>
             );
@@ -199,12 +204,15 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
         {Object.entries(tree[cat] || {}).map(([k, full]) => {
           const { name, emoji } = splitLabel(full);
           const on = !!findSkill(personaKey, skills, k);
+          const art = skillArt(personaKey, k);
           return (
-            <button key={k} type="button" aria-pressed={on} onClick={() => tap(k)}
-              className={`relative flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition active:scale-95 ${on ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon" : "border-white/10 bg-white/[0.03]"} ${k === fresh ? "mcz-badge-flash" : ""}`}>
-              <span className={`text-2xl leading-none ${on ? "" : "opacity-70"}`} aria-hidden>{emoji}</span>
-              <span className={`text-[11px] leading-tight ${on ? "font-bold text-white" : "text-white/70"}`}>{name}</span>
-              {on && <span className="absolute right-1.5 top-1 text-[11px] text-mcz-cyan" aria-hidden>✓</span>}
+            <button key={k} type="button" aria-pressed={on} aria-label={name} onClick={() => tap(k)}
+              className={`relative flex min-h-[84px] flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border text-center transition active:scale-95 ${art ? "aspect-square" : "p-2"} ${on ? "border-mcz-cyan bg-mcz-cyan/15 shadow-neon" : "border-white/10 bg-white/[0.03]"} ${k === fresh ? "mcz-badge-flash" : ""}`}>
+              {art ? <img src={art} alt="" loading="lazy" className={`h-full w-full object-cover ${on ? "" : "opacity-80"}`} /> : <>
+                <span className={`text-2xl leading-none ${on ? "" : "opacity-70"}`} aria-hidden>{emoji}</span>
+                <span className={`text-[11px] leading-tight ${on ? "font-bold text-white" : "text-white/70"}`}>{name}</span>
+              </>}
+              {on && <span className={`absolute right-1 top-1 rounded-full px-1 text-[11px] ${art ? "bg-mcz-cyan font-bold text-black" : "text-mcz-cyan"}`} aria-hidden>✓</span>}
             </button>
           );
         })}
