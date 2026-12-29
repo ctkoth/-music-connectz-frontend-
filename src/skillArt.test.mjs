@@ -11,7 +11,11 @@ test("the list and the files agree, and each picture belongs to one real skill",
   const files = readdirSync(new URL("../public/skill-art/", import.meta.url)).map((f) => f.replace(/\.jpg$/, "")).sort();
   assert.deepEqual([...DRAWN_SKILLS].sort(), files);
   // A key two personas use for different things (freestyle: rap and dance) would show one the other's picture.
-  for (const k of DRAWN_SKILLS) assert.equal(labels[k]?.size, 1, `${k} is not exactly one skill`);
+  for (const f of DRAWN_SKILLS) {
+    const [persona, k] = f.split(".");
+    if (k) assert.ok(Object.values(PERSONA_SKILLS[persona] || {}).some((g) => k in g), `${f} is not a skill`);
+    else assert.equal(labels[f]?.size, 1, `${f} is not exactly one skill`);
+  }
 });
 
 test("a skill finds its picture by key or by stored label; one without art gets none", () => {
@@ -19,5 +23,7 @@ test("a skill finds its picture by key or by stored label; one without art gets 
   assert.equal(skillArt(persona, "trap"), "/skill-art/trap.jpg");
   assert.equal(skillArt(persona, "Trap 🏚️"), "/skill-art/trap.jpg");
   assert.equal(skillArt(persona, "drill"), null);
+  assert.equal(skillArt("dancer", "freestyle"), "/skill-art/dancer.freestyle.jpg");
+  assert.equal(skillArt(persona, "freestyle"), null);
   assert.equal(skillArt(persona, "Something typed"), null);
 });

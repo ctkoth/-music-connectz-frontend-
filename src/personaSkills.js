@@ -240,6 +240,7 @@ export const PERSONA_SKILLS = {
       csharp: "C# 💜",
       cpp: "C++ ⚙️",
       go: "Go 🐹",
+      ruby: "Ruby 💎",
       rust: "Rust 🦀",
       swift: "Swift 🦅",
       kotlin: "Kotlin 🟣",

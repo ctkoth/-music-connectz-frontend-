@@ -946,8 +946,8 @@ is not written beside it. The name stays for screen readers (`sr-only`, `aria-la
   earned is the substance rule's failure case. Unrated says so.
 - **Skill groups have art** (`skillGroupArt.js`, `public/skill-icons/`, all 31): one picture a group.
   A group without a file keeps its emoji and name. Add the 384px file and its slug together; a test holds the two and the real groups equal.
-- **Single skills have art too, as Corey makes it** (`skillArt.js`, `public/skill-art/<skill key>.jpg`; first nine: rap styles, Dec 29 2026). It spells
-  the skill, so the name is not written beside it. One without a file keeps its emoji and name. A key two personas use differently can't have one.
+- **Single skills have art too, as Corey makes it** (`skillArt.js`, `public/skill-art/<skill key>.jpg`; rap, dance and DJ first). It spells
+  the skill, so the name is not written beside it. One without a file keeps its emoji and name. A key two personas use differently is `<persona>.<key>`.
 - **FunnelZ names the screen each member was on** (`MemberStep.device`, phone / tablet / computer, measured by `deviceShape()`); blank before
   Dec 29 2026. The privacy policy says so.
 
