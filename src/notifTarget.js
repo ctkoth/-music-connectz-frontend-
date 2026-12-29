@@ -36,12 +36,13 @@ export function notifTarget(n) {
   m = id.match(/^chat:(\d+)$/);
   if (m) return { label: "Open the chat", tab: "messagez", hand: { chat: Number(m[1]) } };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
-  m = id.match(/^(battle|venue|collab|playlist):\d+$/);
+  m = id.match(/^(battle|venue|collab|playlist):(\d+)$/);
   if (m) {
     const own = /^Your /.test(n.text || "");
     return { label: ({ battle: own ? "See your battle" : "Open the battle", venue: own ? "See your night" : "See the night",
                        collab: own ? "Open your collab" : "Open the deal", playlist: own ? "Open your playlist" : "Open the playlist" })[m[1]],
-             tab: ({ battle: "battlez", venue: "venuez", collab: "collabz", playlist: "playlistz" })[m[1]] };
+             tab: ({ battle: "battlez", venue: "venuez", collab: "collabz", playlist: "playlistz" })[m[1]],
+             ...(m[1] === "playlist" ? { hand: { playlist: Number(m[2]) } } : {}) };
   }
   return null;
 }

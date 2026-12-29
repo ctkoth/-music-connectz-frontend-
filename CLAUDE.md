@@ -5192,3 +5192,15 @@ On a 390px phone the preview began 1,030px down the page and the timeline 2,038p
   reader can't open is read with mediabunny. An error names the file.
 - The plan's numbers on this screen were typed ("Premium 6") and out of date. They are `planWords(lim, "imagez_layers")` now.
 - Driven by touch at 390 and 320px and by mouse at 1280, plus 820 and 844x390; an exported file opened and checked. **Not checked:** a real phone, Safari, a phone's own video (HEVC).
+
+## PlaylistZ: a playlist that plays (Dec 29, 2026)
+
+It could not be played at all: pressing a track went to the top of the feed. Backend first (`playlistplay.py`). `playQueue.js` and `playlists.js` are the pure halves (tested).
+
+- **The bar above the dock is the only player** (`nowPlaying.js`, `NowPlayingBar.jsx`): `playQueue(tracksOf(pl), at)` for a list, `playTrack` for one. Next, previous, shuffle, repeat, Up next, the lock screen's buttons. What didn't load is skipped and said. `/pl/<id>` draws the same bar with
+  `dock={false}`, and counts no listens signed out.
+- **Tracks elsewhere play in the provider's own player** (`PlayerFrame.jsx`), at an address the server built, always in view. YouTube and SoundCloud say when a song ends, so the list goes on; the others don't, and the bar says to press next. **Never run against YouTube, SoundCloud or Spotify** (blocked here).
+- Adding: any post on the platform by search, or many links at once. The same track twice asks first.
+- A notice, the player and a pasted `/pl/` link open THAT playlist (`handOff("playlistz", …, { playlist: id })`); its address is `/playlist?pl=<id>`.
+- **`index.html` reloads the page when a script fails, and did it for OTHER sites' scripts too**, so an ad blocker stopping YouTube, SoundCloud or Google restarted the app mid-song. It looks at our own files only now.
+- Driven at 320, 390 and 1280px with real files. **Not checked:** a real phone's lock screen, Safari, the providers' players.

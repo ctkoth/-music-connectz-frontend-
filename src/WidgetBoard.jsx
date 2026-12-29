@@ -41,6 +41,7 @@ import { api } from "./api.js";
 import { asList } from "./shape.js";
 import { ENERGY } from "./resources.js";
 import { goToSpot } from "./goto.js";
+import { handOff } from "./handoff.js";
 import { tabForSlug } from "./App.jsx";
 import { useScreenShape } from "./useScreenShape.js";
 import { widgetHint } from "./widgetz.js";
@@ -527,7 +528,7 @@ function openOurOwn(target) {
     return;
   }
   if (target.kind === "post") return goToSpot("social", "social-feed");
-  if (target.kind === "playlist") return goToSpot("playlistz");
+  if (target.kind === "playlist") return handOff("playlistz", "playlistz-open", { playlist: Number(target.key) });
   // A tab address carries a SLUG (`/post`), and `goToSpot` wants the tab KEY
   // (`postz`). Translating through the app's own `tabForSlug` rather than
   // guessing at the "drop the z" rule keeps one definition of that mapping —

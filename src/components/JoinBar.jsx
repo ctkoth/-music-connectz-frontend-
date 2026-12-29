@@ -5,6 +5,7 @@
 import { Suspense, lazy, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
+import { useNowPlaying } from "../nowPlaying.js";
 // Loaded only when the bar is opened, so the sign-in code is not in every visitor's first download.
 const OAuthButtons = lazy(() => import("../auth/OAuthButtons.jsx"));
 
@@ -19,9 +20,10 @@ export default function JoinBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const { track } = useNowPlaying();          // a shared playlist playing: its controls are down here, and the page has its own Join
   const [err, setErr] = useState("");
   const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; } });
-  if (import.meta.env.VITE_STANDALONE || closed || AUTH_PATHS.some((p) => pathname.startsWith(p)) || TRIAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  if (import.meta.env.VITE_STANDALONE || closed || track || AUTH_PATHS.some((p) => pathname.startsWith(p)) || TRIAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
   const books = pathname === "/book", beats = pathname === "/beat";     // what the page is about, the bar is too
   const close = () => { setClosed(true); try { sessionStorage.setItem(KEY, "1"); } catch { /* this view only */ } };
   return (

@@ -1,185 +1,35 @@
-// PlaylistZ — one running order across Music ConnectZ and every distributor.
+// PlaylistZ — one running order across Music ConnectZ and every distributor, that plays.
 //
 // A member's catalogue is scattered. Some of it is a post here; the rest is on
 // Spotify, YouTube, SoundCloud, Bandcamp. Every other way to share "the set"
 // makes you pick one platform and abandon the rest. This mixes them.
 //
-// Nothing in a list is a dead end: a post row opens the post (and its /p/ link
-// works with no account), an outside row opens the distributor and tallies
-// through the same counter a ProfileZ link does.
+// Nothing in a list is a dead end: tapping a track plays from there in the bar at the bottom (nowPlaying.js), and every
+// track opens where it lives. Who may do what, and every refusal, are the server's (playlistz.py, playlistplay.py).
 import LoadGate from "../components/LoadGate.jsx";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowDown, ArrowUp, Check, Copy, ExternalLink, Eye, EyeOff, Link2, Loader2,
-  LogOut, Music, Plus, Trash2, UserPlus, Users, X,
+  ArrowLeft, Bookmark, BookmarkCheck, Check, Copy, CopyPlus, Eye, EyeOff, ImagePlus, Loader2,
+  LogOut, Plus, Search, Trash2, UserPlus, Users, X,
 } from "lucide-react";
 import { api } from "../api.js";
 import { asList } from "../shape.js";
-import { goToSpot, openMember } from "../goto.js";
+import { openMember } from "../goto.js";
 import { useCharLimit } from "../limits.js";
 import CharLimit from "../CharLimit.jsx";
 import { playlistEditPayload, titleKeptNote } from "../editing.js";
 import { onHandoff } from "../handoff.js";
-import { useWidgets } from "../WidgetBoard.jsx";
+import { uploadBlob } from "../uploadWork.js";
 import { IconImg } from "../IconImg.jsx";
-import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
-import { moveItem } from "../dragReorder.js";
 import SocialBar from "../components/SocialBar.jsx";
+import PlaylistAdd from "../components/PlaylistAdd.jsx";
+import PlaylistCover from "../components/PlaylistCover.jsx";
+import PlaylistTracks, { PlayAll } from "../components/PlaylistTracks.jsx";
+import { SORTS, TABS, VISIBILITIES, keptLine, openFrom, tracksLine } from "../playlists.js";
 
-const PROVIDER_LABEL = {
-  spotify: "Spotify", youtube: "YouTube", apple: "Apple Music",
-  soundcloud: "SoundCloud", bandcamp: "Bandcamp", tidal: "TIDAL",
-  deezer: "Deezer", audiomack: "Audiomack", amazon: "Amazon Music",
-  pandora: "Pandora", audius: "Audius", mixcloud: "Mixcloud",
-  bandlab: "BandLab", distrokid: "DistroKid", tiktok: "TikTok",
-  instagram: "Instagram",
-};
-
-const VISIBILITIES = [
-  ["public", "Public — anyone with the link"],
-  ["restricted", "Members only"],
-  ["private", "Just me"],
-];
-
-function Row({ item, onUp, onDown, onRemove, canReorder, shared, dragRow = {}, dragGrip = null, dragClass = "" }) {
-  const isPost = item.kind === "post";
-  // A running order is the one screen where leaving for each row is worst: the
-  // list IS the thing, and a new tab per track is the order taken apart. Rows
-  // open on the board instead, so a set can be laid out side by side and
-  // played through without the list ever going away. The ↗ beside it still
-  // opens the distributor in a tab for anyone who wants that.
-  const { open: openWidget } = useWidgets();
-  const open = () => {
-    if (isPost) return goToSpot("social", "social-feed");
-    openWidget(item.url, { label: item.title });
-  };
-  return (
-    <li {...dragRow} className={`flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2${dragClass}`}>
-      {canReorder && dragGrip && <DragGrip label="Drag to reorder" size={13} {...dragGrip} />}
-      <span className="w-5 shrink-0 text-[11px] tabular-nums text-white/30">{item.position}</span>
-      <div
-        role="button"
-        tabIndex={0}
-        className={`min-w-0 flex-1 text-left ${item.available ? "cursor-pointer" : "cursor-default opacity-50"}`}
-        onClick={item.available ? open : undefined}
-        onKeyDown={(e) => { if (item.available && (e.key === "Enter" || e.key === " ")) open(); }}
-        title={item.available ? "Open" : "This post was deleted"}
-      >
-        <span className="flex items-center gap-1.5">
-          {isPost
-            ? <Music size={12} className="shrink-0 text-mcz-cyan" />
-            : <Link2 size={12} className="shrink-0 text-mcz-gold" />}
-          <span className="truncate text-[13px] text-white/85">
-            {item.title || item.url || "Untitled"}
-          </span>
-        </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
-          {item.artist && <span className="truncate">{item.artist}</span>}
-          {isPost
-            ? <span className="pill !px-1.5 !py-0 !text-[9px]">Music ConnectZ</span>
-            : item.provider
-              ? <span className="pill !px-1.5 !py-0 !text-[9px]">{PROVIDER_LABEL[item.provider] || item.provider}</span>
-              : null}
-          {!isPost && item.clicks > 0 && <span>{item.clicks} clicks</span>}
-          {item.rating != null && <span className="text-mcz-ember">{item.rating}/10</span>}
-          {/* On a shared list, "who put this here" is the first question. */}
-          {shared && item.added_by && (
-            <span>added by <button className="hover:underline" onClick={(e) => { e.stopPropagation(); openMember(item.added_by); }}>@{item.added_by}</button></span>
-          )}
-          {!item.available && <span className="text-mcz-ember">post deleted</span>}
-        </span>
-      </div>
-      {!isPost && (
-        <a href={item.url} target="_blank" rel="noreferrer noopener"
-           className="shrink-0 text-white/25 hover:text-mcz-gold" title="Open">
-          <ExternalLink size={13} />
-        </a>
-      )}
-      <span className="flex shrink-0 items-center gap-1">
-        {canReorder && (
-          <>
-            <button onClick={onUp} className="text-white/25 hover:text-white" title="Move up"><ArrowUp size={13} /></button>
-            <button onClick={onDown} className="text-white/25 hover:text-white" title="Move down"><ArrowDown size={13} /></button>
-          </>
-        )}
-        {/* The server decides this, not the client: the owner may remove
-            anything, a collaborator only what they put in. */}
-        {item.can_remove && (
-          <button onClick={onRemove} className="text-white/25 hover:text-mcz-ember" title="Remove"><Trash2 size={13} /></button>
-        )}
-      </span>
-    </li>
-  );
-}
-
-function AddTrack({ playlistId, onAdded }) {
-  const [mode, setMode] = useState("link");
-  const [url, setUrl] = useState("");
-  const [title, setTitle] = useState("");
-  const [posts, setPosts] = useState([]);
-  const [postId, setPostId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-
-  useEffect(() => {
-    if (mode !== "post" || posts.length) return;
-    api("/api/economy/postz/")
-      .then((d) => setPosts(asList(d?.posts).filter((p) => p.mine)))
-      .catch(() => setPosts([]));
-  }, [mode, posts.length]);
-
-  async function add() {
-    setBusy(true); setMsg("");
-    try {
-      const body = mode === "post"
-        ? { kind: "post", post_id: Number(postId) }
-        : { kind: "link", url: url.trim(), title: title.trim() };
-      await api(`/api/economy/playlistz/${playlistId}/items/`, { method: "POST", body });
-      setUrl(""); setTitle(""); setPostId("");
-      onAdded();
-    } catch (e) {
-      setMsg(e.message || "Couldn't add that one.");
-    } finally { setBusy(false); }
-  }
-
-  const ready = mode === "post" ? !!postId : /^https?:\/\//.test(url.trim());
-
-  return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-      <div className="flex gap-2">
-        <button className={`pill ${mode === "link" ? "!text-mcz-gold" : ""}`} onClick={() => setMode("link")}>
-          <Link2 size={11} className="inline" /> Outside link
-        </button>
-        <button className={`pill ${mode === "post" ? "!text-mcz-cyan" : ""}`} onClick={() => setMode("post")}>
-          <Music size={11} className="inline" /> One of my posts
-        </button>
-      </div>
-
-      {mode === "link" ? (
-        <>
-          <input className="neon-input !py-2 text-xs" placeholder="https://open.spotify.com/track/…"
-                 value={url} onChange={(e) => setUrl(e.target.value)} />
-          <input className="neon-input !py-2 text-xs" placeholder="Track name (optional)"
-                 value={title} onChange={(e) => setTitle(e.target.value)} />
-          <p className="text-[10px] text-white/30">
-            Spotify, YouTube, Apple Music, SoundCloud, Bandcamp, TIDAL, Audius and the rest —
-            paste any of them. Clicks count toward your reach the same as a ProfileZ link.
-          </p>
-        </>
-      ) : (
-        <select aria-label="Post to add" className="neon-input !py-2 text-xs" value={postId} onChange={(e) => setPostId(e.target.value)}>
-          <option value="">Pick a post…</option>
-          {posts.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-        </select>
-      )}
-
-      <button className="neon-btn-primary !w-auto px-4" onClick={add} disabled={!ready || busy}>
-        {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add to the set
-      </button>
-      {msg && <p className="text-[11px] text-mcz-ember">{msg}</p>}
-    </div>
-  );
-}
+const BASE = "/api/economy/playlistz/";
+const fileId = (url) => Number((String(url).match(/\/media\/(\d+)\//) || [])[1]);
 
 function Collaborators({ pl, onChanged }) {
   const [name, setName] = useState("");
@@ -256,178 +106,132 @@ function Collaborators({ pl, onChanged }) {
   );
 }
 
-function Detail({ id, onBack, onChanged }) {
+function Detail({ id, onBack, onOpen }) {
   const [pl, setPl] = useState(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState(false);
-  // Title and description, edited in place by the owner. The description cap is
-  // the server's (tier char limit via useCharLimit). The title has no limit the
+  // The description cap is the server's (tier char limit via useCharLimit). The title has no limit the
   // server serves, so none is typed here: what the server kept is reported.
   const cl = useCharLimit();
-  const [editingMeta, setEditingMeta] = useState(false);
-  const [metaDraft, setMetaDraft] = useState({ title: "", description: "" });
-  const [metaMsg, setMetaMsg] = useState("");
-  const [metaBusy, setMetaBusy] = useState(false);
+  const [draft, setDraft] = useState(null);          // {title, description} while it is being edited
+  const cover = useRef(null);
+  const load = useCallback(() => api(`${BASE}${id}/`).then((d) => { setPl(d); setLoadErr(""); })
+    .catch((e) => setLoadErr(e.message || "That playlist didn't load.")), [id]);
+  useEffect(() => { load(); }, [load]);
+  // Land on the playlist, not on the account strip above it: on a phone Play was a screen further down.
+  const top = useRef(null), ready = !!pl;
+  useEffect(() => { if (ready) top.current?.scrollIntoView({ block: "start" }); }, [ready]);
 
-  const [loadErr, setLoadErr] = useState("");
-  const load = () => api(`/api/economy/playlistz/${id}/`).then((d) => { setPl(d); setLoadErr(""); })
-    .catch((e) => setLoadErr(e.message || "That playlist didn't load."));
-  useEffect(() => { load(); }, [id]);
-  // Before the loading return: a hook must run on every render. `moveTo` is read when
-  // a drag ends, by which time the list has loaded.
-  const dnd = useDragReorder("playlist", (from, to) => moveTo(from, to));
+  if (!pl) return (
+    <div className="space-y-3">
+      <button className="re-btn !w-auto px-3 text-xs" onClick={onBack}><ArrowLeft size={13} /> All playlists</button>
+      <LoadGate error={loadErr} what="the playlist" onRetry={() => { setLoadErr(""); load(); }} />
+    </div>
+  );
 
-  if (!pl) return <LoadGate error={loadErr} what="the playlist" onRetry={() => { setLoadErr(""); load(); }} />;
-
-  const items = asList(pl.items);
-
-  function startMetaEdit() {
-    setMetaDraft({ title: pl.title || "", description: pl.description || "" });
-    setMetaMsg("");
-    setEditingMeta(true);
+  // A refused write says why, in the server's own sentence, and what is on screen goes back to what the server holds.
+  async function act(name, fn) {
+    setBusy(name); setMsg("");
+    try { return (await fn()) ?? true; } catch (e) { setMsg(e.message || "That didn't go through."); return false; }
+    finally { setBusy(""); }
   }
+  const patch = (body, name = "save") => act(name, async () => { const d = await api(`${BASE}${id}/`, { method: "PATCH", body }); setPl(d); return d; });
 
   async function saveMeta() {
-    const r = playlistEditPayload(metaDraft, { title: pl.title, description: pl.description || "" });
-    if (r.error) return setMetaMsg(r.error);
-    if (!Object.keys(r.body).length) return setEditingMeta(false);
-    setMetaBusy(true); setMetaMsg("");
-    try {
-      const saved = await api(`/api/economy/playlistz/${id}/`, { method: "PATCH", body: r.body });
-      // The server answers 200 with what it kept — a title it cut is reported
-      // from that, not from what was typed.
-      const note = titleKeptNote(metaDraft.title, saved?.title);
-      setEditingMeta(false);
-      if (note) setMetaMsg(note);
-      await load(); onChanged?.();
-    } catch (e) {
-      // The server's own sentence, unreworded (e.g. the description's char limit).
-      setMetaMsg(e.message || "Couldn't save those changes.");
-    } finally { setMetaBusy(false); }
+    const r = playlistEditPayload(draft, { title: pl.title, description: pl.description || "" });
+    if (r.error) return setMsg(r.error);
+    if (!Object.keys(r.body).length) return setDraft(null);
+    const saved = await patch(r.body);
+    // The server answers 200 with what it kept — a title it cut is reported from that, not from what was typed.
+    if (saved) { setMsg(titleKeptNote(draft.title, saved.title) || ""); setDraft(null); }
+    return undefined;
   }
-
-  // One path for the arrows and the drag. A refused reorder says so: it used to be
-  // swallowed, and the reload quietly put the old order back.
-  async function moveTo(from, to) {
-    if (to < 0 || to >= items.length || from === to) return;
-    const next = moveItem(items, from, to);
+  async function move(next) {
     setPl({ ...pl, items: next.map((it, i) => ({ ...it, position: i + 1 })) });
-    try {
-      await api(`/api/economy/playlistz/${id}/reorder/`, {
-        method: "POST", body: { order: next.map((i) => i.id) },
-      });
-      setMetaMsg("");
-    } catch (e) { setMetaMsg(e.message || "Couldn't save that order."); }
-    load();
+    if (!await act("order", async () => setPl(await api(`${BASE}${id}/reorder/`, { method: "POST", body: { order: next.map((i) => i.id) } })))) load();
   }
-  const move = (index, delta) => moveTo(index, index + delta);
+  const takeOut = async (it) => { await act("out", () => api(`${BASE}${id}/items/${it.id}/`, { method: "DELETE" })); load(); };
+  const name = async (it, d) => { const ok = await act("name", () => api(`${BASE}${id}/items/${it.id}/`, { method: "PATCH", body: d })); if (ok) await load(); return ok; };
+  const keep = () => act("keep", async () => { const r = await api(`${BASE}${id}/save/`, { method: "POST", body: { saved: !pl.saved } }); setPl({ ...pl, saved: r.saved, kept: r.kept }); });
+  const copy = () => act("copy", async () => {
+    const r = await api(`${BASE}${id}/copy/`, { method: "POST" });
+    onOpen(r.id, `Your own copy, only you can see it. ${r.left_out ? `${r.left_out} left out: their authors keep them out of other people's playlists, or they're gone.` : ""}`.trim());
+  });
+  const pickCover = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) act("cover", async () => { const up = await uploadBlob(f, "image"); setPl(await api(`${BASE}${id}/`, { method: "PATCH", body: { cover_upload_id: fileId(up.url) } })); });
+  };
+  const remove = async () => {
+    if (!window.confirm(`Delete “${pl.title}”? The tracks themselves stay where they are. Its link, ratings and comments stop working, and this can't be undone.`)) return;
+    if (await act("delete", () => api(`${BASE}${id}/`, { method: "DELETE" }))) onBack(`“${pl.title}” is deleted.`);
+  };
+  const share = () => navigator.clipboard?.writeText(`${window.location.origin}/pl/${id}`)
+    .then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => setMsg(`Copy it by hand: ${window.location.origin}/pl/${id}`));
 
-  // A refused write says why. These used to swallow the error and reload, so a
-  // failure looked like a press that did nothing.
-  async function remove(itemId) {
-    try {
-      await api(`/api/economy/playlistz/${id}/items/${itemId}/`, { method: "DELETE" });
-      setMetaMsg("");
-    } catch (e) { setMetaMsg(e.message || "Couldn't remove that track."); }
-    load(); onChanged?.();
-  }
-
-  async function setVisibility(v) {
-    try {
-      await api(`/api/economy/playlistz/${id}/`, { method: "PATCH", body: { visibility: v } });
-      setMetaMsg("");
-    } catch (e) { setMetaMsg(e.message || "Couldn't change who can see it."); }
-    load(); onChanged?.();
-  }
-
-  function share() {
-    const url = `${window.location.origin}/pl/${id}`;
-    navigator.clipboard?.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }, () => {});
-  }
-
+  const facts = [tracksLine(pl.count), keptLine(pl.kept), pl.rating != null && `${pl.rating}/10`].filter(Boolean).join(" · ");
   return (
-    <div className="space-y-4">
-      <button className="re-btn !w-auto px-3 text-xs" onClick={onBack}>← All playlists</button>
+    <div ref={top} className="scroll-mt-32 space-y-5" data-tour="playlistz-open">
+      <button className="re-btn !w-auto px-3 text-xs" onClick={() => onBack()}><ArrowLeft size={13} /> All playlists</button>
 
-      {pl.mine && editingMeta ? (
-        <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/20 p-3">
-          <input className="neon-input" aria-label="Playlist title" value={metaDraft.title}
-                 onChange={(e) => setMetaDraft({ ...metaDraft, title: e.target.value })} />
-          <textarea rows={3} aria-label="Playlist description"
-                    className="w-full resize-none rounded-lg border border-white/[0.08] bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mcz-ember/60"
-                    maxLength={cl.unlimited ? undefined : cl.limit} value={metaDraft.description}
-                    onChange={(e) => setMetaDraft({ ...metaDraft, description: cl.clamp(e.target.value) })} />
-          <CharLimit cl={cl} value={metaDraft.description} />
-          <div className="flex flex-wrap items-center gap-2">
-            <button className="re-btn !w-auto px-4 text-[12px]" onClick={saveMeta} disabled={metaBusy}>
-              {metaBusy ? <Loader2 className="animate-spin" size={13} /> : null} Save changes
-              <span className="ml-1 text-emerald-300">Free</span>
-            </button>
-            <button className="pill text-[11px]" onClick={() => { setEditingMeta(false); setMetaMsg(""); }}>Cancel</button>
-          </div>
-          {metaMsg && <p className="text-[11px] text-mcz-ember">{metaMsg}</p>}
-        </div>
-      ) : (
-        <div>
-          <h3 className="font-display text-lg font-extrabold">{pl.title}</h3>
-          <p className="text-[11px] text-white/55">
-            by <button className="hover:underline" onClick={() => openMember(pl.owner)}>@{pl.owner}</button>
-            {" · "}{pl.post_count} from Music ConnectZ · {pl.link_count} outside
-            {pl.collaborators?.length > 0 && <> · {pl.collaborators.length} collaborator{pl.collaborators.length === 1 ? "" : "s"}</>}
-            {pl.rating != null && <> · <span className="text-mcz-ember">{pl.rating}/10</span></>}
-          </p>
-          {pl.description && <p className="mt-1 text-[12px] text-white/60">{pl.description}</p>}
-          {pl.mine && (
-            <button className="mt-1 text-[11px] text-white/55 hover:text-mcz-cyan" onClick={startMetaEdit}>
-              Edit title &amp; description · Free
-            </button>
+      <div className="flex flex-wrap items-start gap-4">
+        <PlaylistCover pl={pl} className="h-28 w-28 !rounded-2xl" />
+        <div className="min-w-[12rem] flex-1 space-y-1">
+          <h3 className="break-words font-display text-2xl font-extrabold text-white">{pl.title}</h3>
+          <p className="text-sm text-white/65">by <button className="hover:underline" onClick={() => openMember(pl.owner)}>@{pl.owner}</button> · {facts}</p>
+          {pl.description && <p className="whitespace-pre-wrap break-words text-sm text-white/75">{pl.description}</p>}
+          {pl.mine && !draft && (
+            <p className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[12px]">
+              <button className="re-link" onClick={() => setDraft({ title: pl.title || "", description: pl.description || "" })}>Edit name and words</button>
+              <button className="re-link inline-flex items-center gap-1" disabled={busy === "cover"} title="It goes to your FileZ and counts toward your storage" onClick={() => cover.current?.click()}>
+                {busy === "cover" ? <Loader2 size={12} className="animate-spin" /> : <ImagePlus size={12} />} {pl.cover_url ? "Change cover" : "Add a cover"}</button>
+              {pl.cover_url && <button className="re-link" onClick={() => patch({ cover_upload_id: null })}>Take cover off</button>}
+              <button className="text-mcz-ember hover:underline" onClick={remove} disabled={busy === "delete"}>Delete playlist</button>
+              <input ref={cover} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label="Cover picture" onChange={pickCover} />
+            </p>
           )}
-          {metaMsg && <p className="mt-1 text-[11px] text-mcz-cyan">{metaMsg}</p>}
+        </div>
+      </div>
+
+      {draft && (
+        <div className="re-card space-y-2">
+          <input className="neon-input" aria-label="Playlist title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+          <textarea rows={3} aria-label="Playlist description" placeholder="What's it for?"
+                    className="w-full resize-none rounded-lg border border-white/[0.08] bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mcz-ember/60"
+                    maxLength={cl.unlimited ? undefined : cl.limit} value={draft.description}
+                    onChange={(e) => setDraft({ ...draft, description: cl.clamp(e.target.value) })} />
+          <CharLimit cl={cl} value={draft.description} />
+          <div className="flex flex-wrap items-center gap-3">
+            <button className="re-btn !w-auto px-4 text-sm" onClick={saveMeta} disabled={!!busy}>{busy === "save" && <Loader2 className="animate-spin" size={13} />} Save · free</button>
+            <button className="re-link text-sm" onClick={() => { setDraft(null); setMsg(""); }}>Cancel</button>
+          </div>
         </div>
       )}
 
-      {pl.mine && (
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Who can open this playlist" className="neon-input !w-auto !py-1.5 text-[11px]" value={pl.visibility}
-                  onChange={(e) => setVisibility(e.target.value)}>
+      {pl.count > 0 && <PlayAll pl={pl} />}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {!pl.mine && (
+          <button className={`re-btn !w-auto px-4 text-sm ${pl.saved ? "!border-mcz-ember" : ""}`} aria-pressed={!!pl.saved} title="Free. Only you see what you keep." onClick={keep} disabled={busy === "keep"}>
+            {pl.saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />} {pl.saved ? "Kept" : "Keep"}</button>
+        )}
+        <button className="re-btn !w-auto px-4 text-sm" title="Free. A private copy of your own to change." onClick={copy} disabled={busy === "copy" || !pl.count}><CopyPlus size={15} /> {pl.mine ? "Duplicate" : "Make my own copy"}</button>
+        {pl.visibility === "public" && <button className="re-btn !w-auto px-4 text-sm" onClick={share}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Link copied" : "Copy link"}</button>}
+        {pl.mine && (
+          <select aria-label="Who can open this playlist" data-nomemo="true" className="neon-input !w-auto min-w-0 max-w-full !py-2 text-sm" value={pl.visibility} onChange={(e) => patch({ visibility: e.target.value })}>
             {VISIBILITIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
-          <span className="text-[11px] text-white/55">
-            {{
-              public: "Anyone with the link can open it.",
-              restricted: "Any signed-in member can open it.",
-              private: "Only you and the collaborators you invited can open it.",
-            }[pl.visibility] || ""}
-          </span>
-          {pl.visibility === "public" && (
-            <button className="re-btn !w-auto px-3 text-xs" onClick={share}>
-              {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Link copied" : "Copy share link"}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
+      {msg && <p role="status" className="text-sm text-mcz-gold">{msg}</p>}
 
-      {pl.visibility !== "private" && <SocialBar item={`playlist:${pl.id}`} canRate={!pl.mine} compact />}
-
-      {items.length === 0 ? (
-        <p className="text-[12px] text-white/55">Nothing in the set yet.</p>
-      ) : (
-        <ol className="space-y-1.5">
-          {items.map((it, i) => (
-            <Row key={it.id} item={it} canReorder={pl.can_reorder}
-                 dragRow={pl.can_reorder ? dnd.row(i) : {}} dragGrip={dnd.grip(i)} dragClass={dnd.rowClass(i)}
-                 shared={pl.collaborators?.length > 0}
-                 onUp={() => move(i, -1)} onDown={() => move(i, 1)} onRemove={() => remove(it.id)} />
-          ))}
-        </ol>
-      )}
-
-      <Collaborators pl={pl} onChanged={() => { load(); onChanged?.(); }} />
-
+      <PlaylistTracks pl={pl} onMove={move} onRemove={takeOut} onName={name} />
       {/* can_add, not `mine` — a collaborator contributes to a list they don't own. */}
-      {pl.can_add && <AddTrack playlistId={id} onAdded={() => { load(); onChanged?.(); }} />}
+      {pl.can_add && <PlaylistAdd pl={pl} onAdded={load} />}
+      {pl.visibility !== "private" && <SocialBar item={`playlist:${pl.id}`} canRate={!pl.mine} compact />}
+      <Collaborators pl={pl} onChanged={load} />
     </div>
   );
 }
@@ -491,7 +295,7 @@ function Appearances({ onOpen }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] text-white/85">{r.post}</span>
             <span className="block truncate text-[10px] text-white/50">
-              in “{r.playlist}” by <button className="hover:underline" onClick={() => openMember(r.owner)}>@{r.owner}</button>
+              in <button className="hover:underline" onClick={() => onOpen(r.playlist_id)}>“{r.playlist}”</button> by <button className="hover:underline" onClick={() => openMember(r.owner)}>@{r.owner}</button>
               {r.added_by && r.added_by !== r.owner && (
                 <> · added by <button className="hover:underline" onClick={() => openMember(r.added_by)}>@{r.added_by}</button></>
               )}
@@ -521,166 +325,181 @@ function Appearances({ onOpen }) {
   );
 }
 
-/** A post handed over from PostZ, waiting for a set to go into.
- *
- * The old way round was: remember the post, come here, open a playlist, find
- * it again in a dropdown of everything you have ever posted. The post travels
- * now, so the only question left is which set — and that is the only control
- * this shows.
- */
-function PendingPost({ lists, onAdded, onDrop }) {
-  const [post, setPost] = useState(null);
+/** A post handed over from another app, waiting for a playlist to go into. */
+function PendingPost({ post, lists, onAdded, onDrop }) {
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [twice, setTwice] = useState(false);
 
-  useEffect(() => onHandoff("playlistz", (h) => {
-    if (h?.kind === "post" && h.post_id) { setPost(h); setMsg(""); }
-  }), []);
-
-  const mine = asList(lists).filter((l) => l.can_add !== false);
-  if (!post) return null;
-
-  async function add() {
-    if (!pick) return;
-    setBusy(true); setMsg("");
+  async function add(again = false) {
+    setBusy(true); setMsg(""); setTwice(false);
     try {
-      await api(`/api/economy/playlistz/${pick}/items/`,
-                { method: "POST", body: { kind: "post", post_id: post.post_id } });
-      setPost(null); setPick("");
-      onAdded?.(Number(pick));
+      let to = pick;
+      if (pick === "new") to = (await api(BASE, { method: "POST", body: { title: post.title || "My playlist", visibility: "private" } })).id;
+      setPick(String(to));
+      await api(`${BASE}${to}/items/`, { method: "POST", body: { kind: "post", post_id: post.post_id, ...(again ? { again } : {}) } });
+      onAdded(Number(to));
     } catch (e) {
       // The real error, never a cheerful lie — a set that silently didn't take
       // the track is the worst bug class in this app.
-      setMsg(e.message || "That set wouldn't take it.");
+      setMsg(e.message || "That playlist wouldn't take it."); setTwice(!!e.data?.duplicate);
     } finally { setBusy(false); }
   }
 
   return (
     <div className="re-card space-y-2 border-mcz-gold/30" data-tour="playlistz-add">
-      <p className="text-[11px] uppercase tracking-widest text-mcz-gold/90">🎧 From PostZ</p>
-      <p className="text-[13px] font-semibold text-white">{post.title}</p>
-      <p className="text-[11px] text-white/60">
-        by <button className="hover:underline" onClick={() => openMember(post.author)}>@{post.author}</button>
-        {post.genre ? ` · ${post.genre}` : ""}
-      </p>
-      {mine.length === 0 ? (
-        <p className="text-[12px] text-white/60">
-          Name a playlist below first, then this drops straight into it.
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Playlist" className="neon-input !w-auto !py-2 text-xs" value={pick}
-                  onChange={(e) => setPick(e.target.value)}>
-            <option value="">Which set?</option>
-            {mine.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
-          </select>
-          <button className="neon-btn-primary !w-auto px-4" onClick={add} disabled={!pick || busy}>
-            {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
-            {" "}Add it <span className="text-emerald-300">Free</span>
+      <p className="text-xs uppercase tracking-widest text-mcz-gold/90">🎧 Add this to a playlist</p>
+      <p className="text-sm font-semibold text-white">{post.title}</p>
+      {post.author && <p className="text-xs text-white/60">by <button className="hover:underline" onClick={() => openMember(post.author)}>@{post.author}</button>{post.genre ? ` · ${post.genre}` : ""}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="Playlist" className="neon-input !w-auto min-w-0 max-w-full !py-2 text-sm" value={pick} onChange={(e) => setPick(e.target.value)}>
+          <option value="">Which playlist?</option>
+          {asList(lists).filter((l) => l.can_add).map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
+          <option value="new">＋ A new one</option>
+        </select>
+        <button className="neon-btn-primary !w-auto px-4" onClick={() => add()} disabled={!pick || busy}>
+          {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add it <span className="text-emerald-300">Free</span>
+        </button>
+        <button className="re-link text-xs" onClick={onDrop}>Not now</button>
+      </div>
+      {msg && <p role="status" className="text-xs text-mcz-gold">{msg} {twice && <button className="re-link" onClick={() => add(true)}>Add it again</button>}</p>}
+    </div>
+  );
+}
+
+function Lists({ lists, onOpen }) {
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {lists.map((pl) => (
+        <li key={pl.id}>
+          <button className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left hover:border-mcz-ember/40" onClick={() => onOpen(pl.id)}>
+            <PlaylistCover pl={pl} className="h-14 w-14" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-white/90">{pl.title}</span>
+              <span className="block truncate text-xs text-white/60">
+                {[!pl.mine && `@${pl.owner}`, tracksLine(pl.count), pl.rating != null && `${pl.rating}/10`, keptLine(pl.kept)].filter(Boolean).join(" · ")}
+              </span>
+              <span className="block truncate text-xs text-white/50">
+                {[pl.visibility === "private" ? "Private" : pl.visibility === "restricted" ? "Members only" : "", !pl.mine && pl.can_add && "you can add",
+                  pl.collaborators?.length > 0 && `shared with ${pl.collaborators.length}`].filter(Boolean).join(" · ")}
+              </span>
+            </span>
           </button>
-          <button className="re-link text-[11px]" onClick={() => { setPost(null); onDrop?.(); }}>
-            Not now
-          </button>
-        </div>
-      )}
-      {msg && <p className="text-[11px] text-mcz-ember">{msg}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Find({ onOpen }) {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("new");
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ask = (offset = 0) => api(`${BASE}?feed=find&sort=${sort}&offset=${offset}&q=${encodeURIComponent(q.trim())}`);
+  useEffect(() => {
+    let live = true;
+    const wait = setTimeout(() => ask().then((r) => { if (live) { setD(r); setErr(""); } }).catch((e) => live && setErr(e.message)), 300);
+    return () => { live = false; clearTimeout(wait); };
+  }, [q, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  const more = async () => {
+    setBusy(true);
+    try {
+      const r = await ask(d.next), seen = new Set(d.playlists.map((p) => p.id));
+      setD({ ...r, playlists: [...d.playlists, ...asList(r.playlists).filter((p) => !seen.has(p.id))] });
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-3">
+      <label className="relative block">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+        <input className="neon-input !py-2.5 !pl-9 text-sm" aria-label="Search playlists" placeholder="A playlist, a song in it, or @someone" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-1.5">{SORTS.map(([k, label]) => <button key={k} type="button" aria-pressed={sort === k} className={`pill !py-1.5 ${sort === k ? "!border-mcz-cyan !text-white" : ""}`} onClick={() => setSort(k)}>{label}</button>)}</div>
+      {err && <p role="alert" className="text-sm text-mcz-gold">{err}</p>}
+      {!d ? !err && <p className="flex items-center gap-2 text-white/60"><Loader2 className="animate-spin" size={16} /> Looking…</p>
+        : asList(d.playlists).length ? <Lists lists={d.playlists} onOpen={onOpen} />
+        : <p className="text-sm text-white/60">{q.trim() ? "Nothing matches that." : "Nobody else has shared a playlist with tracks in it yet."}</p>}
+      {d?.next != null && <button className="re-btn !w-auto px-5" onClick={more} disabled={busy}>{busy && <Loader2 size={14} className="animate-spin" />} Show more</button>}
     </div>
   );
 }
 
 export default function PlaylistZ() {
-  const [lists, setLists] = useState(null);
-  const [open, setOpen] = useState(null);
-  const [view, setView] = useState("lists");
+  const [view, setView] = useState("mine");
+  const [lists, setLists] = useState({});           // {mine, saved}
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
   const [title, setTitle] = useState("");
+  const [who, setWho] = useState("public");
   const [busy, setBusy] = useState(false);
+  const [post, setPost] = useState(null);
+  // The address is the playlist's while it is open, so it can be copied and Back in the browser leaves it.
+  // Beside another app (PaneZ) the address is that app's, and is left alone.
+  const at = useLocation(), navigate = useNavigate();
+  const home = () => window.location.pathname === "/playlist";
+  const [open, setOpen] = useState(() => (home() ? openFrom(window.location.search) : null));
+  useEffect(() => { if (home()) setOpen(openFrom(at.search)); }, [at.search]);
+  const show = (id, note = "") => { setMsg(note); setOpen(id); if (home()) navigate(`/playlist?pl=${id}`); };
+  const close = (note = "") => { setMsg(typeof note === "string" ? note : ""); setOpen(null); if (home() && window.location.search) navigate("/playlist"); };
 
-  const load = () => api("/api/economy/playlistz/")
-    .then((d) => setLists(asList(d?.playlists)))
-    .catch(() => setLists([]));
-  useEffect(() => { load(); }, []);
+  const load = useCallback((feed) => api(`${BASE}?feed=${feed}`).then((d) => { setLists((l) => ({ ...l, [feed]: asList(d?.playlists) })); setErr(""); })
+    .catch((e) => setErr(e.message || "Your playlists didn't load.")), []);
+  useEffect(() => { if (!open && (view === "mine" || view === "saved")) load(view); }, [view, open, load]);
+  // A post to put in one, or a playlist to open (a notice, the player, a pasted link).
+  useEffect(() => onHandoff("playlistz", (h) => {
+    if (h?.playlist) { setOpen(h.playlist); setTimeout(() => show(h.playlist), 0); }       // after the jump here has put its own address up
+    else if (h?.kind === "post" && h.post_id) { setPost(h); close(); setView("mine"); load("mine"); }
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create() {
-    if (!title.trim()) return;
-    setBusy(true);
-    try {
-      const pl = await api("/api/economy/playlistz/", { method: "POST", body: { title: title.trim() } });
-      setTitle("");
-      await load();
-      setOpen(pl.id);
-    } catch { /* the message surfaces on the next load */ }
+    if (!title.trim() || busy) return;
+    setBusy(true); setErr("");
+    try { const pl = await api(BASE, { method: "POST", body: { title: title.trim(), visibility: who } }); setTitle(""); show(pl.id); }
+    catch (e) { setErr(e.message || "That playlist wasn't made."); }
     finally { setBusy(false); }
   }
 
+  const list = lists[view];
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
         <IconImg icon="playlistz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
-        <div>
+        <div className="min-w-0">
           <h2 className="sr-only">PlaylistZ</h2>
-          <p className="text-xs text-white/60">
-            Your posts and your Spotify, YouTube, SoundCloud and Bandcamp links — one running order.
-          </p>
+          <p className="text-sm text-white/70">Songs from here, Spotify, YouTube and SoundCloud in one list that plays. Free.</p>
         </div>
       </header>
+      {msg && <p role="status" className="text-sm text-mcz-gold">{msg}</p>}
 
-      {!open && (
-        <div className="flex gap-2">
-          <button className={`pill ${view === "lists" ? "!text-mcz-ember" : ""}`} onClick={() => setView("lists")}>
-            Playlists
-          </button>
-          <button className={`pill ${view === "appearances" ? "!text-mcz-ember" : ""}`} onClick={() => setView("appearances")}>
-            My work in other sets
-          </button>
-        </div>
-      )}
-
-      {/* Above the lists, not inside one: the post is here to be placed, and
-          the placing is the first thing to do. */}
-      {!open && <PendingPost lists={lists} onAdded={(id) => { load(); setOpen(id); }} />}
-
-      {open ? (
-        <Detail id={open} onBack={() => { setOpen(null); load(); }} onChanged={load} />
-      ) : view === "appearances" ? (
-        <Appearances onOpen={setOpen} />
-      ) : (
+      {open ? <Detail key={open} id={open} onBack={close} onOpen={show} /> : (
         <>
-          <div className="re-card flex flex-wrap items-center gap-2">
-            <input className="neon-input !w-auto flex-1 !py-2 text-xs" placeholder="Name a new playlist"
-                   value={title} onChange={(e) => setTitle(e.target.value)}
-                   onKeyDown={(e) => e.key === "Enter" && create()} />
-            <button className="neon-btn-primary !w-auto px-4" onClick={create} disabled={busy || !title.trim()}>
-              {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Create
-            </button>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Playlists">
+            {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`pill !px-3.5 !py-1.5 !text-[13px] ${view === k ? "!border-mcz-ember !text-white" : ""}`} onClick={() => { setView(k); setMsg(""); }}>{label}</button>)}
           </div>
+          {err && <p role="alert" className="text-sm text-mcz-gold">{err}</p>}
+          {post && <PendingPost key={post.post_id} post={post} lists={lists.mine} onAdded={(id) => { setPost(null); show(id, "Added."); }} onDrop={() => setPost(null)} />}
 
-          {lists === null ? (
-            <p className="flex items-center gap-2 text-white/50"><Loader2 className="animate-spin" size={16} /> Loading…</p>
-          ) : lists.length === 0 ? (
-            <p className="text-[12px] text-white/55">No playlists yet. Name one above and start dropping tracks in.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {lists.map((pl) => (
-                <li key={pl.id}>
-                  <button
-                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-left hover:border-mcz-ember/40"
-                    onClick={() => setOpen(pl.id)}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] text-white/85">{pl.title}</span>
-                      <span className="block text-[10px] text-white/50">
-                        @{pl.owner} · {pl.count} track{pl.count === 1 ? "" : "s"}
-                        {pl.collaborators?.length > 0 && <> · shared with {pl.collaborators.length}</>}
-                        {!pl.mine && pl.can_add && <span className="text-mcz-cyan"> · you can add</span>}
-                        {pl.rating != null && <span className="text-mcz-ember"> · {pl.rating}/10</span>}
-                      </span>
-                    </span>
-                    <span className="pill !px-2 !py-0.5 !text-[10px]">{pl.visibility}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {view === "find" ? <Find onOpen={show} /> : view === "appearances" ? <Appearances onOpen={show} /> : (
+            <>
+              {view === "mine" && (
+                <div className="re-card flex flex-wrap items-center gap-2" data-tour="playlistz-new">
+                  <input className="neon-input flex-1 !py-2.5 text-sm" aria-label="Name a new playlist" placeholder="Name a new playlist" value={title}
+                         onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} />
+                  <select aria-label="Who can open the new playlist" data-nomemo="true" className="neon-input !w-auto min-w-0 max-w-full !py-2.5 text-sm" value={who} onChange={(e) => setWho(e.target.value)}>
+                    {VISIBILITIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                  </select>
+                  <button className="neon-btn-primary !w-auto px-5" onClick={create} disabled={busy || !title.trim()}>{busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Make it · free</button>
+                </div>
+              )}
+              {!list ? !err && <p className="flex items-center gap-2 text-white/60"><Loader2 className="animate-spin" size={16} /> Loading…</p>
+                : list.length ? <Lists lists={list} onOpen={show} />
+                : <p className="text-sm text-white/65">{view === "mine" ? "No playlists yet. Name one above and start dropping tracks in." : "Nothing kept yet."}{" "}
+                    <button className="re-link" onClick={() => setView("find")}>See what others made</button></p>}
+            </>
           )}
         </>
       )}

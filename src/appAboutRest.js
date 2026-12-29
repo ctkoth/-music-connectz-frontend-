@@ -126,8 +126,8 @@ export const ABOUT_REST = {
   // ---- Put your work out, and get paid
   playlistz: {
     does: "One running order that mixes what is on Music ConnectZ with what is on Spotify, YouTube, SoundCloud or Bandcamp, so your set is a single list instead of a pick-one-platform link.",
-    gets: "A shareable playlist where posts here open the post and outside tracks open the distributor.",
-    cost: PRICE_ON_BUTTON,
+    gets: "A playlist that plays: next, shuffle and repeat, and a link that plays for anybody.",
+    cost: "Free.",
     next: ["postz", "distributez", "profilez"],
   },
   distributez: {
