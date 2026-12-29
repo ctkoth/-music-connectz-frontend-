@@ -7,7 +7,13 @@ export const DRAWN_SKILLS = new Set([
   "alternative_rap", "boom_bap", "chopper", "cloud_rap", "club_rap", "conscious_rap", "crunk", "pop_rap", "trap",
   "beatmatching", "harmonic_mixing", "scratching", "beat_juggling", "crate_digging", "crowd_reading", "live_remixes", "deejay_hosting",
   "hip_hop", "ballet", "contemporary", "latin", "street_jazz", "popping", "locking", "dancer.freestyle", "tap",
-  "instagram_reels", "youtube_shorts",
+  "instagram_reels", "youtube_shorts", "tiktok", "selfies",
+  "monologues", "improv", "stage_acting", "screen_acting", "emotional_range",
+  "drama", "comedy", "action", "thriller", "scifi", "fantasy", "horror", "romance", "indie",
+  "frontend", "backend", "audio_dsp", "apis", "devops",
+  "python", "javascript", "java", "csharp", "cpp", "go", "swift",
+  "filming", "cinematography", "camera_operation", "lighting", "audio_capture", "editing", "motion_graphics", "storyboarding", "music_video",
+  "social_optimization", "drone",
 ]);
 /** A skill is stored under its key ("trap") or its label ("Trap 🏚️"); either finds the picture, or null. */
 export function skillArt(personaKey, stored) {
