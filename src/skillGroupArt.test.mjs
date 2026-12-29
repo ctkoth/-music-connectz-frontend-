@@ -21,3 +21,7 @@ test("a skill finds its group", () => {
   assert.equal(groupOfSkill({ A: { x: "X" }, B: { y: "Y" } }, "y"), "B");
   assert.equal(groupOfSkill({ A: { x: "X" } }, "z"), null);
 });
+
+test("every skill group has a picture; a new group has to bring one or this says which is missing", () => {
+  assert.deepEqual([...groups].filter((g) => !DRAWN.has(g)), []);
+});
