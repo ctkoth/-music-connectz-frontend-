@@ -21,7 +21,7 @@ export function SkillWork({ s }) {
   return (
     <ul className="space-y-1 text-[12px]">
       {shown.map((w) => (
-        <li key={w.id} className="flex items-baseline justify-between gap-2">
+        <li key={w.item_key || w.id} className="flex items-baseline justify-between gap-2">
           {/* New tab: this opens over a profile, or beside unsaved edits. */}
           <a href={w.url} target="_blank" rel="noreferrer" className="min-w-0 truncate text-mcz-cyan hover:underline">🎧 {w.title || `Post ${w.id}`}</a>
           <span className="shrink-0 text-white/60"><RatingNumber value={w.rating} size="sm" outOf /> from {w.count}</span>

@@ -6,7 +6,9 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import { ratingTone } from "../rating.js";
-import { emptyPart, payLine, rowsFrom, span, toBody, toggleCredit, creditText } from "../postParts.js";
+import { badTime, emptyPart, payLine, rowsFrom, span, toBody, toggleCredit, toggleSkill } from "../postParts.js";
+import { labelForSkill } from "../personaSkills.js";
+import { PartsCredited } from "./PartScores.jsx";
 
 export default function PostParts({ post }) {
   const [data, setData] = useState(null);
@@ -29,6 +31,8 @@ export default function PostParts({ post }) {
     catch (e) { setErr(e.message || "Couldn't save that rating."); }
   };
   const save = async () => {
+    const bad = badTime(rows);
+    if (bad) { setErr(`"${bad}" isn't a time. Write it like 1:16.`); return; }
     setBusy(true); setErr(""); setNote("");
     try { setData(await api(`/api/economy/postz/${post.id}/parts/`, { method: "PUT", body: toBody(rows) })); setNote("Saved."); setRows(null); await reload(); }
     catch (e) { setErr(e.message || "Couldn't save the parts. Nothing was changed."); }
@@ -47,9 +51,11 @@ export default function PostParts({ post }) {
   const choices = data?.credit_choices || [];
   const editing = data?.can_edit && !data?.locked;
   return (
+    <>
+    <PartsCredited parts={data?.parts || post.parts} author={post.anonymous ? "" : post.author} />
     <details className="mt-2 text-[11px] text-white/60" onToggle={(e) => { if (e.currentTarget.open) load(); }} data-testid="post-parts">
       <summary className="cursor-pointer text-mcz-cyan/80">
-        {n ? `Rate by part · ${n} part${n === 1 ? "" : "s"}` : "Split into parts (pay each person for theirs)"} <span className="text-white/45">· free</span>
+        {n ? `Rate by part · ${n} part${n === 1 ? "" : "s"}` : "Split into parts: credit, rate and pay each person for theirs"} <span className="text-white/45">· free</span>
       </summary>
       <div className="mt-1 space-y-2">
         {busy && <p className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> One moment…</p>}
@@ -63,7 +69,6 @@ export default function PostParts({ post }) {
               <div key={p.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-2">
                 <p className="font-semibold text-white/85">{p.name} <span className="font-normal text-white/45">{span(p)}</span>
                   <span className="ml-1 font-normal text-white/45">· {p.share_pct}% of the track</span></p>
-                <p className="text-white/55">Credited: {creditText(p.credits, post.author)}</p>
                 <p className="text-white/50">{payLine(p)}</p>
                 {p.median != null && <p>Median <b className={`font-semibold ${ratingTone(p.median)}`}>{p.median}/10</b></p>}
                 {data.may_rate ? (
@@ -89,11 +94,11 @@ export default function PostParts({ post }) {
                 {rows.map((r, i) => (
                   <div key={i} className="space-y-1 border-t border-white/10 pt-1.5">
                     <div className="flex flex-wrap gap-1.5">
-                      <input className="neon-input flex-1" placeholder="Verse 1" value={r.name} maxLength={60}
+                      <input className="neon-input flex-1" placeholder="Verse 1, or Drums" value={r.name} maxLength={60}
                              onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                      <input className="neon-input w-20" type="number" min="0" placeholder="start s" value={r.start_s}
+                      <input className="neon-input w-20" inputMode="text" aria-label="Starts at" placeholder="0:20" value={r.start_s}
                              onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, start_s: e.target.value } : x)))} />
-                      <input className="neon-input w-20" type="number" min="0" placeholder="end s" value={r.end_s}
+                      <input className="neon-input w-20" inputMode="text" aria-label="Ends at" placeholder="1:16" value={r.end_s}
                              onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, end_s: e.target.value } : x)))} />
                       <button className="neon-btn-ghost !w-auto px-2 text-[11px]" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
                     </div>
@@ -104,9 +109,24 @@ export default function PostParts({ post }) {
                         </label>
                       ))}
                     </div>
+                    {r.credits.map((u) => {
+                      const offer = data.skill_choices?.[u] || [];
+                      return (
+                        <div key={u} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Skillz @${u} used`}>
+                          <span className="text-white/60">@{u} used:</span>
+                          {offer.length ? offer.map((k) => {
+                            const on = (r.skills?.[u] || []).includes(k);
+                            return (
+                              <button key={k} type="button" aria-pressed={on} onClick={() => setRows(rows.map((x, j) => (j === i ? toggleSkill(x, u, k) : x)))}
+                                      className={`min-h-[32px] rounded-full border px-2.5 ${on ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/15 text-white/65"}`}>{on ? "✓ " : ""}{labelForSkill(k)}</button>
+                            );
+                          }) : <span className="text-white/45">no skillz showing on their profile yet</span>}
+                        </div>
+                      );
+                    })}
                   </div>
                 ))}
-                <p className="text-white/45">Leave the times blank and every part gets an equal share; give every part times and the share follows its length. With nobody ticked, the part is yours.</p>
+                <p className="text-white/45">Leave the times blank and every part gets an equal share; give every part times and the share follows its length. With nobody ticked, the part is yours. A part can be an instrument: leave its times blank. A part's rating goes to the skillz picked on it, apart from the song's own rating.</p>
                 <div className="flex flex-wrap gap-1.5">
                   {rows.length < (data.max_parts || 12) && <button className="neon-btn-ghost !w-auto px-3 py-1 text-[11px]" onClick={() => setRows([...rows, emptyPart(post.author)])}>+ Add a part</button>}
                   <button className="neon-btn-ghost !w-auto px-3 py-1 text-[11px]" disabled={busy || !rows.length} onClick={save}>Save parts <span className="text-white/45">· free</span></button>
@@ -122,5 +142,6 @@ export default function PostParts({ post }) {
         )}
       </div>
     </details>
+    </>
   );
 }

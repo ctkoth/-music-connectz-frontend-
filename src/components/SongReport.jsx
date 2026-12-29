@@ -227,7 +227,7 @@ export default function SongReport({ report: first, trial = false, song }) {
           <p className="text-[13px] leading-relaxed text-white/85"><b className="text-emerald-300">What's working: </b>{part.strength}</p>
         )}
         {part.card ? <FullScores part={part} /> : <Locked part={part} note={report.locked_note} trial={trial} />}
-        {trial
+        {!part.open_in.tab ? null : trial
           ? <Link to={`/try/${part.app_key}`} className={door}>Score this part on its own in {part.label} →</Link>
           : shellHas(part.open_in.tab) && (
             <button type="button" className={door} onClick={() => goToSpot(part.open_in.tab, part.open_in.target)}>

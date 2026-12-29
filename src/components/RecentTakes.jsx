@@ -1,3 +1,4 @@
+import { CoachParts } from "./PartScores.jsx";
 import SocialBar from "./SocialBar.jsx";
 import { genreLabel } from "../genres.js";
 import { Price } from "./Price.jsx";
@@ -186,6 +187,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             </div>
           )}
           {t.report_parts > 0 && <OpenReport appKey={appKey} id={t.id} count={t.report_parts} />}
+          <CoachParts parts={read.parts} />
           {!t.other && <SongMarketing plan={read.marketing}
             onCut={(start) => { handInPlace("songmap", { start, url: t.file?.kept ? t.file.url || "" : "", name: "" }); goToSpot(appKey, `${appKey}-songmap`); }} />}
           <MixTips tips={t.mix_tips} />

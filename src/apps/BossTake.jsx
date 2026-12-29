@@ -26,7 +26,7 @@ import GenreDetect from "../components/GenreDetect.jsx";
 import ShareScoreCard from "../components/ShareScoreCard.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
-import { RatingBreakdown, RatingGrid, RatingStars } from "./../components/Rating.jsx";
+import { RatingBreakdown, RatingStars } from "./../components/Rating.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
 import TakeItFurther from "../components/TakeItFurther.jsx";
 import SendToPost from "../components/SendToPost.jsx";
@@ -61,6 +61,7 @@ import SongReport, { LineupPicker } from "../components/SongReport.jsx";
 import SongMarketing from "../components/SongMarketing.jsx";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
 import { artistsField } from "../songReport.js";
+import { CoachParts } from "../components/PartScores.jsx";
 import { addCustomPart, partsField, partsLine, splitParts, togglePart } from "../coachParts.js";
 import { openInput } from "../inputChoice.js";
 import InputLine from "../components/InputLine.jsx";
@@ -2072,23 +2073,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
           {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} file={blob} />}
-          {result.part?.label && (() => {
-            const { mine, others } = splitParts(result.parts);
-            return (
-              <div className="space-y-2 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3" data-testid="coach-parts">
-                <p className="text-[11px] text-white/70">
-                  The score above is for <b className="text-white">your parts</b>: {result.part.label}. The song has its own score below.
-                </p>
-                {mine.length > 0 && <RatingGrid rows={mine.map((p, i) => ({ key: `m${i}`, label: `${p.label} — yours`, value: p.score }))} />}
-                {others.length > 0 && (
-                  <p className="text-[11px] text-white/55">
-                    The other sections: {others.map((p) => `${p.label} ${p.score}/10`).join(" · ")}
-                  </p>
-                )}
-                {!mine.length && <p className="text-[11px] text-mcz-gold">The coach did not grade your parts one by one this time. The score above still covers them together.</p>}
-              </div>
-            );
-          })()}
+          {result.part?.label && (
+            <div className="space-y-1 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3 text-[11px] text-white/70" data-testid="coach-parts">
+              <p>The score above is for <b className="text-white">your parts</b>: {result.part.label}. The song has its own score below.</p>
+              {!splitParts(result.parts).mine.length && <p className="text-mcz-gold">The coach did not grade your parts one by one this time. The score above still covers them together.</p>}
+            </div>
+          )}
+          <CoachParts parts={result.parts} />
           {/* XP and the coach's badge, side by side. Every figure is the server's (`progress`); an older
               server sends none, and then only the XP this take earned is shown, never a made-up total. */}
           {(result.xp_awarded > 0 || result.progress?.badge || result.progress?.badges) && (

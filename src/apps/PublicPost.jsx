@@ -23,6 +23,7 @@ import { AlertCircle, Flame, Loader2 } from "lucide-react";
 import { api } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { SkillsCredited } from "../components/SkillProof.jsx";
+import { PartsCredited } from "../components/PartScores.jsx";
 import CoachReadCard from "../components/CoachReadCard.jsx";
 import MentionText from "../MentionParser.jsx";
 import { PollView } from "../components/Poll.jsx";
@@ -161,6 +162,7 @@ export default function PublicPost() {
             </p>
           )}
           <SkillsCredited skills={post.skills_used} author={post.author} />
+          <PartsCredited parts={post.parts} author={post.author} />
           <CoachReadCard coach={post.coach} signedIn={signedIn} author={post.author} />
 
           {/* A member gets the controls (a notice about a comment opens here); a visitor gets the way in. */}
