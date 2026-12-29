@@ -62,6 +62,7 @@ import MentionText from "../MentionParser.jsx";
 import MemberName from "../MemberName.jsx";
 import ThoroughMark from "../components/ThoroughMark.jsx";
 import SkillsUsed from "../SkillsUsed.jsx";
+import { SkillsCredited } from "../components/SkillProof.jsx";
 import MediaFields from "../MediaFields.jsx";
 import { hasBlobs, mediaItems, primaryMedia, storageNote, uploadBlob, uploadWork } from "../uploadWork.js";
 import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
@@ -1046,6 +1047,7 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive,
           {post.description && (
             <p className="mt-1 whitespace-pre-wrap text-sm text-white/80"><MentionText text={post.description} onHashtag={onTag} /></p>
           )}
+          <SkillsCredited skills={post.skills_used} author={post.anonymous ? "" : post.author} />
           {post.poll && <div className="mt-3"><PollView poll={post.poll} onVote={votePoll} /></div>}
         </>
       )}

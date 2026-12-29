@@ -10,6 +10,7 @@
 // business from outside it. The server enforces that; this page just renders
 // what it sends.
 import { personaGenreLabel } from "../personaGenres.js";
+import { labelForSkill } from "../personaSkills.js";
 import { useViewTracker } from "../viewz.js";
 import ViewCount from "../components/ViewCount.jsx";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import { api } from "../api.js";
 import { BadgeWear, BadgeWearList } from "../BadgeWear.jsx";
 import MentionText from "../MentionParser.jsx";
 import CopyLink from "../CopyLink.jsx";
+import SkillProof from "../components/SkillProof.jsx";
 import Gallery from "../components/Gallery.jsx";
 import { LOGO } from "../logo.js";
 
@@ -96,7 +98,10 @@ export default function PublicProfile() {
             </p>
           )}
 
-          {p.personas?.map((persona, i) => (
+          <SkillProof skills={p.skill_ratings} inApp={false} />
+
+          {/* With the section above on the page, a persona is listed again only for what that section leaves out. */}
+          {p.personas?.filter((x) => !p.skill_ratings?.length || !x.skills?.length || x.genres?.length || x.roles?.length || x.skills.some((s) => s.genres?.length)).map((persona, i) => (
             <div key={i}>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-white/60">
                 {persona.name || persona.key}
@@ -107,10 +112,11 @@ export default function PublicProfile() {
               {(persona.genres || []).length > 0 && (
                 <p className="mt-0.5 text-[11px] text-white/55">{persona.genres.map(personaGenreLabel).join(", ")}</p>
               )}
+              {/* The skills themselves are above, with their work; these are the ones that name a genre. */}
               <div className="mt-1 flex flex-wrap gap-2">
-                {(persona.skills || []).map((s, j) => (
+                {(persona.skills || []).filter((s) => !p.skill_ratings?.length || s.genres?.length).map((s, j) => (
                   <span key={j} className="pill">
-                    {s.name}
+                    {labelForSkill(s.name)}
                     {(s.genres || []).length > 0 && (
                       <span className="ml-1 text-white/55">in {s.genres.map(personaGenreLabel).join(", ")}</span>
                     )}

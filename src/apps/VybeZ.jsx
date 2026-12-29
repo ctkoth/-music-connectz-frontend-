@@ -26,6 +26,8 @@ import { SignLink } from "../components/Horoscope.jsx";
 import { goToSpot, goToTab } from "../goto.js";
 import { useSubstanceScale } from "../substancez.js";
 import RangeGates from "../RangeGates.jsx";
+import { DistanceChips, RangeSlider } from "../components/RangeControls.jsx";
+import { STEPS, distanceText } from "../rangeSteps.js";
 import { ClassMarks } from "../components/ClassZ.jsx";
 import { gatesQuery } from "../gatesQuery.js";
 import { personaLabel } from "./socialData.js";
@@ -35,8 +37,8 @@ import { memberColor } from "../memberColor.js";
 // the gates live behind "More filters" because a wall of sliders is how a
 // search stops being used. Nothing here is a tier number or a limit — these
 // are the searcher's own choices.
-const AGE_FLOOR = 13;
-const AGE_CEIL = 99;
+// VybeZ is 18 and over.
+const VYBEZ_AGES = STEPS.age.filter((a) => a >= 18);
 
 function Chip({ on, children, ...rest }) {
   return (
@@ -62,7 +64,7 @@ function MemberCard({ m, religionLabel, politicsLabel, languageLabel }) {
           <p className="truncate text-sm font-bold text-white" style={{ color: memberColor(m.tier) || undefined }}>{m.display_name}</p>
           <p className="truncate text-[11px] text-white/60">
             {m.age ? `${m.age}` : ""}
-            {m.distance_km != null ? `${m.age ? " · " : ""}${Math.round(m.distance_km)}km` : ""}
+            {m.distance_km != null ? `${m.age ? " · " : ""}${distanceText(m.distance_km)}` : ""}
           </p>
         </div>
       </div>
@@ -202,7 +204,7 @@ export default function VybeZ() {
     if (ageMin) parts.push(`age_min=${ageMin}`);
     if (ageMax) parts.push(`age_max=${ageMax}`);
     if (maxKm) parts.push(`max_km=${maxKm}`);
-    parts.push(...gatesQuery({ rating: ranges.rating, price: ranges.price, attract: ranges.attract, rank: ranges.rank,
+    parts.push(...gatesQuery({ exp: ranges.exp, skill: ranges.skill, rating: ranges.rating, price: ranges.price, attract: ranges.attract, rank: ranges.rank,
                                thuro: ranges.thuro, sexi: ranges.sexi, thorough: ranges.thorough }));
     if (avoid.length) {
       parts.push(`substances=${avoid.join(",")}`);
@@ -334,33 +336,22 @@ export default function VybeZ() {
                 )}
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="text-[11px] text-white/50">
-                Age from
-                <input type="number" min={AGE_FLOOR} max={AGE_CEIL} value={ageMin}
-                       onChange={(e) => setAgeMin(e.target.value)} className="neon-input !py-2 text-xs" />
-              </label>
-              <label className="text-[11px] text-white/50">
-                Age to
-                <input type="number" min={AGE_FLOOR} max={AGE_CEIL} value={ageMax}
-                       onChange={(e) => setAgeMax(e.target.value)} className="neon-input !py-2 text-xs" />
-              </label>
-              <label className="text-[11px] text-white/50">
-                Within (km)
-                <input type="number" min={1} value={maxKm} disabled={!originShared}
-                       onChange={(e) => setMaxKm(e.target.value)} className="neon-input !py-2 text-xs" />
-                {/* A distance filter with no origin silently matches nobody, so
-                    it says why rather than looking broken. */}
-                {!originShared && (
-                  <span className="mt-1 block text-[10px] text-white/50">
-                    Turn on location sharing to search by distance —{" "}
-                    <button className="re-link" onClick={() => goToSpot("profilez", "visibility")}>ProfileZ</button>
-                  </span>
-                )}
-              </label>
+            <div className="space-y-2">
+              <p className="text-[13px] font-semibold text-white/85">📍 Distance</p>
+              <DistanceChips km={maxKm} disabled={!originShared} onChange={(v) => setMaxKm(v ?? "")} />
+              {/* A distance filter with no origin silently matches nobody, so
+                  it says why rather than looking broken. */}
+              {!originShared && (
+                <span className="block text-[11px] text-white/55">
+                  Turn on location sharing to search by distance —{" "}
+                  <button className="re-link" onClick={() => goToSpot("profilez", "visibility")}>ProfileZ</button>
+                </span>
+              )}
+              <RangeSlider label="🎂 Age" steps={VYBEZ_AGES} value={ageMin || ageMax ? [ageMin || null, ageMax || null] : null}
+                           onChange={(pair) => { setAgeMin(pair?.[0] ?? ""); setAgeMax(pair?.[1] ?? ""); }} />
             </div>
-            <RangeGates keys={["rating", "price", "attract", "rank"]} value={ranges} onChange={setRanges}
-                        title="Your standards — rating, price, attractiveness" />
+            <RangeGates keys={["exp", "skill", "rating", "price", "attract", "rank"]} value={ranges} onChange={setRanges}
+                        title="Your standards — experience, ratings, price" />
           </div>
         )}
       </div>

@@ -160,6 +160,10 @@ export const SKILL_BOOKS = {
     },
   },
   weightlifter: {
+    "Training": {
+      "*": ["starting-strength"], any_training: ["strength-training-anatomy"], bodybuilding: ["the-new-encyclopedia-of-modern-bodybuilding", "bigger-leaner-stronger"],
+      strength_training: ["starting-strength", "practical-programming-for-strength-training"], calisthenics: ["you-are-your-own-gym"], strongman: ["power-to-the-people"],
+    },
     "Coaching": {
       "*": ["starting-strength"], any_coaching: ["the-new-encyclopedia-of-modern-bodybuilding", "strength-training-anatomy"], personal_training: ["bigger-leaner-stronger"], program_design: ["practical-programming-for-strength-training"],
       powerlifting: ["power-to-the-people"], olympic_lifting: ["olympic-weightlifting"], mobility: ["becoming-a-supple-leopard"],

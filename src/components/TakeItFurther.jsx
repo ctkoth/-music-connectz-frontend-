@@ -10,6 +10,7 @@ import { PROMPTZ } from "../resources.js";
 import { Price } from "./Price.jsx";
 import { api } from "../api.js";
 import { confirmText, notMineBody, notMineUrl } from "../notMine.js";
+import { TakeSkills } from "./SkillTagger.jsx";
 import PostTake from "./PostTake.jsx";
 import PostRead from "./PostRead.jsx";
 import { readDoorUsable } from "../readPost.js";
@@ -27,9 +28,11 @@ export default function TakeItFurther({ doors, appKey }) {
   }
   const open = (Array.isArray(doors) ? doors : []).filter((d) => d?.tab && shellHas(d.tab) && (d.kind === "post_read" ? readDoorUsable(d, appKey) : ((d.kind !== "post_take" && d.kind !== "not_mine") || (d.id && appKey))));
   if (!open.length) return null;
+  const take = open.find((d) => d.kind === "not_mine" && Array.isArray(d.skills_used));
   return (
     <section className="space-y-2 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.04] p-3" aria-label="Take it further" data-take-further>
       <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan/80">Take it further</p>
+      {take && mine && <TakeSkills id={take.id} value={take.skills_used} />}
       {open.map((d) => d.kind === "post_read" ? (
         // A read of SOMEBODY ELSE'S track (a reference listen, a Radar read, a linked video): nothing of the member's was
         // recorded, so the post is built from the server's signed snapshot of the read and previewed before it is made.

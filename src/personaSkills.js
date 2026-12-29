@@ -431,6 +431,15 @@ export const PERSONA_SKILLS = {
   // at the lifter's own rates — Gym Space is the room itself, for a host who
   // provides the place rather than the coaching.
   weightlifter: {
+    "Training": {
+      any_training: "Any Training 🔥",
+      bodybuilding: "Bodybuilding 🏆",
+      strength_training: "Strength Training 🦍",
+      calisthenics: "Calisthenics 🤸",
+      strongman: "Strongman 🪨",
+      crossfit: "CrossFit ⏱️",
+      conditioning: "Conditioning ❤️‍🔥",
+    },
     "Coaching": {
       any_coaching: "Any Lift Coaching 🏋️",
       personal_training: "Personal Training 🏋️",
@@ -459,6 +468,30 @@ export function skillsFor(personaKey) {
 export function skillLabel(personaKey, skillKey) {
   return skillsFor(personaKey)[skillKey] || skillKey;
 }
+
+/** "Ableton Live 🎵" → { name: "Ableton Live", emoji: "🎵" }. No emoji on the end → a star. */
+export function splitLabel(label) {
+  const m = /^(.*\S)\s+(\S+)$/u.exec(String(label || ""));
+  return m && /\p{Extended_Pictographic}/u.test(m[2]) ? { name: m[1], emoji: m[2] } : { name: String(label || ""), emoji: "⭐" };
+}
+
+/** One entry per skill. ProfileZ stores a skill under its LABEL ("Trap 🏚️") and PersonaZ under its KEY
+ *  ("trap"), so the same skill could sit on a persona twice, a date on one and a price on the other. The
+ *  two are joined, and the name it was first stored under is kept because ratings are joined on it. */
+export function mergeSkills(personaKey, skills) {
+  const byLabel = new Map();
+  for (const s of skills || []) {
+    if (!s?.name) continue;
+    const label = skillLabel(personaKey, s.name);
+    const had = byLabel.get(label);
+    byLabel.set(label, had ? { ...s, ...had } : s);
+  }
+  return [...byLabel.values()];
+}
+
+/** The member's entry for one skill, whichever name it was stored under. */
+export const findSkill = (personaKey, skills, k) =>
+  (skills || []).find((s) => skillLabel(personaKey, s.name) === skillLabel(personaKey, k));
 
 /** Whole years from a YYYY-MM-DD start date — mirrors the server's _skill_years. */
 // ---- Experience is time SERVED, not time elapsed.

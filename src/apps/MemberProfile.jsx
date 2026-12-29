@@ -7,6 +7,7 @@ import InventoryZ from "../components/InventoryZ.jsx";
 import OwnerPanel from "../components/OwnerPanel.jsx";
 import SuperfanZ from "../components/SuperfanZ.jsx";
 import CoachBest from "../components/CoachBest.jsx";
+import SkillProof from "../components/SkillProof.jsx";
 import SongCredits from "../components/SongCredits.jsx";
 import { useViewTracker } from "../viewz.js";
 import ViewCount from "../components/ViewCount.jsx";
@@ -308,6 +309,8 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
 
             {data.bio && <p className="text-sm leading-relaxed text-white/75"><MentionText text={data.bio} /></p>}
 
+            <SkillProof skills={data.skill_ratings} mine={!!data.mine} />
+
             {/* Spelled out, not just worn. "Ten deals, no dispute" is the
                 reason to work with somebody, and it should not need a hover. */}
             <CoachBest rows={data.coach_best} username={username} />
@@ -338,12 +341,6 @@ export default function MemberProfile({ username, onClose, currentUsername, onEd
                     <Pill key={(p && p.key) || personaName(p) || i}>{personaLabel(p)}</Pill>
                   ))}
                 </div>
-                {(() => {
-                  const skills = data.personas.flatMap((p) => (p?.skills || []).map((k) => k?.name).filter(Boolean));
-                  return skills.length > 0 ? (
-                    <p className="mt-1.5 text-[12px] text-white/70">Skills: {skills.join(", ")}</p>
-                  ) : null;
-                })()}
               </div>
             )}
             {data.overall != null && (

@@ -5,9 +5,10 @@ import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import VoiceCard from "../components/VoiceCard.jsx";
 import { PERSONAS, PERSONA_READ } from "../personaVoice.js";
-import GenreMulti from "../components/GenreMulti.jsx";
-import { PERSONA_SKILLS, labelForSkill, periodsOf, skillDurationShown, rateUnitOf, suggestedRateUnit } from "../personaSkills.js";
-import SkillDateInput from "../components/SkillDateInput.jsx";
+import { forgetMySkills } from "../components/SkillTagger.jsx";
+import { flatSkills } from "../skillsUsed.js";
+import SkillBoard from "../components/SkillBoard.jsx";
+import { PERSONA_SKILLS, labelForSkill, mergeSkills, periodsOf, skillDurationShown, suggestedRateUnit } from "../personaSkills.js";
 import { say, useVoice } from "../voice.js";
 import { onHandoff } from "../handoff.js";
 
@@ -25,46 +26,6 @@ import { onHandoff } from "../handoff.js";
 // It writes through PATCH /api/auth/me/ {personas}, the same writer ProfileZ
 // uses, so the two screens edit one list and cannot disagree.
 
-const today = () => new Date().toISOString().slice(0, 10);
-
-function Skill({ k, have, onToggle, onDate, onPrice, onGenres, personaKey }) {
-  const start = have ? periodsOf(have)[0]?.start || "" : "";
-  const dur = have ? skillDurationShown(have) : null;
-  return (
-    <div className={`flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1 text-xs ${have ? "border-mcz-cyan/40 bg-mcz-cyan/[0.06]" : "border-white/10"}`}>
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-        <input type="checkbox" checked={!!have} onChange={onToggle} />
-        <span className="truncate">{labelForSkill(k)}</span>
-      </label>
-      {have && (
-        <>
-          {/* A full date, or just the year — most members know the year they started and not the day. */}
-          <SkillDateInput start={start} precision={periodsOf(have)[0]?.precision || ""} max={today()}
-            onChange={onDate} label={`Started ${labelForSkill(k)}`}
-            inputClass="neon-input !w-auto !py-0.5 text-[11px]" />
-          <span className="w-24 text-right text-[11px] text-mcz-gold">{dur || "add a start date"}</span>
-          {/* The price and what it is PER, stated together. Studio skills suggest hourly, a finished
-              piece suggests per work; a price already set keeps its own unit. Blank = no price. */}
-          <span className="flex w-full items-center gap-1.5 text-[11px] text-white/60">
-            <span aria-hidden>$</span>
-            <input type="number" min="0" step="0.01" inputMode="decimal" placeholder="price"
-                   value={have.rate_cents ? (have.rate_cents / 100).toString() : ""}
-                   onChange={(e) => onPrice({ dollars: e.target.value })}
-                   className="neon-input !w-24 !py-0.5 text-[11px]" aria-label={`Price for ${labelForSkill(k)}`} />
-            <select data-nomemo="true" value={have.rate_unit || (have.rate_cents ? "hour" : suggestedRateUnit(personaKey, k))}
-                    onChange={(e) => onPrice({ unit: e.target.value })}
-                    className="neon-input !w-auto !py-0.5 text-[11px]" aria-label={`What the ${labelForSkill(k)} price is per`}>
-              <option value="hour">per hour</option>
-              <option value="work">per work</option>
-            </select>
-          </span>
-          <GenreMulti personaKey={personaKey} value={have.genres || []} onChange={onGenres} label={labelForSkill(k)} />
-        </>
-      )}
-    </div>
-  );
-}
-
 export default function PersonaZ() {
   const voice = useVoice();
   const [sel, setSel] = useState(null);
@@ -74,6 +35,11 @@ export default function PersonaZ() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  // The work and rating behind each of my skills, by the name it is stored under. Optional: the board works without it.
+  const [proof, setProof] = useState({});
+  useEffect(() => {
+    api("/api/economy/ratez/skills/").then((d) => setProof(Object.fromEntries(flatSkills(d).map((s) => [s.skill, s])))).catch(() => {});
+  }, []);
 
   // OnboardZ (and anything else) can hand over WHICH persona to open, so "add your skills" lands on
   // that persona's skills rather than at the top of the list.
@@ -83,7 +49,7 @@ export default function PersonaZ() {
 
   useEffect(() => {
     api("/api/auth/me/").then((d) => setSel((d.personas || []).map((x) => (typeof x === "string"
-      ? { key: x, name: x, skills: [] } : { ...x, key: x.key || x.name, skills: x.skills || [] })))).catch((e) => setMsg(e.message));
+      ? { key: x, name: x, skills: [] } : { ...x, key: x.key || x.name, skills: mergeSkills(x.key || x.name, x.skills) })))).catch((e) => setMsg(e.message));
   }, []);
 
   useEffect(() => {
@@ -143,7 +109,7 @@ export default function PersonaZ() {
     setBusy(true); setMsg("");
     try {
       await api("/api/auth/me/", { method: "PATCH", body: { personas: sel } });
-      setDirty(false); setMsg("Saved — your PersonaZ and skill dates are live on your profile.");
+      forgetMySkills(); setDirty(false); setMsg("Saved — your PersonaZ and skill dates are live on your profile.");
     } catch (e) { setMsg(e.message); } finally { setBusy(false); }
   }
 
@@ -202,7 +168,7 @@ export default function PersonaZ() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       {mode === "mine" && (
                         <button className={`rounded-full border px-3 py-1 text-xs ${mine ? "border-mcz-ember/50 text-mcz-ember" : "border-mcz-cyan/50 text-mcz-cyan"}`}
-                          onClick={() => togglePersona(key, label)}>{mine ? "Remove" : "This is me"}</button>
+                          onClick={() => { togglePersona(key, label); if (!mine) setOpen(key); }}>{mine ? "Remove" : "This is me"}</button>
                       )}
                       <button className="flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-xs text-white/70"
                         onClick={() => setOpen(isOpen ? null : key)}>
@@ -214,26 +180,16 @@ export default function PersonaZ() {
                 </div>
 
                 {isOpen && mode === "mine" && (
-                  <div className="mt-3 space-y-3">
-                    {!mine && <p className="text-xs text-white/50">Press “This is me” to add genres, skills and their start dates.</p>}
-                    {mine && <GenreMulti personaKey={key} value={mine.genres || []} label={label}
-                      onChange={(g) => setPersonaGenres(key, g)} />}
-                    {Object.entries(tree).map(([cat, skills]) => (
-                      <div key={cat}>
-                        <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-white/60">{cat}</p>
-                        <div className="grid gap-1.5 sm:grid-cols-2">
-                          {Object.keys(skills).map((sk) => (
-                            mine ? (
-                              <Skill key={sk} k={sk} have={mine.skills.find((s) => s.name === sk)}
-                                onToggle={() => toggleSkill(key, sk)} onDate={(d, prec) => setStart(key, sk, d, prec)}
-                                onPrice={(v) => setPrice(key, sk, v)} onGenres={(g) => setGenres(key, sk, g)} personaKey={key} />
-                            ) : (
-                              <span key={sk} className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/60">{labelForSkill(sk)}</span>
-                            )
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="mt-3">
+                    {mine ? (
+                      <SkillBoard personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
+                        onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}
+                        onDate={(sk, d, prec) => setStart(key, sk, d, prec)} onPrice={(sk, v) => setPrice(key, sk, v)}
+                        onGenres={(sk, g) => setGenres(key, sk, g)} onPersonaGenres={(g) => setPersonaGenres(key, g)}
+                        proof={proof} dirty={dirty} busy={busy} msg={msg} onSave={save} />
+                    ) : (
+                      <button type="button" className="neon-btn-primary !w-auto px-5 py-2 text-sm" onClick={() => togglePersona(key, label)}>{emoji} This is me — pick my skills</button>
+                    )}
                   </div>
                 )}
 

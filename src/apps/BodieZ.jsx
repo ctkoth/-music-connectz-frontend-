@@ -49,6 +49,7 @@ import { useDragReorder, DragGrip } from "../useDragReorder.jsx";
 import { moveItem, moveRun, moveWithinRun } from "../dragReorder.js";
 import { useInnerPage } from "../useInnerPage.js";
 import { api } from "../api.js";
+import SkillTagger from "../components/SkillTagger.jsx";
 import { asDict, asList } from "../shape.js";
 import { IconImg } from "../IconImg.jsx";
 import { MUSCLE_ART } from "../iconManifest.js";
@@ -186,6 +187,12 @@ const TABS = [
 ];
 
 const MaybeAI = ({ children }) => (IN_SHELL ? children : <BodieZAIProvider>{children}</BodieZAIProvider>);
+
+const SessionSkills = ({ id, value }) => (
+  <SkillTagger value={value} persona="weightlifter"
+               save={(skills_used) => api(`/api/economy/bodiez/sessions/${id}/`, { method: "PATCH", body: { skills_used } })}
+               note="Your profile shows how many workouts, never the lifts or weights." />
+);
 
 export default function BodieZ() {
   const [tab, setTab] = useInnerPage("bodiez", "today");
@@ -760,7 +767,7 @@ export default function BodieZ() {
             <>
             <LbFix onFixed={load} />
             {summary && (
-              <SessionSummary summary={summary} onClose={() => setSummary(null)}
+              <SessionSummary credit summary={summary} onClose={() => setSummary(null)}
                              onEdit={() => { jumpToEditSession(summary.session_id); setSummary(null); }}
                              onSaveRoutine={(name) => routineFromSession(summary.session_id, name)}
                              onOpenRoutineZ={() => { setTab("routinez"); }}
@@ -1022,7 +1029,7 @@ function AICoachRead({ sessionId }) {
   );
 }
 
-function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine, onSaveExercises, onSaveNew, onStartAgain = null }) {
+function SessionSummary({ credit = false, summary: sm, onClose, onEdit, onSaveRoutine, onOpenRoutineZ, routinePlan, onImprove, onUpdateRoutine, onSaveExercises, onSaveNew, onStartAgain = null }) {
   const unit = useUnit();
   const [note, setNote] = useState("");
   // A custom session has no routine behind it. Ending it is the moment to keep it: the server turns each lift into a
@@ -1083,6 +1090,8 @@ function SessionSummary({ summary: sm, onClose, onEdit, onSaveRoutine, onOpenRou
           <X size={16} />
         </button>
       </div>
+      {/* In the log the row above already carries this. */}
+      {credit && Array.isArray(sm.skills_used) && <SessionSkills id={sm.session_id} value={sm.skills_used} />}
       <div className="grid grid-cols-3 gap-2 text-center">
         <div><p className="text-2xl font-extrabold text-white">{Math.round(fromKg(sm.volume_kg, unit)).toLocaleString()}</p><p className="re-label">total {unit} lifted</p></div>
         <div><p className="text-2xl font-extrabold text-white">{sm.sets}</p><p className="re-label">sets</p></div>
@@ -3478,6 +3487,7 @@ function SessionZView({ exercises, pickable, refreshKey, prefillEditSession, onE
                 )}
               </div>
             )}
+            {Array.isArray(h.skills_used) && <SessionSkills id={h.id} value={h.skills_used} />}
             <div className="flex flex-wrap items-center gap-1.5">
               {/* One session at a time. A greyed button with its reason in a tooltip says nothing on a phone, so an
                   open session turns this into the way to it. */}

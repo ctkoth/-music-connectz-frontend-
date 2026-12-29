@@ -326,6 +326,25 @@ body {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+/* A slider with two handles: two native ranges on one track, where only the handles take a touch. */
+.mcz-range2 { position: relative; height: 36px; margin: 0 11px; }
+.mcz-range2-track, .mcz-range2-fill { position: absolute; top: 16px; height: 4px; border-radius: 9999px; }
+.mcz-range2-track { left: 0; right: 0; background: rgba(255, 255, 255, 0.16); }
+.mcz-range2-fill { background: #22d3ee; }
+.mcz-range2 input {
+  position: absolute; left: -11px; width: calc(100% + 22px); height: 36px; margin: 0;
+  appearance: none; -webkit-appearance: none; background: none; pointer-events: none;
+}
+.mcz-range2 input::-webkit-slider-thumb {
+  -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; border-radius: 9999px;
+  background: #22d3ee; border: 3px solid #07060d; box-shadow: 0 0 0 1px #22d3ee;
+}
+.mcz-range2 input::-moz-range-thumb {
+  pointer-events: auto; width: 16px; height: 16px; border-radius: 9999px;
+  background: #22d3ee; border: 3px solid #07060d; box-shadow: 0 0 0 1px #22d3ee;
+}
+.mcz-range2 input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff; }
+.mcz-range2 input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff; }
 .neon-btn-primary, .re-btn { transition: transform 0.08s ease, filter 0.15s ease; }
 .neon-btn-primary:active:not(:disabled), .re-btn:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.2); }
 

@@ -14,7 +14,7 @@ import { ProfileFieldsEditor, deviceTimezone } from "../components/ProfileFieldz
 import { IconImg } from "../IconImg.jsx";
 import { isPremiumTier } from "../PickConnectZ.jsx";
 import { PERSONA_ICON_VARIANTS, loadPersonaIcons, personaIcon, setPersonaIcon } from "../personaIcons.js";
-import { PERSONA_SKILLS, periodsOf, skillActivity, skillYears, hasYearOnlyDates } from "../personaSkills.js";
+import { PERSONA_SKILLS, mergeSkills, skillLabel, periodsOf, skillActivity, skillYears, hasYearOnlyDates } from "../personaSkills.js";
 import SkillDateInput from "../components/SkillDateInput.jsx";
 import { useCharLimit } from "../limits.js";
 import VoiceCard from "../components/VoiceCard.jsx";
@@ -25,6 +25,7 @@ import { useTierLadder } from "../limits.js";
 import { loadSocial, saveSocial, NATIONALITIES } from "./socialData.js";
 import { SPINAZ, ENERGY, PROMPTZ, MONEY, XP } from "../resources.js";
 import BadgeZ from "../BadgeZ.jsx";
+import SkillProof from "../components/SkillProof.jsx";
 import { BadgeWear, BadgeWearList } from "../BadgeWear.jsx";
 import CreatorProfile from "../components/CreatorProfile.jsx";
 import { spotlight, goToTab, goToSpot } from "../goto.js";
@@ -198,7 +199,12 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
   const cats = PERSONA_SKILLS[personaKey] || {};
   const today = new Date().toISOString().slice(0, 10);
   // name -> skill object, so a skill carries its stints rather than one date.
-  const picked = Object.fromEntries((skills || []).map((s) => [s.name, s]));
+  const picked = Object.fromEntries(mergeSkills(personaKey, skills).map((s) => [skillLabel(personaKey, s.name), s]));
+  // Only the dates change here. Rebuilding the skill as { name, periods } erased its price and genres.
+  const withPeriods = (label, periods) => {
+    const { periods: _p, start: _s, ...keep } = picked[label] || { name: label };
+    return periods.length ? { ...keep, periods } : keep;
+  };
 
   // Rows being edited live here, not in the saved value. A blank stint you are
   // about to type into has no start yet, and the saved value drops startless
@@ -236,8 +242,7 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
       if (dropEnd) { delete first.end; delete first.end_precision; }
       rows[0] = { ...first, start: bulk.start, ...(bulk.precision === "year" ? { precision: "year" } : {}) };
       nextDraft[label] = rows;
-      const c = clean(rows);
-      next[label] = c.length ? { name: label, periods: c } : { name: label };
+      next[label] = withPeriods(label, clean(rows));
     }
     setDraft((d) => ({ ...d, ...nextDraft }));
     onChange(Object.values(next));
@@ -258,8 +263,7 @@ function SkillModal({ personaKey, personaLabel, skills, onChange, onClose }) {
 
   function setPeriods(label, rows) {
     setDraft((d) => ({ ...d, [label]: rows }));
-    const c = clean(rows);
-    onChange(Object.values({ ...picked, [label]: c.length ? { name: label, periods: c } : { name: label } }));
+    onChange(Object.values({ ...picked, [label]: withPeriods(label, clean(rows)) }));
   }
 
   return (
@@ -670,6 +674,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
   const [bio, setBio] = useState("");
   // What you wear: the badges you show and the title you picked out of them.
   const [worn, setWorn] = useState({ badges: [], title: "", hidden: 0 });
+  const [skillProof, setSkillProof] = useState(null);
   // Handle editing (Premium only)
   const [handleEdit, setHandleEdit] = useState("");
   const [handleAvailable, setHandleAvailable] = useState(null);
@@ -738,7 +743,8 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       // The badges you wear, and the title you picked — straight off the
       // profile payload, so the header is right on first paint. The BadgeZ
       // panel below takes over from here and keeps it live.
-      setWorn({ badges: d?.badges, title: d?.badge_title, hidden: d?.badges_hidden || 0 });
+      setWorn({ badges: d?.badges, title: d?.badge_title, hidden: d?.badges_hidden || 0});
+      setSkillProof(d?.skill_ratings);
       setBio(d?.bio || "");
       // Older saves are a bare list of keys with no frequency. Read them as
       // declared-but-unspecified rather than inventing a frequency for someone.
@@ -891,6 +897,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       </header>
       {/* What each worn badge DOES, on the page — no hover, no tap needed (Corey).
           Tapping a row shows everybody else wearing it. */}
+      <SkillProof skills={skillProof} mine />
       <BadgeWearList badges={worn.badges} mine />
 
       {/* BadgeZ — the medal, and the effect it actually carries. It reports

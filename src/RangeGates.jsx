@@ -1,4 +1,4 @@
-// The range gates, in one control, used everywhere they apply: the five ranges and a minimum RankZ, and, for a
+// The range gates, in one control, used everywhere they apply: the ranges and a minimum RankZ, and, for a
 // poster, gender, PersonalitieZ letters and a skill type.
 //
 // Search, CollabZ, VenueZ and BattleZ all gate on the same ranges, and the
@@ -13,21 +13,21 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { ClassToggles, RankMinimum } from "./components/ClassZ.jsx";
 import { gatesSet } from "./gatesQuery.js";
+import { DistanceChips, RangeSlider } from "./components/RangeControls.jsx";
+import { STEPS } from "./rangeSteps.js";
 import { GenderRequirement, PersonalityRequirement, SkillRequirement } from "./components/RequirementPickers.jsx";
 import { LEAD, NAME, exclusiveNote, rankLabel } from "./requirementz.js";
 
 // Keys and labels mirror apps/economy/gates.py — GATE_KEYS, and describe().
+const outOfTen = (v) => `${v}/10`;
 const RANGES = [
-  { key: "rating", label: "Skill rating", suffix: "/10", min: 1, max: 10,
-    note: "Their overall community rating." },
-  { key: "price", label: "Skill price", prefix: "$", money: true,
-    note: "Their cheapest skill's hourly rate." },
-  { key: "attract", label: "Attractiveness", suffix: "/10", min: 1, max: 10,
-    note: "Community median from RateZ. A member who opted out of being rated is not left out by it." },
-  { key: "age", label: "Age", min: 13, max: 120, note: "" },
+  { key: "exp", label: "⏳ Skill experience", say: (v) => `${v} yr${v === 1 ? "" : "s"}`, note: "From a skill's start year to today." },
+  { key: "skill", label: "⭐ Skill rating", say: outOfTen, note: "What their work with a skill was rated." },
+  { key: "price", label: "💵 Skill price", say: (v) => `$${v / 100}`, note: "Their cheapest skill, per hour." },
+  { key: "attract", label: "🔥 Attractiveness", say: outOfTen, note: "A member who opted out of being rated is not left out by it." },
+  { key: "age", label: "🎂 Age", say: String, note: "" },
+  { key: "rating", label: "🏅 Overall rating", say: outOfTen, note: "How members rated the person, not one skill." },
 ];
-
-const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 
 /** `value` and `onChange` speak the server's shape: {key: [min, max]}, km max-only. */
 // `keys` limits which ranges a screen shows. VybeZ already has its own age and distance boxes, so it
@@ -39,26 +39,12 @@ const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v)
 export default function RangeGates({ value = {}, onChange, title = "Who can join", keys = null, classes = true, requirements = false }) {
   const [open, setOpen] = useState(false);
 
-  const pair = (key) => (Array.isArray(value[key]) ? value[key] : [null, null]);
   const kmMax = Array.isArray(value.km) ? value.km[1] : null;
   const active = gatesSet(value);
 
-  function setSide(key, side, raw, money) {
+  function set(key, pair) {
     const next = { ...value };
-    const cur = [...pair(key)];
-    let v = num(raw);
-    if (v !== null && money) v = Math.round(v * 100);   // dollars in, cents out
-    cur[side] = v;
-    if (cur[0] === null && cur[1] === null) delete next[key];
-    else next[key] = cur;
-    onChange(next);
-  }
-
-  function setKm(raw) {
-    const next = { ...value };
-    const v = num(raw);
-    if (v === null) delete next.km;
-    else next.km = [null, v];       // "within N km" has no floor worth stating
+    if (pair) next[key] = pair; else delete next[key];
     onChange(next);
   }
 
@@ -98,35 +84,23 @@ export default function RangeGates({ value = {}, onChange, title = "Who can join
               surprises people, not the numbers. */}
           <p className="text-[10px] leading-relaxed text-white/50">{exclusiveNote(requirements)}</p>
 
-          {RANGES.filter((r) => !keys || keys.includes(r.key)).map((r) => {
-            const [lo, hi] = pair(r.key);
-            const show = (v) => (v === null || v === undefined ? "" : r.money ? v / 100 : v);
-            return (
-              <div key={r.key} className="flex flex-wrap items-center gap-2">
-                <span className="w-28 shrink-0 text-[11px] text-white/55">{r.label}</span>
-                <input className="neon-input !w-20 !py-1.5 text-[11px]" inputMode="decimal"
-                       placeholder={r.prefix ? `${r.prefix}min` : "min"}
-                       value={show(lo)} onChange={(e) => setSide(r.key, 0, e.target.value, r.money)} />
-                <span className="text-white/25">–</span>
-                <input className="neon-input !w-20 !py-1.5 text-[11px]" inputMode="decimal"
-                       placeholder={r.prefix ? `${r.prefix}max` : "max"}
-                       value={show(hi)} onChange={(e) => setSide(r.key, 1, e.target.value, r.money)} />
-                {r.suffix && <span className="text-[10px] text-white/30">{r.suffix}</span>}
-                {r.note && <span className="hidden text-[10px] text-white/25 sm:inline">{r.note}</span>}
-              </div>
-            );
-          })}
+          {requirements && value.skills?.length > 0 && (!keys || keys.includes("exp")) && (
+            <p className="text-[10px] text-mcz-cyan">Experience and skill rating count only the skill types you picked.</p>
+          )}
 
           {(!keys || keys.includes("km")) && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-28 shrink-0 text-[11px] text-white/55">Distance</span>
-            <input className="neon-input !w-20 !py-1.5 text-[11px]" inputMode="numeric"
-                   placeholder="max km"
-                   value={kmMax ?? ""} onChange={(e) => setKm(e.target.value)} />
-            <span className="text-[10px] text-white/30">
-              km — needs both of you sharing location
-            </span>
-          </div>
+            <div className="space-y-1.5 py-1">
+              <p className="text-[13px] font-semibold text-white/85">📍 Distance</p>
+              <DistanceChips km={kmMax} onChange={(v) => set("km", v == null ? null : [null, v])} />
+              <p className="text-[11px] text-white/45">Needs both of you sharing location.</p>
+            </div>
+          )}
+          {RANGES.filter((r) => !keys || keys.includes(r.key)).map((r) => (
+            <RangeSlider key={r.key} label={r.label} steps={STEPS[r.key]} say={r.say} note={r.note}
+                         value={Array.isArray(value[r.key]) ? value[r.key] : null} onChange={(pair) => set(r.key, pair)} />
+          ))}
+          {active > 0 && (
+            <button type="button" className="min-h-[36px] text-xs text-mcz-cyan underline" onClick={() => onChange({})}>Clear all</button>
           )}
         </div>
       )}

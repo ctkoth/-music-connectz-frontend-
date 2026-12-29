@@ -18,6 +18,7 @@ import { useRemembered } from "../useRemembered.js";
 import { saveText } from "../download.js";
 import { PROMPTZ } from "../resources.js";
 import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
+import { TakeSkills } from "./SkillTagger.jsx";
 import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import RangeAsk from "./RangeAsk.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
@@ -215,6 +216,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             <p className="text-white/55">This take was scored before the read was kept, so there is only the score to carry.</p>
           )}
 
+          {!t.other && Array.isArray(t.skills_used) && <TakeSkills id={t.id} value={t.skills_used} />}
           {t.open_in?.tab && shellHas(t.open_in.tab) && (
             <button onClick={() => goToSpot(t.open_in.tab, t.open_in.target)}
                     className="text-mcz-cyan hover:underline">Open where it came from</button>

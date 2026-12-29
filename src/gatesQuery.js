@@ -5,7 +5,7 @@
 // (rating_min, attr_max, max_km, …). This is the one translation, so VybeZ and SocialiZeZ
 // cannot spell them two ways. It decides nothing: the server evaluates every range, and an
 // empty range asks nothing of anyone.
-const PARAM = { rating: "rating", price: "price", attract: "attr", age: "age" };
+const PARAM = { exp: "exp", skill: "skill", rating: "rating", price: "price", attract: "attr", age: "age" };
 
 export const CLASS_KEYS = ["thuro", "sexi", "thorough"];
 

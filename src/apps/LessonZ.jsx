@@ -9,6 +9,8 @@ import { P } from "../phrases.js";
 import SkillZPanel from "../skillz/SkillZPanel.jsx";
 import OfferMap from "./OfferMap.jsx";
 import RangeGates from "../RangeGates.jsx";
+import { DistanceChips } from "../components/RangeControls.jsx";
+import { distanceText } from "../rangeSteps.js";
 import { asList } from "../shape.js";
 import MentionText from "../MentionParser.jsx";
 import { seed, remember } from "../remember.js";
@@ -205,8 +207,7 @@ function Browse({ setView }) {
         </select>
         <input className="neon-input" placeholder="Max $" inputMode="decimal" value={filters.max_price}
                onChange={(e) => setFilters({ ...filters, max_price: e.target.value })} />
-        <input className="neon-input" placeholder="Within km" inputMode="numeric" value={filters.max_km}
-               onChange={(e) => setFilters({ ...filters, max_km: e.target.value })} />
+        <DistanceChips km={filters.max_km} onChange={(v) => setFilters({ ...filters, max_km: v ?? "" })} />
         <button className="neon-btn-ghost" onClick={useMyLocation}>
           <MapPin size={16} /> {coords ? "Located ✓" : "Near me"}
         </button>
@@ -247,7 +248,7 @@ function Browse({ setView }) {
             {o.description && <p className="text-sm text-white/60"><MentionText text={o.description} /></p>}
             <p className="flex flex-wrap gap-2 text-xs text-white/60">
               {o.city && <span><MapPin size={11} className="mr-0.5 inline" />{o.city}</span>}
-              {o.distance_km != null && <span>{o.distance_km} km away</span>}
+              {o.distance_km != null && <span>{distanceText(o.distance_km)} away</span>}
               {o.remote_ok && <span><Wifi size={11} className="mr-0.5 inline" />Remote OK</span>}
             </p>
             <div className="flex items-center gap-2 pt-1">

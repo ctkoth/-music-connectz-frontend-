@@ -53,6 +53,8 @@ import { labelForSkill } from "../personaSkills.js";
 import MentionText from "../MentionParser.jsx";
 import MemberName from "../MemberName.jsx";
 import RangeGates from "../RangeGates.jsx";
+import { DistanceChips } from "../components/RangeControls.jsx";
+import { distanceText } from "../rangeSteps.js";
 import { seed, remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
 
@@ -491,7 +493,7 @@ function Venue({ v, onChanged, onFlash }) {
             by @{v.host}<ThoroughMark mark={v.host_mark} compact /> · <KindIcon size={11} className="inline" /> {kind.label}
             {v.category === "fitness" && <span className="ml-1 text-emerald-300">· {CATEGORY.fitness}</span>}
             {v.for_condition && !HIDE_HEALTH() && <span className="ml-1 text-emerald-300" title={v.for_condition_note}>· for people who share {v.for_condition}</span>}
-            {v.distance_km != null && <span className="ml-1 text-white/60">· about {v.distance_km} km away</span>}
+            {v.distance_km != null && <span className="ml-1 text-white/60">· about {distanceText(v.distance_km)} away</span>}
             {v.status === "cancelled" && (
               <span className="ml-1 text-mcz-ember">· called off</span>
             )}
@@ -960,15 +962,7 @@ export default function VenueZ() {
 
       {tab !== "host" && (
         <div className="space-y-1" data-tour="venuez-near">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Distance">
-            <span className="text-xs text-white/50">Within</span>
-            {[["", "Any distance"], ["10", "10 km"], ["25", "25 km"], ["50", "50 km"], ["100", "100 km"]].map(([k, label]) => (
-              <button key={k || "any"} onClick={() => setKm(k)} aria-pressed={km === k}
-                      className={`pill !py-1 text-xs ${km === k ? "!border-emerald-400/60 !text-emerald-300" : ""}`}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <DistanceChips km={km} onChange={(v) => setKm(v ?? "")} />
           {/* The server says why a filter can't run, and what it left out — never a silent
               shorter list. Your own rooms always show. */}
           {near?.note && (
@@ -981,7 +975,7 @@ export default function VenueZ() {
           )}
           {km && near?.viewer_shares && (near.hidden_far > 0 || near.hidden_no_location > 0) && (
             <p className="text-[11px] text-white/45">
-              {near.hidden_far > 0 && `${near.hidden_far} farther than ${km} km left out. `}
+              {near.hidden_far > 0 && `${near.hidden_far} farther than ${distanceText(km)} left out. `}
               {near.hidden_no_location > 0 && `${near.hidden_no_location} left out because the host hasn't shared a location, so the distance can't be measured.`}
             </p>
           )}

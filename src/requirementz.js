@@ -31,7 +31,7 @@ export function exclusiveNote(requirements) {
     : "Ranges are exclusive: set one and anybody with no value for it is out — an unrated member fails a rating "
       + "range, someone with no price set fails a price range, and a member who hides their RankZ badge, or has none "
       + "yet, fails a RankZ minimum. The one exception is attractiveness: a member who opted out of being rated on it "
-      + "is not left out by that range. Leave a range blank to ask nothing of it.";
+      + "is not left out by that range. Leave a range on Any to ask nothing of it.";
 }
 
 // ---------------------------------------------------------------------------------------------------------------
