@@ -540,9 +540,9 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
             <button key={key} aria-current={on ? "page" : undefined}
               onClick={() => (key === "toolz" && on && window.location.pathname === "/" ? setDrawer((v) => !v) : onOpen(key))}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${on ? "text-mcz-cyan" : "text-white/55"}`}>
-              {/* Connect wears the SocialiZeZ art; the ring shows it is the one you are on, since a picture takes no text colour. */}
+              {/* Connect wears its own art; the ring shows it is the one you are on, since a picture takes no text colour. */}
               {key === "connect"
-                ? <IconImg icon="social_connectz.png" alt="" className={`h-[22px] w-[22px] rounded ${on ? "ring-1 ring-mcz-cyan" : "opacity-70"}`} />
+                ? <IconImg icon="connect.png" alt="" className={`h-[22px] w-[22px] rounded ${on ? "ring-1 ring-mcz-cyan" : "opacity-70"}`} />
                 : <Icon size={22} />}
               <span>{label}</span>
             </button>

@@ -292,7 +292,7 @@ const ALL_TABS = [
   { key: "statsz", label: "StatsZ", icon: "statsz.png", el: <StatsZ /> },
   { key: "opportunitiez", label: "OpportunitieZ", icon: "opportunitiez.png", el: <OpportunitieZ /> },
   { key: "specz", label: "SpecZ", icon: "specz.png", el: <SpecZ /> },
-  { key: "membershipz", label: "MembershipZ", icon: "money.png", el: <MembershipZ /> },
+  { key: "membershipz", label: "MembershipZ", icon: "membershipz.png", el: <MembershipZ /> },
   { key: "adz", label: "AdZ", icon: "adz.png", el: <AdZ /> },
   { key: "offerz", label: "OfferZ", icon: "offerz.png", el: <OfferZ /> },
   { key: "mimez", label: "MimeZ", icon: "mimez.png", el: <MimeZ /> },
@@ -346,8 +346,8 @@ const ALL_TABS = [
   { key: "mangaz", label: "MangaZ", icon: "mangaz.png", el: <MangaZ /> },
   { key: "designz", label: "DesignZ", icon: "designz.png", el: <DesignZ /> },
   { key: "mixez", label: "MixEZ", icon: "mixez.png", el: <MixEZ /> },
-  { key: "discover", label: "Explore", icon: "postz.png", el: <ExploreFeed /> },
-  { key: "connect", label: "Connect", icon: "social_connectz.png", el: <ConnectHub /> },
+  { key: "discover", label: "Explore", icon: "discover.png", el: <ExploreFeed /> },
+  { key: "connect", label: "Connect", icon: "connect.png", el: <ConnectHub /> },
   { key: "animez", label: "AnimeZ", icon: "animez.png", el: <AnimeZ /> },
   { key: "animeconnectz", label: "Anime ConnectZ", icon: "animeconnectz.png", el: <AnimeConnectZ /> },
   { key: "instrumentalconnectz", label: "Instrumental ConnectZ", icon: "instrumentalconnectz.png", el: <InstrumentalConnectZ /> },
@@ -403,7 +403,7 @@ const ALL_TABS = [
   { key: "azrael", label: "Azrael", icon: "azrael.png", el: <Azrael /> },
   { key: "trumptoupee", label: "Trump Toupee", icon: "trump_toupee.png", el: <TrumpToupee /> },
   { key: "studiodragon", label: "Studio Dragon", icon: "studiodragon.png", el: <StudioDragon /> },
-  { key: "settingz", label: "Settings", icon: "profilez.png", el: <SettingsHub /> },
+  { key: "settingz", label: "Settings", icon: "settingz.png", el: <SettingsHub /> },
   { key: "cleanconnectz", label: "Clean ConnectZ", icon: "cleanconnectz.png", el: <CleanConnectZ /> },
   { key: "formulawon", label: "FormulaWon", icon: "dawz_formulawon.png", el: <FormulaWon /> },
   { key: "intuition", label: "Intuition", icon: "intuition.png", el: <Intuition /> },
@@ -420,7 +420,7 @@ const ALL_TABS = [
   // filename (battlez.png -> battlez.cypher.png). Owner-only — it is the
   // audit of which art is committed, wired, owed or unplaced, and the members
   // have no use for a list of what is missing.
-  { key: "iconz", label: "IconZ", icon: "logo.png", el: <IconZ /> },
+  { key: "iconz", label: "IconZ", icon: "iconz.png", el: <IconZ /> },
 ];
 // The Play app holds the first-release apps only (playApp.js). Everything below reads TABS, so menus, search, the dock, PaneZ and the
 // minis all follow; ALL_TABS is for saying what is missing when something points at it.

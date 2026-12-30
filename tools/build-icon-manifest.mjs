@@ -184,6 +184,14 @@ const KEYS = {
   "personaz.weightlifter.png": "personaz_weightlifter.png",
   "lilith.anytime.png": "lilith_anytime.png",
   "intelligence.ratez.jpg": "ratez.png",
+  "bosstake.jpg": "bosstake.png",
+  "connect.jpg": "connect.png",
+  "discover.jpg": "discover.png",
+  "iconz.jpg": "iconz.png",
+  "membershipz.jpg": "membershipz.png",
+  "settingz.jpg": "settingz.png",
+  "studiodragon.jpg": "studiodragon.png",
+  "widgetz.jpg": "widgetz.png",
   "socializez.personalitiez.png": "personalitiez.png",
   // BadgeZ art Corey is drawing: drop badgez.<name>.jpg into public/icons and
   // rebuild; it replaces that badge's neon medal (tools/make-neon-badges.mjs).
@@ -231,7 +239,7 @@ const DUPLICATE_OF = {
 // Why a file has no place, where the filename alone says something useful.
 const NOTE = {
   "tunerz.jpg": "the older root art; the tunerz.jpg registry key now belongs to the ToolZ child toolz.tunerz.jpg",
-  "battlez.cypher.png": "the registry keys both battlez.cypher.png and .jpg; only the .jpg is committed",
+  "battlez.cypher.png": "the registry keys both battlez.cypher.png and .jpg; the same drawing is committed as each",
   "bodiez.old.jpg": "an older BodieZ mark (\"bodiez-old\") — the current parent art is bodiez.png",
   "fanz.jpg": "no key or tab; the GroupZ Fanz child is groupz.fanz.jpg — likely the same art",
   "friendz.jpg": "no key or tab; the GroupZ Friendz child is groupz.friendz.jpg — likely the same art",

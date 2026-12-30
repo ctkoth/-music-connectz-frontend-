@@ -10,7 +10,7 @@ const DOORS = [
   { label: "Sound & Casino look", note: "Sound packs, the beep and the neon casino look.", tab: "soundz", target: "soundz:main", icon: "soundz.png" },
   { label: "Two-factor sign-in", note: "A second step at login, from an authenticator app. Free.", tab: "profilez", target: "two-factor", icon: "profilez.png" },
   { label: "Verify I'm 18+", note: "Unlocks the adult-only parts of the app.", tab: "profilez", target: "verify-18", icon: "profilez.png" },
-  { label: "Plans & billing", note: "Free, Premium and StatZ, and what each holds.", tab: "membershipz", target: "membershipz:main", icon: "money.png" },
+  { label: "Plans & billing", note: "Free, Premium and StatZ, and what each holds.", tab: "membershipz", target: "membershipz:main", icon: "membershipz.png" },
   { label: "Your profile", note: "Name, birthday, location, portfolio links.", tab: "profilez", target: "profilez:main", icon: "profilez.png" },
 ];
 const COMING = [

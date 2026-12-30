@@ -32,8 +32,15 @@ import { ICON_DEFAULTS } from "./iconManifest.js";
 export const CUSTOM_ICONS = {
   "arsenal.png": "/icons/arsenal.png",
   "azrael.png": "/icons/azrael.png",
-  // Studio Dragon has no art of its own yet; it wears the DawZ mark rather than falling back to the app logo, until Corey draws one.
-  "studiodragon.png": "/icons/dawz.png",
+  // These eight wore another app's picture until Corey drew their own (Dec 30 2026).
+  "bosstake.png": "/icons/bosstake.jpg",
+  "connect.png": "/icons/connect.jpg",
+  "discover.png": "/icons/discover.jpg",
+  "iconz.png": "/icons/iconz.jpg",
+  "membershipz.png": "/icons/membershipz.jpg",
+  "settingz.png": "/icons/settingz.jpg",
+  "studiodragon.png": "/icons/studiodragon.jpg",
+  "widgetz.png": "/icons/widgetz.jpg",
   "background.png": "/icons/background.png",
   "battlez.1v1.png": "/icons/battlez.1v1-neon.svg",
   "battlez.cypher.png": "/icons/battlez.cypher-neon.svg",

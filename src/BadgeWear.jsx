@@ -20,6 +20,7 @@
 //     find out anyway.
 import { lazy, Suspense, useState } from "react";
 import { CUSTOM_ICONS, IconImg } from "./IconImg.jsx";
+import { ICON_DEFAULTS } from "./iconManifest.js";
 import { asList } from "./shape.js";
 import { SIGN_ART } from "./scoreCard.js";
 import { badgeCode, writeupFor } from "./personalityWriteups.js";
@@ -45,13 +46,18 @@ function useHolders(onOpen, holders) {
 // The list of rungs is scoreCard.js's (SIGN_ART), so a rung added there is drawn whole here too.
 // PersonalitieZ's sixteen are square neon figures with the type spelled in the corner: a circle would cut the name.
 const PERSONALITY_ART = /^badge_personality_[a-z]{4}\.png$/;
+// Corey's drawn badges (public/icons/badgez.<name>.jpg) are square with the name lettered along the bottom, so they draw
+// whole too. Read off the file served, not a list: the next one dropped in is whole the day it lands, and a badge still
+// on its generated round medal stays round.
+const LETTERED = /^\/icons\/badgez\.[a-z0-9]+\.jpg$/;
+const drawsWhole = (icon) => SIGN_ART.test(icon) || PERSONALITY_ART.test(icon) || LETTERED.test(ICON_DEFAULTS[icon] || "");
 
 export function Medal({ badge, className = "h-16 w-16" }) {
   // The registry guard matters: a badge naming art the frontend hasn't shipped
   // would render the MCZ logo, which says nothing. The emoji says everything.
   return CUSTOM_ICONS[badge.icon] ? (
     <IconImg icon={badge.icon} alt=""
-             className={`${className} shrink-0 ${SIGN_ART.test(badge.icon) || PERSONALITY_ART.test(badge.icon) ? "rounded-xl object-contain" : "rounded-full object-cover"} shadow-neon`}
+             className={`${className} shrink-0 ${drawsWhole(badge.icon) ? "rounded-xl object-contain" : "rounded-full object-cover"} shadow-neon`}
              fallback={<span className="text-2xl">{badge.emoji}</span>} />
   ) : (
     <span className={`${className} flex shrink-0 items-center justify-center text-2xl`}>

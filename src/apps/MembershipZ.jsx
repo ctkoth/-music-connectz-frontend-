@@ -159,7 +159,7 @@ function MembershipZInner() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="money.png" alt="MembershipZ" className="h-11 w-11 rounded-xl" />
+        <IconImg icon="membershipz.png" alt="MembershipZ" className="h-11 w-11 rounded-xl" />
         <div>
           <h2 className="font-display text-xl font-extrabold">MembershipZ</h2>
           <p className="text-xs text-white/60">Upgrade your tier for lower fees, more energy and more AI prompts.</p>

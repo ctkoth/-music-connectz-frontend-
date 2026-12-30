@@ -7,15 +7,15 @@ export const ICON_KEY = {
   coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
   battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
   socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
-  messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "coachz.jpg",
+  messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "bosstake.png",
   onboardz: "onboardz.png", logz: "logz.png", profilez: "profilez.png", voicez: "voicez.png",
-  widgetz: "playlistz.png", personalitiez: "personalitiez.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
+  widgetz: "widgetz.png", personalitiez: "personalitiez.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
   directz: "directz.png", statez: "statsz.png", funnelz: "funnelz.png", groupz: "groupz.png",
   budgetz: "budgetz.jpg", merchz: "merchz.png", beatz: "beatz.png", lilith: "lilithz.png", bodiez: "bodiez.png", healthz: "healthz.jpg", lookmaxz: "lookmaxz.png",
   journalz: "journalz.jpg", metz: "metz.jpg", tunerz: "tunerz.jpg", chordz: "chordz.jpg", breathz: "breathz.png", bookz: "bookz.jpg", viewz: "viewz.png",
   intelligencez: "intelligencez.png", mixconnectz: "mixconnectz.png", imageconnectz: "imageconnectz.png", videoconnectz: "videoconnectz.png",
   instrumentalconnectz: "instrumentalconnectz.png", sentenceconnectz: "sentencez.png",
-  membershipz: "money.png", preferencez: "preferencez.png", substancez: "substancez.png", zodiacz: "zodiacz.png", facez: "facez.png", personaz: "personaz.png", distributez: "distributez.png", ratez: "ratez.png", sonday: "sonday.png", parcel: "parcel.png", royaltiez: "royaltiez.png",
+  membershipz: "membershipz.png", preferencez: "preferencez.png", substancez: "substancez.png", zodiacz: "zodiacz.png", facez: "facez.png", personaz: "personaz.png", distributez: "distributez.png", ratez: "ratez.png", sonday: "sonday.png", parcel: "parcel.png", royaltiez: "royaltiez.png",
   reelz: "reelz.png", episodez: "episodez.png", moviez: "moviez.png",
   mangaz: "mangaz.png", designz: "designz.png", mixez: "mixez.png", animez: "animez.png", animeconnectz: "animeconnectz.png", characterz: "characterz.png", voicezstylez: "voicezstylez.png",
   sentencez: "sentencez_editor.png", videoz: "videoz.png", imagez: "imagez.png", arsenal: "arsenal.png", witchcraft: "witchcraft.png", azrael: "azrael.png", dawz: "dawz.png", gamez: "gamez.png", lookmaxz: "lookmaxz.png",
@@ -47,8 +47,6 @@ export function splitMark(label) {
 
 // Apps whose picture already spells their name (every icon looked at, Dec 29 2026). Their title is not written again beside a
 // picture big enough to read. An allow-list: a new app keeps its written name until somebody has seen that its art carries it.
-// Off it on purpose: WidgetZ, MembershipZ, Studio Dragon and BossTake borrow another app's art, Rate ConnectZ's says "RateZ",
-// and Battle Cypher's name is too small to read.
 const NAMED = new Set([
   "1v1", "BattleZ", "BodieZ", "BugZ", "CallZ", "CollabZ", "DawZ", "DesignZ", "DistributeZ", "GroupZ", "IntelligenceZ",
   "LabelZ", "Lilith", "MercheZ", "MessageZ", "ProfileZ", "RoyaltieZ", "SkillZ", "SocialiZeZ", "ToolZ", "VenueZ", "adz",
@@ -63,5 +61,6 @@ const NAMED = new Set([
   "sentencez", "singz", "social", "socialiZeZ", "sonday", "songz", "soundcloudengagementz", "soundz", "specz", "statsz",
   "substancez", "trumpetz", "trumptoupee", "tunerz", "venuez", "videoconnectz", "videoz", "viewz", "violinz", "voicez",
   "voicezstylez", "vybez", "witchcraft", "zodiacz",
+  "bosttake", "connect", "cypher", "discover", "iconz", "membershipz", "ratez", "settingz", "studiodragon", "widgetz",
 ]);
 export const nameInArt = (key) => NAMED.has(key);
