@@ -6,7 +6,7 @@ art. 132 distinct supplied files: **101 live** (committed, now the default),
 **3 duplicates**, 3 already used as backup art. The lists below also
 show committed dotted files the tree picked up from public/icons.
 
-## Live — custom art is the default now (135)
+## Live — custom art is the default now (141)
 | File | Registry key | Note |
 |---|---|---|
 | `battlez.1v1.png` | `battlez.1v1.png` | replaces the generated glyph /icons/battlez.1v1-neon.svg |
@@ -111,13 +111,18 @@ show committed dotted files the tree picked up from public/icons.
 | `studiodragon.jpg` | `studiodragon.png` |  |
 | `widgetz.jpg` | `widgetz.png` |  |
 | `badgez.beatmakerz.jpg` | `badge_beat_makerz.png` | replaces the generated glyph /icons/badge_beat_makerz-neon.svg |
+| `badgez.brassblastz.jpg` | `badge_brass_blastz.png` | replaces the generated glyph /icons/badge_brass_blastz-neon.svg |
+| `badgez.cutroyaltiez.jpg` | `badge_cut_royaltiez.png` | replaces the generated glyph /icons/badge_cut_royaltiez-neon.svg |
 | `badgez.deeppocketz.jpg` | `badge_deep_pocketz.png` | replaces the generated glyph /icons/badge_deep_pocketz-neon.svg |
 | `badgez.goldenbowz.jpg` | `badge_golden_bowz.png` | replaces the generated glyph /icons/badge_golden_bowz-neon.svg |
 | `badgez.highnotez.jpg` | `badge_high_notez.png` | replaces the generated glyph /icons/badge_high_notez-neon.svg |
 | `badgez.hotbarz.jpg` | `badge_hot_barz.png` | replaces the generated glyph /icons/badge_hot_barz-neon.svg |
+| `badgez.ivorykeyz.jpg` | `badge_ivory_keyz.png` | replaces the generated glyph /icons/badge_ivory_keyz-neon.svg |
 | `badgez.lowendz.jpg` | `badge_low_endz.png` | replaces the generated glyph /icons/badge_low_endz-neon.svg |
 | `badgez.reedtonez.jpg` | `badge_reed_tonez.png` | replaces the generated glyph /icons/badge_reed_tonez-neon.svg |
 | `badgez.replayvaluez.jpg` | `badge_replay_valuez.png` | replaces the generated glyph /icons/badge_replay_valuez-neon.svg |
+| `badgez.royalratingz.jpg` | `badge_royal_ratingz.png` | replaces the generated glyph /icons/badge_royal_ratingz-neon.svg |
+| `badgez.sexi.jpg` | `sexi.png` | replaces the generated glyph /icons/sexi-neon.svg |
 | `badgez.silverflutez.jpg` | `badge_silver_flutez.png` | replaces the generated glyph /icons/badge_silver_flutez-neon.svg |
 | `badgez.sixstringz.jpg` | `badge_six_stringz.png` | replaces the generated glyph /icons/badge_six_stringz-neon.svg |
 | `badgez.smoothsaxz.jpg` | `badge_smooth_saxz.png` | replaces the generated glyph /icons/badge_smooth_saxz-neon.svg |
@@ -131,6 +136,7 @@ show committed dotted files the tree picked up from public/icons.
 | `intelligence.ratez.jpg` | `ratez.png` |  |
 | `intelligencez.animeconnectz.jpg` | `animeconnectz.png` |  |
 | `lilith.anytime.png` | `lilith_anytime.png` |  |
+| `lilith.inbox.jpg` | `lilith_inbox.png` | replaces the generated glyph /icons/lilith_inbox-neon.svg |
 | `personaz.dancerz.jpg` | `personaz_dancer.png` |  |
 | `personaz.deejay.jpg` | `personaz_deejay.png` |  |
 | `personaz.designer.jpg` | `personaz_designer.png` |  |
@@ -297,5 +303,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `specz.png` → /icons/specz-neon.svg
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 119 of 255 (most are the
+Registry keys with no supplied file: 113 of 255 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).

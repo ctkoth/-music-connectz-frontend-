@@ -36,6 +36,11 @@ export const DRAWN_SKILLS = new Set([
   "release_planning", "talent_spotting", "market_analysis", "deal_structuring", "roster_building", "trend_reading", "bodybuilding", "strength_training",
   "calisthenics", "strongman", "crossfit", "conditioning", "personal_training", "form_coaching", "program_design", "spotting",
   "powerlifting", "olympic_lifting", "mobility", "gym_space", "home_gym", "equipment_share",
+  // "Any ..." tiles, one per group.
+  "any_string", "any_keyboard", "any_percussion", "any_rapping", "any_singing", "indieartist.any_performance", "dancer.any_performance", "any_mime",
+  "any_release", "any_daw", "any_production", "any_engineering", "any_writing", "any_design_software", "any_design_skill", "any_video_software",
+  "any_video_skill", "any_language", "any_build", "any_acting", "any_genre", "any_content", "any_dance", "any_deejay",
+  "any_deejay_gear", "any_deejay_set", "any_direction", "any_leadership", "any_operations", "any_scouting", "any_training", "any_coaching",
 ]);
 /** A skill is stored under its key ("trap") or its label ("Trap 🏚️"); either finds the picture, or null. */
 export function skillArt(personaKey, stored) {

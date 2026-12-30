@@ -103,13 +103,18 @@ export const ICON_DEFAULTS = {
   "studiodragon.png": "/icons/studiodragon.jpg",
   "widgetz.png": "/icons/widgetz.jpg",
   "badge_beat_makerz.png": "/icons/badgez.beatmakerz.jpg",
+  "badge_brass_blastz.png": "/icons/badgez.brassblastz.jpg",
+  "badge_cut_royaltiez.png": "/icons/badgez.cutroyaltiez.jpg",
   "badge_deep_pocketz.png": "/icons/badgez.deeppocketz.jpg",
   "badge_golden_bowz.png": "/icons/badgez.goldenbowz.jpg",
   "badge_high_notez.png": "/icons/badgez.highnotez.jpg",
   "badge_hot_barz.png": "/icons/badgez.hotbarz.jpg",
+  "badge_ivory_keyz.png": "/icons/badgez.ivorykeyz.jpg",
   "badge_low_endz.png": "/icons/badgez.lowendz.jpg",
   "badge_reed_tonez.png": "/icons/badgez.reedtonez.jpg",
   "badge_replay_valuez.png": "/icons/badgez.replayvaluez.jpg",
+  "badge_royal_ratingz.png": "/icons/badgez.royalratingz.jpg",
+  "sexi.png": "/icons/badgez.sexi.jpg",
   "badge_silver_flutez.png": "/icons/badgez.silverflutez.jpg",
   "badge_six_stringz.png": "/icons/badgez.sixstringz.jpg",
   "badge_smooth_saxz.png": "/icons/badgez.smoothsaxz.jpg",
@@ -123,6 +128,7 @@ export const ICON_DEFAULTS = {
   "ratez.png": "/icons/intelligence.ratez.jpg",
   "animeconnectz.png": "/icons/intelligencez.animeconnectz.jpg",
   "lilith_anytime.png": "/icons/lilith.anytime.png",
+  "lilith_inbox.png": "/icons/lilith.inbox.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   "personaz_designer.png": "/icons/personaz.designer.jpg",
@@ -210,6 +216,26 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "brassblastz",
+        "label": "BrassblastZ",
+        "file": "badgez.brassblastz.jpg",
+        "art": "/icons/badgez.brassblastz.jpg",
+        "key": "badge_brass_blastz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_brass_blastz-neon.svg",
+        "also": []
+      },
+      {
+        "child": "cutroyaltiez",
+        "label": "CutroyaltieZ",
+        "file": "badgez.cutroyaltiez.jpg",
+        "art": "/icons/badgez.cutroyaltiez.jpg",
+        "key": "badge_cut_royaltiez.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_cut_royaltiez-neon.svg",
+        "also": []
+      },
+      {
         "child": "deeppocketz",
         "label": "DeeppocketZ",
         "file": "badgez.deeppocketz.jpg",
@@ -260,6 +286,16 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "ivorykeyz",
+        "label": "IvorykeyZ",
+        "file": "badgez.ivorykeyz.jpg",
+        "art": "/icons/badgez.ivorykeyz.jpg",
+        "key": "badge_ivory_keyz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_ivory_keyz-neon.svg",
+        "also": []
+      },
+      {
         "child": "lowendz",
         "label": "LowendZ",
         "file": "badgez.lowendz.jpg",
@@ -287,6 +323,26 @@ export const ICON_TREE = [
         "key": "badge_replay_valuez.png",
         "status": "live",
         "note": "replaces the generated glyph /icons/badge_replay_valuez-neon.svg",
+        "also": []
+      },
+      {
+        "child": "royalratingz",
+        "label": "RoyalratingZ",
+        "file": "badgez.royalratingz.jpg",
+        "art": "/icons/badgez.royalratingz.jpg",
+        "key": "badge_royal_ratingz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_royal_ratingz-neon.svg",
+        "also": []
+      },
+      {
+        "child": "sexi",
+        "label": "Sexi",
+        "file": "badgez.sexi.jpg",
+        "art": "/icons/badgez.sexi.jpg",
+        "key": "sexi.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/sexi-neon.svg",
         "also": []
       },
       {
@@ -1288,6 +1344,16 @@ export const ICON_TREE = [
         "key": "lilith_anytime.png",
         "status": "live",
         "note": "",
+        "also": []
+      },
+      {
+        "child": "inbox",
+        "label": "Inbox",
+        "file": "lilith.inbox.jpg",
+        "art": "/icons/lilith.inbox.jpg",
+        "key": "lilith_inbox.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/lilith_inbox-neon.svg",
         "also": []
       },
       {

@@ -22,7 +22,8 @@ test("a skill finds its picture by key or by stored label; one without art gets 
   const persona = Object.keys(PERSONA_SKILLS).find((p) => PERSONA_SKILLS[p].Rapping);
   assert.equal(skillArt(persona, "trap"), "/skill-art/trap.jpg");
   assert.equal(skillArt(persona, "Trap 🏚️"), "/skill-art/trap.jpg");
-  assert.equal(skillArt(persona, "any_rapping"), null);
+  assert.equal(skillArt(persona, "any_rapping"), "/skill-art/any_rapping.jpg");
+  assert.equal(skillArt("dancer", "any_performance"), "/skill-art/dancer.any_performance.jpg");
   assert.equal(skillArt("dancer", "freestyle"), "/skill-art/dancer.freestyle.jpg");
   assert.equal(skillArt(persona, "freestyle"), "/skill-art/indieartist.freestyle.jpg");
   assert.equal(skillArt("mime", "drama"), "/skill-art/mime.drama.jpg");

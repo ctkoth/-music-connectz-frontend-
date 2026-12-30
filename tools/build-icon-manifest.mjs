@@ -210,6 +210,8 @@ const KEYS = {
   "badgez.replayvaluez.jpg": "badge_replay_valuez.png",
   "badgez.royalratingz.jpg": "badge_royal_ratingz.png",
   "badgez.cutroyaltiez.jpg": "badge_cut_royaltiez.png",
+  "badgez.sexi.jpg": "sexi.png",
+  "lilith.inbox.jpg": "lilith_inbox.png",
   "badgez.acceptable.jpg": "badge_acceptable.png",
   "badgez.alright.jpg": "badge_alright.png",
   "badgez.thorough.jpg": "badge_thorough.png",

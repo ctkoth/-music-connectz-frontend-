@@ -195,7 +195,7 @@ export const CUSTOM_ICONS = {
   "vybez.png": "/icons/vybez-neon.svg",
   "whatineedz.png": "/icons/whatineedz.png",
   // The two rating classes (apps/economy/classz.py). ThuroZ is Corey's own neon sign;
-  // SeXi is generated (tools/make-neon-icons.mjs) until he draws one.
+  // SeXi's own art is badgez.sexi.jpg; this generated one (tools/make-neon-icons.mjs) is only the backup.
   "thuroz.jpg": "/icons/thuroz.jpg",
   "sexi.png": "/icons/sexi-neon.svg",
   "genrez.jpg": "/icons/genrez.jpg",
