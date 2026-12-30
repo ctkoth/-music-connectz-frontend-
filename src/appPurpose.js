@@ -29,7 +29,7 @@ export const APP_PURPOSE = {
   animeconnectz: { does: "Make anime with AI",          words: "anime ai animate cartoon reel episode movie characters video" },
   sentencez:   { does: "Notes, with formatting",          words: "notes note taking word processor document text editor lyrics writing coach score rhyme punchline verse write notes" },
   filez:       { does: "Every file you've uploaded",      words: "files uploads gallery images storage avatar picture" },
-  playlistz:   { does: "Collect tracks into a playlist", words: "playlist collection album mixtape queue" },
+  playlistz:   { does: "Make playlists and play them", words: "playlist collection album mixtape queue" },
   social:      { does: "Find and follow members",        words: "social follow friends people discover network community" },
   profilez:    { does: "Your identity and skills",       words: "profile persona skills bio avatar about me rates" },
   voicez:      { does: "Choose how the AI sounds",      words: "voice tone style character persona coach writer occ speak wording" },

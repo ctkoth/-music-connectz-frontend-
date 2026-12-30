@@ -42,6 +42,8 @@
         window.addEventListener("error", function (e) {
           var t = e.target;
           if (!t || (t.tagName !== "SCRIPT" && t.tagName !== "LINK")) return;
+          // Only our own files. YouTube's or Google's script being blocked is not a broken app: it used to reload the page mid-song.
+          try { if (new URL(t.src || t.href, location.href).origin !== location.origin) return; } catch (x) {}
           if (navigator.onLine === false) return show("You're offline. Reconnect, then reload.");
           if (!recent()) {
             try { sessionStorage.setItem(KEY, String(Date.now())); location.reload(); return; } catch (x) {}

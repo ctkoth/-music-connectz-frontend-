@@ -140,11 +140,11 @@ export const REST_VOICES = {
     p: ["🏷️ This is for starting a label, or signing with one. A label can send a contract to read and sign. It's for grown-ups only. Maybe take your time reading it.", "A label page, and contracts you can read, sign or send. ❄️"],
   },
   playlistz: {
-    s: ["One running order that mixes what's on Music ConnectZ with Spotify, YouTube, SoundCloud or Bandcamp, so your set's one list instead of pick-a-platform.", "A shareable playlist where posts here open the post and outside tracks open the distributor."],
-    c: ["🎶 One running order that mixes what's on Music ConnectZ with what's on Spotify and YouTube and SoundCloud and Bandcamp, so your set is one list and not a pick-a-platform link, because your music was never only in one place.", "A shareable playlist that opens the post here or the distributor out there. 🔗"],
-    l: ["PlaylistZ. Your work might be scattered, and that can feel unfinished. This is one running order that mixes what's on Music ConnectZ with Spotify, YouTube, SoundCloud or Bandcamp, so your set is a single list.", "A shareable playlist where a post here opens the post, and an outside track opens the distributor."],
-    m: ["🎶 Here's what I see: one list, many sources. Music ConnectZ posts. Spotify. YouTube. SoundCloud. Bandcamp. One order, one link.", "A shareable playlist. Posts open here. Outside tracks open where they live. 🐒"],
-    p: ["🎶 This puts your songs in one list, even if they live in different places. Some here, some on Spotify, YouTube, SoundCloud or Bandcamp. Maybe they can finally be together.", "A playlist you can share. Each song opens where it lives. ❄️"],
+    s: ["One running order that mixes what's on Music ConnectZ with Spotify, YouTube, SoundCloud or Bandcamp, so your set's one list instead of pick-a-platform.", "A playlist that plays: next, shuffle, repeat, plus a link that plays for anybody."],
+    c: ["🎶 One running order that mixes what's on Music ConnectZ with what's on Spotify and YouTube and SoundCloud and Bandcamp, so your set is one list and not a pick-a-platform link, because your music was never only in one place.", "A playlist that really plays, next, shuffle, repeat, and a link anybody can press play on. 🔗"],
+    l: ["PlaylistZ. Your work might be scattered, and that can feel unfinished. This is one running order that mixes what's on Music ConnectZ with Spotify, YouTube, SoundCloud or Bandcamp, so your set is a single list.", "A playlist that plays from start to end, and a link that plays for whoever you send it to."],
+    m: ["🎶 Here's what I see: one list, many sources. Music ConnectZ posts. Spotify. YouTube. SoundCloud. Bandcamp. One order, one link.", "A playlist that plays. Next. Shuffle. Repeat. One link, and it plays for anybody. 🐒"],
+    p: ["🎶 This puts your songs in one list, even if they live in different places. Some here, some on Spotify, YouTube, SoundCloud or Bandcamp. Maybe they can finally be together.", "A playlist that plays one song after another. You can send the link to a friend, and it plays for them too. ❄️"],
   },
   distributez: {
     s: ["Your releases: fill one from a post or collab, see exactly what's missing, then submit to the Music ConnectZ team, who put it out and credit RoyaltieZ.", "A release with its status, and a list of anything missing before you press Submit."],
