@@ -373,7 +373,7 @@ export default function Lilith() {
             </button>
           </span>
         ))}
-        {[["rewardz", "🎁 RewardZ", true], ["automationz", "AutomationZ", !!board?.auto, "lilith_automationz.png"]].map(([k, label, there, art]) => there && (
+        {[["rewardz", "RewardZ", true, "lilith_rewardz.png"], ["automationz", "AutomationZ", !!board?.auto, "lilith_automationz.png"]].map(([k, label, there, art]) => there && (
           <button key={k} type="button" onClick={() => setBucket(k)} className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1.5 text-[12px] text-white/60 hover:bg-white/10">
             {art && <IconImg icon={art} link={false} alt="" className="h-5 w-5 rounded" />}{label}
           </button>

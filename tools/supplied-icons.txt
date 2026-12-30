@@ -60,8 +60,7 @@ Intelligencez.png
 karmaz (2).jpg
 labelz.png
 languagez.jpg
-lilith.png
-lilith.routinez.jpg
+lilith.jpg
 lilith.someday.png
 lilith.taskz.jpg
 lilith.today.png
@@ -94,7 +93,6 @@ socializez.infernoZ.jpg
 socializez.jpg
 statsz - Copy.png
 statsz.png
-stepz-good-bodiez.png
 SubstanceZ.png
 Toolz .png
 toolz.cleanconz.png

@@ -167,23 +167,24 @@ const BODYMAP_STATUS = {
   untrained: { color: "text-white/55 bg-white/5 ring-white/10", said: "Never trained" },
 };
 
+// Every picture spells its tab's name, so the name is not written again; it is read aloud, and shown if the art will not load.
 const TABS = [
-  { key: "today", label: "Today" },
+  { key: "today", label: "Today", icon: "bodiez_today.png" },
   // Every past session, editable — the place to find a log from last spring and fix it.
-  { key: "sessionz", label: "SessionZ" },
-  { key: "routinez", label: "RoutineZ" },
-  { key: "scheduler", label: "Scheduler" },
-  { key: "bodymap", label: "BodyMap" },
-  { key: "coach", label: "Insights" },
-  { key: "goals", label: "Goals" },
-  { key: "recovery", label: "Recovery" },
-  { key: "progress", label: "Progress" },
-  { key: "stepz", label: "StepZ" },
+  { key: "sessionz", label: "SessionZ", icon: "bodiez_sessionz.png" },
+  { key: "routinez", label: "RoutineZ", icon: "bodiez_routinez.png" },
+  { key: "scheduler", label: "Scheduler", icon: "bodiez_scheduler.png" },
+  { key: "bodymap", label: "BodyMap", icon: "bodiez_bodymap.png" },
+  { key: "coach", label: "Insights", icon: "bodiez_insights.png" },
+  { key: "goals", label: "Goals", icon: "bodiez_goals.png" },
+  { key: "recovery", label: "Recovery", icon: "bodiez_recovery.png" },
+  { key: "progress", label: "Progress", icon: "progress.png" },
+  { key: "stepz", label: "StepZ", icon: "bodiez_stepz.png" },
   // The AI coach sends workout logs and videos to Google for the read, which the
   // standalone BodieZ app's Play listing and data-safety answers do not cover, so
   // the shell never offers it (nothing mounts the provider there, and every AskAI
   // renders nothing without it).
-  ...(IN_SHELL ? [] : [{ key: "ai", label: "AI coach" }]),
+  ...(IN_SHELL ? [] : [{ key: "ai", label: "AI coach", icon: "bodiez_aicoach.png" }]),
 ];
 
 const MaybeAI = ({ children }) => (IN_SHELL ? children : <BodieZAIProvider>{children}</BodieZAIProvider>);
@@ -743,11 +744,12 @@ export default function BodieZ() {
         </div>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-11 lg:gap-1.5" role="group" aria-label="BodieZ pages">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-                  className={`pill ${tab === t.key ? "!bg-white/15 !text-white" : ""}`}>
-            {t.label}
+          <button key={t.key} type="button" onClick={() => setTab(t.key)} aria-label={t.label} aria-pressed={tab === t.key} title={t.label}
+                  className={`flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-white/[0.03] text-center text-[11px] font-semibold text-white transition active:scale-95 ${
+                    tab === t.key ? "ring-[3px] ring-mcz-cyan" : "ring-1 ring-white/15 hover:ring-mcz-cyan/60"}`}>
+            <IconImg icon={t.icon} link={false} alt="" className="h-full w-full object-cover" fallback={<span className="p-1 [overflow-wrap:anywhere]">{t.label}</span>} />
           </button>
         ))}
       </div>
