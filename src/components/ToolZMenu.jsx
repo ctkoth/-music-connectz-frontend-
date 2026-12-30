@@ -19,7 +19,7 @@ import { LAST_KEY, PINS_KEY, USAGE_KEY, hasOwnApps, rankApps, readSeeds, readCho
 import { planWords } from '../tierCount.js';
 import { loadLimits } from '../limits.js';
 import { inPlay, playHas } from '../playApp.js';
-import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, FOCUS_PARENTS, FOCUS_SUPPORT, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
+import { FOCUS_MODE, FOCUS_COACHES, FOCUS_COACH_PARENTS, HOME_APPS, HOME_PARENTS, HOME_FEATURED } from '../focus.js';
 import './ToolZMenu.css';
 import AppsForYou from './AppsForYou.jsx';
 import { LOGO } from "../logo.js";
@@ -446,17 +446,13 @@ export default function ToolZMenu() {
       {FOCUS_MODE && (
         <>
           <div className="category-grid coach-grid" data-tour="home-pinned" style={{ margin: '14px 0' }}>
-            {/* ToolZ and DawZ lead. The coaches live in SkillZ now (a tab on the profile), so they are not tiles here. */}
+            {/* The home screen is HOME_PARENTS and HOME_APPS in focus.js. Everything else is one tap in More apps. */}
             <ParentTile categoryKey="ToolZ" onOpen={setSelectedCategory} big />
-            <FocusTile appKey="dawz" onOpen={openFocus} big />
-            {inPlay() && <FocusTile appKey="arsenal" onOpen={openFocus} big />}
-            <FocusTile appKey="sentencez" onOpen={openFocus} big />
             <ParentTile categoryKey="IntelligenceZ" onOpen={setSelectedCategory} big />
           </div>
           <div className="category-grid" style={{ margin: '14px 0' }}>
-            {FOCUS_PARENTS.filter((k) => k !== "ToolZ" && k !== "IntelligenceZ").map((k) => <ParentTile key={k} categoryKey={k} onOpen={setSelectedCategory} />)}
-            {/* Lilith and BodieZ are in ToolZ ("Plan & train"), so they are not tiles here. */}
-            {FOCUS_SUPPORT.filter((k) => !["dawz", "bodiez", "lilith", "sentencez"].includes(k)).map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
+            {HOME_PARENTS.filter((k) => k !== "ToolZ" && k !== "IntelligenceZ").map((k) => <ParentTile key={k} categoryKey={k} onOpen={setSelectedCategory} />)}
+            {HOME_APPS.map((k) => <FocusTile key={k} appKey={k} onOpen={openFocus} />)}
           </div>
           <button className="toolz-more-button" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
             {showMore ? 'Hide the other apps' : `More apps (${CATEGORIES.filter((c) => hasApps(c.key)).length} categories)`}

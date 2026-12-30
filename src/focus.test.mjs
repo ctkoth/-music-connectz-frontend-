@@ -67,24 +67,23 @@ test("the home screen's parents are each a real category with art, offered up fr
   assert.ok(inFocus("intelligencez"));
 });
 
-test("one home grid: ToolZ, DawZ and IntelligenceZ lead, the coaches are not tiles (they live in SkillZ), then the parents and support apps", () => {
+test("one home grid: ToolZ and IntelligenceZ lead, then the home categories and apps; the coaches are not tiles (they live in SkillZ)", () => {
   const toolz = menu.indexOf('categoryKey="ToolZ"');
-  const daw = menu.indexOf('appKey="dawz"');
   const intel = menu.indexOf('categoryKey="IntelligenceZ"');
-  const parents = menu.indexOf('FOCUS_PARENTS.filter');
-  const support = menu.indexOf("FOCUS_SUPPORT.filter");
-  assert.ok(toolz > 0 && toolz < daw && daw < intel && intel < parents && parents < support);
+  const parents = menu.indexOf("HOME_PARENTS.filter");
+  const apps = menu.indexOf("HOME_APPS.map");
+  assert.ok(toolz > 0 && toolz < intel && intel < parents && parents < apps);
   assert.ok(!menu.includes("FOCUS_COACHES.map"), "the home grid must not list the coaches");
+  assert.ok(!menu.includes('appKey="dawz"') && !menu.includes('appKey="sentencez"'), "DawZ and SentenceZ are one tap in More apps, not home tiles");
 });
 
-test("Corey's home screen set is always shown: real categories and real tabs", async () => {
-  const { HOME_PARENTS, HOME_APPS } = await import("./focus.js");
+test("Corey's home screen set is always shown: the featured SkillZ, real categories and real tabs", async () => {
+  const { HOME_PARENTS, HOME_APPS, HOME_FEATURED } = await import("./focus.js");
+  assert.deepEqual(HOME_PARENTS, ["ToolZ", "IntelligenceZ", "SocialiZeZ", "CollabZ"]);
+  assert.deepEqual(HOME_APPS, ["profilez"]);
   for (const k of HOME_PARENTS) assert.match(menu, new RegExp(`key: '${k}', label:`), `${k} is not a category`);
   for (const k of HOME_APPS) assert.ok(tabs.has(k), `${k} is not a tab`);
-  for (const k of ["ToolZ"]) assert.ok(HOME_PARENTS.includes(k));
-  for (const k of ["bodiez"]) assert.ok(HOME_APPS.includes(k));
   // The coaches live in SkillZ, which is the featured tile — not repeated beside it.
-  const { HOME_FEATURED } = await import("./focus.js");
   assert.equal(HOME_FEATURED, "SkillZ");
   assert.match(menu, new RegExp(`key: '${HOME_FEATURED}', label:`));
   for (const k of ["singz", "rapz", "guitarz", "drumz"]) assert.ok(!HOME_APPS.includes(k), `${k} belongs in SkillZ`);
