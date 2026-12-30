@@ -420,7 +420,7 @@ export default function TrialTake() {
               }`}>
                 <div className="flex items-start justify-between mb-2">
                   <img
-                    src={tier.key === "free" ? "/icons/tier_free.svg" : `/icons/tier_${tier.key}-64.png`}
+                    src={`/icons/tier_${tier.key}-64.png`}
                     alt={tier.label}
                     className="h-8 w-8"
                     width={32} height={32} loading="lazy" decoding="async"

@@ -117,6 +117,11 @@ const KEYS = {
   "languagez.jpg": "languagez.png",
   "lilith.png": "lilithz.png",
   "lilith.someday.png": "lilith_someday.png",
+  "singz.progress.jpg": "progress.png",
+  "singz.streakz.jpg": "streakz.png",
+  "singz.bosssongz.jpg": "bosssongz.png",
+  "rapz.stylez.jpg": "stylez.png",
+  "mimez.questz.jpg": "questz.png",
   "lilith.taskz.jpg": "taskz.png",
   "lilith.today.png": "lilith_today.png",
   "lilith.upcoming.png": "lilith_upcoming.png",
@@ -224,7 +229,7 @@ const KEYS = {
 // Files with no key of their own that ARE used: BodieZ's muscle picker reads
 // `bodiez.<muscle>` art directly (see BodieZ.jsx), so these have a place.
 const MUSCLE_PLACE = {
-  "bodiez.abz.jpg": "abs", "bodiez.backz.jpg": "back", "bodiez.bicepz.jpg": "biceps",
+  "bodiez.abz.jpg": "abs", "bodiez.backz.jpg": "back", "bodiez.bicepz.jpg": "biceps", "bodiez.cardioz.jpg": "cardio",
   "bodiez.chestz.jpg": "chest", "bodiez.forearmz.jpg": "forearms",
   "bodiez.glutez.jpg": "glutes", "bodiez.lowerlegz.jpg": "lower_legs",
   "bodiez.shoulderz.jpg": "shoulders", "bodiez.totalbody.jpg": "full_body",

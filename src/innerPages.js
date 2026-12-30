@@ -6,7 +6,7 @@ import { pathFor, slugFor } from "./tabPaths.js";
 
 const pages = (...keys) => keys.map((key) => ({ key }));
 const coach = (app, take) => [{ ...take, at: `${app}-take` },
-  { key: "progress", label: "Progress 📈", at: `${app}-progress` }, { key: "streakz", label: "StreakZ 🔥", at: "skillz-streak" },
+  { key: "progress", label: "Progress 📈", icon: "progress.png", at: `${app}-progress` }, { key: "streakz", label: "StreakZ 🔥", icon: "streakz.png", at: "skillz-streak" },
   { key: "badgez", label: "BadgeZ 🏅", icon: "badgez.png", at: "skillz-badges" }];
 export const INNER_PAGES = {
   messagez: [{ key: "inbox" }, { key: "outbox" }, { key: "unread" }],
@@ -17,8 +17,8 @@ export const INNER_PAGES = {
   lilith: [...pages("inbox", "today", "upcoming", "anytime", "someday", "logbook", "trash"),
     { key: "rewardz", at: "lilith-rewards" }, { key: "automationz", at: "lilith-auto" }],
   bodiez: pages("today", "sessionz", "routinez", "scheduler", "bodymap", "coach", "goals", "recovery", "progress", "stepz", "ai"),
-  singz: coach("singz", { key: "bosssongz", label: "Boss SongZ 👑" }),
-  rapz: [{ key: "stylez", label: "StyleZ 🎭", at: "rapz-style" }, ...coach("rapz", { key: "bosstake", label: "Boss Take 👑", icon: "bosstake.png" })],
+  singz: coach("singz", { key: "bosssongz", label: "Boss SongZ 👑", icon: "bosssongz.png" }),
+  rapz: [{ key: "stylez", label: "StyleZ 🎭", icon: "stylez.png", at: "rapz-style" }, ...coach("rapz", { key: "bosstake", label: "Boss Take 👑", icon: "bosstake.png" })],
 };
 
 export const innerPath = (tab, key) => `${pathFor(tab)}/${slugFor(key)}`;

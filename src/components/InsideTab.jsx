@@ -17,7 +17,7 @@ import { TOOLZ_MENU, flattenApps } from "../toolzMenuData.js";
 // What the blueprint puts under SingZ and RapZ that lives in another app.
 const COACHED = ["singz", "rapz"];
 const BESIDE_COACH = [
-  { key: "questz", label: "QuestZ 🗺️", tab: "mimez", target: "questz-filter" },
+  { key: "questz", label: "QuestZ 🗺️", icon: "questz.png", tab: "mimez", target: "questz-filter" },
 ];
 const tabName = (tab) => `${tab[0].toUpperCase()}${tab.slice(1, -1)}Z`;
 

@@ -29,6 +29,7 @@ export const ICON_DEFAULTS = {
   "collabz.remixez.png": "/icons/collabz.remixez.png",
   "arsenal.png": "/icons/dawz.arsenal.jpg",
   "azrael.png": "/icons/dawz.azrael.png",
+  "dawz_formulawon.png": "/icons/dawz.formulawon.jpg",
   "fruity_mobius.png": "/icons/dawz.fruity.png",
   "intuition.png": "/icons/dawz.intuitionz.jpg",
   "trump_toupee.png": "/icons/dawz.trump.png",
@@ -129,6 +130,7 @@ export const ICON_DEFAULTS = {
   "animeconnectz.png": "/icons/intelligencez.animeconnectz.jpg",
   "lilith_anytime.png": "/icons/lilith.anytime.png",
   "lilith_inbox.png": "/icons/lilith.inbox.jpg",
+  "questz.png": "/icons/mimez.questz.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   "personaz_designer.png": "/icons/personaz.designer.jpg",
@@ -137,6 +139,10 @@ export const ICON_DEFAULTS = {
   "substancez.png": "/icons/profilez.substancez.jpg",
   "voicez.png": "/icons/profilez.voicez.jpg",
   "zodiacz.png": "/icons/profilez.zodiacz.jpg",
+  "stylez.png": "/icons/rapz.stylez.jpg",
+  "bosssongz.png": "/icons/singz.bosssongz.jpg",
+  "progress.png": "/icons/singz.progress.jpg",
+  "streakz.png": "/icons/singz.streakz.jpg",
   "personalitiez.png": "/icons/socializez.personalitiez.png",
   "mixez.png": "/icons/studioz.mixez.jpg",
   "videoz.png": "/icons/toolz.videoz.png",
@@ -171,6 +177,7 @@ export const ICON_DEFAULTS = {
 
 // BodieZ muscle group -> supplied art, for the picker that reads it directly.
 export const MUSCLE_ART = {
+  "abs": "/icons/bodiez.abz.jpg",
   "back": "/icons/bodiez.backz.jpg",
   "biceps": "/icons/bodiez.bicepz.jpg",
   "chest": "/icons/bodiez.chestz.jpg",
@@ -180,7 +187,8 @@ export const MUSCLE_ART = {
   "shoulders": "/icons/bodiez.shoulderz.jpg",
   "full_body": "/icons/bodiez.totalbody.jpg",
   "triceps": "/icons/bodiez.tricepz.jpg",
-  "upper_legs": "/icons/bodiez.upperlegz.jpg"
+  "upper_legs": "/icons/bodiez.upperlegz.jpg",
+  "cardio": "/icons/bodiez.cardioz.jpg"
 };
 
 // Parents and their children, by filename: `battlez.png` is a parent and
@@ -472,9 +480,9 @@ export const ICON_TREE = [
         "child": "abz",
         "label": "AbZ",
         "file": "bodiez.abz.jpg",
-        "art": null,
+        "art": "/icons/bodiez.abz.jpg",
         "key": null,
-        "status": "owed",
+        "status": "live",
         "note": "BodieZ muscle picker",
         "also": []
       },
@@ -513,12 +521,18 @@ export const ICON_TREE = [
       {
         "child": "cardioz",
         "label": "CardioZ",
-        "file": "bodiez.cardioz.svg",
-        "art": "/icons/bodiez.cardioz.svg",
+        "file": "bodiez.cardioz.jpg",
+        "art": "/icons/bodiez.cardioz.jpg",
         "key": null,
-        "status": "fallback",
-        "note": "the BodieZ muscle picker's current art, kept as the fallback",
-        "also": []
+        "status": "live",
+        "note": "BodieZ muscle picker",
+        "also": [
+          {
+            "file": "bodiez.cardioz.svg",
+            "status": "fallback",
+            "note": "the BodieZ muscle picker's current art, kept as the fallback"
+          }
+        ]
       },
       {
         "child": "chestz",
@@ -879,9 +893,9 @@ export const ICON_TREE = [
         "child": "formulawon",
         "label": "FormulaWon",
         "file": "dawz.formulawon.jpg",
-        "art": null,
+        "art": "/icons/dawz.formulawon.jpg",
         "key": "dawz_formulawon.png",
-        "status": "owed",
+        "status": "live",
         "note": "on disk as \"Dawz.FormulaWon.jpg\"; commit it as dawz.formulawon.jpg",
         "also": []
       },
@@ -1511,6 +1525,24 @@ export const ICON_TREE = [
     ]
   },
   {
+    "parent": "mimez",
+    "label": "MimeZ",
+    "root": null,
+    "extra": [],
+    "children": [
+      {
+        "child": "questz",
+        "label": "QuestZ",
+        "file": "mimez.questz.jpg",
+        "art": "/icons/mimez.questz.jpg",
+        "key": "questz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
+  },
+  {
     "parent": "nationalitiez",
     "label": "NationalitieZ",
     "root": {
@@ -1833,7 +1865,18 @@ export const ICON_TREE = [
       "note": "replaces the generated glyph /icons/rapz-neon.svg"
     },
     "extra": [],
-    "children": []
+    "children": [
+      {
+        "child": "stylez",
+        "label": "StyleZ",
+        "file": "rapz.stylez.jpg",
+        "art": "/icons/rapz.stylez.jpg",
+        "key": "stylez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
   },
   {
     "parent": "recordingz",
@@ -1872,7 +1915,38 @@ export const ICON_TREE = [
       "note": "replaces the generated glyph /icons/singz-neon.svg"
     },
     "extra": [],
-    "children": []
+    "children": [
+      {
+        "child": "bosssongz",
+        "label": "BosssongZ",
+        "file": "singz.bosssongz.jpg",
+        "art": "/icons/singz.bosssongz.jpg",
+        "key": "bosssongz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "progress",
+        "label": "Progress",
+        "file": "singz.progress.jpg",
+        "art": "/icons/singz.progress.jpg",
+        "key": "progress.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "streakz",
+        "label": "StreakZ",
+        "file": "singz.streakz.jpg",
+        "art": "/icons/singz.streakz.jpg",
+        "key": "streakz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
   },
   {
     "parent": "socializez",

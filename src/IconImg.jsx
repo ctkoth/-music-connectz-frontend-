@@ -34,6 +34,11 @@ export const CUSTOM_ICONS = {
   "azrael.png": "/icons/azrael.png",
   // These eight wore another app's picture until Corey drew their own (Dec 30 2026).
   "bosstake.png": "/icons/bosstake.jpg",
+  "progress.png": "/icons/singz.progress.jpg",
+  "streakz.png": "/icons/singz.streakz.jpg",
+  "bosssongz.png": "/icons/singz.bosssongz.jpg",
+  "stylez.png": "/icons/rapz.stylez.jpg",
+  "questz.png": "/icons/mimez.questz.jpg",
   "connect.png": "/icons/connect.jpg",
   "discover.png": "/icons/discover.jpg",
   "iconz.png": "/icons/iconz.jpg",

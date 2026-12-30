@@ -41,7 +41,7 @@ test("each page listed is really in its app", () => {
 test("a page that names a picture names one that is registered and on disk", async () => {
   const { ICON_DEFAULTS } = await import("./iconManifest.js");
   const drawn = Object.values(INNER_PAGES).flat().filter((p) => p.icon);
-  assert.deepEqual([...new Set(drawn.map((p) => p.key))].sort(), ["badgez", "blocked", "bosstake", "custom", "fans", "friends", "partners"]);
+  assert.deepEqual([...new Set(drawn.map((p) => p.key))].sort(), ["badgez", "blocked", "bosssongz", "bosstake", "custom", "fans", "friends", "partners", "progress", "streakz", "stylez"]);
   for (const { key, icon } of drawn) {
     const file = ICON_DEFAULTS[icon] || read("./IconImg.jsx").match(new RegExp(`"${icon.replace(".", "\\.")}": "([^"]+)"`))?.[1];
     assert.ok(file && fs.existsSync(new URL(`../public${file}`, import.meta.url)), key);
