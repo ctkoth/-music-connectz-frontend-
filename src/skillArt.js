@@ -28,6 +28,15 @@ export const DRAWN_SKILLS = new Set([
   "lipsync", "selfie", "dance", "mime.drama", "mime.comedy", "pantomime", "character_movement",
   "drill", "emo_rap", "g_funk", "gangsta_rap", "hardcore_hip_hop", "jazz_rap", "mumble_rap", "old_school", "snap",
   "bass", "baritone", "tenor", "countertenor", "contralto", "alto", "mezzo_soprano", "soprano", "songwriting",
+  // Cut from one sheet at 190px a tile, so softer than the rest: replace a file when its full-size original arrives.
+  "acoustic_piano", "organ", "accordion", "audacity", "cover_art_design", "color_grading", "typescript", "ruby",
+  "rust", "kotlin", "mobile", "scene_work", "character_development", "jazz", "set_planning", "turntables",
+  "cdjs", "dj_controller", "serato", "rekordbox", "traktor", "virtualdj", "club_sets", "wedding_sets",
+  "festival_sets", "radio_sets", "livestream_sets", "shot_calling", "talent_direction", "scene_blocking", "treatment_writing", "set_management",
+  "strategic_planning", "team_leadership", "communication", "conflict_resolution", "decision_making", "project_management", "performance_tracking", "resource_management",
+  "release_planning", "talent_spotting", "market_analysis", "deal_structuring", "roster_building", "trend_reading", "bodybuilding", "strength_training",
+  "calisthenics", "strongman", "crossfit", "conditioning", "personal_training", "form_coaching", "program_design", "spotting",
+  "powerlifting", "olympic_lifting", "mobility", "gym_space", "home_gym", "equipment_share",
 ]);
 /** A skill is stored under its key ("trap") or its label ("Trap 🏚️"); either finds the picture, or null. */
 export function skillArt(personaKey, stored) {
