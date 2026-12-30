@@ -62,7 +62,6 @@ export function split(file) {
 // drew for it. Two files for one key is an error (asserted below).
 const KEYS = {
   "battlez.1v1.png": "battlez.1v1.png",
-  "battlez.cypher.jpg": "battlez.cypher.jpg",
   "battlez.cypher.png": "battlez.cypher.png",
   "battlez.freestyle.png": "battlez.freestyle.png",
   "battlez.png": "battlez.png",
@@ -81,7 +80,6 @@ const KEYS = {
   "producez.jpg": "producez.png",
   "songz.jpg": "songz.png",
   "collabz.coverz.png": "collabz.coverz.png",
-  "collabz.originalz.png": "collabz.originalz.png",
   "collabz.png": "collabz.png",
   "collabz.remixez.png": "collabz.remixez.png",
   "crewz.jpg": "crewz.png",
@@ -117,6 +115,7 @@ const KEYS = {
   "languagez.jpg": "languagez.png",
   "lilith.png": "lilithz.png",
   "lilith.someday.png": "lilith_someday.png",
+  "lilith.automationz.jpg": "lilith_automationz.png",
   "singz.progress.jpg": "progress.png",
   "singz.streakz.jpg": "streakz.png",
   "singz.bosssongz.jpg": "bosssongz.png",

@@ -12,7 +12,6 @@
 // generated glyphs are the backup, never the reverse.
 export const ICON_DEFAULTS = {
   "battlez.1v1.png": "/icons/battlez.1v1.png",
-  "battlez.cypher.jpg": "/icons/battlez.cypher.jpg",
   "battlez.cypher.png": "/icons/battlez.cypher.png",
   "battlez.freestyle.png": "/icons/battlez.freestyle.png",
   "battlez.png": "/icons/battlez.png",
@@ -24,7 +23,6 @@ export const ICON_DEFAULTS = {
   "chordz.jpg": "/icons/chordz.jpg",
   "coachz.jpg": "/icons/coachz.jpg",
   "collabz.coverz.png": "/icons/collabz.coverz.png",
-  "collabz.originalz.png": "/icons/collabz.originalz.png",
   "collabz.png": "/icons/collabz.png",
   "collabz.remixez.png": "/icons/collabz.remixez.png",
   "arsenal.png": "/icons/dawz.arsenal.jpg",
@@ -129,6 +127,7 @@ export const ICON_DEFAULTS = {
   "ratez.png": "/icons/intelligence.ratez.jpg",
   "animeconnectz.png": "/icons/intelligencez.animeconnectz.jpg",
   "lilith_anytime.png": "/icons/lilith.anytime.png",
+  "lilith_automationz.png": "/icons/lilith.automationz.jpg",
   "lilith_inbox.png": "/icons/lilith.inbox.jpg",
   "questz.png": "/icons/mimez.questz.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
@@ -149,8 +148,6 @@ export const ICON_DEFAULTS = {
   "skillz.png": "/icons/skillz.png",
   "directz.png": "/icons/directz.png",
   "callz.png": "/icons/callz.png",
-  "callz_ai.webp": "/icons/callz_ai.png",
-  "callz_user.webp": "/icons/callz_user.png",
   "drumz.png": "/icons/drumz.png",
   "violinz.png": "/icons/violinz.png",
   "guitarz.png": "/icons/guitarz.png",
@@ -251,16 +248,6 @@ export const ICON_TREE = [
         "key": "badge_deep_pocketz.png",
         "status": "live",
         "note": "replaces the generated glyph /icons/badge_deep_pocketz-neon.svg",
-        "also": []
-      },
-      {
-        "child": "founding",
-        "label": "Founding",
-        "file": "badgez.founding.png",
-        "art": "/icons/badgez.founding.png",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
         "also": []
       },
       {
@@ -415,13 +402,7 @@ export const ICON_TREE = [
         "key": "battlez.cypher.png",
         "status": "live",
         "note": "the registry keys both battlez.cypher.png and .jpg; the same drawing is committed as each; replaces the generated glyph /icons/battlez.cypher-neon.svg",
-        "also": [
-          {
-            "file": "battlez.cypher.jpg",
-            "status": "live",
-            "note": "on disk as \"Battlez.cypher.jpg\"; commit it as battlez.cypher.jpg; replaces the generated glyph /icons/battlez.cypher-neon.svg"
-          }
-        ]
+        "also": []
       },
       {
         "child": "freestyle",
@@ -463,18 +444,12 @@ export const ICON_TREE = [
       {
         "child": "absz",
         "label": "AbsZ",
-        "file": "bodiez.absz.jpg",
-        "art": "/icons/bodiez.absz.jpg",
+        "file": "bodiez.absz.svg",
+        "art": "/icons/bodiez.absz.svg",
         "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": [
-          {
-            "file": "bodiez.absz.svg",
-            "status": "fallback",
-            "note": "the BodieZ muscle picker's current art, kept as the fallback"
-          }
-        ]
+        "status": "fallback",
+        "note": "the BodieZ muscle picker's current art, kept as the fallback",
+        "also": []
       },
       {
         "child": "abz",
@@ -609,16 +584,6 @@ export const ICON_TREE = [
         ]
       },
       {
-        "child": "old",
-        "label": "Old",
-        "file": "bodiez-old.jpg",
-        "art": "/icons/bodiez-old.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      },
-      {
         "child": "shoulderz",
         "label": "ShoulderZ",
         "file": "bodiez.shoulderz.jpg",
@@ -675,16 +640,6 @@ export const ICON_TREE = [
             "note": "the BodieZ muscle picker's current art, kept as the fallback"
           }
         ]
-      },
-      {
-        "child": "uppper-legz",
-        "label": "Uppper-legZ",
-        "file": "bodiez.uppper-legz.jpg",
-        "art": "/icons/bodiez.uppper-legz.jpg",
-        "key": null,
-        "status": "duplicate",
-        "note": "same icon as bodiez.upperlegz.jpg (typo: three p's)",
-        "also": []
       }
     ]
   },
@@ -810,16 +765,6 @@ export const ICON_TREE = [
         "also": []
       },
       {
-        "child": "originalz",
-        "label": "OriginalZ",
-        "file": "collabz.originalz.png",
-        "art": "/icons/collabz.originalz.png",
-        "key": "collabz.originalz.png",
-        "status": "live",
-        "note": "on disk as \"Collabz.originalz.png\"; commit it as collabz.originalz.png; replaces the generated glyph /icons/collabz.originalz-neon.svg",
-        "also": []
-      },
-      {
         "child": "remixez",
         "label": "RemixeZ",
         "file": "collabz.remixez.png",
@@ -860,13 +805,7 @@ export const ICON_TREE = [
   {
     "parent": "dawz",
     "label": "DawZ",
-    "root": {
-      "file": "dawz.jpg",
-      "art": null,
-      "key": "dawz.png",
-      "status": "owed",
-      "note": "on disk as \"Dawz.jpg\"; commit it as dawz.jpg"
-    },
+    "root": null,
     "extra": [],
     "children": [
       {
@@ -1226,13 +1165,7 @@ export const ICON_TREE = [
         "key": "instrumentalconnectz.png",
         "status": "live",
         "note": "",
-        "also": [
-          {
-            "file": "intelligence.instconz.png",
-            "status": "unplaced",
-            "note": ""
-          }
-        ]
+        "also": []
       },
       {
         "child": "mixconz",
@@ -1304,10 +1237,10 @@ export const ICON_TREE = [
     "label": "KarmaZ",
     "root": {
       "file": "karmaz.jpg",
-      "art": "/icons/karmaz.jpg",
+      "art": null,
       "key": null,
       "status": "unplaced",
-      "note": "no KarmaZ tab, app or registry key exists yet; also on disk as \"karmaz (2).jpg\" — a copy"
+      "note": "no KarmaZ tab, app or registry key exists yet; on disk as \"karmaz (2).jpg\"; commit it as karmaz.jpg"
     },
     "extra": [],
     "children": []
@@ -1356,6 +1289,16 @@ export const ICON_TREE = [
         "file": "lilith.anytime.png",
         "art": "/icons/lilith.anytime.png",
         "key": "lilith_anytime.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "automationz",
+        "label": "AutomationZ",
+        "file": "lilith.automationz.jpg",
+        "art": "/icons/lilith.automationz.jpg",
+        "key": "lilith_automationz.png",
         "status": "live",
         "note": "",
         "also": []
@@ -1646,18 +1589,12 @@ export const ICON_TREE = [
       {
         "child": "designer",
         "label": "Designer",
-        "file": "personaz.designer.png",
-        "art": "/icons/personaz.designer.png",
-        "key": null,
-        "status": "unplaced",
+        "file": "personaz.designer.jpg",
+        "art": "/icons/personaz.designer.jpg",
+        "key": "personaz_designer.png",
+        "status": "live",
         "note": "",
-        "also": [
-          {
-            "file": "personaz.designer.jpg",
-            "status": "live",
-            "note": ""
-          }
-        ]
+        "also": []
       },
       {
         "child": "developer",
@@ -1747,48 +1684,12 @@ export const ICON_TREE = [
     "extra": [],
     "children": [
       {
-        "child": "filez",
-        "label": "FileZ",
-        "file": "profilez.filez.png",
-        "art": "/icons/profilez.filez.png",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": [
-          {
-            "file": "profilez.filez.jpg",
-            "status": "unplaced",
-            "note": ""
-          }
-        ]
-      },
-      {
-        "child": "languagez",
-        "label": "LanguageZ",
-        "file": "profilez.languagez.jpg",
-        "art": "/icons/profilez.languagez.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      },
-      {
         "child": "lookzmaxz",
         "label": "LookzmaxZ",
         "file": "profilez.lookzmaxz.jpg",
         "art": "/icons/profilez.lookzmaxz.jpg",
         "key": "lookmaxz.png",
         "status": "live",
-        "note": "",
-        "also": []
-      },
-      {
-        "child": "philosophiez",
-        "label": "PhilosophieZ",
-        "file": "profilez.philosophiez.jpg",
-        "art": "/icons/profilez.philosophiez.jpg",
-        "key": null,
-        "status": "unplaced",
         "note": "",
         "also": []
       },
@@ -1879,19 +1780,6 @@ export const ICON_TREE = [
     ]
   },
   {
-    "parent": "recordingz",
-    "label": "RecordingZ",
-    "root": {
-      "file": "recordingz.jpg",
-      "art": "/icons/recordingz.jpg",
-      "key": null,
-      "status": "unplaced",
-      "note": "no RecordingZ tab, app or registry key exists yet"
-    },
-    "extra": [],
-    "children": []
-  },
-  {
     "parent": "settingz",
     "label": "SettingZ",
     "root": {
@@ -1977,34 +1865,6 @@ export const ICON_TREE = [
         "art": "/icons/socializez.personalitiez.png",
         "key": "personalitiez.png",
         "status": "live",
-        "note": "",
-        "also": []
-      },
-      {
-        "child": "vybez",
-        "label": "VybeZ",
-        "file": "socializez.vybez.jpg",
-        "art": "/icons/socializez.vybez.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "the earlier VybeZ sign (two hearts); the vybez.png key now draws vybez.jpg",
-        "also": []
-      }
-    ]
-  },
-  {
-    "parent": "soundcloud",
-    "label": "Soundcloud",
-    "root": null,
-    "extra": [],
-    "children": [
-      {
-        "child": "engagement",
-        "label": "Engagement",
-        "file": "soundcloud.engagement.jpg",
-        "art": "/icons/soundcloud.engagement.jpg",
-        "key": null,
-        "status": "unplaced",
         "note": "",
         "also": []
       }
@@ -2112,32 +1972,12 @@ export const ICON_TREE = [
     ],
     "children": [
       {
-        "child": "chordz",
-        "label": "ChordZ",
-        "file": "toolz.chordz.jpg",
-        "art": "/icons/toolz.chordz.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      },
-      {
         "child": "cleanconz",
         "label": "Clean ConnectZ",
         "file": "toolz.cleanconz.png",
         "art": "/icons/toolz.cleanconz.png",
         "key": "cleanconnectz.png",
         "status": "live",
-        "note": "",
-        "also": []
-      },
-      {
-        "child": "drumz",
-        "label": "DrumZ",
-        "file": "toolz.drumz.jpg",
-        "art": "/icons/toolz.drumz.jpg",
-        "key": null,
-        "status": "unplaced",
         "note": "",
         "also": []
       },
@@ -2239,24 +2079,6 @@ export const ICON_TREE = [
     "children": []
   },
   {
-    "parent": "visibility",
-    "label": "Visibility",
-    "root": null,
-    "extra": [],
-    "children": [
-      {
-        "child": "partnerz",
-        "label": "PartnerZ",
-        "file": "visibility.partnerz.png",
-        "art": "/icons/visibility.partnerz.png",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      }
-    ]
-  },
-  {
     "parent": "vybez",
     "label": "VybeZ",
     "root": {
@@ -2268,34 +2090,6 @@ export const ICON_TREE = [
     },
     "extra": [],
     "children": []
-  },
-  {
-    "parent": "what",
-    "label": "What",
-    "root": null,
-    "extra": [],
-    "children": [
-      {
-        "child": "i.do",
-        "label": "I.do",
-        "file": "what.i.do.jpg",
-        "art": "/icons/what.i.do.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      },
-      {
-        "child": "i.need",
-        "label": "I.need",
-        "file": "what.i.need.jpg",
-        "art": "/icons/what.i.need.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "",
-        "also": []
-      }
-    ]
   },
   {
     "parent": "whatineedz",
@@ -2415,34 +2209,22 @@ export const ICON_TREE = [
       {
         "child": "episodez",
         "label": "EpisodeZ",
-        "file": "directz.episodez.png",
-        "art": "/icons/directz.episodez.png",
-        "key": null,
-        "status": "unplaced",
+        "file": "directz.episodez.jpg",
+        "art": "/icons/directz.episodez.jpg",
+        "key": "episodez.png",
+        "status": "live",
         "note": "",
-        "also": [
-          {
-            "file": "directz.episodez.jpg",
-            "status": "live",
-            "note": ""
-          }
-        ]
+        "also": []
       },
       {
         "child": "moviez",
         "label": "MovieZ",
-        "file": "directz.moviez.png",
-        "art": "/icons/directz.moviez.png",
-        "key": null,
-        "status": "unplaced",
+        "file": "directz.moviez.jpg",
+        "art": "/icons/directz.moviez.jpg",
+        "key": "moviez.png",
+        "status": "live",
         "note": "",
-        "also": [
-          {
-            "file": "directz.moviez.jpg",
-            "status": "live",
-            "note": ""
-          }
-        ]
+        "also": []
       },
       {
         "child": "reelz",
@@ -2477,6 +2259,7 @@ export const TAB_ICONS_WITHOUT_ART = [
   "budgetz.jpg",
   "calendarz.png",
   "callz.png",
+  "dawz.png",
   "designz.png",
   "dupez.png",
   "facez.png",
