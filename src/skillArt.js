@@ -28,7 +28,6 @@ export const DRAWN_SKILLS = new Set([
   "lipsync", "selfie", "dance", "mime.drama", "mime.comedy", "pantomime", "character_movement",
   "drill", "emo_rap", "g_funk", "gangsta_rap", "hardcore_hip_hop", "jazz_rap", "mumble_rap", "old_school", "snap",
   "bass", "baritone", "tenor", "countertenor", "contralto", "alto", "mezzo_soprano", "soprano", "songwriting",
-  // Cut from one sheet at 190px a tile, so softer than the rest: replace a file when its full-size original arrives.
   "acoustic_piano", "organ", "accordion", "audacity", "cover_art_design", "color_grading", "typescript", "ruby",
   "rust", "kotlin", "mobile", "scene_work", "character_development", "jazz", "set_planning", "turntables",
   "cdjs", "dj_controller", "serato", "rekordbox", "traktor", "virtualdj", "club_sets", "wedding_sets",
