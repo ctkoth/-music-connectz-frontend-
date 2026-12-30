@@ -37,3 +37,13 @@ test("each page listed is really in its app", () => {
   for (const { key } of INNER_PAGES.groupz) assert.match(group, new RegExp(`\\b${key}: \\{ label`));
   for (const { key } of INNER_PAGES.messagez) assert.ok(chat.includes(`{ key: "${key}"`), key);
 });
+
+test("a page that names a picture names one that is registered and on disk", async () => {
+  const { ICON_DEFAULTS } = await import("./iconManifest.js");
+  const drawn = Object.values(INNER_PAGES).flat().filter((p) => p.icon);
+  assert.deepEqual([...new Set(drawn.map((p) => p.key))].sort(), ["badgez", "blocked", "bosstake", "custom", "fans", "friends", "partners"]);
+  for (const { key, icon } of drawn) {
+    const file = ICON_DEFAULTS[icon] || read("./IconImg.jsx").match(new RegExp(`"${icon.replace(".", "\\.")}": "([^"]+)"`))?.[1];
+    assert.ok(file && fs.existsSync(new URL(`../public${file}`, import.meta.url)), key);
+  }
+});
