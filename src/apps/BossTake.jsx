@@ -53,7 +53,7 @@ import { listenersLine } from "../coachUpgrades.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { mediaError, bestMime, sizeLabel, releaseRecorder } from "../recorder.js";
 import { useRecordingHold } from "../useRecordingHold.js";
-import { compressForCoach, previewCopy, copyLine } from "../uploadCompress.js";
+import { readyLine, startCoachCopy } from "../coachCopy.js";
 import { coachLinkVerdict } from "../coachLinks.js";
 import { WHOSE, askWhose, whoseLine } from "../whoseTake.js";
 import { appShell } from "../externalAuth.js";
@@ -433,11 +433,14 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // path can produce this — a take handed over from PostZ is already stored,
   // so there is nothing to send and nothing to measure.
   const [upload, setUpload] = useState(null);
-  // The smaller copy the coach gets instead of a big audio take: `copyPlan` is
-  // the estimate shown BESIDE Send (from the file's own header), `packing` is
-  // { pct } while the copy is being made, before the upload bar. The original
-  // `blob` is never replaced - posting and storage still use it.
-  const [copyPlan, setCopyPlan] = useState(null);
+  // The smaller copy the coach gets instead of a big take. It is started the moment there is a take (`copyRef`), so it is
+  // usually ready before Send is pressed; `copy` is what the line beside Send says about it ({ pct } while it is made, then
+  // { before, after }), and `packing` is { pct } only when Send has to wait for the end of it. The original `blob` is never
+  // replaced - posting and storage still use it.
+  const copyRef = useRef(null);
+  const [copy, setCopy] = useState(null);
+  // The original on its way to their uploads after the score: { pct }, or { error } with `retry`.
+  const [saving, setSaving] = useState(null);
   const [packing, setPacking] = useState(null);
   // Optional, because a smaller copy is a different file to the one that was
   // recorded and nobody has measured the coach's scores on both. Default ON
@@ -653,14 +656,17 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     return () => clearInterval(t);
   }, [busy, uploading]);
 
-  // Estimate the coach copy for the Send button, from the file itself.
+  // Make the coach's copy while they look the take over, so Send has less to do.
   useEffect(() => {
-    setCopyPlan(null);
-    if (!blob || isVideo) return undefined;
-    let live = true;
-    previewCopy(blob).then((p) => { if (live) setCopyPlan(p); });
-    return () => { live = false; };
-  }, [blob, isVideo]);
+    setCopy(null); copyRef.current = null;
+    if (!blob || !smallerCopy) return undefined;
+    const job = startCoachCopy(blob, { isVideo, onChange: ({ done, result: made }) => {
+      if (copyRef.current !== job) return;
+      setCopy(made ? (made.compressed ? { before: made.originalBytes, after: made.newBytes } : null) : { pct: Math.round(done * 100) });
+    } });
+    copyRef.current = job;
+    return () => { job.stop(); if (copyRef.current === job) copyRef.current = null; };
+  }, [blob, isVideo, smallerCopy]);
 
   attachRef.current = attach;
   function attach(b, name, video = false, recorded = false) {
@@ -996,6 +1002,22 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     setMode(next);
   }
 
+  // The original, into their uploads, after the score is on screen. The server attaches it to the take it belongs to.
+  async function saveOriginal(id, file, name, small = null) {
+    setSaving({ id, pct: 0 });
+    const f = new FormData();
+    f.append("take", file, name);
+    try {
+      const d = await api(`/api/${appKey}/take/${id}/keep/`, { method: "POST", body: f, onProgress: (u) => setSaving({ id, pct: u?.pct || 0 }) });
+      setResult((r) => (r?.take_score_id === id ? { ...r, ...d } : r));
+      setSaving(null);
+    } catch (e) {
+      setSaving({ id, error: e.message || "The connection dropped.", retry: () => saveOriginal(id, file, name, small),
+        // A huge original can keep dropping on a weak connection. The copy the coach scored is minutes shorter to send.
+        saveSmall: small && (() => saveOriginal(id, small, small.name)), smallSize: small?.size });
+    }
+  }
+
   async function submit() {
     const linkTake = !blob && !fromPost && coachLinkVerdict(linkUrl, price?.links).state === "ok";
     if (!blob && !(fromPost && !refMode) && !linkTake) return;
@@ -1017,12 +1039,17 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       // so this can only make the send faster, never stop it.
       let sendBlob = blob;
       let sendName = takeName;
-      if (blob && !fromPost && smallerCopy && !(keep && !trial && !refMode && !IN_SHELL_COACH)) {
-        setPacking({ pct: 0 });
-        const made = await compressForCoach(blob, { isVideo, onProgress: (f) => setPacking({ pct: Math.round(f * 100) }) });
+      const wantsKept = keep && !trial && !refMode && !IN_SHELL_COACH;
+      const job = copyRef.current;
+      if (blob && !fromPost && job) {
+        if (!job.state.result) setPacking({ pct: Math.round(job.state.done * 100) });
+        const made = await job.finish((f) => setPacking({ pct: Math.round(f * 100) }));
         setPacking(null);
-        if (made.compressed) { sendBlob = made.file; sendName = made.file.name; }
+        // The thin mono fallback can't be judged as a mix, so a mix rating gets the original.
+        if (made.compressed && !(made.method === "wav" && rateMix)) { sendBlob = made.file; sendName = made.file.name; }
       }
+      // Kept means the ORIGINAL is kept. With a copy scored, it is saved after the score instead of holding the score up.
+      const keepAfter = wantsKept && sendBlob !== blob;
       // A handed-over post is already stored, so it rides as its id. Uploading
       // the same file a second time to have it coached is the dead end this
       // handoff exists to remove — and it would spend the member's storage
@@ -1068,7 +1095,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             if (partsField(myParts) && !trial) f.append("my_part", partsField(myParts));
             if (lineupField) f.append("artists", lineupField);
             for (const [k, v] of Object.entries(extraFields(extra, price?.wit_scores, price?.wit_never_counted))) f.append(k, v);
-            if (keep && !trial && !IN_SHELL_COACH) f.append("keep", "1");
+            if (wantsKept && !keepAfter) f.append("keep", "1");
             // Same id as the GET above, and as the funnel's. Blank in a
             // private window, which the server reads as "unknown" rather than
             // as a visitor who has already been here.
@@ -1100,6 +1127,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         out = await send();
       }
       setResult(out);
+      if (keepAfter && out?.take_score_id) saveOriginal(out.take_score_id, blob, takeName, sendBlob);
       if (out?.score == null) {
         step("try_failed", { why: "empty" });
         setFailed({ why: "empty", status: 200, data: {} });
@@ -1884,19 +1912,16 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </span>
             </label>
           )}
-          {/* Before the press, from the file's own header: what the coach will
-              be sent. A copy for scoring, never a replacement for the original. */}
-          {blob && copyPlan && !busy && (
-            <label className="flex items-start gap-2 text-[11px] text-white/60">
+          {/* What the coach will be sent, before the press. A copy for scoring, never a replacement for the original. */}
+          {blob && !busy && (copy || !smallerCopy) && (
+            <label className="flex items-start gap-2 text-[11px] text-white/60" data-tour="coach-copy">
               <input type="checkbox" className="mt-0.5" checked={smallerCopy}
                      onChange={(e) => chooseSmallerCopy(e.target.checked)}
                      aria-label="Send the coach a smaller copy of this take" />
               <span>
-                {smallerCopy
-                  ? <>{copyLine(copyPlan.originalBytes, copyPlan.estimateBytes)}
-                      <span className="text-white/30"> — sends faster; it is for scoring only. Untick to send the original as it is.</span></>
-                  : <>Sending the original file as it is — {sizeLabel(copyPlan.originalBytes)}, so the upload takes longer.
-                      <span className="text-white/30"> Tick to send a smaller copy for scoring instead.</span></>}
+                {!smallerCopy ? "Send a smaller copy, so your score comes back faster."
+                  : copy.after ? <><span className="text-emerald-300">✓ {readyLine(copy.before, copy.after)}</span> — sends faster. Your original isn't touched.</>
+                    : <>Making a smaller copy so it sends faster… {copy.pct}%. You can press Send now.</>}
               </span>
             </label>
           )}
@@ -2171,6 +2196,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           {/* What the number is, in the server's words, beside the number; and
               real listener ratings (server-read only) next to the coach's. */}
           {result.score_rule && <p className="text-[11px] text-white/60">{result.score_rule}</p>}
+          {saving && saving.id === result.take_score_id && (saving.error
+            ? <p role="alert" className="text-[11px] text-mcz-gold">Your score is safe, but the recording wasn't saved: {saving.error}{" "}
+                <button type="button" className="re-link" onClick={saving.retry}>Save it again</button>
+                {saving.saveSmall && <>{" "}or <button type="button" className="re-link" onClick={saving.saveSmall}>save the smaller copy ({sizeLabel(saving.smallSize)})</button></>}</p>
+            : <p role="status" className="text-[11px] text-white/60">Saving your original recording… {saving.pct}%. Keep this page open.</p>)}
           {result.kept && <p className="text-[11px] text-emerald-300">Kept — the recording is in your uploads and opens from your history.</p>}
           {!result.kept && result.kept_note && <p className="text-[11px] text-mcz-gold">{result.kept_note}</p>}
           {listenersLine(result.listeners, result.score) && (
