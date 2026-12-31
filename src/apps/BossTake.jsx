@@ -23,7 +23,9 @@ import { coachStyle } from "../rapStyles.js";
 import { GENRE_GROUPS, GENRES, SCENE_GENRES, SCENE_GROUPS, genreLabel } from "../genres.js";
 import { WATCHED } from "../watched.js";
 import { useRemembered } from "../useRemembered.js";
-import GenreDetect from "../components/GenreDetect.jsx";
+import GenreAutoNote from "../components/GenreAutoNote.jsx";
+import { useGenreAuto } from "../useGenreAuto.js";
+import { AUTO, autoLabel } from "../genreAuto.js";
 import ShareScoreCard from "../components/ShareScoreCard.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
@@ -380,6 +382,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // file is gone, and the send button must not be the thing that discovers it.
   const [takeGone, setTakeGone] = useState(false);
   const [blob, setBlob] = useState(null);
+  // Auto-detect in the Genre menu listens to a file, so a handed-over post (it says its genre) and a link keep the picked one.
+  const canAutoGenre = !trial && !IN_SHELL_COACH && !watched?.scene && !fromPost && !(linkUrl.trim() && !blob);
+  const auto = useGenreAuto({ file: blob, onDetect: setGenreQuiet, enabled: canAutoGenre });
+  const pickGenre = (g) => { if (g !== AUTO) setGenre(g); auto.choose(g === AUTO); };
   // Video takes are scored on delivery and breath as well as sound, so the
   // preview has to be a <video> or the member can't check what they sent.
   const [isVideo, setIsVideo] = useState(false);
@@ -1065,6 +1071,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       }
       // Kept means the ORIGINAL is kept. With a copy scored, it is saved after the score instead of holding the score up.
       const keepAfter = wantsKept && sendBlob !== blob;
+      const takeGenre = (auto.on && await auto.heard()) || genre;
       // A handed-over post is already stored, so it rides as its id. Uploading
       // the same file a second time to have it coached is the dead end this
       // handoff exists to remove — and it would spend the member's storage
@@ -1097,7 +1104,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         : (() => {
             const f = new FormData();
             f.append("take", sendBlob, sendName);
-            f.append("genre", genre);
+            f.append("genre", takeGenre);
             if (style) f.append("style", style);
             if (refMode) {
               f.append("reference", "true");
@@ -1236,12 +1243,12 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
 
   const challengeCard = !refMode && price?.challenge && (
     <WeeklyChallenge appKey={appKey} challenge={price.challenge}
-      onSetup={(c) => { if (genreNames.includes(c.genre)) setGenreQuiet(c.genre); setDifficultyQuiet(c.difficulty); }} />
+      onSetup={(c) => { if (genreNames.includes(c.genre)) { setGenreQuiet(c.genre); auto.pin(); } setDifficultyQuiet(c.difficulty); }} />
   );
   // What the take will be judged on, in one line, so the options can stay folded
   // and the member still reads them before recording.
   const scoringLine = scoringSummary({
-    genre, style, difficulty: refMode ? "" : (DIFFICULTY_LABEL[difficulty] || difficulty),
+    genre: auto.on ? (auto.state.kind === "set" ? `${genre} (auto)` : "Auto-detect genre") : genre, style, difficulty: refMode ? "" : (DIFFICULTY_LABEL[difficulty] || difficulty),
     lyrics: !!price?.rates_lyrics && !refMode && rateLyrics,
     extras: refMode ? 0 : Object.keys(price?.wit_scores || {}).filter((k) => extra[k]?.on).length,
     mix: !!price?.rates_mix && !refMode && rateMix,
@@ -1251,7 +1258,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-[11px] text-white/50">
           {watched?.scene ? "Kind of scene" : "Genre"}
-          <select data-memo="own" value={genre} onChange={(e) => setGenre(e.target.value)} className="neon-input !py-2 text-xs">
+          <select data-memo="own" value={auto.on ? AUTO : genre} onChange={(e) => pickGenre(e.target.value)} className="neon-input !py-2 text-xs">
+            {canAutoGenre && <option value={AUTO}>{autoLabel(auto.state)}</option>}
             {(watched?.scene ? SCENE_GROUPS : GENRE_GROUPS).map((grp) => (
               <optgroup key={grp.key} label={`${grp.emoji} ${grp.label}`}>
                 {grp.genres.map(([name, emoji]) => (
@@ -1260,7 +1268,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </optgroup>
             ))}
           </select>
-          <UsualHint field={`${appKey}.genre`} value={genre} onUse={setGenre} allowed={genreNames} server={(price?.usual_top || {}).genre} />
+          {!auto.on && <UsualHint field={`${appKey}.genre`} value={genre} onUse={setGenre} allowed={genreNames} server={(price?.usual_top || {}).genre} />}
         </label>
         {price?.range_label && !refMode && (
           <label className="text-[11px] text-white/50">
@@ -1484,7 +1492,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <>
           {challengeCard}
           {/* Outside the folded options: it says what is sent, and what it heard, without a tap. */}
-          {!IN_SHELL_COACH && !watched?.scene && <GenreDetect file={blob} genre={genre} onDetect={setGenreQuiet} />}
+          <GenreAutoNote auto={auto} genre={genre} onPick={() => { auto.choose(false); setOptsOpen(true); }} />
           {/* A member came to record. The options are one line saying what the take will be
               judged on; they open on a tap and stay how the member left them. */}
           <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2"
@@ -1613,7 +1621,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           a take, the same card sits beside Send instead. */}
       {!trial && !IN_SHELL_COACH && !url && !recording && <OutOfTakes price={price} />}
       {appKey === "rapz" && !trial && !refMode && !recording && (
-        <RapStyle value={genre} onPick={(g) => { setGenre(g); setStyle(coachStyle(g, price?.styles)); }} />
+        <RapStyle value={genre} onPick={(g) => { pickGenre(g); setStyle(coachStyle(g, price?.styles)); }} />
       )}
       {/* The two things a member comes here to do are the two biggest things on the screen: a round
           record button and an upload tile of the same weight. Both are one tap from the first screen

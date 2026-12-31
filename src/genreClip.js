@@ -27,10 +27,39 @@ export function wavBytes(samples, rate = CLIP_RATE) {
   return new Uint8Array(out.buffer);
 }
 
+/** The same clip out of a big file, reading only the part it needs, so size doesn't matter. */
+async function streamClip(file, Ctx) {
+  const m = await import("mediabunny");
+  const input = new m.Input({ source: new m.BlobSource(file), formats: m.ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track || !(await track.canDecode())) return null;
+    const total = await input.computeDuration();
+    const start = clipStart(total), seconds = Math.min(CLIP_SECONDS, total - start);
+    const cut = new Ctx(1, Math.max(1, Math.floor(seconds * CLIP_RATE)), CLIP_RATE);
+    let any = false;
+    for await (const { buffer, timestamp } of new m.AudioBufferSink(track).buffers(start, start + seconds)) {
+      const src = cut.createBufferSource();
+      src.buffer = buffer;
+      src.connect(cut.destination);
+      src.start(Math.max(0, timestamp - start), Math.max(0, start - timestamp));
+      any = true;
+    }
+    if (!any) return null;
+    return new Blob([wavBytes((await cut.startRendering()).getChannelData(0))], { type: "audio/wav" });
+  } finally { input.dispose?.(); }
+}
+
 /** The clip to send, the file itself when it can't be cut here but is small enough, or null. */
 export async function genreClip(file) {
   if (!file || !file.size) return null;
   const Ctx = typeof window !== "undefined" && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+  if (Ctx && file.size > SEND_WHOLE_MAX) {
+    try {
+      const clip = await streamClip(file, Ctx);
+      if (clip) return clip;
+    } catch { /* a file it can't read in parts: the whole-file way below */ }
+  }
   if (Ctx && file.size <= DECODE_MAX) {
     try {
       const audio = await new Ctx(1, 1, CLIP_RATE).decodeAudioData(await file.arrayBuffer());

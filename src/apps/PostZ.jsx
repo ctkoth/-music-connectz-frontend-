@@ -87,7 +87,9 @@ import { useRemembered } from "../useRemembered.js";
 import { remember } from "../remember.js";
 import UsualHint from "../components/UsualHint.jsx";
 import MoodPicker from "../components/MoodPicker.jsx";
-import GenreDetect from "../components/GenreDetect.jsx";
+import GenreAutoNote from "../components/GenreAutoNote.jsx";
+import { useGenreAuto } from "../useGenreAuto.js";
+import { AUTO, autoLabel } from "../genreAuto.js";
 import { IN_SHELL } from "../standalone.js";
 import { toggleKey } from "../moodPick.js";
 
@@ -188,6 +190,10 @@ export default function PostZ() {
   const [justPosted, setJustPosted] = useState(false);
   const [posting, setPosting] = useState(false);
   const [work, setWork] = useState({});      // MediaFields' shape
+  // Only with something to listen to: a words-only post keeps the genre the menu shows.
+  const heardFile = work.audio_blob || work.video_blob;
+  const canAutoGenre = !IN_SHELL && !!heardFile;
+  const auto = useGenreAuto({ file: heardFile, onDetect: setGenreQuiet, enabled: canAutoGenre });
   const [pictures, setPictures] = useState([]);   // several, in order: more than one makes the post an album
   const [poll, setPoll] = useState(null);
   const [more, setMore] = useState(false);        // the parts of the composer most posts don't need
@@ -333,7 +339,7 @@ export default function PostZ() {
     const { work: hosted, storage: st } = await uploadWork(work);
     if (st) { setStorage(st); setWork(hosted); }
     const t = title.trim();
-    return postBody({ title, description, genre, freestyle, visibility, moods: songMoods, notMine, anonymous, gates, skills: skillsUsed, derived, poll: pollBody(poll) },
+    return postBody({ title, description, genre: (auto.on && await auto.heard()) || genre, freestyle, visibility, moods: songMoods, notMine, anonymous, gates, skills: skillsUsed, derived, poll: pollBody(poll) },
       [...mediaItems(hosted, t), ...pics.map((p) => ({ url: p.url, type: "image", title: p.title || t, lyrics: "" }))], primaryMedia(hosted));
   }
 
@@ -382,7 +388,7 @@ export default function PostZ() {
   function openDraft(d) {
     if (something && d.id !== draftId && !window.confirm("Open this draft? What's in the box now will be replaced.")) return;
     const f = fromDraft(d);
-    setTitle(f.title); setDescription(f.description); if (f.genre) setGenreQuiet(f.genre);
+    setTitle(f.title); setDescription(f.description); if (f.genre) { setGenreQuiet(f.genre); auto.pin(); }
     setFreestyle(f.freestyle); setVisibility(f.visibility); setSongMoods(f.moods); setNotMine(f.notMine); setAnonymous(f.anonymous);
     setGates(f.gates); setSkillsUsed(f.skills); setDerived(f.derived); setPoll(f.poll); setWork(f.work); setPictures(f.pictures);
     setDraftId(d.id); setAt(d.post_at ? toLocalInput(d.post_at) : "");
@@ -459,7 +465,8 @@ export default function PostZ() {
           : cost?.poll && <button type="button" className="re-link py-1 text-sm" onClick={() => setPoll({ options: ["", ""], days: 7 })}>Add a poll · free</button>}
 
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Genre" data-memo="own" className="neon-input !w-auto" value={genre} onChange={(e) => setGenre(e.target.value)}>
+          <select aria-label="Genre" data-memo="own" className="neon-input !w-auto" value={auto.on ? AUTO : genre} onChange={(e) => { const g = e.target.value; if (g !== AUTO) setGenre(g); auto.choose(g === AUTO); }}>
+            {canAutoGenre && <option value={AUTO}>{autoLabel(auto.state)}</option>}
             {GENRE_GROUPS.map((grp) => (
               <optgroup key={grp.key} label={`${grp.emoji} ${grp.label}`}>
                 {grp.genres.map(([name, emoji]) => (
@@ -468,8 +475,8 @@ export default function PostZ() {
               </optgroup>
             ))}
           </select>
-          <UsualHint field="postz.genre" value={genre} onUse={setGenre} />
-          {!IN_SHELL && <GenreDetect file={work.audio_blob || work.video_blob} genre={genre} onDetect={setGenreQuiet} />}
+          {!auto.on && <UsualHint field="postz.genre" value={genre} onUse={setGenre} />}
+          <GenreAutoNote auto={auto} genre={genre} onPick={() => auto.choose(false)} />
           <span className="flex flex-wrap gap-1" role="group" aria-label="Who can see it">
             {[["public", "Everyone", "Anybody, with or without an account"], ["restricted", "Members", "Signed-in members only"], ["private", "Only me", "Nobody else, until you publish it"]].map(([value, label, tip]) => (
               <button key={value} type="button" onClick={() => setVisibility(value)} title={tip} aria-pressed={visibility === value}
