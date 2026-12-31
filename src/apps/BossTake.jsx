@@ -332,7 +332,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   const genreNames = watched?.scene ? SCENE_GENRES : GENRES;
   const [genre, setGenre, setGenreQuiet] = useRemembered(`${appKey}.genre`, watched?.scene ? "Drama" : "R&B", genreNames, usual.genre);
   const [range, setRange] = useRemembered(`${appKey}.range`, "tenor",
-    price?.ranges ? price.ranges.map((r) => r.key) : undefined, usual.target);
+    price?.ranges ? [...(price.range_auto ? [price.range_auto] : []), ...price.ranges.map((r) => r.key)] : undefined, usual.target || price?.range_auto);
+  // Auto-detect in the range menu: the coach hears it in the same listen that scores the take, so nothing extra is sent.
+  const autoRange = !!price?.range_auto && range === price.range_auto;
   const [difficulty, setDifficulty, setDifficultyQuiet] = useRemembered(`${appKey}.difficulty`, "builder",
     price?.difficulties, usual.difficulty);
   // Have the coach judge the WRITING as well as the performance. Off by
@@ -1274,8 +1276,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           <label className="text-[11px] text-white/50">
             {price.range_label}
             <select data-memo="own" value={range} onChange={(e) => setRange(e.target.value)} className="neon-input !py-2 text-xs">
+              {price.range_auto && <option value={price.range_auto}>{autoLabel({ kind: "set", genre: (price.ranges || []).find((r) => r.key === result?.range_heard)?.label })}</option>}
               {(price.ranges || []).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
+            {autoRange && <span className="block pt-1 text-white/60">The coach hears it while it scores your take. Nothing extra is sent.</span>}
             <UsualHint field={`${appKey}.range`} value={range} onUse={setRange} allowed={(price.ranges || []).map((r) => r.key)} server={(price?.usual_top || {}).target}
                        label={(v) => (price.ranges || []).find((r) => r.key === v)?.label || v} />
           </label>
@@ -1308,7 +1312,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       ) : (
       <p className="text-[11px] leading-relaxed text-white/60">
         These tell the coach what to hold your take against. {watched?.scene ? "Kind of scene" : "Genre"}{price?.style_label ? ` and ${price.style_label.toLowerCase()}` : ""} set
-        what Style Match is measured against;{price?.range_label ? ` ${price.range_label.toLowerCase()} is the range it checks you aimed at;` : ""} Difficulty sets
+        what Style Match is measured against;{price?.range_label ? ` ${price.range_label.toLowerCase()} is ${autoRange ? "heard from your take, and it's judged against that" : "the range it checks you aimed at"};` : ""} Difficulty sets
         how the 1-10 scale and your next goal are pitched. They change how the take is judged, not whether it is scored.
       </p>
       )}
