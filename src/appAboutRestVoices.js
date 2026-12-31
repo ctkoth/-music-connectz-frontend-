@@ -447,6 +447,13 @@ export const REST_VOICES = {
     m: ["🪧 Here's what I see: message boards. Boards for working together: intros, collabs, feedback, gear, battles, venues, learning. A board per service: SoundCloud, Spotify, YouTube, TikTok, Instagram, Apple Music, Bandcamp, distributors. Threads and replies, with files, polls and work from other apps. Votes, search, follow, save. Report button. Same age group only.", "Answers, questions, collaborators. 🐒"],
     p: ["🪧 These are message boards. There are boards for working together, and one for each big place people put their music. You can start a thread or say something back, and put a picture, a little vote or something you made on it. You can keep the ones you like. Maybe somebody has the answer you need. If something is not nice, you can report it. Only people your age can see it. ❄️", "Answers, and a place to ask, share and find friends to make music with. ❄️"],
   },
+  personalitiez: {
+    s: ["Your four letters. Tap them in one at a time or take the test. People can filter by them, and no side beats the other.", "Your type on your profile, for whoever you let see it."],
+    c: ["🧭 Four letters, and the pattern I like is that they help the right people find each other. Tap them in or take the test. No side is better.", "Your type on your profile, for the people you let see it. 🧭"],
+    l: ["Your four letters. A label can feel like a box, so nothing here is required and you can leave any letter blank. Tap them in or take the test.", "Your type, shown only to whom you choose."],
+    m: ["🧭 Here's what I see: four letters, two sides each. Tap them or take the test. Members can filter by them. No side scores higher.", "Your type on your profile. 🐒"],
+    p: ["🧭 This is where your four letters go. You can tap them, or maybe try the test. No letter is the best one. ❄️", "Your letters on your page, if you want. ❄️"],
+  },
   calendarz: {
     s: ["One calendar for every date you've got: Lilith tasks, collabs and escrow, battles closing, Sonday cards, training days, scheduled sends, and birthdays people let you see. It stores nothing; each date comes from its own app, and tapping it opens that app. Search it or filter by kind, member or group.", "Everything coming up in one spot, with a way into the app behind each date."],
     c: ["📅 This is the whole road ahead in one place, tasks, collabs, battles, training days, sends and the birthdays people share, and the thing I notice is that you plan better when you can see it all at once. Every date opens the app it came from. Search it, or narrow it by kind, member or group.", "Everything coming up, with a door into the app behind each date. 🚪"],

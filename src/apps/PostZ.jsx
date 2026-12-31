@@ -66,7 +66,6 @@ import { SkillsCredited } from "../components/SkillProof.jsx";
 import MediaFields from "../MediaFields.jsx";
 import { hasBlobs, mediaItems, primaryMedia, storageNote, uploadBlob, uploadWork } from "../uploadWork.js";
 import { ENERGY, MONEY, PROMPTZ } from "../resources.js";
-import { labelForSkill, skillQuoteLine } from "../personaSkills.js";
 import { playSound } from "../sound.js";
 import { useSay } from "../voice.js";
 import { P } from "../phrases.js";
@@ -300,13 +299,10 @@ export default function PostZ() {
     setOlderBusy(false);
   }
 
-  // The price of the skills picked, quoted before the button rather than
-  // discovered by pressing it. Re-asked whenever the picks change, because a
-  // stale quote is the same lie as no quote.
+  // The composer's rules from the server: polls, pictures, incognito. Posting itself is free.
   useEffect(() => {
-    const q = skillsUsed.length ? `?skills=${encodeURIComponent(skillsUsed.join(","))}` : "";
-    api(`/api/economy/postz/cost/${q}`).then(setCost).catch(() => setCost(null));
-  }, [skillsUsed]);
+    api("/api/economy/postz/cost/").then(setCost).catch(() => setCost(null));
+  }, []);
 
   useEffect(() => {
     opened.current = false;
@@ -527,33 +523,12 @@ export default function PostZ() {
           </div>
         )}
 
-        {cost && (
-          <p className="text-[10px] leading-relaxed text-white/50">
-            {cost.cost.amount > 0 ? (
-              <>Posting costs <span className="text-mcz-ember">−{cost.cost.amount} {ENERGY}</span>
-                {" — "}
-                {cost.lines.filter((l) => l.cents > 0).map((l) => skillQuoteLine(l, labelForSkill(l.skill))).join(" + ")}.
-                {!cost.affordable && (
-                  <span className="text-mcz-ember">
-                    {" "}You have {cost.energy} — we'll take what's there.
-                  </span>
-                )}
-              </>
-            ) : (
-              <>Free. Price your skills in ProfileZ and posts that use them cost
-                what they're worth.</>
-            )}
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center gap-2">
           <button data-tour="post-submit" className="re-btn !w-auto px-6" onClick={createPost} disabled={posting || !title.trim()}>
             {posting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             {posting && (hasBlobs(work) || pictures.some((p) => p.blob)) ? " Uploading…" : " Post now"}
             {/* The price on the control itself, before it is pressed. */}
-            {cost?.cost?.amount > 0
-              ? <span className="ml-1 text-mcz-ember">−{cost.cost.amount} {ENERGY}</span>
-              : <span className="ml-1 text-emerald-300">Free</span>}
+            <span className="ml-1 text-emerald-300">Free</span>
           </button>
           {drafts && !at && <button type="button" className="pill inline-flex items-center gap-1.5 whitespace-nowrap !px-3 !py-2 !text-sm" disabled={posting} onClick={() => setAt(firstTime())}><CalendarClock size={14} /> Post later</button>}
           {drafts && <button type="button" className="pill inline-flex items-center gap-1.5 whitespace-nowrap !px-3 !py-2 !text-sm" disabled={posting || !something} onClick={() => keep("")}>Save draft</button>}
@@ -733,21 +708,6 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive,
   // uploaded used to need posting again, which threw away every rating on it.
   const canEdit = post.mine || isOwner;
 
-  // What PUBLISHING this one would cost, quoted before the button rather than
-  // discovered by pressing it — the same rule the composer's own price
-  // follows. A post with no skills_used (every SoundCloud import, since a
-  // track carries no priced skill) is free by construction and needs no
-  // request to know that; the server's own math (post_cost_cents minus what
-  // was already charged) is the same shortfall `postz._edit` charges.
-  const [publishCost, setPublishCost] = useState(null);
-  useEffect(() => {
-    if (post.visibility !== "private" || !canEdit) return;
-    if (!post.skills_used?.length) { setPublishCost(0); return; }
-    api(`/api/economy/postz/cost/?skills=${encodeURIComponent(post.skills_used.join(","))}`)
-      .then((d) => setPublishCost(Math.max(0, (d?.cost?.amount || 0) - (post.skill_cost_cents || 0))))
-      .catch(() => setPublishCost(null));
-  }, [post.visibility, post.skills_used, post.skill_cost_cents, canEdit]);
-
   // A track that is private on SoundCloud plays here through its secret link,
   // so publishing the post shares that link. Asked up front, before the
   // request — the server refuses without the confirmation anyway (409).
@@ -883,17 +843,14 @@ function PostCard({ post, now, charLimit, onFlash, isOwner, onChanged, onDerive,
                     title="Private on SoundCloud — publishing shares its secret link">🔒 private on SoundCloud</span>
             )}
             {/* Every imported SoundCloud track lands here — private, shown to
-                nobody, until this is pressed. The cost sits ON the control,
-                before it, same as the composer's own Post button: a price
-                found out by pressing it is a bill, not a price. */}
+                nobody, until this is pressed. Publishing is free, said ON the
+                control, same as the composer's own Post button. */}
             {canEdit && post.visibility === "private" && (
               <button onClick={publish} disabled={busy}
                       title="Make this post public"
                       className="pill !px-1.5 !py-0 !text-[9px] !border-emerald-300/50 !text-emerald-300 hover:!bg-emerald-300/10">
                 Publish
-                {publishCost > 0
-                  ? <span className="ml-1 text-mcz-ember">−{publishCost} {ENERGY}</span>
-                  : <span className="ml-1 text-emerald-300/70">Free</span>}
+                <span className="ml-1 text-emerald-300/70">Free</span>
               </button>
             )}
             {/* Progression indicators */}

@@ -71,7 +71,7 @@ export const TOOLZ_MENU = {
         { key: 'vybez', label: 'VybeZ', color: 'cyan', desc: 'Find your frequency' },
         { key: 'calendarz', label: 'CalendarZ', color: 'cyan', desc: 'Every date you have, from every app' },
         { key: 'boardz', label: 'BoardZ', color: 'purple', desc: 'Message boards, by topic and by service' },
-        { key: 'personalitiez', tab: 'profilez', target: 'personalitiez', label: 'PersonalitieZ', color: 'purple', desc: 'Your four letters — take the test, or set them yourself' },
+        { key: 'personalitiez', label: 'PersonalitieZ', color: 'purple', desc: 'Your four letters — take the test, or set them yourself' },
         { key: 'ratez', label: 'Rate ConnectZ', color: 'gold', desc: 'Rate work and earn ⚡ — and see every rating you have, by kind' },
       ]
     },
@@ -204,7 +204,7 @@ export const TOOLZ_MENU = {
       group: 'Your Profile',
       apps: [
         { key: 'profilez', label: 'ProfileZ', color: 'cyan', desc: 'Edit your profile' },
-        { key: 'personalitiez', tab: 'profilez', target: 'personalitiez', label: 'PersonalitieZ', color: 'cyan', desc: 'Say your type on four axes, so people can find you by it' },
+        { key: 'personalitiez', label: 'PersonalitieZ', color: 'cyan', desc: 'Say your type on four axes, so people can find you by it' },
         { key: 'voicez', label: 'VoiceZ', color: 'magenta', desc: 'Your voices — and which one the coach, the writer and OCC speak in' },
         // LookZMaxZ had a route and no door — reachable only by typing its address. Corey's
         // art files it under ProfileZ (profilez.lookzmaxz.jpg). Adults only: the screen

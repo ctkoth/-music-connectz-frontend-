@@ -1281,7 +1281,7 @@ function SessionSummary({ credit = false, summary: sm, onClose, onEdit, onSaveRo
         </button>
       </div>
       <p className="text-[11px] text-white/50">
-        PostZ shows what posting costs before you post; sending a DM is free. “Coach” always means the AI coach —
+        Posting to PostZ is free, and so is sending a DM. “Coach” always means the AI coach —
         a person you message is named as a person.
         {coaches.length === 0 && " You have no one linked in CoachZ yet, so pick who to message."}
       </p>

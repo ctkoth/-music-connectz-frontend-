@@ -5,7 +5,6 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, Send } from "lucide-react";
 import { api } from "../api.js";
-import { ENERGY } from "../resources.js";
 import { mediaItems, primaryMedia } from "../uploadWork.js";
 import SocialBar from "./SocialBar.jsx";
 import Doors from "./Doors.jsx";
@@ -13,7 +12,6 @@ import Doors from "./Doors.jsx";
 export default function PostBounce({ url, uploadId, title: initialTitle = "", sizeMb = 0 }) {
   const [title, setTitle] = useState(initialTitle);
   const [vis, setVis] = useState("public");             // PostZ's post visibility: "public" or "private" (an empty string would hide it from every feed)
-  const [price, setPrice] = useState(null);                 // { cost: { amount } } in ⚡
   const [subs, setSubs] = useState(null);                   // posts with media left today
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -21,11 +19,9 @@ export default function PostBounce({ url, uploadId, title: initialTitle = "", si
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     let on = true;
-    api("/api/economy/postz/cost/").then((d) => on && setPrice(d)).catch(() => {});
     api("/api/economy/submissions/").then((d) => on && setSubs(d)).catch(() => {});
     return () => { on = false; };
   }, []);
-  const cost = price?.cost?.amount || 0;
   const slotsOut = subs && subs.remaining <= 0;
   const link = done ? `${window.location.origin}/p/${done.id}` : "";
 
@@ -67,7 +63,7 @@ export default function PostBounce({ url, uploadId, title: initialTitle = "", si
           {busy ? <><Loader2 size={13} className="animate-spin" /> Posting…</> : <><Send size={13} /> Post it</>}
         </button>
         <span className="flex flex-wrap items-center gap-x-3 text-[12px]">
-          {cost > 0 ? <span className="text-mcz-ember">−{cost} {ENERGY}</span> : <span className="text-emerald-300">Free to post</span>}
+          <span className="text-emerald-300">Free to post</span>
           {subs && <span className={slotsOut ? "text-mcz-ember" : "text-mcz-ember/80"}>−1 <span className="text-white/60">of {subs.remaining} posts with media left today</span></span>}
           <span className="text-emerald-300">+ Karma, ratings, comments and a link to share</span>
         </span>
