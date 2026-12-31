@@ -40,6 +40,9 @@ function openDaw(tab, how) {
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 
+// The server names no picture for a DAW added after its list was drawn; the app's own art is filed under its id.
+const artOf = (d) => d.icon || `${String(d.id).replace(/_/g, "")}.png`;
+
 export default function DawZ() {
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState("");
@@ -101,11 +104,11 @@ export default function DawZ() {
             {d.built && d.tab ? (
               <button type="button" onClick={() => openDaw(d.tab, how)} aria-label={`Open ${d.name} (${OPEN_MODES.find((m) => m.key === how)?.label})`}
                       className="shrink-0 rounded-xl transition hover:scale-105 hover:shadow-neon">
-                <IconImg icon={d.icon} alt={d.name} className="h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24"
+                <IconImg icon={artOf(d)} alt={d.name} className="h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24"
                          fallback={<span className="text-4xl">{d.emoji}</span>} />
               </button>
             ) : (
-              <IconImg icon={d.icon} alt={d.name} className="h-20 w-20 shrink-0 rounded-xl object-cover opacity-70 sm:h-24 sm:w-24"
+              <IconImg icon={artOf(d)} alt={d.name} className="h-20 w-20 shrink-0 rounded-xl object-cover opacity-70 sm:h-24 sm:w-24"
                        fallback={<span className="text-4xl">{d.emoji}</span>} />
             )}
             <div className="min-w-0 flex-1">

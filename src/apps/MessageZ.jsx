@@ -107,7 +107,7 @@ export default function MessageZ() {
               const n = f.key === "all" ? 0 : filterChats(all, f.key).length;
               return (
                 <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)} className={`pill ${filter === f.key ? "text-mcz-cyan ring-1 ring-mcz-cyan" : ""}`}>
-                  {f.label}{n ? ` ${n}` : ""}
+                  {f.icon && <IconImg icon={f.icon} link={false} alt="" className="mr-1.5 inline-block h-5 w-5 rounded object-cover align-middle" />}{f.label}{n ? ` ${n}` : ""}
                 </button>
               );
             })}

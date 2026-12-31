@@ -18,6 +18,9 @@ const OPEN_LABEL = { singz: "SingZ", rapz: "RapZ", postz: "PostZ", profilez: "Pr
                      social: "SocialiZeZ", messagez: "MessageZ", logz: "LogZ",
                      journalz: "JournalZ" };
 
+// Each kind's own picture, which spells its name. A kind without one shows the server's emoji and name.
+const ART = { habit: "habitz.png", code: "codez.png", path: "pathz.png", coach: "coachz.jpg" };
+
 export default function HabitZ() {
   const [data, setData] = useState(null);
   const [kind, setKind] = useState("habit");
@@ -70,7 +73,7 @@ export default function HabitZ() {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">
-        <IconImg icon="habitz.png" alt="HabitZ" className="h-11 w-11 rounded-xl" />
+        {ART[kind] ? <IconImg icon={ART[kind]} link={false} alt="" className="h-11 w-11 rounded-xl" /> : <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center text-3xl">{active?.emoji}</span>}
         <div className="flex-1">
           <h2 className="font-display text-xl font-extrabold">{active?.label || "HabitZ"}</h2>
           <p className="text-xs text-white/60">{active?.blurb}</p>
@@ -81,9 +84,13 @@ export default function HabitZ() {
 
       <div className="flex flex-wrap gap-2">
         {kinds.map((k) => (
-          <button key={k.key} onClick={() => setKind(k.key)}
-            className={`pill text-[11px] ${kind === k.key ? "!border-mcz-cyan/70 !text-white" : ""}`}>
-            {k.emoji} {k.label}{k.count ? ` · ${k.count}` : ""}
+          <button key={k.key} type="button" onClick={() => setKind(k.key)} aria-pressed={kind === k.key} title={k.label}
+            aria-label={`${k.label}${k.count ? `, ${k.count} noticed` : ""}`}
+            className={`relative flex h-20 w-20 flex-col items-center justify-center overflow-hidden rounded-2xl bg-white/[0.03] text-[11px] font-semibold text-white transition active:scale-95 ${
+              kind === k.key ? "ring-[3px] ring-mcz-cyan" : "ring-1 ring-white/15 hover:ring-mcz-cyan/60"}`}>
+            {ART[k.key] ? <IconImg icon={ART[k.key]} link={false} alt="" className="h-full w-full object-cover" />
+              : <><span aria-hidden="true" className="text-3xl">{k.emoji}</span>{k.label}</>}
+            {!!k.count && <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-black/80 px-1.5 text-[11px]">{k.count}</span>}
           </button>
         ))}
       </div>

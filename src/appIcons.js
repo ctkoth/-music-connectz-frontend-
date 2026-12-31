@@ -6,7 +6,7 @@ export const ICON_KEY = {
   flutez: "flutez.png", saxz: "saxz.png", clarinetz: "clarinetz.png", trumpetz: "trumpetz.png",
   coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
   battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
-  socialiZeZ: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
+  socialiZeZ: "social_connectz.png", social: "social_connectz.png", vybez: "vybez.png", boardz: "boardz.png", calendarz: "calendarz.png", postz: "postz.png",
   messagez: "messagez.png", skillz: "skillz.png", occ: "occ.png", bosttake: "bosstake.png",
   onboardz: "onboardz.png", logz: "logz.png", profilez: "profilez.png", voicez: "voicez.png",
   widgetz: "widgetz.png", personalitiez: "personalitiez.png", keyconnectz: "keyconnectz.png", venuez: "venuez.png",
