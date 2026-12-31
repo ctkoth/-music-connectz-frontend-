@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUDIO_BPS, FPS, MB, coachVideo, estimate, isWorth, keepWaiting, readyLine, skipReason } from "./coachCopy.js";
+import { AUDIO_BPS, FPS, MB, coachVideo, estimate, isWorth, keepWaiting, planSize, readyLine, sizeVerdict, skipReason } from "./coachCopy.js";
 
 test("a phone video becomes a 540p copy that fits the server's one-trip limit", () => {
   const t = coachVideo(1080, 1920, 90, 30);
@@ -29,4 +29,14 @@ test("Send waits for the copy only while that beats sending the original", () =>
   assert.ok(keepWaiting({ elapsed: 100, running: 98, done: 0.95, savedBytes: 5 * MB }));
   assert.ok(keepWaiting({ elapsed: 4, running: 0.2, done: 0.05, savedBytes: 6 * MB }));       // slow to load isn't slow to work
 });
+test("the size limit is on what is sent, so a 309.5MB video with a copy coming is let in", () => {
+  const cap = 300 * MB;
+  assert.equal(sizeVerdict(309.5 * MB, cap, true), "needs_copy");
+  assert.equal(sizeVerdict(309.5 * MB, cap, false), "too_big");
+  assert.equal(sizeVerdict(cap, cap, false), "ok");
+  assert.equal(sizeVerdict(900 * MB, 0, false), "ok");
+  assert.equal(sizeVerdict(5000 * MB, cap, true, 10240 * MB), "needs_copy");   // StatZ: 10GB a file
+  assert.equal(sizeVerdict(301 * MB, cap, true, 300 * MB), "too_big");         // Free: 300MB a file
+});
+test("a plan size reads the way the plan page writes it", () => assert.deepEqual([300, 1024, 10240].map(planSize), ["300MB", "1GB", "10GB"]));
 test("the line names both sizes", () => assert.equal(readyLine(214 * MB, 8.4 * MB), "214.0MB → 8.4MB copy for the coach"));

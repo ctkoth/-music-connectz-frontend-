@@ -50,6 +50,16 @@ export function keepWaiting({ elapsed, running, from = 0, done, savedBytes }) {
   return left <= Math.max(6, (savedBytes * 8) / SLOW_LINK_BPS);
 }
 
+/** Two limits: `cap` is on what is SENT to the coach, `pick` is the plan's own size for one file. Over the first is fine when a smaller
+ *  copy will be made; over the second never is. */
+export const sizeVerdict = (size, cap, willCopy, pick = 0) => {
+  if (!cap || size <= cap) return "ok";
+  return willCopy && !(pick && size > pick) ? "needs_copy" : "too_big";
+};
+
+/** 10240 -> "10GB": a plan's file size, as its own page writes it. */
+export const planSize = (mb) => (mb >= 1024 ? `${Math.round((mb / 1024) * 10) / 10}GB` : `${mb}MB`);
+
 const text = (n) => (n < MB ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / MB).toFixed(1)}MB`);
 export const readyLine = (before, after) => `${text(before)} → ${text(after)} copy for the coach`;
 
@@ -130,12 +140,13 @@ export function startCoachCopy(file, { isVideo, onChange } = {}) {
   return {
     state,
     stop: () => stop.abort(),
-    finish: (onProgress) => new Promise((resolve) => {
+    // `must`: the original is too big to send at all, so there is nothing quicker to fall back to.
+    finish: (onProgress, must = false) => new Promise((resolve) => {
       let over = false;
       const end = (r) => { if (!over) { over = true; clearInterval(timer); resolve(r); } };
       const timer = setInterval(() => {
         onProgress?.(state.done);
-        if (keepWaiting({ elapsed: clock() - t0, running: first ? clock() - first : 0, from, done: state.done, savedBytes: file.size })) return;
+        if (must || keepWaiting({ elapsed: clock() - t0, running: first ? clock() - first : 0, from, done: state.done, savedBytes: file.size })) return;
         stop.abort();
         end({ file, compressed: false, method: null, originalBytes: file.size, newBytes: file.size });
       }, 300);

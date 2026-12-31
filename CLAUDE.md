@@ -1493,6 +1493,13 @@ reasons (one line with a rating, shown only to the performer — never on a publ
 Adults and under-18s do not find or contact each other: member search, DMs and calls are
 age-grouped on the server (`may_contact`), unknown ages count as adults.
 
+### The coach's copy, and the two size limits (`coachCopy.js`)
+
+A take is shrunk on the device from the moment it is picked (540p, 15 pictures a second, sound carried over; songs become stereo Opus), and any
+failure sends the original. What is SENT must fit the server's `max_mb`; what may be PICKED is the plan's own upload size (Free 300MB, Premium
+1GB, StatZ 10GB, from `/limits/`), Corey's call for StatZ. Over `max_mb` there is no original to fall back to, so Send waits for the copy. With
+Keep this take on, the original is saved AFTER the score (`/take/<id>/keep/`).
+
 ## Promo post from a past take
 
 `RecentTakes` offers **Write a promo post** second, right after Share (`e.kind === "promo"`). It

@@ -53,7 +53,8 @@ import { listenersLine } from "../coachUpgrades.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { mediaError, bestMime, sizeLabel, releaseRecorder } from "../recorder.js";
 import { useRecordingHold } from "../useRecordingHold.js";
-import { readyLine, startCoachCopy } from "../coachCopy.js";
+import { useUploadLimit } from "../limits.js";
+import { planSize, readyLine, sizeVerdict, skipReason, startCoachCopy } from "../coachCopy.js";
 import { coachLinkVerdict } from "../coachLinks.js";
 import { WHOSE, askWhose, whoseLine } from "../whoseTake.js";
 import { appShell } from "../externalAuth.js";
@@ -532,6 +533,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // The size ceiling, in bytes, as published by the server. One copy of the
   // number, on the server, where the transport that imposes it lives.
   const capBytes = price?.max_mb ? price.max_mb * 1024 * 1024 : 0;
+  // What may be PICKED is the plan's own size for one file (Corey: StatZ should be higher than 300MB); what is SENT still fits capBytes.
+  const upLimit = useUploadLimit();
+  const pickMb = trial ? price?.max_mb || 0 : Math.max(price?.max_mb || 0, upLimit.mb || 0);
+  const tooBig = !!blob && sizeVerdict(blob.size, capBytes, false) === "too_big";
   // The longest the server will now let a take run before it gives up and
   // says so. From the server, because a ceiling the screen invented would be
   // the second place that number lives — and the whole point of showing it is
@@ -678,14 +683,18 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     // comes back as "the coach couldn't process that", which blames the take
     // instead of the size. Say it before the upload, not after.
     const capMb = price?.max_mb;
-    if (capMb && b.size > capMb * 1024 * 1024) {
+    const overPlan = b.size > pickMb * 1024 * 1024;
+    // The limit is on what is SENT, so a big take with a smaller copy coming is let in and checked again at Send.
+    if (sizeVerdict(b.size, capBytes, !skipReason(b, video || (b.type || "").startsWith("video/")), pickMb * 1024 * 1024) === "too_big") {
       // The server says WHOSE limit this is, because it can now be either: the
       // coach's own judgement about what one take is, or this member's tier
       // upload limit when that binds first. Reading a StatZ member's refusal as
       // their tier's is how somebody concludes the plan they paid for is being
       // ignored — and telling a Free member it ISN'T their tier when it is, is
       // the same lie pointing the other way. Fall back only for an old server.
-      setMsg(`That take is ${(b.size / 1024 / 1024).toFixed(1)}MB — keep it under ${capMb}MB. `
+      setMsg(overPlan && pickMb > capMb
+        ? `That take is ${sizeLabel(b.size)}. Your plan takes files up to ${planSize(pickMb)}. Trim it to the part you want scored.`
+        : `That take is ${(b.size / 1024 / 1024).toFixed(1)}MB — keep it under ${capMb}MB. `
         + (price?.max_mb_why
            || "Trim it to the section you want scored, or record video at a shorter length."));
       setShowUploadLimitPrompt(true);
@@ -1043,10 +1052,16 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       const job = copyRef.current;
       if (blob && !fromPost && job) {
         if (!job.state.result) setPacking({ pct: Math.round(job.state.done * 100) });
-        const made = await job.finish((f) => setPacking({ pct: Math.round(f * 100) }));
+        const made = await job.finish((f) => setPacking({ pct: Math.round(f * 100) }), blob.size > capBytes && capBytes > 0);
         setPacking(null);
         // The thin mono fallback can't be judged as a mix, so a mix rating gets the original.
         if (made.compressed && !(made.method === "wav" && rateMix)) { sendBlob = made.file; sendName = made.file.name; }
+      }
+      if (sendBlob && !fromPost && sizeVerdict(sendBlob.size, capBytes, false) === "too_big") {
+        step("try_failed", { why: "too_big" });
+        setFailed({ why: "too_big", status: 0, data: {} });
+        setMsg(`This browser couldn't make that take small enough: it's ${sizeLabel(sendBlob.size)} and the coach takes up to ${price.max_mb}MB. Trim it to the part you want scored. Nothing was charged.`);
+        return;
       }
       // Kept means the ORIGINAL is kept. With a copy scored, it is saved after the score instead of holding the score up.
       const keepAfter = wantsKept && sendBlob !== blob;
@@ -1438,6 +1453,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           Video takes run up to {VIDEO_MAX_SECONDS} seconds — {visual ? "one section" : "one verse or one section"}, which is what the
           coach scores. {visual ? "" : `Audio can run longer${price?.max_mb ? `, up to ${price.max_mb}MB` : ""}; either way `}
           {visual ? "The" : "the"} recorder stops itself before the take gets too big to send.
+          {pickMb > (price?.max_mb || 0) && <> Uploading a file? <span className="text-emerald-300">Up to {planSize(pickMb)} on your plan</span>; the coach gets a small copy.</>}
         </p>
         {/* When the member's own tier is what's holding the ceiling down, say
             what a tier up would actually buy here — the same "frequency, not
@@ -1884,7 +1900,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           )}
           {trial && !busy && <EmailMe remind={price?.remind} value={trialEmail} onChange={setTrialEmail} />}
           <div className="flex flex-wrap items-center gap-3">
-            <button className="neon-btn-primary !w-auto px-5" onClick={submit} disabled={busy}>
+            <button className="neon-btn-primary !w-auto px-5" onClick={submit} disabled={busy || (tooBig && (!smallerCopy || !copy))}>
               {busy ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
               {busy ? (refMode ? "Listening…" : "Coaching your take…")
                 : refMode ? "Listen to this track" : "Send it to the coach"}
@@ -1913,14 +1929,19 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </label>
           )}
           {/* What the coach will be sent, before the press. A copy for scoring, never a replacement for the original. */}
+          {tooBig && smallerCopy && !copy && !busy && (
+            <p role="alert" className="text-[11px] text-mcz-gold">
+              This browser couldn't make a smaller copy, and {sizeLabel(blob.size)} is over the coach's {price.max_mb}MB. Trim it to the part you want scored.
+            </p>
+          )}
           {blob && !busy && (copy || !smallerCopy) && (
             <label className="flex items-start gap-2 text-[11px] text-white/60" data-tour="coach-copy">
-              <input type="checkbox" className="mt-0.5" checked={smallerCopy}
+              <input type="checkbox" className="mt-0.5" checked={smallerCopy} disabled={tooBig && smallerCopy}
                      onChange={(e) => chooseSmallerCopy(e.target.checked)}
                      aria-label="Send the coach a smaller copy of this take" />
               <span>
-                {!smallerCopy ? "Send a smaller copy, so your score comes back faster."
-                  : copy.after ? <><span className="text-emerald-300">✓ {readyLine(copy.before, copy.after)}</span> — sends faster. Your original isn't touched.</>
+                {!smallerCopy ? (tooBig ? `This take is ${sizeLabel(blob.size)} and the coach takes up to ${price.max_mb}MB. Tick this to send a smaller copy.` : "Send a smaller copy, so your score comes back faster.")
+                  : copy.after ? <><span className="text-emerald-300">✓ {readyLine(copy.before, copy.after)}</span> — {tooBig ? `the original is over the coach's ${price.max_mb}MB, so this one goes.` : "sends faster."} Your original isn't touched.</>
                     : <>Making a smaller copy so it sends faster… {copy.pct}%. You can press Send now.</>}
               </span>
             </label>
