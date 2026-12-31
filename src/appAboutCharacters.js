@@ -76,6 +76,22 @@ const coachLines = () => {
     does: "🎛️ Here's what I see: a beat coach. Send an instrumental. Five scores: groove, sounds, arrangement, melody, mix. Can compare against a reference song.",
     gets: "Score and reason per part, fixes, build steps. Read each reason, then work down the list. 🐒",
   };
+  out.corey.dancez = {
+    does: "💃 Film a dance and send it to a coach that watches every step, because a mirror only shows you the moment and what you want is the pattern, and it scores on beat, clean moves, control, musicality and presence. It scores the dancing and never your body.",
+    gets: "A score on every part, the reason for each, the style it saw, what to fix and a drill. Dance after dance, you see what is moving. 🔥",
+  };
+  out.lilith.dancez = {
+    does: "A coach for your dancing. Being watched can feel like a lot, so start wherever you are. It looks at on beat, clean moves, control, musicality and presence, and it never judges your body.",
+    gets: "A score for each part with the reason, the style it saw, what's already working, and one small drill to try next.",
+  };
+  out.polly.dancez = {
+    does: "💃 A coach for your dancing. Maybe you're shy about being filmed? Me too. It watches really carefully and tells you about on beat, clean moves, control, musicality and presence. It never judges your body.",
+    gets: "A score for each part, and why. What's already shining, and what you could try next, like a small drill. ❄️",
+  };
+  out.leemy.dancez = {
+    does: "💃 Here's what I see: a dance coach. Film a dance. Five scores: on beat, clean moves, control, musicality, presence. Moves only, never your body.",
+    gets: "Score and reason per part, the style it saw, what to fix, one drill. Do the drill, film it again, compare. 🐒",
+  };
   out.corey.songz = {
     does: "🧠 Send your best finished song to a coach that listens like somebody who has never heard of you and could skip at any second, and it scores the opening, replay, identity, clip moment and how release ready it sounds, against its own lane and not against pop.",
     gets: "A score for every part, the reason for each number, what's working, what to fix, and a What if that shows which change moves it most. It's a listener's read, not a promise of streams. 🔥",

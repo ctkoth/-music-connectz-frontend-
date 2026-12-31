@@ -10,7 +10,7 @@ import { forgetMySkills } from "./SkillTagger.jsx";
 // What the coach heard, as its picture: "Heard: Trap". It comes from the server's own list (skillheard.py) and is never part of a score.
 // The picture spells the skill, so the name is written only when there isn't one. `mine` offers to put it on the profile, once, when
 // they hold a PersonaZ it belongs under and it isn't there yet.
-export default function HeardSkill({ skill, mine = false }) {
+export default function HeardSkill({ skill, mine = false, saw = false }) {
   const [me, setMe] = useState(null);
   const [state, setState] = useState("");
   const key = skill?.key;
@@ -21,7 +21,8 @@ export default function HeardSkill({ skill, mine = false }) {
     return () => { on = false; };
   }, [mine, key]);
   if (!key || !skill.label) return null;
-  const home = Object.keys(PERSONA_SKILLS).find((p) => skillsFor(p)[key] === skill.label);
+  const holders = Object.keys(PERSONA_SKILLS).filter((p) => skillsFor(p)[key] === skill.label);
+  const home = saw && holders.includes("dancer") ? "dancer" : holders[0];
   const art = home && skillArt(home, key);
   const { name } = splitLabel(skill.label);
   const held = (me || []).filter((p) => p?.key && skillsFor(p.key)[key] === skill.label);
@@ -43,7 +44,7 @@ export default function HeardSkill({ skill, mine = false }) {
     <div className="flex items-center gap-3 rounded-2xl border border-mcz-gold/40 bg-mcz-gold/[0.07] p-2.5 text-left" data-tour="heard-skill" data-heard={key}>
       {art && <img src={art} alt={name} className="h-20 w-20 shrink-0 rounded-xl" />}
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-mcz-gold">🎧 The coach heard{art ? "" : `: ${skill.label}`}</p>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-mcz-gold">{saw ? "👀 The coach saw" : "🎧 The coach heard"}{art ? "" : `: ${skill.label}`}</p>
         {skill.why && <p className="text-[13px] leading-snug text-white/80">{skill.why}</p>}
         {STYLE_INFO[key] && <p className="mt-1 text-[12px] leading-snug text-white/60">{name}: {STYLE_INFO[key]}</p>}
         {state === "done" ? <p role="status" className="mt-1 text-sm font-bold text-emerald-300">On your SkillZ ✓</p>

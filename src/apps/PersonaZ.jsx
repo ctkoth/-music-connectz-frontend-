@@ -217,7 +217,7 @@ export default function PersonaZ() {
                 {mode === "mine" && mine && (
                   <PersonaSince persona={mine} label={label} onChange={(next) => edit((cur) => cur.map((p) => (p.key === key ? next : p)))} onSkillDate={(sk, d, prec) => setStart(key, sk, d, prec)} />
                 )}
-                {mode === "mine" && key === "ghostwriter" && mine?.skills.length > 0 && <GetRated skills={mine.skills} proof={proof} />}
+                {mode === "mine" && mine?.skills.length > 0 && <GetRated persona={key} skills={mine.skills} proof={proof} />}
                 {mode === "mine" && (mine ? (
                   <SkillBoard others={sel} personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
                     onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}

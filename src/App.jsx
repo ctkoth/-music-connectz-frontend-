@@ -388,6 +388,10 @@ const ALL_TABS = [
   { key: "songz", label: "SongZ", icon: "songz.png",
     el: <InstrumentZ appKey="songz" icon="songz.png" title="SongZ" accent="#ec4899"
         tagline="Send your best song and hear how ready it is to win people over: opening, replay, identity, clip moment and release ready, scored — what's working, what to fix, and what if." /> },
+  // The dance coach: it watches a video and scores the dancing, never the body. Backend: /api/dancez/coach/.
+  { key: "dancez", label: "DanceZ", icon: "dancez.png",
+    el: <InstrumentZ appKey="dancez" icon="dancez.png" title="DanceZ" accent="#22d3ee"
+        tagline="Film a dance and get it scored: on beat, clean moves, control, musicality and presence. It scores the dancing, never your body." /> },
   { key: "journalz", label: "JournalZ", icon: "journalz.jpg", el: <JournalZ /> },
   { key: "habitz", label: "HabitZ", icon: "habitz.png", el: <HabitZ /> },
   { key: "lilith", label: "Lilith", icon: "lilithz.png", el: <Lilith /> },

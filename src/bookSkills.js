@@ -186,6 +186,7 @@ export const COACH_BOOKS = {
   clarinetz: ["🎶 ClarinetZ", ["the-art-of-clarinet-playing", "the-clarinet"]],
   trumpetz: ["🎺 TrumpetZ", ["trumpet-for-dummies", "the-art-of-trumpet-playing"]],
   producez: ["🎚️ ProduceZ", ["the-music-producer-s-handbook", "making-beats", "dilla-time", "making-music", "mixing-secrets-for-the-small-studio", "mixing-audio"]],
+  dancez: ["💃 DanceZ", ["the-intimate-act-of-choreography", "jazz-dance", "dance-teaching-methods-and-curriculum-design"]],
   dj: ["🎧 DJ", ["djing-for-dummies", "how-to-dj-right", "rock-the-dancefloor", "last-night-a-dj-saved-my-life", "groove-music", "the-mobile-dj-handbook", "dust-grooves"]],
   songz: ["🎼 SongZ", ["writing-better-lyrics", "how-to-write-one-song", "tunesmith", "melody-in-songwriting", "the-song-machine"]],
 };

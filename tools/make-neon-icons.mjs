@@ -33,6 +33,14 @@ const C = {
    heavy (12-16) because the dock draws these at 36px, where anything finer
    turns to mud. `a` is the app's accent, `b` a secondary from the palette. */
 const G = {
+  // A dancer mid-kick, with the sweep of the leg behind.
+  dancez: (a, b) => `
+    <path d="M132 318a150 150 0 0 1 60-196M388 150a150 150 0 0 1 4 150" fill="none" stroke="${b}" stroke-width="10" stroke-linecap="round" stroke-opacity="0.7"/>
+    <circle cx="262" cy="98" r="26" fill="none" stroke="${a}" stroke-width="15"/>
+    <path d="M256 138L240 226" fill="none" stroke="${a}" stroke-width="20" stroke-linecap="round"/>
+    <path d="M254 156L190 178L160 124M254 156L322 146L354 92" fill="none" stroke="${b}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M240 226L262 288L238 352M240 226L318 244L392 216" fill="none" stroke="${a}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`,
+
   onboardz: (a, b) => `
     <rect x="150" y="104" width="212" height="196" rx="26" fill="none" stroke="${a}" stroke-width="14"/>
     <path d="M186 162l26 26 52-56" fill="none" stroke="${b}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
@@ -503,6 +511,7 @@ const APPS = [
   ["clarinetz", "ClarinetZ", C.purple, C.cyan],
   ["trumpetz", "TrumpetZ", C.ember, C.gold],
   ["drumz", "DrumZ", C.ember, C.gold],
+  ["dancez", "DanceZ", C.cyan, C.pink],
 ];
 
 // Which glyph a file uses — most are named for the app, a couple aren't

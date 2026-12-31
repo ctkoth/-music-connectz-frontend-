@@ -349,6 +349,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // SongZ hears one finished song, not a take: the upload leads, there is no camera or practice beat, and the member can
   // say who is on it (the report scores each of them).
   const wholeSong = appKey === "songz";
+  // DanceZ is scored from the picture: the camera and a video file are the ways in, and nothing here offers a sound-only take
+  // the server would refuse. Known by name too, so the mic never flashes up while the price loads.
+  const visual = appKey === "dancez" || !!price?.visual;
   const [artists, setArtists] = useState([]);
   const lineupField = wholeSong ? artistsField(artists) : "";
   const [partDraft, setPartDraft] = useState("");
@@ -656,6 +659,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
 
   attachRef.current = attach;
   function attach(b, name, video = false, recorded = false) {
+    if (visual && !video && (b.type || "").startsWith("audio/")) {
+      return setMsg(price?.needs_video || "This coach watches you dance, so it needs a video, not just sound.");
+    }
     // Checked here rather than on submit, because the server sends the take to
     // a model that caps the whole request — an oversize take fails upstream and
     // comes back as "the coach couldn't process that", which blames the take
@@ -1345,7 +1351,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     <div className="neon-frame space-y-4 p-4">
       <div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-          {refMode ? "🎧 Reference listen" : wholeSong ? "🧠 Your best song" : "👑 Boss Take"} — {price?.label || "AI"} Coach
+          {refMode ? "🎧 Reference listen" : wholeSong ? "🧠 Your best song" : visual ? "💃 Your dance" : "👑 Boss Take"} — {price?.label || "AI"} Coach
         </p>
         {claimed && !result && (
           <p className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[12px] text-emerald-200">
@@ -1362,7 +1368,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             a beat to perform over, or options for a take, would read as controls that work. */}
         {!trial && price?.reference?.available && (
           <div role="tablist" aria-label="Whose track" className="mt-2 flex flex-wrap gap-2">
-            {[["take", "My take"], ["reference", "Listen to someone else's track"]].map(([k, l]) => (
+            {[["take", "My take"], ["reference", visual ? "Watch someone else's dance" : "Listen to someone else's track"]].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={mode === k}
                       onClick={() => switchMode(k)} disabled={busy || recording}
                       className={`rounded-full border px-3 py-1 text-[11px] ${mode === k
@@ -1373,14 +1379,14 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             ))}
           </div>
         )}
-        {!trial && !IN_SHELL_COACH && !refMode && price?.reference?.available && (
+        {!trial && !IN_SHELL_COACH && !refMode && !visual && price?.reference?.available && (
           <Inspiration appKey={appKey} genre={genre} hostBlob={blob} hostName={takeName} />
         )}
         {refMode && (
           <div className="mt-2 space-y-1 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3 text-[11px] leading-relaxed text-white/70">
             <p>
-              Upload a track by another artist and hear what the coach hears in it - to get a feel for what
-              you know and like. {price.reference.notice}
+              {visual ? "Upload another dancer's video and see what the coach sees in it, to get a feel for what you like. "
+                : "Upload a track by another artist and hear what the coach hears in it - to get a feel for what you know and like. "}{price.reference.notice}
             </p>
             <p className="font-semibold text-white/80">Not saved to your progress.</p>
           </div>
@@ -1390,14 +1396,15 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <p className={`mt-1 text-[11px] text-white/60 ${refMode || blocked || trial ? "hidden" : ""}`}>
           {wholeSong
             ? "Upload a finished song, start to end. You'll get how ready it is to win listeners, what's working, what if you changed one thing, and a score for every voice and instrument on it."
+            : visual ? "Prop your phone up so your whole body is in the frame, play your music out loud, and dance. The coach watches, scores each part, and gives you a drill."
             : "Record one take — mic or camera — or upload audio or video, and have it scored. You'll get what actually worked, what to fix, and a drill to run before the next one. On camera the coach can mark delivery and breath too."}
         </p>
         {/* The ceiling, before the button that hits it. A limit you discover by
             reaching it costs you the take you already performed. */}
         <p className={`mt-1 text-[11px] text-white/50 ${trial || refMode || wholeSong ? "hidden" : ""}`}>
-          Video takes run up to {VIDEO_MAX_SECONDS} seconds — one verse or one section, which is what the
-          coach scores. Audio can run longer{price?.max_mb ? `, up to ${price.max_mb}MB` : ""}; either way
-          the recorder stops itself before the take gets too big to send.
+          Video takes run up to {VIDEO_MAX_SECONDS} seconds — {visual ? "one section" : "one verse or one section"}, which is what the
+          coach scores. {visual ? "" : `Audio can run longer${price?.max_mb ? `, up to ${price.max_mb}MB` : ""}; either way `}
+          {visual ? "The" : "the"} recorder stops itself before the take gets too big to send.
         </p>
         {/* When the member's own tier is what's holding the ceiling down, say
             what a tier up would actually buy here — the same "frequency, not
@@ -1420,7 +1427,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {trial && blocked ? null : trial ? (
         <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
           <summary className="cursor-pointer text-[12px] text-white/55">
-            Options — {wholeSong ? "genre, difficulty, lyrics" : "genre, range, difficulty, lyrics, mix"} <span className="text-white/50">(the defaults are fine)</span>
+            Options — {wholeSong ? "genre, difficulty, lyrics" : visual ? "genre, dance style, difficulty" : "genre, range, difficulty, lyrics, mix"} <span className="text-white/50">(the defaults are fine)</span>
           </summary>
           <div className="mt-3 space-y-4">{challengeCard}{settings}</div>
         </details>
@@ -1564,7 +1571,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           on a phone. Camera, attach and discard are smaller and sit beneath. On the trial, Upload leads
           (see the note above); everywhere else Record does. Every handler is the one it always was. */}
       <div className={`space-y-2 ${blocked ? "hidden" : ""} ${fromPost && !postUnsendable && !recording ? "opacity-60" : ""}`}>
-        <input ref={fileInput} type="file" accept="audio/*,video/*" className="hidden"
+        <input ref={fileInput} type="file" accept={visual ? "video/*" : "audio/*,video/*"} className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setStopNote(""); attach(f, f.name); playSound((f.type || "").startsWith("video/") ? "upload_video" : "upload_audio"); } }} />
         {recording && !refMode ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-mcz-ember/30 bg-black/30 px-3 py-4" role="status">
@@ -1582,13 +1589,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 message below, and is not offered the same button again - upload is the way through. A
                 blocked permission or a busy mic can be fixed, so it stays. */}
             {!(trial && ["notfound", "insecure", "other"].includes(micWhy)) ? (
-              <button type="button" onClick={() => startRec(false)} disabled={busy || asking} data-tour="bosstake-mic"
+              <button type="button" onClick={() => startRec(visual)} disabled={busy || asking} data-tour={visual ? "bosstake-camera" : "bosstake-mic"}
                       className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-mcz-cyan/40 bg-gradient-to-b from-mcz-cyan/15 to-transparent px-2 py-3 text-white transition active:scale-[0.97] disabled:opacity-50">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-mcz-cyan to-teal-600 text-black shadow-[0_0_22px_rgba(34,211,238,0.35)]">
-                  <Mic size={30} />
+                  {visual ? <Video size={30} /> : <Mic size={30} />}
                 </span>
-                <span className="text-sm font-bold">{blob ? "Record again" : micWhy ? "Try the mic again" : "Record now"}</span>
-                <span className="text-[10px] text-white/55">Tap to start</span>
+                <span className="text-sm font-bold">{blob ? "Record again" : micWhy ? (visual ? "Try the camera again" : "Try the mic again") : visual ? "Film your dance" : "Record now"}</span>
+                <span className="text-[10px] text-white/55">{visual ? "Whole body in the frame" : "Tap to start"}</span>
               </button>
             ) : <span />}
             <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || recording}
@@ -1596,13 +1603,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] text-mcz-cyan">
                 <Upload size={28} />
               </span>
-              <span className="text-sm font-bold">{wholeSong ? "Upload your song" : "Upload a clip"}</span>
-              <span className="text-[10px] text-white/55">{wholeSong ? "MP3, WAV, M4A or video" : "Import audio or video"}</span>
+              <span className="text-sm font-bold">{wholeSong ? "Upload your song" : visual ? "Upload a video" : "Upload a clip"}</span>
+              <span className="text-[10px] text-white/55">{wholeSong ? "MP3, WAV, M4A or video" : visual ? "From your phone" : "Import audio or video"}</span>
             </button>
           </div>
         ) : (
           <button type="button" className="re-btn re-btn-emerald w-full px-4" onClick={() => fileInput.current?.click()} disabled={busy || recording}>
-            <Upload size={15} /> Upload their track
+            <Upload size={15} /> {visual ? "Upload their video" : "Upload their track"}
           </button>
         )}
         {/* Trial only: no mic prompt, no file of their own. A real take the owner kept is loaded as the clip, so the
@@ -1627,13 +1634,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {/* The coach watches as well as listens. On camera it can mark delivery, breath and posture,
             which sound alone can't show. */}
         <div className="flex flex-wrap items-center gap-2">
-          {!recording && !refMode && !wholeSong && !(trial && micWhy) && (
+          {!recording && !refMode && !wholeSong && !visual && !(trial && micWhy) && (
             <button className="re-btn re-btn-pink !w-auto px-4" onClick={() => startRec(true)} disabled={busy || asking}
                     data-tour="bosstake-camera" title="Record with camera — the coach scores delivery too">
               <Video size={15} /> Record on camera
             </button>
           )}
-          {!trial && !IN_SHELL_COACH && !refMode && !wholeSong && (recording || !blob) && (
+          {!trial && !IN_SHELL_COACH && !refMode && !wholeSong && !visual && (recording || !blob) && (
             <button type="button" className="re-btn !w-auto px-4" aria-pressed={reading} onClick={() => setReading((v) => !v)} data-tour="bosstake-lyrics" title="Tuner, metronome, chords and your lyrics in one panel, with Record always in it. Free.">
               🎬 {reading ? "Close the desk" : "Recording desk: tune, tempo, chords, lyrics"}
             </button>
@@ -1662,7 +1669,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           <p className="text-[11px] text-white/70">{whoseLine(mode)}</p>
         </div>
       )}
-      {reading && onScreen && (recording || !blob) && !refMode && (
+      {reading && !visual && onScreen && (recording || !blob) && !refMode && (
         <RecordingDesk kept={words} onKeep={keepWords} running={recording} recording={recording} onClose={() => setReading(false)}>
           <button type="button" onClick={() => (recording ? stopRec() : startRec(false))} disabled={busy || asking} className={`rounded-full px-3 py-1.5 text-xs font-bold text-white ${recording ? "bg-red-600" : "border border-red-500/70"}`}>
             {recording ? `■ Stop ${mmss}` : "● Record"}</button>
@@ -1676,18 +1683,18 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       )}
       {asking && (
         <div role="status" className="rounded-lg border border-mcz-cyan/30 bg-mcz-cyan/10 px-3 py-2 text-[12px] text-white/80">
-          <p className="font-semibold text-white">Waiting for your browser to allow the microphone…</p>
-          <p>Look for the prompt, or a 🎤 / 🔒 icon by the address bar, and tap Allow. If nothing shows, mic access is blocked for
-            this site in your browser settings — or skip it and upload a clip; it scores the same.</p>
+          <p className="font-semibold text-white">Waiting for your browser to allow the {visual ? "camera" : "microphone"}…</p>
+          <p>Look for the prompt, or a {visual ? "🎥" : "🎤"} / 🔒 icon by the address bar, and tap Allow. If nothing shows, {visual ? "camera" : "mic"} access is blocked for
+            this site in your browser settings — or skip it and upload a {visual ? "video" : "clip"}; it scores the same.</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             <button type="button" className="re-btn !w-auto px-3 !py-1" onClick={() => { askId.current++; setAsking(false); fileInput.current?.click(); }}>
-              <Upload size={13} /> Upload a clip instead
+              <Upload size={13} /> Upload a {visual ? "video" : "clip"} instead
             </button>
             <button type="button" className="text-[11px] text-white/60 underline" onClick={() => { askId.current++; setAsking(false); }}>Cancel</button>
           </div>
         </div>
       )}
-      {!trial && !blocked && !blob && !fromPost && !recording && <InputLine />}
+      {!trial && !visual && !blocked && !blob && !fromPost && !recording && <InputLine />}
       {!trial && !IN_SHELL_COACH && !blocked && !blob && !fromPost && !recording && price?.links && (() => {
         const v = coachLinkVerdict(linkUrl, price.links);
         return (
@@ -1703,7 +1710,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               <div className="flex flex-wrap items-center gap-3">
                 <button className="neon-btn-primary !w-auto px-5" onClick={submit} disabled={busy}>
                   {busy ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
-                  {busy ? (refMode ? "Listening…" : "Coaching it…") : refMode ? "Listen to this video" : "Score my reel"}
+                  {busy ? (refMode && !visual ? "Listening…" : "Coaching it…") : refMode ? (visual ? "Watch this video" : "Listen to this video") : "Score my reel"}
                 </button>
                 <Cost price={price} trial={trial} />
               </div>
@@ -1717,6 +1724,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <p className="text-[11px] text-white/55">
           {wholeSong
             ? `Send the whole song, so the coach hears the start, the build and the end.${price?.max_mb ? ` Up to ${price.max_mb}MB.` : ""}`
+            : visual ? "Eight seconds is enough to score. A dance video already on your phone works — nothing to install."
             : "Eight seconds is enough to score. A voice note you already have works — nothing to install, nothing to allow."}
         </p>
       )}
@@ -1752,7 +1760,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {trial && !result && !busy && !blocked && !recording && (
         <div className="space-y-2">
           <ExampleCard example={price?.example} open={!blob} />
-          {!blob && !wholeSong && <PracticeBeat vocal={appKey === "singz" || appKey === "rapz"} />}
+          {!blob && !wholeSong && !visual && <PracticeBeat vocal={appKey === "singz" || appKey === "rapz"} />}
         </div>
       )}
 
@@ -2019,7 +2027,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </>
           ) : (
             <div className="flex justify-between text-[11px] text-white/50">
-              <span>The AI coach is listening</span>
+              <span>The AI coach is {visual ? "watching" : "listening"}</span>
               <span>
                 {coachCeiling && scoringElapsed > coachCeiling
                   ? `${mmssOf(scoringElapsed)} — longer than the ${mmssOf(coachCeiling)} limit; still waiting on the answer`
@@ -2032,7 +2040,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               We'll also email the score to {trialEmail.trim()}, so you can close this tab.
             </p>
           )}
-          {trial && <ExampleCard example={price?.example} open title="While the coach listens — a real take it scored" />}
+          {trial && <ExampleCard example={price?.example} open title={`While the coach ${visual ? "watches" : "listens"} — a real take it scored`} />}
         </div>
       )}
 
@@ -2056,7 +2064,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               and clears the player, so the old take doesn't sit there under
               the invitation to record a new one. */}
           <button className="neon-btn" onClick={discard}>
-            {result.reference ? "Try another track" : "Try another take"}
+            {result.reference ? (visual ? "Try another video" : "Try another track") : "Try another take"}
           </button>
         </div>
       ) : result && (
@@ -2073,7 +2081,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
-          <HeardSkill skill={result.skill_heard} mine={!trial && !IN_SHELL_COACH} />
+          <HeardSkill saw={visual} skill={result.skill_heard} mine={!trial && !IN_SHELL_COACH} />
           {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} file={blob} />}
           {result.part?.label && (
             <div className="space-y-1 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3 text-[11px] text-white/70" data-testid="coach-parts">

@@ -56,7 +56,7 @@ export const GUIDE = [
       does: "Each coach scores your take part by part, with the reason behind every number, what worked, what to fix, and a drill.",
       tabs: [
         ["👩🏼‍🎤 SingZ", "singz"], ["👨🏼‍🎤 RapZ", "rapz"], ["🎸 GuitarZ", "guitarz"], ["🎵 BassZ", "bassz"],
-        ["🎹 KeyZ", "keyz"], ["🥁 DrumZ", "drumz"], ["🎻 ViolinZ", "violinz"],
+        ["🎹 KeyZ", "keyz"], ["🥁 DrumZ", "drumz"], ["🎻 ViolinZ", "violinz"], ["💃 DanceZ", "dancez"],
       ] },
     { icon: "📊", name: "StatsZ", tab: "statsz",
       does: "Your takes and scores across every coach, side by side." },
@@ -219,6 +219,7 @@ export const GUIDE = [
 // instead of its emoji. guide.test.mjs fails if one drifts from App.jsx. A row whose art is missing falls back to its emoji.
 export const GUIDE_ICON = {
   songz: "songz.png",
+  dancez: "dancez.png",
   videoconnectz: "videoconnectz.png",
   videoz: "videoz.png",
   imagez: "imagez.png",

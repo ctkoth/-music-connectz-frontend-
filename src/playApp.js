@@ -48,7 +48,7 @@ export function tidyAddress(win = window) {
 // Adding an app here is adding it to the store listing, the Data safety form and the content rating too.
 export const PLAY_TABS = new Set([
   "toolz", "onboardz",
-  "songz", "singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "flutez", "saxz", "clarinetz", "trumpetz", "producez",
+  "songz", "singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "flutez", "saxz", "clarinetz", "trumpetz", "producez", "dancez",
   "arsenal", "mixconnectz", "metz", "tunerz", "chordz", "breathz", "bookz",
   "sentencez", "sentenceconnectz",
   "postz", "discover", "messagez", "profilez", "personaz", "voicez", "filez", "logz",
