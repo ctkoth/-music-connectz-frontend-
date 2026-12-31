@@ -393,6 +393,12 @@ export const ABOUT_REST = {
     cost: "Free, and it pays nothing, so nobody posts for a reward. You can delete your own posts, and a daily limit stops spam.",
     next: ["social", "collabz", "venuez"],
   },
+  personalitiez: {
+    does: "Your four PersonalitieZ letters: set them one tap each, or take the test. Members can filter by them, and neither side of any letter is better.",
+    gets: "Your type on your profile, to whoever you let see it.",
+    cost: "Free.",
+    next: ["vybez", "profilez"],
+  },
   calendarz: {
     does: "One calendar for every date you already have: Lilith tasks, collabs and when their escrow releases, battles closing, Sonday cards, training days, scheduled sends and the birthdays of people who let you see theirs. It stores nothing itself; each date is read from the app that owns it, and pressing it opens that app. Search it, or narrow it by kind, by a member, or by a group.",
     gets: "Everything that is coming up in one place, and a way into the app behind each date.",

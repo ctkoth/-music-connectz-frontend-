@@ -141,6 +141,7 @@ const MerchZ = lazy(lazyRoute(() => import("./apps/MerchZ.jsx")));
 const OCC = lazy(lazyRoute(() => import("./apps/OCC.jsx")));
 const InfernoZ = lazy(lazyRoute(() => import("./apps/InfernoZ.jsx")));
 const CalendarZ = lazy(lazyRoute(() => import("./apps/CalendarZ.jsx")));
+const PersonalitieZPage = lazy(lazyRoute(() => import("./apps/PersonalitieZPage.jsx")));
 const BoardZ = lazy(lazyRoute(() => import("./apps/BoardZ.jsx")));
 const SocialConnectZ = lazy(lazyRoute(() => import("./apps/SocialConnectZ.jsx")));
 const BudgetZ = lazy(lazyRoute(() => import("./apps/BudgetZ.jsx")));
@@ -259,6 +260,7 @@ const ALL_TABS = [
   { key: "playlistz", label: "PlaylistZ", icon: "playlistz.png", el: <PlaylistZ /> },
   { key: "infernoz", label: "InfernoZ", icon: "infernoz.png", el: <InfernoZ /> },
   { key: "calendarz", label: "CalendarZ", icon: "calendarz.png", el: <CalendarZ /> },
+  { key: "personalitiez", label: "PersonalitieZ", icon: "personalitiez.png", el: <PersonalitieZPage /> },
   { key: "boardz", label: "BoardZ", icon: "boardz.png", el: <BoardZ /> },
   { key: "social", label: "SocialiZeZ", icon: "social_connectz.png", el: <SocialConnectZ /> },
   // VybeZ gives /api/economy/members/ its first caller. That search — regions,
@@ -1521,6 +1523,7 @@ export default function App() {
       {/* Invite and share links already sent say /lookmaxz, which was never a route (the tab lives at /lookmax). */}
       <Route path="/lookmaxz" element={<TabAlias tabKey="lookmaxz" />} />
       <Route path="/bookz" element={<TabAlias tabKey="bookz" />} />
+      <Route path="/personalitiez" element={<TabAlias tabKey="personalitiez" />} />
       <Route path="/u/:username" element={<PublicProfile />} />
       <Route path="/try" element={<TrialTake />} />
       {/* Matched BEFORE /try/:appKey — route order matters here, or the
