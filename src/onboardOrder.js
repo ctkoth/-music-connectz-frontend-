@@ -1,9 +1,9 @@
-// The first session's order, as pure decisions (runs in node). Corey, Dec 31 2026: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ, in that
+// The first session's order, as pure decisions (runs in node). Corey, Dec 31 2026: Settings, ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ, in that
 // order. Notifications come once there is a post to hear back about, then the first score and the ratings. nextMove.js walks the same path.
 import { FOCUS_COACHES } from "./focus.js";
 
 export const CORE = ["score", "post", "rate"];          // what the completion bonus asks for
-export const ORDER = ["birthday", "profile", "type", "skills", "post", "notify", "score", "rate", "heritage", "refer"];
+export const ORDER = ["settings", "birthday", "profile", "type", "skills", "post", "notify", "score", "rate", "heritage", "refer"];
 
 /** Steps in ORDER; unknown keys keep their place at the end. */
 export const ordered = (steps) => [...steps].sort((a, b) => (ORDER.indexOf(a.key) + 99) % 99 - (ORDER.indexOf(b.key) + 99) % 99);

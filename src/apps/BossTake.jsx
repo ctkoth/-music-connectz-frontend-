@@ -27,6 +27,7 @@ import ShareScoreCard from "../components/ShareScoreCard.jsx";
 import WeeklyChallenge from "../components/WeeklyChallenge.jsx";
 import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
 import { RatingBreakdown, RatingStars } from "./../components/Rating.jsx";
+import HeardSkill from "../components/HeardSkill.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
 import TakeItFurther from "../components/TakeItFurther.jsx";
 import SendToPost from "../components/SendToPost.jsx";
@@ -2072,6 +2073,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
           </div>
+          <HeardSkill skill={result.skill_heard} mine={!trial && !IN_SHELL_COACH} />
           {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} file={blob} />}
           {result.part?.label && (
             <div className="space-y-1 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3 text-[11px] text-white/70" data-testid="coach-parts">

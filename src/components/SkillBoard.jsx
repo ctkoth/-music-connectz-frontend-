@@ -7,6 +7,7 @@ import { genreTitle } from "../personaGenres.js";
 import { PERSONA_SKILLS, findSkill, parseYear, periodsOf, skillDurationShown, skillLabel, splitLabel, suggestedRateUnit, yearOnlyStart } from "../personaSkills.js";
 import { groupArt, groupOfSkill } from "../skillGroupArt.js";
 import { skillArt } from "../skillArt.js";
+import { STYLE_INFO } from "../styleInfo.js";
 import { skillIdeas } from "../skillIdeas.js";
 import { playSound } from "../sound.js";
 
@@ -42,6 +43,7 @@ function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onCl
   const { name, emoji } = splitLabel(skillLabel(personaKey, s.name));
   const own = skillArt(personaKey, s.name);   // spells the skill, so the name is not written again
   const art = own || groupArt(groupOfSkill(PERSONA_SKILLS[personaKey], s.name) || "");
+  const info = STYLE_INFO[Object.values(PERSONA_SKILLS[personaKey] || {}).flatMap((g) => Object.keys(g)).find((k) => findSkill(personaKey, [s], k))];
   const stints = periodsOf(s);
   const first = stints[0];
   const thisYear = new Date().getFullYear();
@@ -70,6 +72,8 @@ function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onCl
         </div>
         <button type="button" onClick={onClose} aria-label={`Close ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70"><X size={16} /></button>
       </div>
+
+      {info && <p className="text-sm text-white/85" data-tour="style-info">{info}</p>}
 
       <Row emoji="⏳" title="Since what year?" hint="a rough year is fine">
         {simple && !exact && (

@@ -22,6 +22,7 @@ import { RatingGrid, RatingRow, RatingStars } from "./Rating.jsx";
 import { TakeSkills } from "./SkillTagger.jsx";
 import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import RangeAsk from "./RangeAsk.jsx";
+import HeardSkill from "./HeardSkill.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
 import SongReport from "./SongReport.jsx";
 import SongMarketing from "./SongMarketing.jsx";
@@ -187,6 +188,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
             </div>
           )}
           {t.report_parts > 0 && <OpenReport appKey={appKey} id={t.id} count={t.report_parts} />}
+          <HeardSkill skill={read.skill_heard} />
           <CoachParts parts={read.parts} />
           {!t.other && <SongMarketing plan={read.marketing}
             onCut={(start) => { handInPlace("songmap", { start, url: t.file?.kept ? t.file.url || "" : "", name: "" }); goToSpot(appKey, `${appKey}-songmap`); }} />}

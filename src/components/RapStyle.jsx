@@ -1,22 +1,35 @@
 import { useState } from "react";
 import { RAP_STYLES } from "../rapStyles.js";
+import { findSkill, skillsFor } from "../personaSkills.js";
+import { skillArt } from "../skillArt.js";
+import { STYLE_INFO } from "../styleInfo.js";
 
-// Pick a style, then see its four game tasks. One menu and one line until something is picked, so Record stays close.
+const LIST = Object.entries(RAP_STYLES).map(([name, s]) => {
+  const label = `${name} ${s.emoji}`;
+  const key = Object.keys(skillsFor("indieartist")).find((k) => findSkill("indieartist", [{ name: label }], k)) || "";
+  return { name, ...s, key, art: key && skillArt("indieartist", key) };
+});
+
+// Tap a style's picture: what it sounds like, then its four game tasks. One row of pictures until something is picked, so Record stays close.
 export default function RapStyle({ value, onPick }) {
   const [task, setTask] = useState("");
-  const s = RAP_STYLES[value];
+  const s = LIST.find((x) => x.name === value);
   const how = s?.tasks.find(([n]) => n === task)?.[1];
   return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12px]" data-tour="rapz-style">
-      <label className="flex flex-wrap items-center gap-2 font-semibold text-white">
-        Rap style
-        <select data-memo="own" value={s ? value : ""} onChange={(e) => { setTask(""); if (e.target.value) onPick(e.target.value); }} className="neon-input !w-auto min-w-0 flex-1 !py-2 text-xs">
-          <option value="" disabled>Pick a style</option>
-          {Object.entries(RAP_STYLES).map(([k, v]) => <option key={k} value={k}>{k} {v.emoji}</option>)}
-        </select>
-      </label>
+    <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm" data-tour="rapz-style">
+      <p className="font-semibold text-white">Tap your style</p>
+      <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Rap style">
+        {LIST.map((x) => (
+          <button key={x.name} type="button" role="radio" aria-checked={x === s} aria-label={x.name} onClick={() => { setTask(""); onPick(x.name); }}
+            className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border-2 text-[11px] font-bold transition active:scale-95 ${
+              x === s ? "border-mcz-cyan shadow-neon" : "border-white/10 opacity-80"}`}>
+            {x.art ? <img src={x.art} alt="" loading="lazy" className="h-full w-full object-cover" /> : <><span className="text-2xl" aria-hidden="true">{x.emoji}</span>{x.name}</>}
+          </button>
+        ))}
+      </div>
       {s && (
         <>
+          <p className="text-base text-white" data-style-info={s.key}><span className={s.art ? "sr-only" : "font-bold"}>{s.name}. </span>{STYLE_INFO[s.key]}</p>
           <p className="text-white/70">Trains {s.train}.</p>
           <div className="flex flex-wrap gap-1.5">
             {s.tasks.map(([n]) => (

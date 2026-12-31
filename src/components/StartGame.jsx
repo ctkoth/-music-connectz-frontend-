@@ -1,39 +1,46 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import { PERSONAS } from "../personaVoice.js";
 import { roster } from "../personaRoster.js";
 import { mergeSkills, periodsOf } from "../personaSkills.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
+import { goToSpot } from "../goto.js";
+import { postBody } from "../postFeed.js";
 import { playSound } from "../sound.js";
 import { CN_ZODIAC_EMOJI, ZODIAC_EMOJI } from "../zodiacEmoji.js";
 import AppIcon from "./AppIcon.jsx";
 import PersonaCard from "./PersonaCard.jsx";
+import SetupSwitches from "./SetupSwitches.jsx";
 import SkillBoard from "./SkillBoard.jsx";
 import { forgetMySkills } from "./SkillTagger.jsx";
 
-/** The setup steps played right here. Posting is not one of them: a post costs Energy, and PostZ's own composer shows that before the button. */
-export const IN_PLACE = ["birthday", "profile", "type", "skills"];
+/** The setup steps, played right here in this order. */
+export const IN_PLACE = ["settings", "birthday", "profile", "type", "skills", "post"];
 
 const HEAD = {
+  settings: ["settingz", "Set it up your way", "Tap to change. It's instant."],
   birthday: ["zodiacz", "Get your ZodiacZ", "When is your birthday? You must be 13 or older."],
   profile: ["personaz", "Pick your PersonaZ", "Tap everything you do."],
   type: ["personalitiez", "Find your PersonalitieZ", "Four taps."],
   skills: ["skillz", "Add your SkillZ", "Tap what you've learned."],
+  post: ["postz", "Drop your first PostZ", "Say what you're working on. It's free, and everybody can see it."],
 };
 const asList = (personas) => (personas || []).map((x) => (typeof x === "string" ? { key: x, name: x, skills: [] }
   : { ...x, key: x.key || x.name, skills: mergeSkills(x.key || x.name, x.skills) }));
 
 // One step at a time, the result on screen at once, then one Next button. A step already done never jumps ahead by itself:
 // somebody picking a second PersonaZ would have the screen pulled away. `step` and `onNext` belong to OnboardZ.
-export default function StartGame({ step, number, total, me, setMe, personality, setPersonality, onNext }) {
+export default function StartGame({ step, number, total, me, setMe, personality, setPersonality, onNext, posted, onPosted, push }) {
   const [bday, setBday] = useState(me.birthday || "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [who, setWho] = useState("");
+  const [title, setTitle] = useState("");
+  useEffect(() => { setMsg(""); }, [step]);   // "Saved" belongs to the step it was said on
   const queue = useRef(Promise.resolve());
   const list = asList(me.personas);
-  const [icon, title, line] = HEAD[step];
+  const [icon, heading, line] = HEAD[step];
 
   // Saves go out in the order tapped. When one is refused the server's own copy comes back on screen, so nothing looks kept that wasn't.
   const send = (work) => {
@@ -73,9 +80,17 @@ export default function StartGame({ step, number, total, me, setMe, personality,
     setBusy(false);
   }
 
+  // Words only, for everybody to see. Anything with a file or a setting goes through PostZ's own composer.
+  async function sendPost() {
+    setBusy(true); setMsg("");
+    try { await api("/api/economy/postz/", { method: "POST", body: postBody({ title, description: "", genre: "", visibility: "public" }, []) }); playSound("post"); setMsg(""); onPosted(); }
+    catch (e) { setMsg(e.message || "Couldn't post. Try again."); }
+    setBusy(false);
+  }
+
   const rows = personaSkillRows(list);
   const skills = rows.reduce((n, r) => n + r.count, 0);
-  const done = step === "birthday" ? !!me.birthday : step === "profile" ? list.length > 0
+  const done = step === "settings" ? true : step === "post" ? !!posted : step === "birthday" ? !!me.birthday : step === "profile" ? list.length > 0
     : step === "type" ? /^[A-Z]{4}$/.test(personality || "") : skillsStepDone(list);
   const won = !done ? "" : step === "profile" ? `${list.length} picked` : step === "skills" ? `${skills} added` : "";
   const { yours, rest } = roster(PERSONAS, list, {});
@@ -83,15 +98,28 @@ export default function StartGame({ step, number, total, me, setMe, personality,
   const open = list.find((p) => p.key === who) || list.find((p) => !p.skills.length) || list[0];
 
   return (
-    <section data-tour="start-game" aria-label={title} className="neon-frame scroll-mt-28 space-y-4 p-4">
+    <section data-tour="start-game" aria-label={heading} className="neon-frame scroll-mt-28 space-y-4 p-4">
       <header className="flex items-center gap-3">
         <AppIcon app={icon} className="h-16 w-16" />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan">Step {number} of {total}</p>
-          <h3 className="text-lg font-extrabold text-white">{title}</h3>
+          <h3 className="text-lg font-extrabold text-white">{heading}</h3>
           <p className="text-sm text-white/70">{line}</p>
         </div>
       </header>
+
+      {step === "settings" && <SetupSwitches push={push} />}
+
+      {step === "post" && (posted ? <p role="status" className="py-4 text-center text-2xl font-extrabold text-mcz-gold motion-safe:animate-[mczpop_0.45s_ease-out]">🎉 It's live!</p> : (
+        <div className="space-y-3">
+          <input className="neon-input min-h-[3rem] w-full text-base" value={title} maxLength={120} aria-label="Your post" placeholder="e.g. Working on my first song"
+            onChange={(e) => setTitle(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="neon-btn-primary min-h-[3rem] !w-auto px-6" disabled={!title.trim() || busy} onClick={sendPost}>{busy ? "…" : "Post it"}</button>
+            <button type="button" className="re-link min-h-[44px] text-sm" onClick={() => goToSpot("postz", "composer")}>Add a track, video or picture →</button>
+          </div>
+        </div>
+      ))}
 
       {step === "birthday" && (me.birthday ? (
         <div className="text-center motion-safe:animate-[mczpop_0.45s_ease-out]">

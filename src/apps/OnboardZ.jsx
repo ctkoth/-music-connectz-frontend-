@@ -20,6 +20,7 @@ import StartGame, { IN_PLACE } from "../components/StartGame.jsx";
 import HabitOnboarding from "../components/HabitOnboarding.jsx";
 import { STARTERS, moves } from "../nextMove.js";
 import { openMove } from "../openMove.js";
+import { loadDone, markDone } from "../onboardMarks.js";
 import { enablePush, pushState, pushSupport } from "../push.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
@@ -39,8 +40,6 @@ const COACH_NAME = { singz: "SingZ", rapz: "RapZ", guitarz: "GuitarZ", bassz: "B
 // anchor on the exact control. Its link opens that app and lands on the field,
 // so "add your NationalitieZ" ends on the NationalitieZ search box rather than
 // at the top of ProfileZ with the member left to find it.
-const OB_KEY = "mcz_onboard_v1";
-const loadDone = () => { try { return JSON.parse(localStorage.getItem(OB_KEY)) || {}; } catch { return {}; } };
 
 // The framing. Music ConnectZ is not RPG-themed — it is built on RPG
 // mechanics, and every line below describes something the server actually
@@ -147,7 +146,7 @@ export default function OnboardZ() {
   useEffect(() => {
     api("/api/auth/me/").then((d) => { setMe(d); setBday(d?.birthday || ""); }).catch(() => setMe({}));
     api("/api/economy/profile/").then((d) => setPers(d?.personality || "")).catch(() => setPers(""));
-    api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {});
+    api("/api/economy/habits/list/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {});
     api("/api/auth/referrals/").then(setRef).catch(() => {});
     api("/api/auth/onboard/complete/").then((d) => { setFirst(d?.first_take || null); setProg(d?.progress || null); }).catch(() => setFirst(null));
   }, []);
@@ -162,11 +161,7 @@ export default function OnboardZ() {
     setSavingBday(false);
   }
 
-  function mark(k) {
-    const d = { ...loadDone(), [k]: true };
-    localStorage.setItem(OB_KEY, JSON.stringify(d));
-    setDone(d);
-  }
+  const mark = (k) => setDone(markDone(k));
 
   const refLink = ref ? `${window.location.origin}/register?ref=${encodeURIComponent(ref.code)}` : "";
   function copyRef() {
@@ -215,6 +210,14 @@ export default function OnboardZ() {
       how: "Open PersonaZ, press Skills under a persona, tick what you have learned and add a start date. Do it for each persona you play — one is enough to finish this step, and the rest can wait.",
       done: skillsStepDone(me?.personas),
       tab: "personaz", target: "personaz-skills", cta: "Open PersonaZ" },
+
+    { key: "settings", art: "settingz", icon: <Star size={18} />, title: "Set it up your way",
+      desc: "Sound, language and how the app talks to you.",
+      what: "A few switches: sound, language, slang, emoji and notifications.",
+      why: "So the app looks, sounds and talks the way you like before you do anything else.",
+      how: "Tap a switch and it changes right away. Every one of them can be changed again in Settings.",
+      done: !!done.settings || (me?.personas?.length || 0) > 0 || !!prog?.post,
+      tab: "settingz", target: "settingz:main", cta: "Open Settings" },
 
     { key: "birthday", art: "zodiacz", icon: <Cake size={18} />, title: "Get your ZodiacZ", bday: true,
       desc: "Pick your birthday and your sign shows up. It also keeps ads age-appropriate. You must be 13+ to use Music ConnectZ.",
@@ -270,7 +273,7 @@ export default function OnboardZ() {
   const allDone = first !== undefined && coreDone(steps);
   const next = nextStep(steps);
   const ready = !!me && pers !== null && first !== undefined;
-  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }).slice(0, STARTERS) : [];
+  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings }).slice(0, STARTERS) : [];
   const setupDone = setup.length > 0 && setup.every((m) => m.done);
   // The first step not done is put on screen once everything is read, and then only Next, or a tap on the list, moves it.
   const nextKey = next?.key || "";
@@ -292,7 +295,11 @@ export default function OnboardZ() {
     }
   }, [allDone, me, claim]);
 
-  const nextStage = () => { playSound("level_up"); setStage(nextKey || "end"); toStep(); };
+  const nextStage = () => {
+    playSound("level_up");
+    const at = stage === "settings" ? { ...next, key: nextStep(steps.map((s) => (s.key === "settings" ? { ...s, done: true } : s)))?.key } : next;
+    if (stage === "settings") mark("settings");
+    setStage(at?.key || "end"); toStep(); };
 
   const card = (s, lead = false) => (
 
@@ -445,7 +452,9 @@ export default function OnboardZ() {
       </header>
 
       {playing ? (
-        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage} />
+        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage}
+          posted={prog ? prog.post : !!done.post} onPosted={() => { mark("post"); setProg((x) => (x ? { ...x, post: true } : x)); }}
+          push={pushable ? { on: pushOn || !!done.notify, turnOn: turnOnPush, msg: pushMsg } : null} />
       ) : ready && next && card(next, true)}
 
       {!allDone && (
@@ -482,9 +491,9 @@ export default function OnboardZ() {
           <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => setHabitOpen(true)}>Set it →</button>
         </div>
       )}
-      {habitOpen && <HabitOnboarding appKey={coach} onComplete={() => { setHabitOpen(false); api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {}); }} />}
+      {habitOpen && <HabitOnboarding appKey={coach} onComplete={() => { setHabitOpen(false); api("/api/economy/habits/list/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {}); }} />}
 
-      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }}
+      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings }}
         onPick={(m) => (m.inOnboard ? play(m.key) : openMove(m))} />}
 
       {/* Once there is a persona, the apps for it are the answer to "what do I do here". A suggestion with its

@@ -11,7 +11,8 @@ import { usePageTitle } from "../pageTitle.js";
 import { REF_KEY } from "../referral.js";
 import { track } from "../track.js";
 
-const FIVE = moves({ progress: {} }).slice(0, STARTERS);
+// Settings come with the account, so they are not shown to somebody without one.
+const FIVE = moves({ progress: {} }).slice(0, STARTERS).filter((m) => m.key !== "settings");
 
 export default function PublicOnboard() {
   const { search } = useLocation();

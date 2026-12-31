@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { api } from "../api.js";
 import { STARTERS, moves } from "../nextMove.js";
+import { settingsSeen } from "../onboardMarks.js";
 import { openMove } from "../openMove.js";
 import { IN_SHELL } from "../standalone.js";
 import AppIcon from "./AppIcon.jsx";
 
-// The five first steps as a checklist, in order: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ. A box is ticked only by what the
-// server holds, never by a tap, and the list goes away once all five are. `state` is for a screen that already has those answers;
+// The first steps as a checklist, in order: Settings, ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ. A box is ticked only by what the
+// server holds, never by a tap, and the list goes away once they all are. `state` is for a screen that already has those answers;
 // `onPick` is what a tap does there. Without them the list reads them itself, again whenever `refresh` changes (a save just landed).
 export default function StartChecklist({ state: given = null, refresh = "", onPick = openMove }) {
   const [read, setRead] = useState(null);
@@ -16,7 +17,7 @@ export default function StartChecklist({ state: given = null, refresh = "", onPi
     if (!own || IN_SHELL) return undefined;
     let on = true;
     Promise.all([api("/api/auth/onboard/complete/"), api("/api/economy/profile/")])
-      .then(([o, p]) => { if (on && o?.progress) setRead({ progress: o.progress, personality: p?.personality, birthday: p?.birthday, personas: p?.personas }); })
+      .then(([o, p]) => { if (on && o?.progress) setRead({ progress: o.progress, personality: p?.personality, birthday: p?.birthday, personas: p?.personas, settings: settingsSeen() }); })
       .catch(() => {});   // unread is not "nothing done": show no boxes rather than wrong ones
     return () => { on = false; };
   }, [own, refresh]);

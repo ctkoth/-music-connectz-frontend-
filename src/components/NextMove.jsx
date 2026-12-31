@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { settingsSeen } from "../onboardMarks.js";
 import { openMove } from "../openMove.js";
 import { doneMap, justDone, nextMove, startersDone } from "../nextMove.js";
 import { SPINAZ } from "../resources.js";
@@ -16,7 +17,7 @@ const QUESTS_MS = 60_000;   // the quest board is a heavier read than the rest, 
 async function look(who) {
   if (fresh.who !== who) Object.assign(fresh, { who, at: 0, engage: null, before: null });
   const [o, p] = await Promise.all([api("/api/auth/onboard/complete/"), api("/api/economy/profile/")]);
-  const state = { progress: o?.progress, personality: p?.personality || "", birthday: p?.birthday || "", personas: p?.personas || [] };
+  const state = { progress: o?.progress, personality: p?.personality || "", birthday: p?.birthday || "", personas: p?.personas || [], settings: settingsSeen() };
   if (startersDone(state)) {
     if (Date.now() - fresh.at > QUESTS_MS) {
       const board = await api("/api/economy/lilith/").catch(() => null);

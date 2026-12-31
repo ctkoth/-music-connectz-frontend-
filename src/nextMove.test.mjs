@@ -11,13 +11,19 @@ test("nothing shows before the server answers", () => assert.equal(nextMove({ pr
 
 test("one move at a time, in order", () => {
   const at = (o) => nextMove({ progress: p(), ...o }).move.key;
-  assert.equal(at({}), "birthday");
-  assert.equal(at({ birthday: "2000-01-01" }), "profile");
+  assert.equal(at({}), "settings");
+  assert.equal(at({ settings: true }), "birthday");
+  assert.equal(at({ settings: true, birthday: "2000-01-01" }), "profile");
   assert.equal(at({ birthday: "2000-01-01", personas: [{ key: "producer" }] }), "type");
   assert.equal(at({ birthday: "2000-01-01", personas: [{ key: "producer" }], personality: "INFP" }), "skills");
   assert.equal(at({ ...who, personality: "INFP" }), "post");
   assert.equal(at({ ...who, personality: "INFP", progress: p({ post: true }) }), "score");
   assert.equal(at({ ...who, personality: "INFP", progress: p({ post: true, score: true }) }), "rate");
+});
+
+test("somebody already past the settings is never sent back to them", () => {
+  assert.notEqual(nextMove({ progress: p(), personas: [{ key: "producer" }] }).move.key, "settings");
+  assert.notEqual(nextMove({ progress: p({ post: true }) }).move.key, "settings");
 });
 
 test("a half-answered type is not a badge", () => assert.equal(nextMove({ ...who, progress: p({ score: true }), personality: "IN--" }).move.key, "type"));
