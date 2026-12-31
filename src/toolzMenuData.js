@@ -167,7 +167,7 @@ export const TOOLZ_MENU = {
       // Designers' skill is shown by the work: DesignZ is where it is put up to be rated, reacted to and commented on.
       group: 'Designers',
       apps: [
-        { key: 'designz', label: 'DesignZ', color: 'magenta', desc: 'Post your design work — members rate it, react and comment' },
+        { key: 'designz', label: 'DesignZ', color: 'magenta', desc: 'Get your design rated by the coach, then post it for members' },
       ]
     },
   ],

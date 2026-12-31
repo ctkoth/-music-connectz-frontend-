@@ -16,6 +16,7 @@ import { RatingRing, RatingRow } from "../components/Rating.jsx";
 import { IconImg } from "../IconImg.jsx";
 import MemberName from "../MemberName.jsx";
 import SocialBar from "../components/SocialBar.jsx";
+import DesignCoach from "../components/DesignCoach.jsx";
 import LooksDoor from "../components/LooksDoor.jsx";
 import { PERSONA_SKILLS, labelForSkill } from "../personaSkills.js";
 import { designPosts, imageOf, notesFromHandoff } from "../designz.js";
@@ -36,7 +37,8 @@ export default function DesignZ() {
   useEffect(() => { setPosts(null); load(); }, [sort]); // eslint-disable-line react-hooks/exhaustive-deps
   // Coach notes handed over from ImageZ's "Score it": read in full here, beside everybody's designs.
   const [notes, setNotes] = useState(null);
-  useEffect(() => onHandoff("designz", (p) => { const n = notesFromHandoff(p); if (n) setNotes(n); }), []);
+  const [ask, setAsk] = useState(null);      // a design skill PersonaZ sent here to be rated
+  useEffect(() => onHandoff("designz", (p) => { if (p?.rate_skill) setAsk({ skill: String(p.rate_skill) }); const n = notesFromHandoff(p); if (n) setNotes(n); }), []);
   const designs = useMemo(() => designPosts(posts || [], DESIGN_KEYS), [posts]);
 
   return (
@@ -45,9 +47,11 @@ export default function DesignZ() {
         <IconImg icon="designz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0">
           <h1 className="sr-only">DesignZ</h1>
-          <p className="text-sm text-white/65">Put your design work up. Members rate it, react to it and comment — and the rating is the median of what other people gave.</p>
+          <p className="text-sm text-white/65">Get your design rated by the coach, then post it for members to rate.</p>
         </div>
       </header>
+
+      <DesignCoach ask={ask} />
 
       {notes && <CoachNotes notes={notes} onClose={() => setNotes(null)} />}
 

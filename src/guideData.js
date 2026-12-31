@@ -25,7 +25,7 @@ export const GUIDE = [
     { icon: "🎥", name: "DirectZ", tab: "directz",
       does: "Collaborative video projects, with the length band shown in each option." },
     { icon: "🖌️", name: "DesignZ", tab: "designz",
-      does: "Where designers post their work to be rated and discussed." },
+      does: "Get a design rated by the AI coach, then post it for members to rate." },
   ] },
   { heading: "🎚️ Music studio and sound", rows: [
     { icon: "🎚️", name: "Mix ConnectZ", tab: "mixconnectz",

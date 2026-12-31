@@ -249,9 +249,9 @@ export const ABOUT_REST = {
     next: ["imagez", "postz", "mangaz"],
   },
   designz: {
-    does: "Where designers put their work up to be rated, reacted to and talked about. A design is a post with a picture, or one that names a design skill.",
+    does: "The AI design coach scores a picture of your design on layout, eye path, color, lettering, finish and message. It is also where designers put their work up to be rated, reacted to and talked about. A design is a post with a picture, or one that names a design skill.",
     gets: "Ratings and feedback on your work, and a gallery to browse, with every design's rating the same one PostZ shows.",
-    cost: "Free to browse and rate. Posting is PostZ's composer, and its price is shown there.",
+    cost: "Free to browse and rate. The coach's price is beside its button. Posting is PostZ's composer, and its price is shown there.",
     next: ["imagez", "postz", "profilez"],
   },
   mixez: {

@@ -10,7 +10,11 @@ const ON_THE_PAGE = ["any_writing", "bars", "hooks", "toplines", "storytelling",
 
 // Dancer styles go to DanceZ, which watches a video and names the style it saw, so the score comes back under that style.
 const DANCES = ["hip_hop", "ballet", "contemporary", "jazz", "latin", "street_jazz", "popping", "locking", "freestyle", "tap"];
+// Designer skills a picture can show go to DesignZ. Software is left out: a picture does not say what it was made in.
+const DESIGNS = ["any_design_skill", "graphic_design", "cover_art_design", "composition", "color_theory", "typography", "brand_identity", "ui_ux", "visual_storytelling", "icon_design"];
 const COACHES = {
+  designer: { app: "designz", keys: DESIGNS, title: "Get rated by the design coach", line: "Tap a skill, then pick your design. The price shows before you press.",
+    open: (s) => handOff("designz", "design-coach", { rate_skill: s.name }) },
   ghostwriter: { app: "sentencez", keys: ON_THE_PAGE, title: "Get rated by the writing coach", line: "Tap a skill, then pick your lyrics. The price shows before you press.",
     open: (s) => handOff("sentencez", "", { skill: s.name }) },
   dancer: { app: "dancez", keys: DANCES, title: "Get rated by the dance coach", line: "Tap a style, then film it. The price shows before you press.",
