@@ -50,7 +50,7 @@ export const ICON_DEFAULTS = {
   "sentencez.png": "/icons/intelligence.sentenceconz.png",
   "intelligencez.png": "/icons/intelligencez.png",
   "labelz.png": "/icons/labelz.png",
-  "lilithz.png": "/icons/lilith.png",
+  "lilithz.png": "/icons/lilith.jpg",
   "lilith_someday.png": "/icons/lilith.someday.png",
   "taskz.png": "/icons/lilith.taskz.jpg",
   "lilith_today.png": "/icons/lilith.today.png",
@@ -117,6 +117,16 @@ export const ICON_DEFAULTS = {
   "badge_silver_flutez.png": "/icons/badgez.silverflutez.jpg",
   "badge_six_stringz.png": "/icons/badgez.sixstringz.jpg",
   "badge_smooth_saxz.png": "/icons/badgez.smoothsaxz.jpg",
+  "bodiez_aicoach.png": "/icons/bodiez.aicoach.jpg",
+  "bodiez_bodymap.png": "/icons/bodiez.bodymap.jpg",
+  "bodiez_goals.png": "/icons/bodiez.goals.jpg",
+  "bodiez_insights.png": "/icons/bodiez.insights.jpg",
+  "bodiez_recovery.png": "/icons/bodiez.recovery.jpg",
+  "bodiez_routinez.png": "/icons/bodiez.routinez.jpg",
+  "bodiez_scheduler.png": "/icons/bodiez.scheduler.jpg",
+  "bodiez_sessionz.png": "/icons/bodiez.sessionz.jpg",
+  "bodiez_stepz.png": "/icons/bodiez.stepz.jpg",
+  "bodiez_today.png": "/icons/bodiez.today.jpg",
   "animez.png": "/icons/designz.animez.jpg",
   "characterz.png": "/icons/designz.characterz.jpg",
   "mangaz.png": "/icons/designz.mangaz.jpg",
@@ -129,6 +139,7 @@ export const ICON_DEFAULTS = {
   "lilith_anytime.png": "/icons/lilith.anytime.png",
   "lilith_automationz.png": "/icons/lilith.automationz.jpg",
   "lilith_inbox.png": "/icons/lilith.inbox.jpg",
+  "lilith_rewardz.png": "/icons/lilith.rewardz.jpg",
   "questz.png": "/icons/mimez.questz.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
@@ -462,6 +473,16 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "aicoach",
+        "label": "Aicoach",
+        "file": "bodiez.aicoach.jpg",
+        "art": "/icons/bodiez.aicoach.jpg",
+        "key": "bodiez_aicoach.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
         "child": "backz",
         "label": "BackZ",
         "file": "bodiez.backz.jpg",
@@ -492,6 +513,16 @@ export const ICON_TREE = [
             "note": "the BodieZ muscle picker's current art, kept as the fallback"
           }
         ]
+      },
+      {
+        "child": "bodymap",
+        "label": "Bodymap",
+        "file": "bodiez.bodymap.jpg",
+        "art": "/icons/bodiez.bodymap.jpg",
+        "key": "bodiez_bodymap.png",
+        "status": "live",
+        "note": "",
+        "also": []
       },
       {
         "child": "cardioz",
@@ -568,6 +599,26 @@ export const ICON_TREE = [
         ]
       },
       {
+        "child": "goals",
+        "label": "Goals",
+        "file": "bodiez.goals.jpg",
+        "art": "/icons/bodiez.goals.jpg",
+        "key": "bodiez_goals.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "insights",
+        "label": "Insights",
+        "file": "bodiez.insights.jpg",
+        "art": "/icons/bodiez.insights.jpg",
+        "key": "bodiez_insights.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
         "child": "lowerlegz",
         "label": "LowerlegZ",
         "file": "bodiez.lowerlegz.jpg",
@@ -584,6 +635,46 @@ export const ICON_TREE = [
         ]
       },
       {
+        "child": "recovery",
+        "label": "Recovery",
+        "file": "bodiez.recovery.jpg",
+        "art": "/icons/bodiez.recovery.jpg",
+        "key": "bodiez_recovery.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "routinez",
+        "label": "RoutineZ",
+        "file": "bodiez.routinez.jpg",
+        "art": "/icons/bodiez.routinez.jpg",
+        "key": "bodiez_routinez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "scheduler",
+        "label": "Scheduler",
+        "file": "bodiez.scheduler.jpg",
+        "art": "/icons/bodiez.scheduler.jpg",
+        "key": "bodiez_scheduler.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "sessionz",
+        "label": "SessionZ",
+        "file": "bodiez.sessionz.jpg",
+        "art": "/icons/bodiez.sessionz.jpg",
+        "key": "bodiez_sessionz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
         "child": "shoulderz",
         "label": "ShoulderZ",
         "file": "bodiez.shoulderz.jpg",
@@ -598,6 +689,26 @@ export const ICON_TREE = [
             "note": "the BodieZ muscle picker's current art, kept as the fallback"
           }
         ]
+      },
+      {
+        "child": "stepz",
+        "label": "StepZ",
+        "file": "bodiez.stepz.jpg",
+        "art": "/icons/bodiez.stepz.jpg",
+        "key": "bodiez_stepz.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "today",
+        "label": "Today",
+        "file": "bodiez.today.jpg",
+        "art": "/icons/bodiez.today.jpg",
+        "key": "bodiez_today.png",
+        "status": "live",
+        "note": "",
+        "also": []
       },
       {
         "child": "totalbody",
@@ -1275,8 +1386,8 @@ export const ICON_TREE = [
     "parent": "lilith",
     "label": "Lilith",
     "root": {
-      "file": "lilith.png",
-      "art": "/icons/lilith.png",
+      "file": "lilith.jpg",
+      "art": "/icons/lilith.jpg",
       "key": "lilithz.png",
       "status": "live",
       "note": ""
@@ -1314,13 +1425,13 @@ export const ICON_TREE = [
         "also": []
       },
       {
-        "child": "routinez",
-        "label": "RoutineZ",
-        "file": "lilith.routinez.jpg",
-        "art": "/icons/lilith.routinez.jpg",
-        "key": null,
-        "status": "unplaced",
-        "note": "no Lilith Routines tab or key; HabitZ (habitz.png) is the nearest surface",
+        "child": "rewardz",
+        "label": "RewardZ",
+        "file": "lilith.rewardz.jpg",
+        "art": "/icons/lilith.rewardz.jpg",
+        "key": "lilith_rewardz.png",
+        "status": "live",
+        "note": "",
         "also": []
       },
       {
@@ -1879,19 +1990,6 @@ export const ICON_TREE = [
       "key": "statsz.png",
       "status": "live",
       "note": "also on disk as \"statsz - Copy.png\" — a copy"
-    },
-    "extra": [],
-    "children": []
-  },
-  {
-    "parent": "stepz-good-bodiez",
-    "label": "StepZ Good BodieZ",
-    "root": {
-      "file": "stepz-good-bodiez.png",
-      "art": "/icons/stepz-good-bodiez.png",
-      "key": null,
-      "status": "unplaced",
-      "note": "StepZ is a BodieZ sub-tab that draws no icon; no key exists"
     },
     "extra": [],
     "children": []

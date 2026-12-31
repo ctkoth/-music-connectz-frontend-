@@ -46,7 +46,7 @@ test("the totals line", () => {
 
 test("SessionZ is a tab, reads the log endpoint, and RoutineZ no longer keeps a second copy of the list", () => {
   const src = readFileSync(new URL("./apps/BodieZ.jsx", import.meta.url), "utf8");
-  assert.match(src, /\{ key: "sessionz", label: "SessionZ" \}/);
+  assert.match(src, /\{ key: "sessionz", label: "SessionZ", icon: "bodiez_sessionz\.png" \}/);
   assert.ok(src.includes("/api/economy/bodiez/sessions/log/"));
   assert.ok(src.includes('tab === "sessionz"'));
   const routinez = src.slice(src.indexOf("function RoutineZView"), src.indexOf("function SessionZView"));
