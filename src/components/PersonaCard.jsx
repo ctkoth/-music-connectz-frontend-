@@ -20,7 +20,7 @@ function Stars({ rating }) {
 export default function PersonaCard({ row: [key, label, icon, emoji], card, open, onClick, cta = "This is me +" }) {
   const hue = HUES[key] ?? 200;
   const facts = card
-    ? [label, card.years != null && `${card.years} years`, `${card.skills} skill${card.skills === 1 ? "" : "s"}`, card.rating != null ? `rated ${card.rating} out of 10` : "not rated yet", card.todo].filter(Boolean).join(", ")
+    ? [label, card.years != null && `${card.years} years`, `${card.skills} skill${card.skills === 1 ? "" : "s"}`, card.rating != null ? `rated ${card.rating} out of 10` : "not rated yet", card.coach != null && `coach's best ${card.coach} out of 10`, card.todo].filter(Boolean).join(", ")
     : label;
   return (
     <button type="button" aria-pressed={!!open} aria-label={facts} title={facts} data-tour={`personaz-${key}`} onClick={onClick}
@@ -37,7 +37,7 @@ export default function PersonaCard({ row: [key, label, icon, emoji], card, open
       {card?.todo && <span aria-hidden="true" className="absolute right-1 top-7 h-3 w-3 rounded-full border border-white/70 bg-mcz-ember shadow-[0_0_6px_#ff5500]" />}
       <span className="relative flex h-6 max-w-full items-center justify-center gap-1 px-1">
         {card?.top?.mark && <span aria-hidden="true" className="text-sm">{card.top.mark}</span>}
-        {card?.picked ? <span className="text-[11px] font-bold text-emerald-300">Picked ✓</span> : card ? <Stars rating={card.rating} /> : <span className="text-[11px] font-bold text-white/85">{cta}</span>}
+        {card?.picked ? <span className="text-[11px] font-bold text-emerald-300">Picked ✓</span> : card ? (card.rating == null && card.coach != null ? <span className="text-[11px] font-bold text-mcz-gold">Coach {card.coach}/10</span> : <Stars rating={card.rating} />) : <span className="text-[11px] font-bold text-white/85">{cta}</span>}
       </span>
     </button>
   );

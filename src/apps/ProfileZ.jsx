@@ -742,7 +742,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
       setMe(d); setBirthday(d.birthday || "");
       // The server may hold an old or damaged form; personaShape.js reads every one of them.
       setSel(personaList(d.personas).map((x) => (
-                                { key: x.key, name: x.name, skills: x.skills,
+                                { key: x.key, name: x.name, skills: x.skills, start: x.start, precision: x.precision,
                                   genres: x.genres || [], bio: x.bio || "", interests: x.interests || [], pet_peeves: x.pet_peeves || [],
                                   declared_brands: x.declared_brands || [], declared_strengths: x.declared_strengths || [] })));
       if (Array.isArray(d.nationalities) && d.nationalities.length) setNats(d.nationalities);

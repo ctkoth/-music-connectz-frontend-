@@ -25,6 +25,8 @@ import LoadGate from "../components/LoadGate.jsx";
 import Doors from "../components/Doors.jsx";
 import { DeviceList, DeviceRead, Gain } from "../components/Devices.jsx";
 import PastRead from "../components/PastRead.jsx";
+import SkillTagger, { forgetMySkills } from "../components/SkillTagger.jsx";
+import { labelForSkill } from "../personaSkills.js";
 import GhostBoard from "../components/GhostBoard.jsx";
 import { improvePayload } from "../improve.js";
 import { changeLine, movedLine } from "../noteShare.js";
@@ -66,6 +68,7 @@ export default function SentenceZ() {
   const [ranked, setRanked] = useState(false);
   const [boardV, setBoardV] = useState(0);
   const [writer, setWriter] = useState(null);   // Sentence ConnectZ's price, so it is on this screen before anything is pressed
+  const [forSkill, setForSkill] = useState("");  // the writing skill PersonaZ sent them here to have rated
   const [before, setBefore] = useState(null);   // the last read of this note, so a re-read says how it moved
   useEffect(() => { api("/api/economy/sentencez/").then(setWriter).catch(() => {}); }, []);
 
@@ -115,6 +118,7 @@ export default function SentenceZ() {
   }
   // Words sent from another app become their own new note, so nothing already written is touched.
   useEffect(() => onHandoff("sentencez", async (p) => {
+    if (p.skill) setForSkill(String(p.skill));
     if (!p.text) return;
     const note = { wid: `n${Date.now().toString(36)}`, name: String(p.title || "").slice(0, 120) || String(p.text).trim().split("\n")[0].slice(0, 120), updated: Date.now() };
     const data = { title: String(p.title || "").slice(0, 120), html: textToHtml(p.text), text: String(p.text) };
@@ -138,7 +142,7 @@ export default function SentenceZ() {
   async function score() {
     setBusy(true); setMsg(""); setRes(null); setPicked([]);
     try {
-      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens, genre } });
+      const r = await api("/api/economy/writecoach/", { method: "POST", body: { text, title, lens, genre, ...(forSkill ? { skills_used: [forSkill] } : {}) } });
       if (res?.score_exact != null && r.score_exact !== res.score_exact) setBefore(res.score_exact);
       setRes(r); setRanked(!!r.ranked); load();
     } catch (e) { setMsg(e.message || "Couldn't score that. Nothing was charged."); }
@@ -157,6 +161,13 @@ export default function SentenceZ() {
   // The account answers the search (title, tags and the words inside a note). A note only on this device has its title matched here.
   const notes = mergeNotes(remote, showLocalOnly(view) ? local.filter((n) => !query.trim() || String(n.name || "").toLowerCase().includes(query.trim().toLowerCase())) : [], "");
   const over = !!s && text.length > s.max_chars;
+  const rating = forSkill && (
+    <div className="flex items-center gap-3 rounded-2xl border border-mcz-gold/50 bg-mcz-gold/[0.07] p-3" data-tour="rating-skill">
+      <p className="min-w-0 flex-1 text-sm font-bold text-white">Rating your {labelForSkill(forSkill)}
+        <span className="block text-xs font-normal text-white/70">{open ? "Write or paste your lyrics, then press Rate my lyrics below." : "Open a note, or start a new one."}</span></p>
+      <button type="button" className="min-h-[44px] px-2 text-xs text-white/70 underline" onClick={() => setForSkill("")}>Stop</button>
+    </div>
+  );
   const m = ae?.xp_multiplier || 1;
 
   if (!open) {
@@ -166,6 +177,7 @@ export default function SentenceZ() {
           <h2 className="flex-1 font-display text-xl font-extrabold">SentenceZ</h2>
           <button className="neon-btn-primary !w-auto px-4" onClick={() => openNote(`n${Date.now().toString(36)}`)}>＋ New note</button>
         </div>
+        {rating}
         <input className="neon-input !py-2 text-sm" placeholder="Search titles, tags and the words inside notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
         <NoteImport onDone={(made) => { keepLocal([...made.map(({ wid, name, updated }) => ({ wid, name, updated })), ...readIndex()]); loadNotes(); }} />
         {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
@@ -201,6 +213,7 @@ export default function SentenceZ() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <button type="button" className="re-link text-sm" onClick={back}>← All notes</button>
+      {rating}
       <NoteEditor key={open} wid={open} onChange={setNote} onSaved={saved} onDelete={remove} onOpenNote={goNote} others={notes.filter((n) => n.wid !== open && n.name)} />
       {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
 
@@ -251,6 +264,10 @@ export default function SentenceZ() {
             <RatingNumber value={res.score} exact={res.score_exact} outOf />
             <p className="flex-1 text-[13px] text-white/75">{res.verdict}</p>
           </div>
+          {Array.isArray(res.skills_used) && (
+            <SkillTagger key={res.id} value={res.skills_used} persona="ghostwriter" note="This score shows under the skill in PersonaZ and on your profile."
+              save={async (skills_used) => { const r = await api(`/api/economy/writecoach/${res.id}/skills/`, { method: "POST", body: { skills_used } }); forgetMySkills(); return r; }} />
+          )}
           {movedLine(before, res.score_exact) && <p className="text-[12px] text-emerald-300">{movedLine(before, res.score_exact)}</p>}
           <div>
             <button type="button" className="re-btn !w-auto px-3" aria-pressed={ranked} onClick={rank}>

@@ -537,10 +537,10 @@ function yearsAndDays(a, b) {
 }
 
 /** Total years served on a skill — the sum of its stints. null if undated. */
-export function skillYears(skill) {
+export function skillYears(skill, at = Date.now()) {
   // Tolerate a bare date string, which is how this used to be called.
   const sk = typeof skill === "string" ? { start: skill } : skill;
-  const today = new Date();
+  const today = new Date(at);
   const now = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
   let years = 0, days = 0, counted = false;
   for (const p of periodsOf(sk)) {

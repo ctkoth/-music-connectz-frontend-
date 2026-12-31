@@ -8,6 +8,8 @@ import VoiceCard from "../components/VoiceCard.jsx";
 import { PERSONAS, PERSONA_READ } from "../personaVoice.js";
 import { forgetMySkills } from "../components/SkillTagger.jsx";
 import { flatSkills } from "../skillsUsed.js";
+import PersonaSince from "../components/PersonaSince.jsx";
+import GetRated from "../components/GetRated.jsx";
 import PersonaCard from "../components/PersonaCard.jsx";
 import { roster } from "../personaRoster.js";
 import SkillBoard from "../components/SkillBoard.jsx";
@@ -193,7 +195,7 @@ export default function PersonaZ() {
           </div>
           {mode === "mine" && yours.length > 0 && (
             <p className="text-center text-[11px] text-white/55">
-              <b className="text-mcz-gold">+</b> skills · <b>yrs</b> your longest skill · <span className="text-mcz-gold">★</span> median of the ratings your skills have · <span className="text-mcz-ember">●</span> something to add
+              <b className="text-mcz-gold">+</b> skills · <b>yrs</b> since you started · <span className="text-mcz-gold">★</span> median of the ratings your skills have · <span className="text-mcz-ember">●</span> something to add
             </p>
           )}
 
@@ -212,6 +214,10 @@ export default function PersonaZ() {
                 {mode === "mine" && yours.find((c) => c.row[0] === key)?.card.todo && (
                   <p className="text-sm font-semibold text-mcz-gold">● {yours.find((c) => c.row[0] === key).card.todo}</p>
                 )}
+                {mode === "mine" && mine && (
+                  <PersonaSince persona={mine} label={label} onChange={(next) => edit((cur) => cur.map((p) => (p.key === key ? next : p)))} onSkillDate={(sk, d, prec) => setStart(key, sk, d, prec)} />
+                )}
+                {mode === "mine" && key === "ghostwriter" && mine?.skills.length > 0 && <GetRated skills={mine.skills} proof={proof} />}
                 {mode === "mine" && (mine ? (
                   <SkillBoard others={sel} personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
                     onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}
