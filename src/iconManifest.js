@@ -127,6 +127,10 @@ export const ICON_DEFAULTS = {
   "bodiez_sessionz.png": "/icons/bodiez.sessionz.jpg",
   "bodiez_stepz.png": "/icons/bodiez.stepz.jpg",
   "bodiez_today.png": "/icons/bodiez.today.jpg",
+  "cleanconnectz_duplicatez.png": "/icons/cleanconnectz.duplicatez.jpg",
+  "cleanconnectz_folder.png": "/icons/cleanconnectz.folder.jpg",
+  "cleanconnectz_percent.png": "/icons/cleanconnectz.percent.jpg",
+  "cleanconnectz_size.png": "/icons/cleanconnectz.size.jpg",
   "animez.png": "/icons/designz.animez.jpg",
   "characterz.png": "/icons/designz.characterz.jpg",
   "mangaz.png": "/icons/designz.mangaz.jpg",
@@ -134,6 +138,8 @@ export const ICON_DEFAULTS = {
   "moviez.png": "/icons/directz.moviez.jpg",
   "reelz.png": "/icons/directz.reelz.jpg",
   "voicezstylez.png": "/icons/directz.voicezstylez.jpg",
+  "mistakez.png": "/icons/habitz.mistakez.jpg",
+  "pathz.png": "/icons/habitz.pathz.jpg",
   "ratez.png": "/icons/intelligence.ratez.jpg",
   "animeconnectz.png": "/icons/intelligencez.animeconnectz.jpg",
   "lilith_anytime.png": "/icons/lilith.anytime.png",
@@ -141,6 +147,9 @@ export const ICON_DEFAULTS = {
   "lilith_inbox.png": "/icons/lilith.inbox.jpg",
   "lilith_rewardz.png": "/icons/lilith.rewardz.jpg",
   "questz.png": "/icons/mimez.questz.jpg",
+  "editor.png": "/icons/occ.editor.jpg",
+  "search.png": "/icons/occ.search.jpg",
+  "welcome.png": "/icons/occ.welcome.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   "personaz_designer.png": "/icons/personaz.designer.jpg",
@@ -150,6 +159,23 @@ export const ICON_DEFAULTS = {
   "voicez.png": "/icons/profilez.voicez.jpg",
   "zodiacz.png": "/icons/profilez.zodiacz.jpg",
   "stylez.png": "/icons/rapz.stylez.jpg",
+  "sentencez_bio.png": "/icons/sentencez.bio.jpg",
+  "sentencez_caption.png": "/icons/sentencez.caption.jpg",
+  "sentencez_contract.png": "/icons/sentencez.contract.jpg",
+  "sentencez_depth.png": "/icons/sentencez.depth.jpg",
+  "sentencez_essay.png": "/icons/sentencez.essay.jpg",
+  "sentencez_freshangles.png": "/icons/sentencez.freshangles.jpg",
+  "sentencez_hooks.png": "/icons/sentencez.hooks.jpg",
+  "sentencez_imagery.png": "/icons/sentencez.imagery.jpg",
+  "sentencez_lyrics.png": "/icons/sentencez.lyrics.jpg",
+  "sentencez_poem.png": "/icons/sentencez.poem.jpg",
+  "sentencez_post.png": "/icons/sentencez.post.jpg",
+  "sentencez_punchlines.png": "/icons/sentencez.punchlines.jpg",
+  "sentencez_resume.png": "/icons/sentencez.resume.jpg",
+  "sentencez_revise.png": "/icons/sentencez.revise.jpg",
+  "sentencez_rhymes.png": "/icons/sentencez.rhymes.jpg",
+  "sentencez_royalties.png": "/icons/sentencez.royalties.jpg",
+  "sentencez_storybeats.png": "/icons/sentencez.storybeats.jpg",
   "bosssongz.png": "/icons/singz.bosssongz.jpg",
   "progress.png": "/icons/singz.progress.jpg",
   "streakz.png": "/icons/singz.streakz.jpg",
@@ -841,6 +867,54 @@ export const ICON_TREE = [
     "children": []
   },
   {
+    "parent": "cleanconnectz",
+    "label": "CleanconnectZ",
+    "root": null,
+    "extra": [],
+    "children": [
+      {
+        "child": "duplicatez",
+        "label": "DuplicateZ",
+        "file": "cleanconnectz.duplicatez.jpg",
+        "art": "/icons/cleanconnectz.duplicatez.jpg",
+        "key": "cleanconnectz_duplicatez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "folder",
+        "label": "Folder",
+        "file": "cleanconnectz.folder.jpg",
+        "art": "/icons/cleanconnectz.folder.jpg",
+        "key": "cleanconnectz_folder.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "percent",
+        "label": "Percent",
+        "file": "cleanconnectz.percent.jpg",
+        "art": "/icons/cleanconnectz.percent.jpg",
+        "key": "cleanconnectz_percent.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "size",
+        "label": "Size",
+        "file": "cleanconnectz.size.jpg",
+        "art": "/icons/cleanconnectz.size.jpg",
+        "key": "cleanconnectz_size.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
+  },
+  {
     "parent": "coachz",
     "label": "CoachZ",
     "root": {
@@ -1206,6 +1280,34 @@ export const ICON_TREE = [
         "key": "partnerz.jpg",
         "status": "live",
         "note": "replaces the generated glyph /icons/partnerz-neon.svg",
+        "also": []
+      }
+    ]
+  },
+  {
+    "parent": "habitz",
+    "label": "HabitZ",
+    "root": null,
+    "extra": [],
+    "children": [
+      {
+        "child": "mistakez",
+        "label": "MistakeZ",
+        "file": "habitz.mistakez.jpg",
+        "art": "/icons/habitz.mistakez.jpg",
+        "key": "mistakez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "pathz",
+        "label": "PathZ",
+        "file": "habitz.pathz.jpg",
+        "art": "/icons/habitz.pathz.jpg",
+        "key": "pathz.png",
+        "status": "live",
+        "note": "",
         "also": []
       }
     ]
@@ -1610,6 +1712,44 @@ export const ICON_TREE = [
     "children": []
   },
   {
+    "parent": "occ",
+    "label": "OCC",
+    "root": null,
+    "extra": [],
+    "children": [
+      {
+        "child": "editor",
+        "label": "Editor",
+        "file": "occ.editor.jpg",
+        "art": "/icons/occ.editor.jpg",
+        "key": "editor.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "search",
+        "label": "Search",
+        "file": "occ.search.jpg",
+        "art": "/icons/occ.search.jpg",
+        "key": "search.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "welcome",
+        "label": "Welcome",
+        "file": "occ.welcome.jpg",
+        "art": "/icons/occ.welcome.jpg",
+        "key": "welcome.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
+  },
+  {
     "parent": "opportunitiez",
     "label": "OpportunitieZ",
     "root": {
@@ -1884,6 +2024,184 @@ export const ICON_TREE = [
         "file": "rapz.stylez.jpg",
         "art": "/icons/rapz.stylez.jpg",
         "key": "stylez.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      }
+    ]
+  },
+  {
+    "parent": "sentencez",
+    "label": "SentenceZ",
+    "root": null,
+    "extra": [],
+    "children": [
+      {
+        "child": "bio",
+        "label": "Bio",
+        "file": "sentencez.bio.jpg",
+        "art": "/icons/sentencez.bio.jpg",
+        "key": "sentencez_bio.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "caption",
+        "label": "Caption",
+        "file": "sentencez.caption.jpg",
+        "art": "/icons/sentencez.caption.jpg",
+        "key": "sentencez_caption.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "contract",
+        "label": "Contract",
+        "file": "sentencez.contract.jpg",
+        "art": "/icons/sentencez.contract.jpg",
+        "key": "sentencez_contract.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "depth",
+        "label": "Depth",
+        "file": "sentencez.depth.jpg",
+        "art": "/icons/sentencez.depth.jpg",
+        "key": "sentencez_depth.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "essay",
+        "label": "Essay",
+        "file": "sentencez.essay.jpg",
+        "art": "/icons/sentencez.essay.jpg",
+        "key": "sentencez_essay.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "freshangles",
+        "label": "Freshangles",
+        "file": "sentencez.freshangles.jpg",
+        "art": "/icons/sentencez.freshangles.jpg",
+        "key": "sentencez_freshangles.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "hooks",
+        "label": "Hooks",
+        "file": "sentencez.hooks.jpg",
+        "art": "/icons/sentencez.hooks.jpg",
+        "key": "sentencez_hooks.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "imagery",
+        "label": "Imagery",
+        "file": "sentencez.imagery.jpg",
+        "art": "/icons/sentencez.imagery.jpg",
+        "key": "sentencez_imagery.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "lyrics",
+        "label": "Lyrics",
+        "file": "sentencez.lyrics.jpg",
+        "art": "/icons/sentencez.lyrics.jpg",
+        "key": "sentencez_lyrics.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "poem",
+        "label": "Poem",
+        "file": "sentencez.poem.jpg",
+        "art": "/icons/sentencez.poem.jpg",
+        "key": "sentencez_poem.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "post",
+        "label": "Post",
+        "file": "sentencez.post.jpg",
+        "art": "/icons/sentencez.post.jpg",
+        "key": "sentencez_post.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "punchlines",
+        "label": "Punchlines",
+        "file": "sentencez.punchlines.jpg",
+        "art": "/icons/sentencez.punchlines.jpg",
+        "key": "sentencez_punchlines.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "resume",
+        "label": "Resume",
+        "file": "sentencez.resume.jpg",
+        "art": "/icons/sentencez.resume.jpg",
+        "key": "sentencez_resume.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "revise",
+        "label": "Revise",
+        "file": "sentencez.revise.jpg",
+        "art": "/icons/sentencez.revise.jpg",
+        "key": "sentencez_revise.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "rhymes",
+        "label": "Rhymes",
+        "file": "sentencez.rhymes.jpg",
+        "art": "/icons/sentencez.rhymes.jpg",
+        "key": "sentencez_rhymes.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "royalties",
+        "label": "Royalties",
+        "file": "sentencez.royalties.jpg",
+        "art": "/icons/sentencez.royalties.jpg",
+        "key": "sentencez_royalties.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "storybeats",
+        "label": "Storybeats",
+        "file": "sentencez.storybeats.jpg",
+        "art": "/icons/sentencez.storybeats.jpg",
+        "key": "sentencez_storybeats.png",
         "status": "live",
         "note": "",
         "also": []

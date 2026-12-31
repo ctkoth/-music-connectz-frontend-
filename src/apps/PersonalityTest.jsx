@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { keepQuizResult } from "../quizResult.js";
 import JoinLink from "../components/JoinLink.jsx";
+import LetterNext from "../components/LetterNext.jsx";
 import { Loader2, RotateCcw } from "lucide-react";
 import { api, tokenStore } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -44,7 +45,7 @@ export default function PersonalityTest() {
     let on = true;
     setSpec(null); setAnswers({}); setResult(null); setMsg("");
     // The statements are worded for the member's own declared PersonaZ (same questions, same sides, so a code means the same). A visitor can
-    // pass ?persona=; with none, or one with no wording of its own, it is the music wording.
+    // pass ?persona=; with none, or one with no wording of its own, it is the plain wording everybody understands.
     const asked = new URLSearchParams(window.location.search).get("persona");
     const who = asked ? Promise.resolve(asked)
       : user ? api("/api/economy/profile/").then((d) => { const l = (d && (d.personas || d.profile?.personas)) || []; const f = l[0]; return typeof f === "string" ? f : f?.name || ""; }).catch(() => "")
@@ -149,6 +150,8 @@ export default function PersonalityTest() {
             </p>
           </div>
 
+          <LetterNext code={result.code} member={!!user} />
+
           {(() => {
             const offer = keepOffer(result);
             if (!offer) return null;
@@ -208,7 +211,7 @@ export default function PersonalityTest() {
           <div className="mb-4">
             <IconImg icon="personalitiez.png" alt="PersonalitieZ" className="mb-2 h-14 w-14 rounded-xl object-cover shadow-neon" fallback={null} />
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
-              What kind of collaborator are you?
+              Which PersonalitieZ are you?
             </h1>
             <p className="mt-1 text-sm text-white/55">
               {spec.count} statements, {LABEL[depth]}. No account, no microphone, nothing to install.

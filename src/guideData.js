@@ -138,7 +138,7 @@ export const GUIDE = [
     { icon: "💿", name: "LabelZ", tab: "labelz",
       does: "Start a label or sign with one. Contracts are for adults, and every signature is logged." },
     { icon: "🚀", name: "OnboardZ", tab: "onboardz",
-      does: "A short guided start: get your first score, post it, and rate others' work." },
+      does: "A short guided start: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, then your first post." },
     { icon: "🎯", name: "PreferenceZ, SubstanceZ and ZodiacZ",
       does: "What members have said they're into, what they've declared, and star sign and animal counts. Adults-only lists are kept separate, and each member controls what they show.",
       tabs: [["💗 PreferenceZ", "preferencez"], ["🧪 SubstanceZ", "substancez"], ["♈ ZodiacZ", "zodiacz"]] },

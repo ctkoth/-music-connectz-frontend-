@@ -11,7 +11,7 @@ import { goToSpot } from "../goto.js";
 import { handOff, onHandoff } from "../handoff.js";
 import ShareIt from "../components/ShareIt.jsx";
 import { useCharLimit } from "../limits.js";
-import { IconImg } from "../IconImg.jsx";
+import { CUSTOM_ICONS, IconImg } from "../IconImg.jsx";
 import { IN_SHELL } from "../standalone.js";
 import SpeakingIn from "../components/SpeakingIn.jsx";
 import { useWorkSave } from "../workSave.js";
@@ -446,17 +446,21 @@ export default function SentenceConnectZ() {
 
       <div className="neon-frame space-y-4 p-4" data-tour="sentencez-write">
         <WorkSaveBar work={keeping} what="writing" />
-        <div className="flex flex-wrap gap-2" role="group" aria-label="What to write">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-10" role="group" aria-label="What to write">
           {chipKinds.map((k) => (
             <button
               key={k.key}
               aria-pressed={kind === k.key}
+              type="button" title={k.label} aria-label={`${k.label}${k.allowed ? "" : ", locked"}`}
               onClick={() => setKind(k.key)}
-              className={`rounded-full border px-3 py-1.5 text-sm transition ${kind === k.key
-                ? "border-mcz-cyan bg-mcz-cyan/15 text-white"
-                : "border-white/15 text-white/70 hover:border-white/40"} ${k.allowed ? "" : "opacity-60"}`}
+              className={`relative aspect-square overflow-hidden rounded-2xl bg-white/[0.03] transition active:scale-95 ${kind === k.key
+                ? "ring-[3px] ring-mcz-cyan" : "ring-1 ring-white/15 hover:ring-mcz-cyan/60"} ${k.allowed ? "" : "opacity-60"}`}
             >
-              {k.emoji} {k.label}{!k.allowed && " 🔒"}
+              {/* The picture spells the kind's name. A kind the server adds before it has a picture shows its emoji and name. */}
+              {CUSTOM_ICONS[`sentencez_${k.key}.png`]
+                ? <IconImg icon={`sentencez_${k.key}.png`} link={false} alt="" className="h-full w-full object-cover" />
+                : <span className="flex h-full flex-col items-center justify-center p-1 text-center text-[11px] font-semibold text-white"><span aria-hidden="true" className="text-3xl">{k.emoji}</span>{k.label}</span>}
+              {!k.allowed && <span aria-hidden="true" className="absolute right-1 top-1 text-sm">🔒</span>}
             </button>
           ))}
         </div>

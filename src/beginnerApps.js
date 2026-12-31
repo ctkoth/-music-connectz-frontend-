@@ -1,6 +1,8 @@
 // A new member's first apps, chosen from the personas THEY declared (OnboardZ asks for the persona first, so there is something to
 // choose from). Declared, never inferred, and a suggestion with its reason: nothing is opened or paid for until a member taps.
 // Every key is a real tab (beginnerApps.test.mjs reads them against App.jsx).
+import { lastLetter } from "./personalityApps.js";
+
 const BY_PERSONA = [
   [/artist|rapper|singer/, [["singz", "Get your voice scored in a minute"], ["rapz", "Get your bars scored"], ["sentenceconnectz", "Write lyrics with help"], ["postz", "Put your work where people can rate it"]]],
   [/deejay|\bdj\b/, [["dawz", "Build an edit or a remix on the device, free"], ["playlistz", "Line up a set"], ["postz", "Post a set for ratings"], ["venuez", "Find a room to play"]]],
@@ -15,7 +17,9 @@ const BY_PERSONA = [
 ];
 const DEFAULT = [["singz", "Get a take scored — the quickest way to see what this is"], ["postz", "See what members are making"], ["bodiez", "A free workout log"], ["lilith", "Daily tasks that pay 🍥 for what you already do"]];
 
-export function appsFor(personaNames = [], max = 5) {
+// `personality` is the declared four-letter code. Once its last letter is said, Lilith leaves the starter four: a J is offered her
+// with the reason by personalityApps, a P is not offered her at all.
+export function appsFor(personaNames = [], max = 5, personality = "") {
   const out = []; const seen = new Set();
   const add = (list) => { for (const [tab, why] of list) if (!seen.has(tab) && out.length < max) { seen.add(tab); out.push({ tab, why }); } };
   for (const n of personaNames) {
@@ -23,7 +27,7 @@ export function appsFor(personaNames = [], max = 5) {
     const hit = BY_PERSONA.find(([re]) => re.test(name));
     if (hit) add(hit[1]);
   }
-  if (!out.length) add(DEFAULT);
+  if (!out.length) add(lastLetter(personality) ? DEFAULT.filter(([t]) => t !== "lilith") : DEFAULT);
   return out;
 }
 export const ALL_TABS = [...BY_PERSONA.flatMap(([, l]) => l.map((x) => x[0])), ...DEFAULT.map((x) => x[0])];

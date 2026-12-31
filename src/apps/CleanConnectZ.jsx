@@ -283,12 +283,12 @@ export default function CleanConnectZ() {
 
               <p className="pt-1 text-[14px] font-semibold tracking-wide">QUICK ACTIONS</p>
               <div className="grid grid-cols-2 gap-2.5">
-                {[["📁", "Choose a folder", "Scan it first", () => pick()],
-                  ["❇️", "Target Percent", "Free a share", () => pick("percent")],
-                  ["⚖️", "Target Size", "Free MB or GB", () => pick("size")]].map(([icon, t, sub, go]) => (
-                  <button key={t} disabled={!canPick} onClick={go}
+                {[["cleanconnectz_folder.png", "Choose a folder", "Scan it first", () => pick()],
+                  ["cleanconnectz_percent.png", "Target Percent", "Free a share", () => pick("percent")],
+                  ["cleanconnectz_size.png", "Target Size", "Free MB or GB", () => pick("size")]].map(([icon, t, sub, go]) => (
+                  <button key={t} type="button" aria-label={`${t}: ${sub}`} disabled={!canPick} onClick={go}
                     className="rounded-[18px] border border-violet-300/20 bg-white/[0.06] px-2.5 py-4 text-center backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-violet-500/20 disabled:opacity-40">
-                    <div className="mb-1.5 text-2xl">{icon}</div><div className="text-[14px] font-semibold">{t}</div>
+                    <IconImg icon={icon} link={false} alt="" className="mx-auto mb-1.5 h-24 w-24 rounded-2xl object-cover" />
                     <div className="mt-0.5 text-[13px] font-semibold text-violet-200">{sub}</div>
                   </button>
                 ))}
@@ -296,7 +296,7 @@ export default function CleanConnectZ() {
                   <div className="col-span-2 space-y-1.5">
                   <button onClick={() => pick("percent", { dupes: true })}
                     className="w-full rounded-[18px] border border-violet-300/20 bg-white/[0.06] px-2.5 py-4 text-center backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-violet-500/20">
-                    <div className="mb-1.5 text-2xl">♊</div><div className="text-[14px] font-semibold">Find duplicates</div>
+                    <IconImg icon="cleanconnectz_duplicatez.png" link={false} alt="Find duplicates" className="mx-auto mb-1.5 h-24 w-24 rounded-2xl object-cover" />
                     <div className="mt-0.5 text-[13px] font-semibold text-violet-200">Byte-identical copies · you keep one of each</div>
                     {dupes && <div className="mt-1 text-[12px] text-violet-200/80">{dupes.unlimited ? "Free · no limit on your plan" : `Free · ${dupes.left} of ${dupes.limit} scans left today`}</div>}
                   </button>

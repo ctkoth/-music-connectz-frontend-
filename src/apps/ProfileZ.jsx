@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { playSound } from "../sound.js";
 import { Loader2, Save, Zap, Gift, Copy, Check, Users, Trash2, ShieldCheck, Loader, Lock, MessageSquare, Palette, X, Heart, Search, Upload, Image as ImageIcon, Eye, Mail } from "lucide-react";
 import { api, tokenStore } from "../api.js";
+import StartChecklist from "../components/StartChecklist.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import ReligionZ from "../ReligionZ.jsx";
 import PoliticZ from "../PoliticZ.jsx";
@@ -846,6 +847,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
 
   return (
     <div className="space-y-6">
+      <StartChecklist refresh={`${saved}${personalitySaved}`} />
       <CreatorProfile username={me?.username} worn={worn} visibility={me?.visibility} audiences={audiences} />
 
       <header className="flex items-center gap-4">
@@ -1177,7 +1179,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           would be the fourth copy of a profile filter within a year. */}
       {pf && <ProfileFieldsEditor value={pf} onChange={setPf} />}
 
-      <PersonalitieZ value={personality} onChange={pickPersonality} status={personalitySaved} />
+      <PersonalitieZ mine value={personality} onChange={pickPersonality} status={personalitySaved} />
 
       {/* ReligionZ — one declared branch out of fifty, grouped into
           families (Christianity → Catholic, Lutheran, ...; Islam → Sunni,

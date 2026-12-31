@@ -133,8 +133,8 @@ export const CHARACTERS = {
       gets: "A way to start a conversation about a collab, a lesson or a post. 🤝",
     },
     onboardz: {
-      does: "🚀 A quick guided start: get your first score from a coach, post it, then rate other people's work, because that loop is what made it click for me.",
-      gets: "A first score, a first post, and the habit that makes the rest worth it. 🔥",
+      does: "🚀 A quick guided start: your ZodiacZ, PersonaZ, PersonalitieZ and SkillZ, then your first post, because that loop is what made it click for me.",
+      gets: "A finished profile, a first post, and the habit that makes the rest worth it. 🔥",
     },
     collabz: {
       does: "🤝 Make something with other members and split what it earns, where you name who's on the deal and what each part is worth, and the money's held until the work is delivered so nobody gets burned.",
@@ -220,8 +220,8 @@ export const CHARACTERS = {
       gets: "A gentle way to start a conversation about a collab, a lesson or a post.",
     },
     onboardz: {
-      does: "A short, guided start for when everything is new and you're not sure where to begin: get your first score from a coach, post it, and rate other members' work. Go at your own pace.",
-      gets: "A first score, a first post, and the habit that makes the rest feel worth it.",
+      does: "A short, guided start for when everything is new and you're not sure where to begin: your ZodiacZ, your PersonaZ, your PersonalitieZ and your SkillZ, then your first post. Go at your own pace.",
+      gets: "A finished profile, a first post, and the habit that makes the rest feel worth it.",
     },
     collabz: {
       does: "Make something with other members and share what it earns. You name who's on the deal and what each part is worth, and the money is held until the work is delivered.",
@@ -290,7 +290,7 @@ export const CHARACTERS = {
     profilez: { does: "🪪 Your page. Who you are, personas and skills with start dates, links, and what to show or hide.", gets: "A findable profile with your rank and skill ratings." },
     personaz: { does: "🎭 Pick what you are. Add your skills and when you started. A year is enough.", gets: "Experience in real years, plus ratings per skill from AI coaches and members." },
     messagez: { does: "💬 Messages, one to one or in a group. Files and voice messages. Each member sets who can message and call them. Groups: you join only if you say yes.", gets: "A way to open a conversation about a collab, lesson or post." },
-    onboardz: { does: "🚀 Guided start: first score from a coach, post it, rate others' work. In that order.", gets: "A first score, a first post, and the habit." },
+    onboardz: { does: "🚀 Guided start: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, first post. In that order.", gets: "A finished profile, a first post, and the habit." },
     collabz: {
       does: "🤝 Work with members, split the earnings. Name who is on the deal and what each part is worth. Money is held until delivery.",
       gets: "A clear split, held safe until delivery.",
@@ -350,8 +350,8 @@ export const CHARACTERS = {
       gets: "A soft way to start talking about a collab, a lesson or a post. 🤝",
     },
     onboardz: {
-      does: "🚀 A little guided start, for when everything is new. Get your first score from a coach, post it, and rate other people's work. Go as slow as you want.",
-      gets: "A first score, a first post, and a habit that makes the rest feel worth it. ❄️",
+      does: "🚀 A little guided start, for when everything is new. Your ZodiacZ, your PersonaZ, your PersonalitieZ and your SkillZ, then your first post. Go as slow as you want.",
+      gets: "A finished profile, a first post, and a habit that makes the rest feel worth it. ❄️",
     },
     collabz: {
       does: "🤝 Make something with other members and share what it earns. You say who's in and what each part is worth, and the money waits safely until the work is delivered. So nobody has to worry.",

@@ -19,7 +19,7 @@ const OPEN_LABEL = { singz: "SingZ", rapz: "RapZ", postz: "PostZ", profilez: "Pr
                      journalz: "JournalZ" };
 
 // Each kind's own picture, which spells its name. A kind without one shows the server's emoji and name.
-const ART = { habit: "habitz.png", code: "codez.png", path: "pathz.png", coach: "coachz.jpg" };
+const ART = { habit: "habitz.png", code: "codez.png", path: "pathz.png", mistake: "mistakez.png", coach: "coachz.jpg" };
 
 export default function HabitZ() {
   const [data, setData] = useState(null);

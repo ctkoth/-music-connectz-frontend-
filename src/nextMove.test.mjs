@@ -3,19 +3,24 @@ import assert from "node:assert/strict";
 import { doneMap, justDone, nextMove } from "./nextMove.js";
 
 const p = (o = {}) => ({ score: false, post: false, ratings: 0, ratings_needed: 3, ...o });
-const all4 = { progress: p({ score: true, post: true, ratings: 3 }), personality: "INFP" };
+const who = { birthday: "2000-01-01", personas: [{ key: "producer", skills: [{ name: "Mixing" }] }] };
+const all4 = { ...who, progress: p({ score: true, post: true, ratings: 3 }), personality: "INFP" };
 const quest = (key, o = {}) => ({ key, label: `Do ${key}`, goal: 1, done: 0, earned: false, spinaz: 50, open_in: { tab: "postz", target: "composer" }, ...o });
 
 test("nothing shows before the server answers", () => assert.equal(nextMove({ progress: null }), null));
 
 test("one move at a time, in order", () => {
-  assert.equal(nextMove({ progress: p() }).move.key, "score");
-  assert.equal(nextMove({ progress: p({ score: true }) }).move.key, "type");
-  assert.equal(nextMove({ progress: p({ score: true }), personality: "INFP" }).move.key, "post");
-  assert.equal(nextMove({ progress: p({ score: true, post: true }), personality: "INFP" }).move.key, "rate");
+  const at = (o) => nextMove({ progress: p(), ...o }).move.key;
+  assert.equal(at({}), "birthday");
+  assert.equal(at({ birthday: "2000-01-01" }), "profile");
+  assert.equal(at({ birthday: "2000-01-01", personas: [{ key: "producer" }] }), "type");
+  assert.equal(at({ birthday: "2000-01-01", personas: [{ key: "producer" }], personality: "INFP" }), "skills");
+  assert.equal(at({ ...who, personality: "INFP" }), "post");
+  assert.equal(at({ ...who, personality: "INFP", progress: p({ post: true }) }), "score");
+  assert.equal(at({ ...who, personality: "INFP", progress: p({ post: true, score: true }) }), "rate");
 });
 
-test("a half-answered type is not a badge", () => assert.equal(nextMove({ progress: p({ score: true }), personality: "IN--" }).move.key, "type"));
+test("a half-answered type is not a badge", () => assert.equal(nextMove({ ...who, progress: p({ score: true }), personality: "IN--" }).move.key, "type"));
 
 test("all done with no quests still leaves something to do", () => {
   const r = nextMove(all4);
@@ -23,7 +28,8 @@ test("all done with no quests still leaves something to do", () => {
   assert.equal(r.done, r.total);
 });
 
-test("quests wait for the four starters, then lead", () => {
+test("quests wait for a score, a type, a post and ratings, then lead, and a missing birthday never holds them back", () => {
+  assert.equal(nextMove({ ...all4, birthday: "", personas: [], engage: { left: 200, quests: [quest("post")] } }).daily, true);
   const engage = { left: 200, quests: [quest("take", { earned: true, done: 1 }), quest("post")] };
   assert.equal(nextMove({ progress: p(), engage }).daily, false);
   const r = nextMove({ ...all4, engage });

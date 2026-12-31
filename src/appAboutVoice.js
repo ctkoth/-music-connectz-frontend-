@@ -83,8 +83,8 @@ export const VOICES = {
     gets: { slang: "A way to open a convo about a collab, a lesson or a post." },
   },
   onboardz: {
-    does: { slang: "A quick guided start: get your first score from a coach, post it, then rate other people's work." },
-    gets: { slang: "A first score, a first post, and the habit that makes everything else worth it." },
+    does: { slang: "A quick guided start: your ZodiacZ, your PersonaZ, your PersonalitieZ, your SkillZ, then your first post." },
+    gets: { slang: "A finished profile, a first post, and the habit that makes everything else worth it." },
   },
   collabz: {
     does: {

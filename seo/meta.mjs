@@ -100,6 +100,10 @@ export const STATIC_PAGES = {
     title: "Record Your Voice Online & Hear It Produced, Free | Music ConnectZ",
     description: "Sing or rap for a few seconds in your browser, over a beat, and hear yourself through a pro vocal chain. No account, nothing to install.",
   },
+  "/onboard": {
+    title: "Start Here: Join Music ConnectZ Free | OnboardZ",
+    description: "Five quick steps to your profile: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ and your first post. Free to join.",
+  },
   "/explore": {
     title: "Explore Music, Artists & Playlists | Music ConnectZ",
     description: "Discover tracks, videos and artists posted on Music ConnectZ, rated by real members and coached by AI.",

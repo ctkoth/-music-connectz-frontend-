@@ -1,10 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coreDone, firstCoach, nextStep, ordered } from "./onboardOrder.js";
+import { coreDone, firstCoach, nextStep, ordered, ORDER } from "./onboardOrder.js";
+import { moves } from "./nextMove.js";
 
-test("the persona comes first, then the score; the other profile fields wait until after posting and rating", () => {
-  const keys = ordered([{ key: "birthday" }, { key: "refer" }, { key: "post" }, { key: "score" }, { key: "rate" }, { key: "profile" }, { key: "notify" }]).map((s) => s.key);
-  assert.deepEqual(keys, ["notify", "profile", "post", "score", "rate", "birthday", "refer"]);
+test("ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ, in that order, and the bar on every page walks the same path", () => {
+  const five = ["birthday", "profile", "type", "skills", "post"];
+  assert.deepEqual(ORDER.slice(0, 5), five);
+  assert.deepEqual(ordered([...ORDER].reverse().map((key) => ({ key }))).map((s) => s.key), ORDER);
+  const bar = moves({ progress: {} }).map((m) => m.key);
+  assert.deepEqual(bar, ORDER.filter((k) => bar.includes(k)));
+  assert.deepEqual(bar.slice(0, 5), five);
 });
 
 test("one next step: the first not done", () => {

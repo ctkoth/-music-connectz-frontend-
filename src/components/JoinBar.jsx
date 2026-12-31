@@ -13,7 +13,9 @@ const AUTH_PATHS = ["/login", "/register", "/forgot", "/reset-password", "/oauth
 // The trial door is the other place it never shows. A visitor there has one job — get a take scored — and on a phone
 // this bar sat on top of the trial's own Send button. The trial offers the account itself, after the score
 // (TrialToUpgradePrompt), which is when an account is worth something to them.
-const TRIAL_PATHS = ["/studio", "/try"];
+// OnboardZ's public page is one Start button, which this bar would repeat. On the PersonalitieZ test it covered "See my letters" on a
+// phone; that page offers the account with the result.
+const TRIAL_PATHS = ["/studio", "/try", "/onboard", "/test"];
 const KEY = "mcz_joinbar_closed";
 
 export default function JoinBar() {
