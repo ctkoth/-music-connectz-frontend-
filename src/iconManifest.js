@@ -105,6 +105,7 @@ export const ICON_DEFAULTS = {
   "badge_brass_blastz.png": "/icons/badgez.brassblastz.jpg",
   "badge_cut_royaltiez.png": "/icons/badgez.cutroyaltiez.jpg",
   "badge_deep_pocketz.png": "/icons/badgez.deeppocketz.jpg",
+  "badge_fancy_feetz.png": "/icons/badgez.fancyfeetz.jpg",
   "badge_golden_bowz.png": "/icons/badgez.goldenbowz.jpg",
   "badge_high_notez.png": "/icons/badgez.highnotez.jpg",
   "badge_hot_barz.png": "/icons/badgez.hotbarz.jpg",
@@ -186,6 +187,7 @@ export const ICON_DEFAULTS = {
   "directz.png": "/icons/directz.png",
   "callz.png": "/icons/callz.png",
   "drumz.png": "/icons/drumz.png",
+  "dancez.png": "/icons/dancez.jpg",
   "violinz.png": "/icons/violinz.png",
   "guitarz.png": "/icons/guitarz.png",
   "keyz.png": "/icons/keyz.png",
@@ -285,6 +287,16 @@ export const ICON_TREE = [
         "key": "badge_deep_pocketz.png",
         "status": "live",
         "note": "replaces the generated glyph /icons/badge_deep_pocketz-neon.svg",
+        "also": []
+      },
+      {
+        "child": "fancyfeetz",
+        "label": "FancyfeetZ",
+        "file": "badgez.fancyfeetz.jpg",
+        "art": "/icons/badgez.fancyfeetz.jpg",
+        "key": "badge_fancy_feetz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_fancy_feetz-neon.svg",
         "also": []
       },
       {
