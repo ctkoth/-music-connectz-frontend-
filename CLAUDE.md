@@ -5211,8 +5211,20 @@ It could not be played at all: pressing a track went to the top of the feed. Bac
 
 - **The bar above the dock is the only player** (`nowPlaying.js`, `NowPlayingBar.jsx`): `playQueue(tracksOf(pl), at)` for a list, `playTrack` for one. Next, previous, shuffle, repeat, Up next, the lock screen's buttons. What didn't load is skipped and said. `/pl/<id>` draws the same bar with
   `dock={false}`, and counts no listens signed out.
-- **Tracks elsewhere play in the provider's own player** (`PlayerFrame.jsx`), at an address the server built, always in view. YouTube and SoundCloud say when a song ends, so the list goes on; the others don't, and the bar says to press next. **Never run against YouTube, SoundCloud or Spotify** (blocked here).
+- **Tracks elsewhere play in the provider's own player** (`PlayerFrame.jsx`), at an address the server built, always in view. YouTube and SoundCloud say when a song ends, so the list goes on; the others don't, and the bar says to press next. Links were read from all three on Dec 31, 2026; **none of the players has been heard here.**
 - Adding: any post on the platform by search, or many links at once. The same track twice asks first.
 - A notice, the player and a pasted `/pl/` link open THAT playlist (`handOff("playlistz", …, { playlist: id })`); its address is `/playlist?pl=<id>`.
 - **`index.html` reloads the page when a script fails, and did it for OTHER sites' scripts too**, so an ad blocker stopping YouTube, SoundCloud or Google restarted the app mid-song. It looks at our own files only now.
 - Driven at 320, 390 and 1280px with real files. **Not checked:** a real phone's lock screen, Safari, the providers' players.
+
+## LessonZ: watch, book, teach (Dec 31, 2026)
+
+Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` is four tabs; the pieces are `components/lessonz/`; words are `lessons.js` (tested).
+
+- **Buttons on a booking are the server's `can` list.** Prices sent with a press are the ones on the button; a different one is refused.
+- **A recorded lesson is a draft until it has a part and is put up.** It opens where the student stopped (kept on the device) and goes on to the next part by itself. Its links run out after six hours, so a player that fails asks for a new one once.
+- Open times show on the reader's own clock. A second stretch of hours on one day is kept though the form draws one (`extraHours`).
+- `onSpot(prefix, fn)` in `goto.js`: an app whose target is on a page that isn't open is told which one was asked for.
+- `/l/<id>` is a live lesson, `/l/c<id>` a recorded one; joining from either lands on it (`/lesson?o=` / `?c=`).
+- **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
+- Not in the Play app, and its two buying requests are in `SELLS`.

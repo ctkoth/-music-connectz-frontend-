@@ -133,7 +133,7 @@ export const GUIDE = [
     { icon: "🧑‍🏫", name: "CoachZ", tab: "coachz",
       does: "Your coaching studio: invite students, rate their takes and build a portfolio." },
     { icon: "🎓", name: "LessonZ", tab: "lessonz",
-      does: "Publish or book a live lesson or a recorded one for a skill. Live one-to-one teaching is for verified adults." },
+      does: "Watch recorded lessons part by part, or book a live one at a time that suits you. Your money is held until it has happened. Live is for verified adults." },
     { icon: "📞", name: "CallZ", tab: "callz",
       does: "A live one-to-one call, with the per-minute rate shown before it connects." },
     { icon: "💿", name: "LabelZ", tab: "labelz",

@@ -39,7 +39,7 @@ export const APP_PURPOSE = {
   offerz:      { does: "Complete offers to earn",        words: "offers earn free coin spinaz rewards tasks" },
   mimez:       { does: "Film a mime and get scored",     words: "mime silent pantomime lip sync lipsync performance stage practice video score take coach questz quests" },
   directz:     { does: "Post and rate video work",       words: "video film director reel movie footage craft" },
-  lessonz:     { does: "Book or teach a lesson",         words: "lesson teach learn tutor booking coach hire class" },
+  lessonz:     { does: "Watch, book or teach a lesson",  words: "lesson teach learn tutor booking coach hire class course video tutorial" },
   singz:       { does: "Record singing and get scored",  words: "sing vocal record voice pitch coach score take practice" },
   rapz:        { does: "Record rap and get scored",      words: "rap bars flow record freestyle score take practice" },
   messagez:    { does: "Direct messages",                words: "message dm chat inbox talk write contact" },

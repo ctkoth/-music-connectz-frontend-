@@ -2,6 +2,14 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+// A popup given a string reads it as HTML, and a title is whatever the teacher typed. So it is built as text.
+function words(o) {
+  const box = document.createElement("div"), b = document.createElement("b");
+  b.textContent = o.title;
+  box.append(b, document.createElement("br"), `@${o.teacher_username} · ${o.rating_snapshot}/10`);
+  return box;
+}
+
 // Free OpenStreetMap tiles — no API key required.
 export default function OfferMap({ offers, center }) {
   const el = useRef(null);
@@ -26,11 +34,11 @@ export default function OfferMap({ offers, center }) {
         className: "",
         html: `<div style="background:#0b0a14;border:2px solid #22e6ff;border-radius:9999px;
                padding:4px 10px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;
-               box-shadow:0 0 12px rgba(34,230,255,.6)">$${o.price}${o.pricing_mode === "per_hour" ? "/hr" : ""}</div>`,
+               box-shadow:0 0 12px rgba(34,230,255,.6)">$${(Number(o.lesson_cents) / 100).toFixed(0)}</div>`,
       });
       L.marker([o.latitude, o.longitude], { icon })
         .addTo(layer)
-        .bindPopup(`<b>${o.title}</b><br/>${o.teacher_username} · ${o.skill} · ${o.rating_snapshot}★`);
+        .bindPopup(words(o));
     });
     if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 12 });
     return () => { layer.remove(); };

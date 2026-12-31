@@ -105,8 +105,8 @@ export const ABOUT_REST = {
     next: ["lessonz", "profilez", "singz"],
   },
   lessonz: {
-    does: "Teach or learn. Publish a live lesson offer or a recorded lesson post for one of your skills, and book what others publish. Live one-to-one teaching is for verified adults; recorded lesson posts are open to all ages.",
-    gets: "A listing you can edit, pull or share, and lessons you can book or buy.",
+    does: "Teach or learn. Watch a recorded lesson part by part, or pick a time and book a teacher live. Your money for a live lesson is held until it has happened. Live is for verified adults; recorded lessons are open to all ages.",
+    gets: "Lessons you keep, notes from your teacher, and a place to sell your own with your own hours and price.",
     cost: PRICE_ON_BUTTON,
     next: ["callz", "messagez", "profilez"],
   },

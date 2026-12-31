@@ -5,6 +5,7 @@
 //   new:<key>:<tab>        -> the app something new is in
 //   calendarz:<id>:<day>   -> CalendarZ on that day
 //   board:<thread>:<reply> -> that reply
+//   lesson:<booking>       -> My lessons · lessonz:teach -> what you teach
 //   chat:<id>              -> that group chat
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
@@ -23,6 +24,8 @@ export function notifTarget(n) {
   // A beat sold or an offer: BeatZ, on that list.
   if (id === "beatz:sales") return { label: "See your sales", tab: "beatz", view: "mine" };
   if (id === "beatz:offers") return { label: "See the offer", tab: "beatz", view: "offers" };
+  if (/^lesson:\d+$/.test(id)) return { label: "Open the lesson", tab: "lessonz", target: "lessonz-bookings" };
+  if (id === "lessonz:teach") return { label: "Open what you teach", tab: "lessonz", target: "lessonz-teach" };
   if (id === "postz:drafts") return { label: "Open your drafts", tab: "postz", target: "postz-drafts" };
   if (id === "breathz:go") return { label: "Breathe", tab: "breathz" };
   if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
@@ -46,4 +49,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", whatsnew: "New" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", whatsnew: "New" };
