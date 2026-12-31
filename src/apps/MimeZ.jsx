@@ -22,6 +22,10 @@ import { goToSpot } from "../goto.js";
 import { tabMeta } from "../App.jsx";
 import { ENERGY } from "../resources.js";
 import { questApps, questDoor, questFor } from "../questFilter.js";
+import { IconImg } from "../IconImg.jsx";
+import BossTake from "./BossTake.jsx";
+import ProgressPanel from "./ProgressPanel.jsx";
+import { inPlay } from "../playApp.js";
 import SkillZPanel from "../skillz/SkillZPanel.jsx";
 
 const SCOPES = [
@@ -133,18 +137,20 @@ export default function MimeZ() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <img src="/icons/mimez.png" alt="MimeZ" className="h-16 w-16 rounded-2xl shadow-neon" />
+        <IconImg icon="mimez.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="flex-1">
-          <h2 className="font-display text-3xl font-extrabold text-mcz-pink drop-shadow-[0_0_12px_rgba(255,43,209,0.5)]">
-            MimeZ
-          </h2>
-          <p className="text-sm text-white/60">
-            Quests that pay Energy — plus lipsync, selfie and dance training.
-          </p>
+          <h2 className="sr-only">MimeZ</h2>
+          <p className="text-sm text-white/60">Tell it without a word and get it scored.{inPlay() ? "" : ` Quests that pay ${ENERGY} are right below.`}</p>
           <span className="pill mt-1 inline-block">Teen-safe</span>
         </div>
       </header>
 
+      <div data-tour="mimez-take"><BossTake appKey="mimez" /></div>
+      <ProgressPanel appKey="mimez" />
+
+      {/* The Play app has the coach and not the quests: most of them finish in apps it does not have. */}
+      {!inPlay() && (<>
+      <h3 className="font-display text-xl font-extrabold text-white">🗺️ QuestZ</h3>
       {/* Why quests exist at all, in the member's terms. Served by the API so
           this screen and the economy can't tell different stories. */}
       {board?.note && (
@@ -209,10 +215,12 @@ export default function MimeZ() {
         </>
       )}
 
+      </>)}
+
       {/* The training tree MimeZ always had — lipsync, selfie and dance — kept
           because one of the dailies sends you here to use it. */}
       <div data-tour="skillz-panel">
-        <SkillZPanel basePath="/api/mimez" accent="#ff2bd1" />
+        <div data-tour="mimez-drills"><SkillZPanel basePath="/api/mimez" accent="#ff2bd1" /></div>
       </div>
     </div>
   );

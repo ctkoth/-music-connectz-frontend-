@@ -22,7 +22,8 @@ export default function HeardSkill({ skill, mine = false, saw = false }) {
   }, [mine, key]);
   if (!key || !skill.label) return null;
   const holders = Object.keys(PERSONA_SKILLS).filter((p) => skillsFor(p)[key] === skill.label);
-  const home = saw && holders.includes("dancer") ? "dancer" : holders[0];
+  // Styles share a name with music (Jazz) and with each other (Drama), so what was SEEN wears the picture of the art that is watched.
+  const home = (saw && ["dancer", "mime", "actor"].find((p) => holders.includes(p))) || holders[0];
   const art = home && skillArt(home, key);
   const { name } = splitLabel(skill.label);
   const held = (me || []).filter((p) => p?.key && skillsFor(p.key)[key] === skill.label);

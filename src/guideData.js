@@ -52,11 +52,12 @@ export const GUIDE = [
   { heading: "🎤 Coaches and listening", rows: [
     { icon: "🧠", name: "SongZ", tab: "songz",
       does: "Scores one finished song the way a new listener hears it: opening, replay, identity, clip moment and release ready, with what's working, what to fix, and what if. It doesn't promise streams." },
-    { icon: "🎤", name: "The voice and instrument coaches",
+    { icon: "🎤", name: "The coaches",
       does: "Each coach scores your take part by part, with the reason behind every number, what worked, what to fix, and a drill.",
       tabs: [
         ["👩🏼‍🎤 SingZ", "singz"], ["👨🏼‍🎤 RapZ", "rapz"], ["🎸 GuitarZ", "guitarz"], ["🎵 BassZ", "bassz"],
         ["🎹 KeyZ", "keyz"], ["🥁 DrumZ", "drumz"], ["🎻 ViolinZ", "violinz"], ["💃 DanceZ", "dancez"],
+        ["🎭 ActZ", "actz"], ["🤫 MimeZ", "mimez"],
       ] },
     { icon: "📊", name: "StatsZ", tab: "statsz",
       does: "Your takes and scores across every coach, side by side." },
@@ -220,6 +221,7 @@ export const GUIDE = [
 export const GUIDE_ICON = {
   songz: "songz.png",
   dancez: "dancez.png",
+  actz: "actz.png",
   videoconnectz: "videoconnectz.png",
   videoz: "videoz.png",
   imagez: "imagez.png",

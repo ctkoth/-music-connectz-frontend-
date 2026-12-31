@@ -52,6 +52,7 @@ export const VOICES = {
   clarinetz: coach("", "Your AI clarinet coach. Send a take and it scores intonation, tone, breath, articulation and timing."),
   trumpetz: coach("", "Your AI brass coach. Send a take and it scores intonation, tone, breath, articulation and timing."),
   dancez: coach("", "Your AI dance coach. Film a dance and it watches, then scores on beat, clean moves, control, musicality and presence. The moves, never your body."),
+  actz: coach("", "Your AI acting coach. Film a scene and it watches, then scores believable, voice, face and body, timing and character. The acting, never your looks."),
   producez: {
     does: { slang: "Your AI beat coach. Send an instrumental and it scores groove, sounds, arrangement, melody and mix, and can stack it against a song you want to sound like." },
     gets: { slang: "A score on every part of your instrumental, the why behind each number, what to fix, and the steps to build it." },

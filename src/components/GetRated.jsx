@@ -12,7 +12,15 @@ const ON_THE_PAGE = ["any_writing", "bars", "hooks", "toplines", "storytelling",
 const DANCES = ["hip_hop", "ballet", "contemporary", "jazz", "latin", "street_jazz", "popping", "locking", "freestyle", "tap"];
 // Designer skills a picture can show go to DesignZ. Software is left out: a picture does not say what it was made in.
 const DESIGNS = ["any_design_skill", "graphic_design", "cover_art_design", "composition", "color_theory", "typography", "brand_identity", "ui_ux", "visual_storytelling", "icon_design"];
+// Actor, Actress and Mime go to the coach that watches a scene. TV/Film genres and social posts are not a way of performing.
+const ACTS = ["any_acting", "scene_work", "character_development", "monologues", "improv", "stage_acting", "screen_acting", "emotional_range"];
+const MIMES = ["any_mime", "lipsync", "selfie", "drama", "comedy", "pantomime", "character_movement"];
+const ACTING = { app: "actz", keys: ACTS, title: "Get rated by the acting coach", line: "Tap a skill, then film a scene. The price shows before you press.",
+  open: () => goToSpot("actz", "actz-take") };
 const COACHES = {
+  actor: ACTING, actress: ACTING,
+  mime: { app: "mimez", keys: MIMES, title: "Get rated by the mime coach", line: "Tap a skill, then film it. The price shows before you press.",
+    open: () => goToSpot("mimez", "mimez-take") },
   designer: { app: "designz", keys: DESIGNS, title: "Get rated by the design coach", line: "Tap a skill, then pick your design. The price shows before you press.",
     open: (s) => handOff("designz", "design-coach", { rate_skill: s.name }) },
   ghostwriter: { app: "sentencez", keys: ON_THE_PAGE, title: "Get rated by the writing coach", line: "Tap a skill, then pick your lyrics. The price shows before you press.",

@@ -14,7 +14,7 @@
 
 // Every coach takes a stored take by id (post, upload or journal entry).
 export const COACHES = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "producez", "violinz",
-  "flutez", "saxz", "clarinetz", "trumpetz", "songz", "dancez"];
+  "flutez", "saxz", "clarinetz", "trumpetz", "songz", "dancez", "actz", "mimez"];
 export const DAWS = ["arsenal", "azrael", "trumptoupee", "intuition", "formulawon", "studiodragon", "fruitymobius", "witchcraft"];
 
 const SLOTS = ["audio", "video", "image"];

@@ -7,6 +7,7 @@
 // The take is not a dead end. The score comes back with a claim token, kept
 // here and handed to /register, so the thing they made at the door opens
 // inside SingZ once they join.
+import { WATCHED } from "../watched.js";
 import { HIDE_PURCHASES } from "../platform.js";
 import Term from "../components/Term.jsx";
 import { useEffect, useState } from "react";
@@ -60,7 +61,7 @@ export default function TrialTake() {
   // not "DrumZ". Search engines read it after rendering.
   const SEARCH_NOUN = { singz: "singing", rapz: "rap", guitarz: "guitar", bassz: "bass",
                         keyz: "piano", drumz: "drum", producez: "instrumental production", violinz: "violin",
-                        flutez: "flute", saxz: "saxophone", clarinetz: "clarinet", trumpetz: "trumpet", songz: "song", dancez: "dance" };
+                        flutez: "flute", saxz: "saxophone", clarinetz: "clarinet", trumpetz: "trumpet", songz: "song", dancez: "dance", actz: "acting", mimez: "mime" };
   usePageTitle(`Free AI ${SEARCH_NOUN[appKey] || "music"} feedback — get your take scored`,
                `Upload or record a ${SEARCH_NOUN[appKey] || "music"} take and an AI coach scores it out of 10, says what cost you points, and gives you a drill. Free, no account.`);
   // The card for THIS take, minted by the server from the coach's own answer.
@@ -253,7 +254,7 @@ export default function TrialTake() {
         {/* Two lines, not six: on a phone the long version and three rows of door
             pills filled the first screen, and the recorder started below it. */}
         <p className="mt-1 text-sm text-white/55">
-          {app === "songz" ? "Upload the whole song." : app === "dancez" ? "Film or upload 8–15 seconds of dancing." : "Upload or record 8–15 seconds."} The <Term k="ai_coach">AI coach</Term> our {label} members use
+          {app === "songz" ? "Upload the whole song." : WATCHED[app] ? WATCHED[app].trial : "Upload or record 8–15 seconds."} The <Term k="ai_coach">AI coach</Term> our {label} members use
           {app === "songz" ? " scores the song and everybody on it, and shows what one change would do." : " scores it out of 10 and says what to fix."} No account.
         </p>
         {/* Every door, not the two that were linked. A drummer who lands on
@@ -301,7 +302,7 @@ export default function TrialTake() {
                   onTake={(blob, name) => setHeard({ blob, name })} />
       </div>
 
-      {!scored && bossTakeReady && app !== "dancez" && (
+      {!scored && bossTakeReady && !WATCHED[app] && (
         <TrialInspiration appKey={app} take={heard.blob} takeName={heard.name}
                           onSpent={(d) => setTakesLeft(Number(d.takes_left) || 0)} />
       )}
@@ -312,7 +313,7 @@ export default function TrialTake() {
           <span className="font-semibold text-cyan-300">What comes back: </span>
           {app === "songz"
             ? "a score out of 10 for the song and for every voice and instrument on it, what's working, and what if you changed one thing — e.g. “Opening from 5 to 8 takes the song from 7.6 to 7.8.”"
-            : `a score out of 10, what cost you the rest, and one drill to run next — e.g. “7/10 — ${app === "dancez" ? "the timing is solid, loose arms cost you 2" : "pitch is solid, breath control cost you 2"}.”`}
+            : `a score out of 10, what cost you the rest, and one drill to run next — e.g. “7/10 — ${WATCHED[app] ? WATCHED[app].eg : "pitch is solid, breath control cost you 2"}.”`}
         </p>
       )}
 

@@ -92,6 +92,22 @@ const coachLines = () => {
     does: "💃 Here's what I see: a dance coach. Film a dance. Five scores: on beat, clean moves, control, musicality, presence. Moves only, never your body.",
     gets: "Score and reason per part, the style it saw, what to fix, one drill. Do the drill, film it again, compare. 🐒",
   };
+  out.corey.actz = {
+    does: "🎭 Film a scene and send it to a coach that watches your face and hears every word, because you can't see yourself while you're in it, and it scores believable, voice, face and body, timing and character. It scores the acting and never your looks.",
+    gets: "A score on every part, the reason for each, the kind of acting it saw, what to fix and a drill. Scene after scene, you see what is moving. 🔥",
+  };
+  out.lilith.actz = {
+    does: "A coach for your acting. Putting feelings on camera can feel exposing, so start small. It looks at believable, voice, face and body, timing and character, and it never judges your looks.",
+    gets: "A score for each part with the reason, the kind of acting it saw, what's already working, and one small drill to try next.",
+  };
+  out.polly.actz = {
+    does: "🎭 A coach for your acting. Maybe it feels silly to play a scene to a phone? Me too. It watches really carefully and tells you about believable, voice, face and body, timing and character. It never judges your looks.",
+    gets: "A score for each part, and why. What's already shining, and what you could try next, like a small drill. ❄️",
+  };
+  out.leemy.actz = {
+    does: "🎭 Here's what I see: an acting coach. Film a scene. Five scores: believable, voice, face and body, timing, character. The acting only, never your looks.",
+    gets: "Score and reason per part, the kind of acting it saw, what to fix, one drill. Do the drill, film it again, compare. 🐒",
+  };
   out.corey.songz = {
     does: "🧠 Send your best finished song to a coach that listens like somebody who has never heard of you and could skip at any second, and it scores the opening, replay, identity, clip moment and how release ready it sounds, against its own lane and not against pop.",
     gets: "A score for every part, the reason for each number, what's working, what to fix, and a What if that shows which change moves it most. It's a listener's read, not a promise of streams. 🔥",

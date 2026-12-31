@@ -20,7 +20,8 @@ import { beatVerdict } from "../challenge.js";
 import { EmailMe, ExampleCard, JoinWall, PracticeBeat } from "../components/TrialExtras.jsx";
 import RapStyle from "../components/RapStyle.jsx";
 import { coachStyle } from "../rapStyles.js";
-import { GENRE_GROUPS, GENRES, genreLabel } from "../genres.js";
+import { GENRE_GROUPS, GENRES, SCENE_GENRES, SCENE_GROUPS, genreLabel } from "../genres.js";
+import { WATCHED } from "../watched.js";
 import { useRemembered } from "../useRemembered.js";
 import GenreDetect from "../components/GenreDetect.jsx";
 import ShareScoreCard from "../components/ShareScoreCard.jsx";
@@ -323,7 +324,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // and only ever lands on a value the server still offers.
   // `price.usual` is what the server read off the member's own past takes.
   const usual = price?.usual || {};
-  const [genre, setGenre, setGenreQuiet] = useRemembered(`${appKey}.genre`, "R&B", GENRES, usual.genre);
+  // A coach that watches (a dance, a scene, a mime). A scene has a kind, Drama or Comedy, where music has a genre.
+  const watched = WATCHED[appKey];
+  const genreNames = watched?.scene ? SCENE_GENRES : GENRES;
+  const [genre, setGenre, setGenreQuiet] = useRemembered(`${appKey}.genre`, watched?.scene ? "Drama" : "R&B", genreNames, usual.genre);
   const [range, setRange] = useRemembered(`${appKey}.range`, "tenor",
     price?.ranges ? price.ranges.map((r) => r.key) : undefined, usual.target);
   const [difficulty, setDifficulty, setDifficultyQuiet] = useRemembered(`${appKey}.difficulty`, "builder",
@@ -351,7 +355,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   const wholeSong = appKey === "songz";
   // DanceZ is scored from the picture: the camera and a video file are the ways in, and nothing here offers a sound-only take
   // the server would refuse. Known by name too, so the mic never flashes up while the price loads.
-  const visual = appKey === "dancez" || !!price?.visual;
+  const visual = !!watched || !!price?.visual;
+  const seen = watched || WATCHED.dancez;
   const [artists, setArtists] = useState([]);
   const lineupField = wholeSong ? artistsField(artists) : "";
   const [partDraft, setPartDraft] = useState("");
@@ -660,7 +665,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   attachRef.current = attach;
   function attach(b, name, video = false, recorded = false) {
     if (visual && !video && (b.type || "").startsWith("audio/")) {
-      return setMsg(price?.needs_video || "This coach watches you dance, so it needs a video, not just sound.");
+      return setMsg(price?.needs_video || "This coach watches you, so it needs a video, not just sound.");
     }
     // Checked here rather than on submit, because the server sends the take to
     // a model that caps the whole request — an oversize take fails upstream and
@@ -1188,7 +1193,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
 
   const challengeCard = !refMode && price?.challenge && (
     <WeeklyChallenge appKey={appKey} challenge={price.challenge}
-      onSetup={(c) => { if (GENRES.includes(c.genre)) setGenreQuiet(c.genre); setDifficultyQuiet(c.difficulty); }} />
+      onSetup={(c) => { if (genreNames.includes(c.genre)) setGenreQuiet(c.genre); setDifficultyQuiet(c.difficulty); }} />
   );
   // What the take will be judged on, in one line, so the options can stay folded
   // and the member still reads them before recording.
@@ -1202,9 +1207,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     <>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-[11px] text-white/50">
-          Genre
+          {watched?.scene ? "Kind of scene" : "Genre"}
           <select data-memo="own" value={genre} onChange={(e) => setGenre(e.target.value)} className="neon-input !py-2 text-xs">
-            {GENRE_GROUPS.map((grp) => (
+            {(watched?.scene ? SCENE_GROUPS : GENRE_GROUPS).map((grp) => (
               <optgroup key={grp.key} label={`${grp.emoji} ${grp.label}`}>
                 {grp.genres.map(([name, emoji]) => (
                   <option key={name} value={name}>{name} {emoji}</option>
@@ -1212,7 +1217,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </optgroup>
             ))}
           </select>
-          <UsualHint field={`${appKey}.genre`} value={genre} onUse={setGenre} allowed={GENRES} server={(price?.usual_top || {}).genre} />
+          <UsualHint field={`${appKey}.genre`} value={genre} onUse={setGenre} allowed={genreNames} server={(price?.usual_top || {}).genre} />
         </label>
         {price?.range_label && !refMode && (
           <label className="text-[11px] text-white/50">
@@ -1246,12 +1251,12 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       </div>
       {refMode ? (
         <p className="text-[11px] leading-relaxed text-white/60">
-          Genre{price?.style_label ? ` and ${price.style_label.toLowerCase()}` : ""} tell the coach what to
+          {watched?.scene ? "Kind of scene" : "Genre"}{price?.style_label ? ` and ${price.style_label.toLowerCase()}` : ""} tell the coach what to
           listen for. Nothing here is held against you - it's their track, not your take.
         </p>
       ) : (
       <p className="text-[11px] leading-relaxed text-white/60">
-        These tell the coach what to hold your take against. Genre{price?.style_label ? ` and ${price.style_label.toLowerCase()}` : ""} set
+        These tell the coach what to hold your take against. {watched?.scene ? "Kind of scene" : "Genre"}{price?.style_label ? ` and ${price.style_label.toLowerCase()}` : ""} set
         what Style Match is measured against;{price?.range_label ? ` ${price.range_label.toLowerCase()} is the range it checks you aimed at;` : ""} Difficulty sets
         how the 1-10 scale and your next goal are pitched. They change how the take is judged, not whether it is scored.
       </p>
@@ -1351,7 +1356,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     <div className="neon-frame space-y-4 p-4">
       <div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/60">
-          {refMode ? "🎧 Reference listen" : wholeSong ? "🧠 Your best song" : visual ? "💃 Your dance" : "👑 Boss Take"} — {price?.label || "AI"} Coach
+          {refMode ? "🎧 Reference listen" : wholeSong ? "🧠 Your best song" : visual ? seen.mark : "👑 Boss Take"} — {price?.label || "AI"} Coach
         </p>
         {claimed && !result && (
           <p className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[12px] text-emerald-200">
@@ -1368,7 +1373,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             a beat to perform over, or options for a take, would read as controls that work. */}
         {!trial && price?.reference?.available && (
           <div role="tablist" aria-label="Whose track" className="mt-2 flex flex-wrap gap-2">
-            {[["take", "My take"], ["reference", visual ? "Watch someone else's dance" : "Listen to someone else's track"]].map(([k, l]) => (
+            {[["take", "My take"], ["reference", visual ? seen.other : "Listen to someone else's track"]].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={mode === k}
                       onClick={() => switchMode(k)} disabled={busy || recording}
                       className={`rounded-full border px-3 py-1 text-[11px] ${mode === k
@@ -1385,7 +1390,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {refMode && (
           <div className="mt-2 space-y-1 rounded-xl border border-mcz-cyan/25 bg-mcz-cyan/[0.05] p-3 text-[11px] leading-relaxed text-white/70">
             <p>
-              {visual ? "Upload another dancer's video and see what the coach sees in it, to get a feel for what you like. "
+              {visual ? seen.otherLine
                 : "Upload a track by another artist and hear what the coach hears in it - to get a feel for what you know and like. "}{price.reference.notice}
             </p>
             <p className="font-semibold text-white/80">Not saved to your progress.</p>
@@ -1396,7 +1401,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <p className={`mt-1 text-[11px] text-white/60 ${refMode || blocked || trial ? "hidden" : ""}`}>
           {wholeSong
             ? "Upload a finished song, start to end. You'll get how ready it is to win listeners, what's working, what if you changed one thing, and a score for every voice and instrument on it."
-            : visual ? "Prop your phone up so your whole body is in the frame, play your music out loud, and dance. The coach watches, scores each part, and gives you a drill."
+            : visual ? seen.how
             : "Record one take — mic or camera — or upload audio or video, and have it scored. You'll get what actually worked, what to fix, and a drill to run before the next one. On camera the coach can mark delivery and breath too."}
         </p>
         {/* The ceiling, before the button that hits it. A limit you discover by
@@ -1427,7 +1432,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
       {trial && blocked ? null : trial ? (
         <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
           <summary className="cursor-pointer text-[12px] text-white/55">
-            Options — {wholeSong ? "genre, difficulty, lyrics" : visual ? "genre, dance style, difficulty" : "genre, range, difficulty, lyrics, mix"} <span className="text-white/50">(the defaults are fine)</span>
+            Options — {wholeSong ? "genre, difficulty, lyrics" : visual ? seen.options : "genre, range, difficulty, lyrics, mix"} <span className="text-white/50">(the defaults are fine)</span>
           </summary>
           <div className="mt-3 space-y-4">{challengeCard}{settings}</div>
         </details>
@@ -1435,7 +1440,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <>
           {challengeCard}
           {/* Outside the folded options: it says what is sent, and what it heard, without a tap. */}
-          {!IN_SHELL_COACH && <GenreDetect file={blob} genre={genre} onDetect={setGenreQuiet} />}
+          {!IN_SHELL_COACH && !watched?.scene && <GenreDetect file={blob} genre={genre} onDetect={setGenreQuiet} />}
           {/* A member came to record. The options are one line saying what the take will be
               judged on; they open on a tap and stay how the member left them. */}
           <details className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2"
@@ -1594,8 +1599,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-mcz-cyan to-teal-600 text-black shadow-[0_0_22px_rgba(34,211,238,0.35)]">
                   {visual ? <Video size={30} /> : <Mic size={30} />}
                 </span>
-                <span className="text-sm font-bold">{blob ? "Record again" : micWhy ? (visual ? "Try the camera again" : "Try the mic again") : visual ? "Film your dance" : "Record now"}</span>
-                <span className="text-[10px] text-white/55">{visual ? "Whole body in the frame" : "Tap to start"}</span>
+                <span className="text-sm font-bold">{blob ? "Record again" : micWhy ? (visual ? "Try the camera again" : "Try the mic again") : visual ? seen.mine : "Record now"}</span>
+                <span className="text-[10px] text-white/55">{visual ? seen.frame : "Tap to start"}</span>
               </button>
             ) : <span />}
             <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || recording}
@@ -1724,7 +1729,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         <p className="text-[11px] text-white/55">
           {wholeSong
             ? `Send the whole song, so the coach hears the start, the build and the end.${price?.max_mb ? ` Up to ${price.max_mb}MB.` : ""}`
-            : visual ? "Eight seconds is enough to score. A dance video already on your phone works — nothing to install."
+            : visual ? `Eight seconds is enough to score. A ${seen.noun} video already on your phone works — nothing to install.`
             : "Eight seconds is enough to score. A voice note you already have works — nothing to install, nothing to allow."}
         </p>
       )}

@@ -2,7 +2,7 @@
 // inside a tab and the next move, so an app wears the same art wherever it is offered. Pure, so node can test it.
 export const ICON_KEY = {
   singz: "singz.png", rapz: "rapz.png", guitarz: "guitarz.png", bassz: "bassz.png",
-  keyz: "keyz.png", drumz: "drumz.png", producez: "producez.png", songz: "songz.png", dancez: "dancez.png", violinz: "violinz.png",
+  keyz: "keyz.png", drumz: "drumz.png", producez: "producez.png", songz: "songz.png", dancez: "dancez.png", actz: "actz.png", mimez: "mimez.png", violinz: "violinz.png",
   flutez: "flutez.png", saxz: "saxz.png", clarinetz: "clarinetz.png", trumpetz: "trumpetz.png",
   coverz: "collabz.coverz.png", remixez: "collabz.remixez.png", freestyle: "battlez.freestyle.png", "1v1": "battlez.1v1.png", cypher: "battlez.cypher.png",
   battlez: "battlez.png", collabz: "collabz.png", infernoz: "infernoz.png",
@@ -24,7 +24,7 @@ export const ICON_KEY = {
   filez: "filez.png",
 };
 export const EMOJI = {
-  singz: "🎤", rapz: "🎙️", guitarz: "🎸", bassz: "🎸", keyz: "🎹", drumz: "🥁", producez: "🎚️", songz: "🧠", dancez: "💃", violinz: "🎻", flutez: "🪈", saxz: "🎷", clarinetz: "🎼", trumpetz: "🎺",
+  singz: "🎤", rapz: "🎙️", guitarz: "🎸", bassz: "🎸", keyz: "🎹", drumz: "🥁", producez: "🎚️", songz: "🧠", dancez: "💃", actz: "🎭", mimez: "🤫", violinz: "🎻", flutez: "🪈", saxz: "🎷", clarinetz: "🎼", trumpetz: "🎺",
   battlez: "⚔️", collabz: "🤝", infernoz: "🔥", socialiZeZ: "👥", vybez: "💫", boardz: "🪧", calendarz: "📅", postz: "📝",
   messagez: "💬", skillz: "⭐", occ: "👨‍🏫", bosttake: "🎬", onboardz: "🚀", logz: "📊",
   profilez: "👤", voicez: "🎙️", widgetz: "🔗", personalitiez: "🧭", keyconnectz: "🔑", venuez: "🎪", directz: "🎥", statez: "📈",

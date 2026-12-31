@@ -2680,6 +2680,7 @@ export const ICON_TREE = [
 
 // Icons a tab or app asks for that no supplied file covers.
 export const TAB_ICONS_WITHOUT_ART = [
+  "actz.png",
   "adz.png",
   "bassz.png",
   "beatz.png",

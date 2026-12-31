@@ -27,6 +27,8 @@ export const MEDALS = [
   ["hot_barz", "Hot BarZ", "🎙️", C.ember],
   ["six_stringz", "Six StringZ", "🎸", C.cyan],
   ["fancy_feetz", "Fancy FeetZ", "💃", C.pink],
+  ["scene_stealerz", "Scene StealerZ", "🎭", C.pink],
+  ["silent_starz", "Silent StarZ", "🤫", C.cyan],
   ["low_endz", "Low EndZ", "🔊", C.purple],
   ["ivory_keyz", "Ivory KeyZ", "🎹", C.ink],
   ["deep_pocketz", "Deep PocketZ", "🥁", C.ember],

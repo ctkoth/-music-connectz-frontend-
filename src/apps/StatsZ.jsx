@@ -27,6 +27,8 @@ export default function StatsZ() {
     ["clarinetz", "🎼 ClarinetZ", "clarinet"],
     ["trumpetz", "🎺 TrumpetZ", "trumpet"],
     ["dancez", "💃 DanceZ", "dancing"],
+    ["actz", "🎭 ActZ", "acting"],
+    ["mimez", "🤫 MimeZ", "mime"],
   ];
 
   useEffect(() => {
@@ -119,6 +121,8 @@ export default function StatsZ() {
             ["clarinetz", "🎼 ClarinetZ", "clarinet"],
             ["trumpetz", "🎺 TrumpetZ", "trumpet"],
             ["dancez", "💃 DanceZ", "dancing"],
+            ["actz", "🎭 ActZ", "acting"],
+            ["mimez", "🤫 MimeZ", "mime"],
           ].map(([key, label, description]) => {
             const stats = instruments[key];
             if (!stats) return null;

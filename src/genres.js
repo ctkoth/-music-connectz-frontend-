@@ -163,6 +163,11 @@ export const GENRE_GROUPS = [
 ];
 
 /** { "Trap": "🏚️", … } — every genre's emoji, flat. */
+// What ActZ and MimeZ ask for in place of a music genre. The server's list is SCENE_GENRES in instruments.py.
+export const SCENE_GROUPS = [{ key: "scene", label: "Kind of scene", emoji: "🎬", genres: [["Drama", "🎭"], ["Comedy", "😂"], ["Action", "💥"],
+  ["Thriller", "🔪"], ["Sci-Fi", "🚀"], ["Fantasy", "🧙"], ["Horror", "👻"], ["Romance", "💕"], ["Indie Film", "🎞️"]] }];
+export const SCENE_GENRES = SCENE_GROUPS[0].genres.map(([name]) => name);
+
 export const GENRE_EMOJI = Object.fromEntries(
   GENRE_GROUPS.flatMap((g) => g.genres.map(([name, emoji]) => [name, emoji])),
 );

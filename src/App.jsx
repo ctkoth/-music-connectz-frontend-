@@ -392,6 +392,10 @@ const ALL_TABS = [
   { key: "dancez", label: "DanceZ", icon: "dancez.png",
     el: <InstrumentZ appKey="dancez" icon="dancez.png" title="DanceZ" accent="#22d3ee"
         tagline="Film a dance and get it scored: on beat, clean moves, control, musicality and presence. It scores the dancing, never your body." /> },
+  // The acting coach. MimeZ, below, is the mime coach with the quest board under it. Backend: /api/actz/coach/.
+  { key: "actz", label: "ActZ", icon: "actz.png",
+    el: <InstrumentZ appKey="actz" icon="actz.png" title="ActZ" accent="#ff2bd1"
+        tagline="Film a scene and get it scored: believable, voice, face and body, timing and character. It scores the acting, never your looks." /> },
   { key: "journalz", label: "JournalZ", icon: "journalz.jpg", el: <JournalZ /> },
   { key: "habitz", label: "HabitZ", icon: "habitz.png", el: <HabitZ /> },
   { key: "lilith", label: "Lilith", icon: "lilithz.png", el: <Lilith /> },
@@ -752,7 +756,7 @@ const TAB_ABOUT = {
   membershipz: "💳 MembershipZ — upgrade your tier to reach further. Lower platform fees, more Energy per top-up, more daily AI prompts, and the StatZ-only SpecZ marketplace. Connect with more collaborators. Founding members lock in a discount for life.",
   adz: "📺 AdZ — rewarded video ads are off right now. Your past ad earnings still show here.",
   offerz: "🎁 OfferZ — complete offers (surveys, sign-ups, installs) on the offerwall and earn SpinaZ, credited automatically once the provider confirms.",
-  mimez: "🤫 MimeZ — silent-performance training and practice drills.",
+  mimez: "🤫 MimeZ — film a mime and get it scored, plus quests that pay Energy.",
   directz: "🎬 DirectZ — directing tools and guided sessions.",
   lessonz: "📚 LessonZ — book and run lessons; teachers set skills, rates and availability.",
   singz: "🎤 SingZ — vocal training: range detection, quests, Boss SongZ — voice health first.",

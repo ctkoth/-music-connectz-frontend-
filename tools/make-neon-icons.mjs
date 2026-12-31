@@ -41,6 +41,13 @@ const G = {
     <path d="M254 156L190 178L160 124M254 156L322 146L354 92" fill="none" stroke="${b}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M240 226L262 288L238 352M240 226L318 244L392 216" fill="none" stroke="${a}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`,
 
+  // The two masks: one laughing, one crying.
+  actz: (a, b) => `
+    <path d="M246 172l142-26v96c0 52-34 88-78 92-20-8-36-22-46-42" fill="none" stroke="${b}" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M306 214l18-3M352 206l18-3M314 282q22-26 48-10" fill="none" stroke="${b}" stroke-width="12" stroke-linecap="round"/>
+    <path d="M120 122q72 26 144 0v104c0 56-34 90-72 104-38-14-72-48-72-104z" fill="none" stroke="${a}" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M152 188q14-16 28 0M204 188q14-16 28 0M152 236q40 48 80 0z" fill="none" stroke="${a}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`,
+
   onboardz: (a, b) => `
     <rect x="150" y="104" width="212" height="196" rx="26" fill="none" stroke="${a}" stroke-width="14"/>
     <path d="M186 162l26 26 52-56" fill="none" stroke="${b}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
@@ -512,6 +519,7 @@ const APPS = [
   ["trumpetz", "TrumpetZ", C.ember, C.gold],
   ["drumz", "DrumZ", C.ember, C.gold],
   ["dancez", "DanceZ", C.cyan, C.pink],
+  ["actz", "ActZ", C.pink, C.cyan],
 ];
 
 // Which glyph a file uses — most are named for the app, a couple aren't

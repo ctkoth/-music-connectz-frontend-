@@ -54,9 +54,11 @@ export const COACH_GROUPS = [
       ]
     },
     {
-      group: 'Dance',
+      group: 'Dance & Acting',
       apps: [
         { key: 'dancez', label: 'DanceZ', color: 'cyan', desc: 'Dance coaching from a video' },
+        { key: 'actz', label: 'ActZ', color: 'magenta', desc: 'Acting coaching from a video' },
+        { key: 'mimez', label: 'MimeZ', color: 'purple', desc: 'Mime coaching from a video' },
       ]
     },
     {

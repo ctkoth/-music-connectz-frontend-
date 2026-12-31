@@ -26,7 +26,7 @@ export default function WeeklyChallenge({ appKey, challenge, onSetup }) {
                 className="rounded-md bg-mcz-gold/15 px-2 py-1 text-[11px] text-mcz-gold hover:bg-mcz-gold/25">
           Set it up for me
         </button>
-        {shellHas("metz") && (
+        {challenge.bpm > 0 && shellHas("metz") && (
           <button type="button" onClick={() => handOff("metz", "metz", { bpm: challenge.bpm })}
                   className="rounded-md bg-white/5 px-2 py-1 text-[11px] text-white/70 hover:bg-white/10">
             Open the metronome at {challenge.bpm} BPM

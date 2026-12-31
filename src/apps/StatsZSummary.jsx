@@ -59,6 +59,8 @@ export default function StatsZSummary() {
     clarinetz: "🎼 ClarinetZ",
     trumpetz: "🎺 TrumpetZ",
     dancez: "💃 DanceZ",
+    actz: "🎭 ActZ",
+    mimez: "🤫 MimeZ",
   };
 
   return (

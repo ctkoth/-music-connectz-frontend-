@@ -75,7 +75,7 @@ const CATEGORIES = [
 const FOCUS_LABEL = {
   sentencez: 'SentenceZ', arsenal: 'Arsenal',
   singz: 'SingZ', rapz: 'RapZ', guitarz: 'GuitarZ', bassz: 'BassZ', keyz: 'KeyZ',
-  drumz: 'DrumZ', producez: 'ProduceZ', songz: 'SongZ', dancez: 'DanceZ', violinz: 'ViolinZ', flutez: 'FluteZ', saxz: 'SaxZ', clarinetz: 'ClarinetZ', trumpetz: 'TrumpetZ', postz: 'PostZ', profilez: 'ProfileZ', personalitiez: 'PersonalitieZ',
+  drumz: 'DrumZ', producez: 'ProduceZ', songz: 'SongZ', dancez: 'DanceZ', actz: 'ActZ', mimez: 'MimeZ', violinz: 'ViolinZ', flutez: 'FluteZ', saxz: 'SaxZ', clarinetz: 'ClarinetZ', trumpetz: 'TrumpetZ', postz: 'PostZ', profilez: 'ProfileZ', personalitiez: 'PersonalitieZ',
   messagez: 'MessageZ', battlez: 'BattleZ', metz: 'MetZ', tunerz: 'TunerZ',
   chordz: 'ChordZ', breathz: 'BreathZ', bookz: 'BookZ', membershipz: 'MembershipZ', onboardz: 'OnboardZ', logz: 'LogZ',
   bodiez: 'BodieZ', healthz: 'HealthZ', filez: 'FileZ', lilith: 'Lilith', imagez: 'ImageZ', mangaz: 'MangaZ', animez: 'AnimeZ', dawz: 'DawZ', gamez: 'GameZ', lookmaxz: 'LookZMaxZ',

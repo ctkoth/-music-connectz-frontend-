@@ -124,6 +124,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://musicconnectz.net/try/actz</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://musicconnectz.net/try/mimez</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://musicconnectz.net/try/trumpetz</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

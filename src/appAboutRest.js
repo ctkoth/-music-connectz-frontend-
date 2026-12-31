@@ -173,9 +173,9 @@ export const ABOUT_REST = {
     next: ["adz", "logz", "membershipz"],
   },
   mimez: {
-    does: "QuestZ: a quest board of small real tasks that pay out before you have an audience, and the SkillZ tree for mime. Energy refills from your reach, so a new member with no audience earns almost none, and quests are income that exists before reach does.",
+    does: "An AI mime coach: film a silent performance or a lip-sync and it scores clear story, clean moves, face and body, control and timing. Under it is QuestZ, a quest board of small real tasks that pay out before you have an audience, and the SkillZ tree for mime. Energy refills from your reach, so a new member with no audience earns almost none, and quests are income that exists before reach does.",
     gets: "Energy and rewards for real things you do, each row saying what it pays before you start it and where to finish it.",
-    cost: "Free. Every quest shows what it pays first.",
+    cost: "Quests are free and show what they pay first. A scored video's price is beside its button.",
     next: ["postz", "onboardz", "logz"],
   },
   sonday: {

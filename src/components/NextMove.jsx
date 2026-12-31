@@ -9,7 +9,7 @@ import { firstCoach } from "../onboardOrder.js";
 import { storedTrialApp } from "../trialToken.js";
 import { readSeeds } from "../yourApps.js";
 
-const COACH_NAMES = { singz: "SingZ", rapz: "RapZ", guitarz: "GuitarZ", bassz: "BassZ", keyz: "KeyZ", drumz: "DrumZ", violinz: "ViolinZ", flutez: "FluteZ", saxz: "SaxZ", clarinetz: "ClarinetZ", trumpetz: "TrumpetZ", dancez: "DanceZ" };
+const COACH_NAMES = { singz: "SingZ", rapz: "RapZ", guitarz: "GuitarZ", bassz: "BassZ", keyz: "KeyZ", drumz: "DrumZ", violinz: "ViolinZ", flutez: "FluteZ", saxz: "SaxZ", clarinetz: "ClarinetZ", trumpetz: "TrumpetZ", dancez: "DanceZ", actz: "ActZ", mimez: "MimeZ" };
 
 const fresh = { who: "", at: 0, engage: null, before: null };   // this tab's memory of the last look, per member
 const QUESTS_MS = 60_000;   // the quest board is a heavier read than the rest, and this bar is on every screen

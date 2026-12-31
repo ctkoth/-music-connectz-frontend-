@@ -39,6 +39,8 @@ const FALLBACK = [
   { key: "drumz", label: "DrumZ", icon: "drumz.png" },
   { key: "producez", label: "ProduceZ", icon: "producez.png" },
   { key: "dancez", label: "DanceZ", icon: "dancez.png" },
+  { key: "actz", label: "ActZ", icon: "actz.png" },
+  { key: "mimez", label: "MimeZ", icon: "mimez.png" },
 ].map((a) => ({ ...a, built: true, in_app: true }));
 
 const day = (iso) => {

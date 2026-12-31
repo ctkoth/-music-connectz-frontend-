@@ -58,6 +58,7 @@ export const ABOUT = {
   producez: coach("An AI coach for your beats. Send an instrumental and it scores groove, sounds, arrangement, melody and mix, and can compare it to a song you want to sound like.",
     "A score for every part of your instrumental with the reason behind each number, what worked, what to fix and the steps to build it."),
   dancez: coach("An AI coach for dancing. Film yourself or upload a video and it scores on beat, clean moves, control, musicality and presence. It scores the dancing, never your body."),
+  actz: coach("An AI coach for acting. Film a scene or upload one and it scores believable, voice, face and body, timing and character. It scores the acting, never your looks."),
   songz: coach("An AI coach for a finished song. Send your best one and it listens like somebody who has never heard of you, then scores the opening, replay, identity, clip moment and how release ready it sounds.",
     "A score for every part with the reason behind it, what worked, what to fix, and a What if: what the number would be with one part raised. It's a listener's read, not a prediction of streams."),
 

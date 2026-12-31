@@ -7,7 +7,7 @@ import { goToSpot, spotlight } from "../goto.js";
 import { INNER_PAGES, innerPath } from "../innerPages.js";
 import { openable } from "../openable.js";
 import { rememberParent } from "../parents.js";
-import { playHas } from "../playApp.js";
+import { inPlay, playHas } from "../playApp.js";
 import { pathFor } from "../tabPaths.js";
 import { nameInArt, splitMark } from "../appIcons.js";
 import AppIcon from "./AppIcon.jsx";
@@ -35,7 +35,7 @@ export default function InsideTab({ tab }) {
   if (IN_SHELL) return null;
   // Parts of the app's own screen, then the apps inside it. An app that draws its own tabs (Lilith, BodieZ) lists none here.
   const parts = (INNER_PAGES[tab] || []).filter((p) => p.label).map((p) => ({ ...p, tab, route: innerPath(tab, p.key) }));
-  const elsewhere = COACHED.includes(tab) ? BESIDE_COACH.filter((a) => playHas(a.tab)).map((a) => ({ ...a, route: `${pathFor(a.tab)}?for=${tab}` })) : [];
+  const elsewhere = COACHED.includes(tab) ? BESIDE_COACH.filter(() => !inPlay()).map((a) => ({ ...a, route: `${pathFor(a.tab)}?for=${tab}` })) : [];
   const apps = flattenApps(TOOLZ_MENU[group]).filter((a) => !a.soon && a.key !== tab && playHas(a.tab || a.key))
     .map((a) => ({ ...a, tab: a.tab || a.key, route: CHILD_ROUTES.find((r) => r.path === `/${a.key}`)?.path }))
     .filter((a) => a.route || a.tab !== tab || a.target);
