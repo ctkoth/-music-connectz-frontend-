@@ -25,8 +25,8 @@ export const findChats = (chats, query) => {
 export const CHAT_FILTERS = [
   { key: "all", label: "All" },
   { key: "unread", label: "Unread" },
-  { key: "inbox", label: "Inbox 📥" },
-  { key: "outbox", label: "Outbox 📤" },
+  { key: "inbox", label: "Inbox", icon: "lilith_inbox.png" },
+  { key: "outbox", label: "Outbox", icon: "messagez_outbox.png" },
 ];
 export const filterChats = (chats, filter) =>
   filter === "unread" ? chats.filter((c) => c.unread > 0)

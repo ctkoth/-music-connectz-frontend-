@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { personalityApps, PERSONALITY_TABS } from "./personalityApps.js";
+import { personalityApps, PERSONALITY_TABS, nextForLastLetter } from "./personalityApps.js";
+import { appsFor } from "./beginnerApps.js";
 
 test("nothing declared gets nothing; one letter per declared axis comes first", () => {
   assert.deepEqual(personalityApps(""), []);
@@ -18,4 +19,16 @@ test("a repeat is never offered twice, and the limit holds", () => {
 test("every suggested tab is a real tab", () => {
   const app = fs.readFileSync(new URL("./App.jsx", import.meta.url), "utf8") + fs.readFileSync(new URL("./toolzMenuData.js", import.meta.url), "utf8");
   for (const t of PERSONALITY_TABS) assert.ok(app.includes(`"${t}"`) || app.includes(`${t}:`), t);
+});
+test("Lilith is offered first to every type ending in J and never to one ending in P", () => {
+  for (const a of "EI") for (const b of "NS") for (const c of "TF") {
+    assert.equal(personalityApps(a + b + c + "J")[0].tab, "lilith");
+    assert.equal(nextForLastLetter(a + b + c + "J").tab, "lilith");
+    const p = a + b + c + "P";
+    const shown = [...personalityApps(p), ...appsFor([], 6, p), nextForLastLetter(p)].map((x) => x.tab);
+    assert.ok(!shown.includes("lilith"), p);
+  }
+  // Said nothing about J or P: the starter list is unchanged, and no next move is invented.
+  assert.ok(appsFor([], 6, "IN--").some((x) => x.tab === "lilith"));
+  assert.equal(nextForLastLetter("INF-"), null);
 });

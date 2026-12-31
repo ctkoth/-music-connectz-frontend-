@@ -24,7 +24,7 @@ export default function AppsForYou() {
     return () => { live = false; };
   }, []);
   if (names === null) return null;
-  const list = appsFor(names, 6).filter((a) => playHas(a.tab));
+  const list = appsFor(names, 6, pers).filter((a) => playHas(a.tab));
   const more = aspectApps(prof).filter((a) => playHas(a.tab) && !list.some((x) => x.tab === a.tab));
   const fit = personalityApps(pers).filter((a) => playHas(a.tab) && !list.some((x) => x.tab === a.tab));
   return (

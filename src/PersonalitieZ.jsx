@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { IconImg } from "./IconImg.jsx";
 import { api } from "./api.js";
 import { writeupFor } from "./personalityWriteups.js";
+import LetterNext from "./components/LetterNext.jsx";
 
 /** The four axes, or [] until they arrive. A failed fetch renders nothing —
  *  an empty axis row reads as a broken feature; absent, it reads as one that
@@ -84,8 +85,9 @@ function Axis({ axis, value, onChange, size = "md" }) {
  *
  * `value` is the stored code ("INFP", "IN--", ""); `onChange` gets the code back, so the caller stores exactly what
  * the server stores. Tapping the side already picked clears it, and Skip leaves a question blank. `status` is the
- * caller's word on whether that tap was saved. */
-export default function PersonalitieZ({ value, onChange, axes: given, status }) {
+ * caller's word on whether that tap was saved. `mine` is the member's own profile: only there does the result offer an app to open,
+ * since a character's or a voice's letters say nothing about what the member would like. */
+export default function PersonalitieZ({ value, onChange, axes: given, status, mine = false }) {
   const fetched = usePersonalityAxes();
   const axes = given?.length ? given : fetched;
   // null = wherever the first blank is; a number = the question the member is on; axes.length = the result.
@@ -168,6 +170,7 @@ export default function PersonalitieZ({ value, onChange, axes: given, status }) 
           </p>
           {writeup && <p className="text-sm text-white">{writeup.about}</p>}
           {writeup && <p className="text-xs text-white/60">✨ {writeup.shines}</p>}
+          {mine && complete && <LetterNext code={code} />}
           <p className="text-[11px] text-white/55">Tap a letter above to change it.</p>
         </div>
       )}

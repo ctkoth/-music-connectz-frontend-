@@ -1,16 +1,27 @@
-// "Your next move": the one answer to "what do I do?". Four starter moves in order, one shown at a time, each ticked off only
+import { skillsStepDone } from "./onboardSkills.js";
+
+// Done inside OnboardZ, on the step itself (components/StartGame.jsx). openMove.js carries which one.
+const HERE = { tab: "onboardz", target: "start-game", inOnboard: true };
+
+// "Your next move": the one answer to "what do I do?". The starter moves in onboardOrder.js's order, one shown at a time, each ticked off only
 // by something the server holds. Once those are done it becomes today's quests: Lilith's own daily rewards
 // (lilith_engage.py), so every 🍥 named here is one the server really pays. Pure, so it runs under plain node.
-export function moves({ progress, personality, coach = "singz", coachName = "SingZ" }) {
+export function moves({ progress, personality, birthday, personas, coach = "singz", coachName = "SingZ" }) {
   const need = progress?.ratings_needed || 3;
   const rated = progress?.ratings || 0;
   return [
-    { key: "score", app: coach, title: "Get a score", line: `Record 10 seconds in ${coachName}.`, cta: "Start", tab: coach, target: "bosstake-mic", done: !!progress?.score },
-    { key: "type", app: "personalitiez", title: "Unlock your badge", line: "Four taps. Find your PersonalitieZ.", cta: "Play", tab: "profilez", target: "personalitiez", done: /^[A-Z]{4}$/.test(personality || "") },
+    { key: "birthday", app: "zodiacz", title: "Get your ZodiacZ", line: "Pick your birthday. Your sign shows up.", cta: "Go", ...HERE, done: !!birthday },
+    { key: "profile", app: "personaz", title: "Pick your PersonaZ", line: "Tap everything you do.", cta: "Pick", ...HERE, done: (personas || []).length > 0 },
+    { key: "type", app: "personalitiez", title: "Find your PersonalitieZ", line: "Four taps. Unlock your badge.", cta: "Play", ...HERE, done: /^[A-Z]{4}$/.test(personality || "") },
+    { key: "skills", app: "skillz", title: "Add your SkillZ", line: "Tap what you've learned.", cta: "Add", ...HERE, done: skillsStepDone(personas) },
     { key: "post", app: "postz", title: "Drop a post", line: "Show people what you've got.", cta: "Post", tab: "postz", target: "composer", done: !!progress?.post },
+    { key: "score", app: coach, title: "Get a score", line: `Record 10 seconds in ${coachName}.`, cta: "Start", tab: coach, target: "bosstake-mic", done: !!progress?.score },
     { key: "rate", app: "ratez", title: `Rate ${need} tracks`, line: `${rated} of ${need} done. +1 ⚡ each.`, cta: "Rate", tab: "postz", target: "feed", done: rated >= need },
   ];
 }
+
+/** The first five are the setup checklist (StartChecklist.jsx); the rest are the habit. */
+export const STARTERS = 5;
 
 /** Today's quests from the server's list. One that no longer fits under the day's ceiling pays nothing, so it is not offered. */
 export function questMoves(engage) {
@@ -23,17 +34,21 @@ export function questMoves(engage) {
     }));
 }
 
-export const startersDone = (state) => !!state.progress && moves(state).every((m) => m.done);
+// Today's quests open on what makes a member stay. A birthday, a persona or skills are asked for first but never hold the quests back:
+// somebody who would rather not say is not stuck behind them.
+const OPENS_QUESTS = ["type", "post", "score", "rate"];
+const opened = (list) => list.every((m) => m.done || !OPENS_QUESTS.includes(m.key));
+export const startersDone = (state) => !!state.progress && opened(moves(state));
 
 /** What to show: the first move not done; then today's quests; then a fresh take. Null until the server has answered. */
 export function nextMove(state) {
   if (!state.progress) return null;
   const starters = moves(state);
-  const daily = starters.every((m) => m.done) ? questMoves(state.engage) : [];
+  const daily = opened(starters) ? questMoves(state.engage) : [];
   const all = daily.length ? daily : starters;
   const cleared = all.every((m) => m.done);
   const move = all.find((m) => !m.done)
-    || { ...starters[0], key: "again", title: "Beat your last score", line: `Send ${state.coachName || "SingZ"} another take.`, cta: "Go" };
+    || { ...starters.find((m) => m.key === "score"), key: "again", title: "Beat your last score", line: `Send ${state.coachName || "SingZ"} another take.`, cta: "Go" };
   return { move, all, daily: daily.length > 0, cleared, done: all.filter((m) => m.done).length, total: all.length };
 }
 

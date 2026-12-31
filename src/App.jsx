@@ -157,6 +157,7 @@ const SpecZ = lazy(lazyRoute(() => import("./apps/SpecZ.jsx")));
 const MembershipZ = lazy(lazyRoute(() => import("./apps/MembershipZ.jsx")));
 const AdZ = lazy(lazyRoute(() => import("./apps/AdZ.jsx")));
 const OfferZ = lazy(lazyRoute(() => import("./apps/OfferZ.jsx")));
+const PublicOnboard = lazy(lazyRoute(() => import("./apps/PublicOnboard.jsx")));
 const OnboardZ = lazy(lazyRoute(() => import("./apps/OnboardZ.jsx")));
 const PublicPost = lazy(lazyRoute(() => import("./apps/PublicPost.jsx")));
 const PublicBattle = lazy(lazyRoute(() => import("./apps/PublicBattle.jsx")));
@@ -474,6 +475,8 @@ function TrialOrApp({ tabKey, children }) {
   if (tabKey === "lookmaxz" && !loading) return <LookSample />;
   // BookZ's address is shared as "book summaries": it opens on the page that says so and lists them, not the sign-in form.
   if (tabKey === "bookz" && !loading) return <PublicBookZ />;
+  // OnboardZ is shared as "start here", so its address shows the steps, not a sign-in form.
+  if (tabKey === "onboardz" && !loading) return <PublicOnboard />;
   // A producer shares a beat or their store by link, so a stranger hears it first.
   if (tabKey === "beatz" && !loading) return <PublicBeatZ />;
   if (loading || (wantsDoors && doors === null)) {
@@ -1522,6 +1525,7 @@ export default function App() {
       <Route path="/lookmaxz/sample" element={<LookSample />} />
       {/* Invite and share links already sent say /lookmaxz, which was never a route (the tab lives at /lookmax). */}
       <Route path="/lookmaxz" element={<TabAlias tabKey="lookmaxz" />} />
+      <Route path="/onboardz" element={<TabAlias tabKey="onboardz" />} />
       <Route path="/bookz" element={<TabAlias tabKey="bookz" />} />
       <Route path="/personalitiez" element={<TabAlias tabKey="personalitiez" />} />
       <Route path="/u/:username" element={<PublicProfile />} />

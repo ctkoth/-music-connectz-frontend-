@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { celebrate } from "../celebrate.js";
+import { playSound } from "../sound.js";
 import { Bell, Gift, Copy, Check, User, Star, Send, ArrowRight, PartyPopper, Cake, Info, Swords, ChevronDown, Compass } from "lucide-react";
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
@@ -11,9 +12,16 @@ import { SPINAZ, ENERGY } from "../resources.js";
 import AppText from "../AppText.jsx";
 import IntentPicker from "../components/IntentPicker.jsx";
 import { appsFor } from "../beginnerApps.js";
+import { nextForLastLetter } from "../personalityApps.js";
 import AppLink from "../components/AppLink.jsx";
+import AppIcon from "../components/AppIcon.jsx";
+import StartChecklist from "../components/StartChecklist.jsx";
+import StartGame, { IN_PLACE } from "../components/StartGame.jsx";
+import HabitOnboarding from "../components/HabitOnboarding.jsx";
+import { STARTERS, moves } from "../nextMove.js";
+import { openMove } from "../openMove.js";
 import { enablePush, pushState, pushSupport } from "../push.js";
-import { handOff } from "../handoff.js";
+import { handOff, onHandoff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
 import { storedTrialApp } from "../trialToken.js";
 import { readSeeds } from "../yourApps.js";
@@ -100,7 +108,7 @@ export default function OnboardZ() {
   const [ref, setRef] = useState(null);
   const [done, setDone] = useState(loadDone);
   const [copied, setCopied] = useState(false);
-  // Notifications come FIRST (Corey): reminders and "somebody posted" notices only reach a member who has said yes. The step exists only
+  // Notifications come right after the first post (onboardOrder.js): reminders and "somebody posted" notices only reach a member who has said yes. The step exists only
   // where this browser can do push and has not been told no; the browser's own prompt appears when the button is pressed, never on load.
   const [pushMsg, setPushMsg] = useState("");
   const pushable = (() => { try { return pushSupport().ok && Notification.permission !== "denied"; } catch { return false; } })();
@@ -126,6 +134,11 @@ export default function OnboardZ() {
   // they already have one. `first` is undefined until the server answers, so nothing flashes.
   const [coach, setCoach] = useState(() => firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() }));
   const [first, setFirst] = useState(undefined);
+  const [pers, setPers] = useState(null); // the declared PersonalitieZ code; null until the server answers
+  const [stage, setStage] = useState("");   // the setup step on screen; it stays put until Next, even once it is done
+  const [habits, setHabits] = useState(null);
+  const [habitOpen, setHabitOpen] = useState(false);
+  useEffect(() => onHandoff("onboardz", (h) => { if (IN_PLACE.includes(h?.step)) setStage(h.step); }), []);
   const [showAll, setShowAll] = useState(false);
   // What the server counts (a post made, ratings given) — a step is done when the thing exists, not when its
   // button was tapped. Null until it answers; the old tap marks only stand in if it never does.
@@ -133,6 +146,8 @@ export default function OnboardZ() {
 
   useEffect(() => {
     api("/api/auth/me/").then((d) => { setMe(d); setBday(d?.birthday || ""); }).catch(() => setMe({}));
+    api("/api/economy/profile/").then((d) => setPers(d?.personality || "")).catch(() => setPers(""));
+    api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {});
     api("/api/auth/referrals/").then(setRef).catch(() => {});
     api("/api/auth/onboard/complete/").then((d) => { setFirst(d?.first_take || null); setProg(d?.progress || null); }).catch(() => setFirst(null));
   }, []);
@@ -168,7 +183,7 @@ export default function OnboardZ() {
       why: "Almost everything here is two-sided: a rating, a battle, a collab. A reply you never hear about is a reply that did not happen.",
       how: "Press the button, then allow when your browser asks. Free. 'New post' notices stay in the bell unless you choose push for them.",
       done: pushOn || !!done.notify, act: turnOnPush, cta: "Turn them on" }] : []),
-    { key: "score", icon: <Star size={18} />, title: "Get your first score",
+    { key: "score", art: coach, icon: <Star size={18} />, title: "Get your first score",
       desc: `Free — record or upload 8–15 seconds in ${COACH_NAME[coach]}, and the AI coach scores it out of 10 and says what to fix.`,
       what: "One take, scored by the coach — the number, what worked, and the one thing to fix first.",
       why: "It's the fastest way to find out what this place is for. Everything else here — posts, ratings, battles — is built on takes like this one.",
@@ -177,15 +192,23 @@ export default function OnboardZ() {
       tab: coach, target: "bosstake-mic", cta: `Get my score in ${COACH_NAME[coach]}`,
       onGo: () => {} },
 
-    { key: "profile", icon: <User size={18} />, title: "Set up your ProfileZ",
-      desc: "Pick every PersonaZ you play and set your ZodiacZ.",
+    { key: "profile", art: "personaz", icon: <User size={18} />, title: "Pick your PersonaZ",
+      desc: "Tap everything you do.",
       what: "Your classes. Every PersonaZ you actually play — Producer, GhostWriter, Mix Engineer, A&R Scout, Director, all of them.",
       why: "This is character creation, and multiclass is the point. Somebody hunting a mix engineer filters for that class — if you never claimed it, you do not exist to them. Each skill you add carries a start date, and that date is where your experience comes from, so claiming a class you have played for a decade is worth a decade. Claim every hat you wear.",
       how: "Open ProfileZ, tap every PersonaZ that fits, tap again to drop one. Date the skills under each one — that is what turns a class into years of experience. Premium can swap the artwork; the class itself is free either way.",
       done: (me?.personas?.length || 0) > 0,
       tab: "profilez", target: "personas", cta: "Open the PersonaZ picker" },
 
-    { key: "skills", icon: <Star size={18} />, title: "Add your skills, persona by persona", skills: true,
+    { key: "type", art: "personalitiez", icon: <Star size={18} />, title: "Find your PersonalitieZ",
+      desc: "Four taps, and you get your badge.",
+      what: "Four letters that say how you like to work. Not a score, and no side is better.",
+      why: "People can find you by it, and it points you to apps that fit how you work.",
+      how: "Tap one side of each of the four questions. Not sure? Take the short test instead.",
+      done: /^[A-Z]{4}$/.test(pers),
+      tab: "profilez", target: "personalitiez", cta: "Play" },
+
+    { key: "skills", art: "skillz", icon: <Star size={18} />, title: "Add your SkillZ", skills: true,
       desc: "Under each PersonaZ you picked, add the skills you have actually learned.",
       what: "The skills you have learned, filed under the persona they belong to — Pro Tools under Mix Engineer, Rapping under Independent Artist — each with the date you learned it.",
       why: "Skills and experience are what Music ConnectZ is built around. Only skills on your profile can be listed on your work, so this is what fills \"Skills used on this\" when you post. Each skill is rated by the posts that used it, with the work linked beside the rating, and its experience is the time since the date you learned it. A best guess at the date is fine.",
@@ -193,13 +216,13 @@ export default function OnboardZ() {
       done: skillsStepDone(me?.personas),
       tab: "personaz", target: "personaz-skills", cta: "Open PersonaZ" },
 
-    { key: "birthday", icon: <Cake size={18} />, title: "Add your birthday", bday: true,
-      desc: "Sets your ZodiacZ and keeps ads age-appropriate. You must be 13+ to use Music ConnectZ.",
+    { key: "birthday", art: "zodiacz", icon: <Cake size={18} />, title: "Get your ZodiacZ", bday: true,
+      desc: "Pick your birthday and your sign shows up. It also keeps ads age-appropriate. You must be 13+ to use Music ConnectZ.",
       what: "Your date of birth, entered once.",
       why: "Your origin, and two real jobs. It sets your ZodiacZ, which is a live filter on SocialiZeZ — people genuinely search by sign. And it keeps AdZ honest: 13+ to be here at all, 18+ before any ad gets personalized. Only the sign is public. The date itself stays yours.",
       how: "Pick the date below and hit Save. Your ZodiacZ shows up the second it lands.",
       done: !!me?.birthday,
-      tab: "onboardz", target: "birthday", cta: "Jump to the date picker" },
+      tab: "profilez", target: "birthday", cta: "Open your birthday" },
 
     { key: "heritage", icon: <IconImg icon="nationalitiez.png" alt="" className="h-5 w-5 rounded" />,
       title: "Add your NationalitieZ",
@@ -210,7 +233,7 @@ export default function OnboardZ() {
       done: (me?.nationalities?.length || 0) > 0,
       tab: "profilez", target: "nationalities", cta: "Open NationalitieZ" },
 
-    { key: "post", icon: <Send size={18} />, title: "Drop your first PostZ",
+    { key: "post", art: "postz", icon: <Send size={18} />, title: "Drop your first PostZ",
       desc: "Share a track, bars or cover — the community rates it after 30s.",
       what: "Your first piece of work on the platform. A track, bars, cover art, a collab call — whatever you've got.",
       why: "PostZ is the front door, and your posts are what everything else hangs off. Rating opens 30 seconds after you post and comments at 60 — that delay exists so nobody can dogpile a track they have not listened to yet. You cannot score your own, which is the whole reason the number is worth anything.",
@@ -219,7 +242,7 @@ export default function OnboardZ() {
       tab: "postz", target: "composer", cta: "Open the PostZ composer",
       onGo: () => mark("post") },
 
-    { key: "rate", icon: <Star size={18} />, title: prog && prog.ratings < prog.ratings_needed ? `Rate 3 tracks (${prog.ratings} of ${prog.ratings_needed})` : "Rate 3 tracks",
+    { key: "rate", art: "ratez", icon: <Star size={18} />, title: prog && prog.ratings < prog.ratings_needed ? `Rate 3 tracks (${prog.ratings} of ${prog.ratings_needed})` : "Rate 3 tracks",
       desc: "Every rating you give earns +1 Energy.",
       what: "Score three other people's PostZ, 1 to 10.",
       why: "+1 Energy each — mana, on top of your daily Energy, and Energy is what runs the AI tools. But that is the small reason. The real one: stats only exist because other players hand them out. A feed where everybody posts and nobody scores is just noise. Rate honestly and you get rated honestly.",
@@ -237,13 +260,22 @@ export default function OnboardZ() {
       tab: "onboardz", target: "refer", cta: "Jump to your invite link" },
   ];
 
+  const toStep = () => setTimeout(() => (document.querySelector("[data-tour=start-game]") || document.querySelector("[data-tour=start-checklist]"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  const play = (key) => { setStage(key); toStep(); };
   // Every step's link opens the app the task lives in and lands on the control.
-  const go = (s) => { if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
+  const go = (s) => { if (IN_PLACE.includes(s.key)) return play(s.key); if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
 
   const complete = steps.filter((s) => s.done).length;
   // The bonus asks for what makes a member stay — a score, a post, ratings — not the profile paperwork.
   const allDone = first !== undefined && coreDone(steps);
   const next = nextStep(steps);
+  const ready = !!me && pers !== null && first !== undefined;
+  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }).slice(0, STARTERS) : [];
+  const setupDone = setup.length > 0 && setup.every((m) => m.done);
+  // The first step not done is put on screen once everything is read, and then only Next, or a tap on the list, moves it.
+  const nextKey = next?.key || "";
+  useEffect(() => { if (ready && !stage) { setStage(nextKey || "end"); if (IN_PLACE.includes(nextKey)) toStep(); } }, [ready, stage, nextKey]);
+  const playing = ready && IN_PLACE.includes(stage);
   const rest = ordered(steps).filter((s) => s !== next);
 
   // Claim the one-time completion reward the moment every step is done.
@@ -260,14 +292,23 @@ export default function OnboardZ() {
     }
   }, [allDone, me, claim]);
 
+  const nextStage = () => { playSound("level_up"); setStage(nextKey || "end"); toStep(); };
+
   const card = (s, lead = false) => (
 
           <div key={s.key} className={`re-card ${s.done ? "opacity-70" : ""} ${lead ? "!border-mcz-ember/50" : ""}`}>
             <div className="flex items-start gap-3">
-              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                s.done ? "bg-mcz-ember/20 text-mcz-ember" : "bg-white/[0.06] text-white/70"}`}>
-                {s.done ? <Check size={18} /> : s.icon}
-              </div>
+              {s.art ? (
+                <span className="relative shrink-0">
+                  <AppIcon app={s.art} className="h-16 w-16" />
+                  {s.done && <span className="absolute -right-1 -top-1 rounded-full bg-emerald-400 p-0.5 text-black"><Check size={14} strokeWidth={3} /></span>}
+                </span>
+              ) : (
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                  s.done ? "bg-mcz-ember/20 text-mcz-ember" : "bg-white/[0.06] text-white/70"}`}>
+                  {s.done ? <Check size={18} /> : s.icon}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
                   {s.title}
@@ -364,7 +405,8 @@ export default function OnboardZ() {
                 {/* The link to where the task is actually done. It stays after
                     the step is finished — a done step is still somewhere you
                     go back to — just dimmed so it reads as optional. */}
-                {s.tab && lead && !s.done ? (
+                {/* The date picker above IS the birthday step, so it needs no second button while it is the one to do. */}
+                {s.bday && !s.done ? null : s.tab && lead && !s.done ? (
                   <>
                     <button className="neon-btn-primary mt-3 !w-auto px-5" onClick={() => go(s)}>
                       {s.cta} <ArrowRight size={15} />
@@ -402,6 +444,9 @@ export default function OnboardZ() {
         </div>
       </header>
 
+      {playing ? (
+        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage} />
+      ) : ready && next && card(next, true)}
 
       {!allDone && (
         <div className="flex items-center gap-3 rounded-lg border border-emerald-300/30 bg-emerald-300/5 px-4 py-3">
@@ -429,14 +474,33 @@ export default function OnboardZ() {
         </div>
       )}
 
-      {/* The persona is the first step; once there is one, the apps for it are the answer to "what do I do here". A suggestion with its
+      {/* Asked once the five are done, not before the first of them. Free, and it is the member's tap that opens it. */}
+      {setupDone && habits?.length === 0 && (
+        <div className="neon-frame flex flex-wrap items-center gap-3 p-4" data-tour="onboardz-habit">
+          <AppIcon app="habitz" className="h-16 w-16" />
+          <p className="min-w-0 flex-1 text-sm font-bold text-white">🎉 All {STARTERS} done! Want a daily reminder to keep going?</p>
+          <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => setHabitOpen(true)}>Set it →</button>
+        </div>
+      )}
+      {habitOpen && <HabitOnboarding appKey={coach} onComplete={() => { setHabitOpen(false); api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {}); }} />}
+
+      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }}
+        onPick={(m) => (m.inOnboard ? play(m.key) : openMove(m))} />}
+
+      {/* Once there is a persona, the apps for it are the answer to "what do I do here". A suggestion with its
           reason — nothing opens or costs anything until it is tapped. */}
       {(me?.personas?.length || 0) > 0 && (
         <div className="re-card space-y-1.5" data-tour="onboardz-apps-for-you">
           <p className="text-sm font-bold text-white">Apps to start with, for what you play</p>
           <p className="text-[11px] text-white/55">Chosen from the PersonaZ you picked. Free to open; every price is beside its button before you press it.</p>
           <ul className="space-y-1">
-            {appsFor((me.personas || []).map((p) => (typeof p === "string" ? p : p?.name))).map((a) => (
+            {/* A member whose PersonalitieZ ends in J is a planner: Lilith leads the list. */}
+            {nextForLastLetter(pers)?.letter === "J" && (
+              <li className="flex flex-wrap items-center gap-2 text-[12px]">
+                <AppLink tab="lilith" /><span className="text-white/70">{nextForLastLetter(pers).why}</span>
+              </li>
+            )}
+            {appsFor((me.personas || []).map((p) => (typeof p === "string" ? p : p?.name)), 5, pers).map((a) => (
               <li key={a.tab} className="flex flex-wrap items-center gap-2 text-[12px]">
                 <AppLink tab={a.tab} />
                 <span className="text-white/70">{a.why}</span>
@@ -445,7 +509,6 @@ export default function OnboardZ() {
           </ul>
         </div>
       )}
-      {next && card(next, true)}
       {rest.length > 0 && (
         <button type="button" className="text-xs font-semibold text-white/60 hover:text-white" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
           {showAll ? "Hide the other steps" : `See all steps (${complete}/${steps.length} done)`}

@@ -1,6 +1,6 @@
 import { useFreshPage } from "../freshPage.js";
 import { useEffect, useState } from "react";
-import { clearLanding } from "../landing.js";
+import { clearLanding, peekLanding } from "../landing.js";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AtSign, Download, Gift, Loader2, Phone, Sparkles, User } from "lucide-react";
 import PasswordField from "./PasswordField.jsx";
@@ -9,7 +9,6 @@ import OAuthButtons from "./OAuthButtons.jsx";
 import { clearTrialToken, storedTrialApp, storedTrialToken } from "../trialToken.js";
 import { clearQuizResult, storedQuizResult } from "../quizResult.js";
 import { clearTrialSplit, storedTrialSplit } from "../trialSplit.js";
-import HabitOnboarding from "../components/HabitOnboarding.jsx";
 
 // The BodieZ-only build (standalone/bodiez, `npm run build:bodiez`) sets this at
 // build time. It shares this screen with the main site and is not the music
@@ -56,7 +55,6 @@ export default function Register() {
   const [form, setForm] = useState({ username: "", email: "", phone: "", password: "", birthday: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showHabitOnboarding, setShowHabitOnboarding] = useState(false);
   // Every tier number this screen states, from the server.
   //
   // It had "3 scored takes/day", "5 scored takes/day", "2x faster Energy" and
@@ -134,12 +132,7 @@ export default function Register() {
       clearQuizResult();
       clearTrialSplit();
       track("register_success");
-      // Show habit onboarding before going home — new users hook into daily returns.
-      // Not in the BodieZ-only build: that onboarding is a music habit (appKey
-      // "singz"), and somebody who just signed up to log a workout would be asked
-      // how often they practise singing before they have seen the app they came for.
-      if (STANDALONE) navigate("/");
-      else setShowHabitOnboarding(true);
+      goIn();
     } catch (err) {
       setError(err.message);
       // After the message is set, so a measurement can never be the reason the
@@ -154,12 +147,12 @@ export default function Register() {
   // Somebody who joined to keep a scored take lands on that coach, where it is now the
   // first row of their history — not on the home page, where nothing says it was kept.
   // (BodieZ's claim is a routine, not a coach take, so it keeps the home page.)
-  function completeOnboarding() {
-    setShowHabitOnboarding(false);
-    if (trialApp && trialApp !== "bodiez") {
+  // Everybody else starts on OnboardZ, unless a link they followed said where it was going (RootRoute reads that).
+  function goIn() {
+    if (!STANDALONE && trialApp && trialApp !== "bodiez") {
       clearLanding();     // going to the coach directly; a slot left set would redirect "/" later
       navigate(`/${trialApp.endsWith("z") ? trialApp.slice(0, -1) : trialApp}?claimed=1`);
-    } else navigate("/");
+    } else navigate(STANDALONE || trialApp || peekLanding() ? "/" : "/onboard");
   }
 
   return (
@@ -320,7 +313,6 @@ export default function Register() {
       )}
     </AuthShell>
 
-    {showHabitOnboarding && <HabitOnboarding appKey={trialApp && trialApp !== "bodiez" ? trialApp : "singz"} onComplete={completeOnboarding} />}
     </>
   );
 }

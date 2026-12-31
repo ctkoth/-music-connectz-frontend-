@@ -148,14 +148,14 @@ function DockButton({ app, active, badge, onClick, small }) {
   );
 }
 
-// Phones get four labelled tabs instead of the pinned-app strip (the strip stays from 640px up).
+// Phones get four picture tabs instead of the pinned-app strip (the strip stays from 640px up).
 // Home again, while already on Home, opens the all-apps drawer, so the search is still one tap away.
 const PHONE_TABS = [
-  { key: "toolz", label: "Home", Icon: Home },
-  { key: "discover", label: "Explore", Icon: Compass },
+  { key: "toolz", label: "Home", icon: "homez.png", Icon: Home },
+  { key: "discover", label: "Explore", icon: "discover.png", Icon: Compass },
   // The Play app has none of the four apps Connect opens, so messages take its place there.
-  inPlay() ? { key: "messagez", label: "Messages", Icon: MessageCircle } : { key: "connect", label: "Connect", Icon: AudioLines },
-  { key: "profilez", label: "Profile", Icon: User },
+  inPlay() ? { key: "messagez", label: "Messages", icon: "messagez.png", Icon: MessageCircle } : { key: "connect", label: "Connect", icon: "connect.png", Icon: AudioLines },
+  { key: "profilez", label: "Profile", icon: "profilez.png", Icon: User },
 ];
 
 export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen, onTogglePin, onToggleHide, onSplit, onMini, minis = [] }) {
@@ -525,26 +525,24 @@ export default function Dock({ apps, usage, pins, hidden, tier, current, onOpen,
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {appsRow(true)}
         </div>
-        <button onClick={() => setDrawer(true)} aria-label="Pin apps to this dock"
+        <button onClick={() => setDrawer(true)} aria-label="PickConnectZ: pick apps for this dock"
                 title={`Pin apps here — ${slots.pinSpots === Infinity ? "unlimited" : `${pinnedApps.length} of ${slots.pinSpots}`}, free to change`}
-                className="shrink-0 rounded-xl p-2 text-white/60 hover:bg-white/10 hover:text-white">
-          <Plus size={16} />
+                className="relative shrink-0 rounded-xl p-1 text-white hover:bg-white/10">
+          <IconImg icon="pickconz.png" link={false} alt="" className="h-11 w-11 rounded-xl object-cover" />
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 rounded-full bg-mcz-cyan p-0.5 text-black"><Plus size={11} strokeWidth={3} /></span>
         </button>
       </div>
 
       <nav aria-label="Main" className="neon-frame flex items-stretch justify-around bg-mcz-bg/95 backdrop-blur sm:hidden"
            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        {PHONE_TABS.map(({ key, label, Icon }) => {
+        {PHONE_TABS.map(({ key, label, icon, Icon }) => {
           const on = current === key || (key === "connect" && ["social", "collabz", "battlez", "venuez"].includes(current));
           return (
-            <button key={key} aria-current={on ? "page" : undefined}
+            <button key={key} type="button" aria-label={label} aria-current={on ? "page" : undefined}
               onClick={() => (key === "toolz" && on && window.location.pathname === "/" ? setDrawer((v) => !v) : onOpen(key))}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${on ? "text-mcz-cyan" : "text-white/55"}`}>
-              {/* Connect wears its own art; the ring shows it is the one you are on, since a picture takes no text colour. */}
-              {key === "connect"
-                ? <IconImg icon="connect.png" alt="" className={`h-[22px] w-[22px] rounded ${on ? "ring-1 ring-mcz-cyan" : "opacity-70"}`} />
-                : <Icon size={22} />}
-              <span>{label}</span>
+              className={`flex flex-1 items-center justify-center py-1.5 ${on ? "text-mcz-cyan" : "text-white/55"}`}>
+              {/* Each picture spells its own name, so no word under it. The ring shows the one you are on. */}
+              <IconImg icon={icon} link={false} alt="" className={`h-12 w-12 rounded-xl object-cover ${on ? "ring-2 ring-mcz-cyan" : ""}`} fallback={<Icon size={24} />} />
             </button>
           );
         })}

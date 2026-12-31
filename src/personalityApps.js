@@ -13,6 +13,14 @@ const BY_LETTER = {
 };
 export const PERSONALITY_TABS = [...new Set(Object.values(BY_LETTER).flat().map((x) => x[0]))];
 
+// Lilith is a planner, so she is offered to a declared J and never to a declared P (Corey, Dec 31 2026). P can still open her.
+export const lastLetter = (code) => { const c = String(code || "").toUpperCase()[3]; return c === "J" || c === "P" ? c : ""; };
+/** The one next move a declared last letter points to: Lilith for J, a freestyle for P. Null when it isn't said. */
+export function nextForLastLetter(code) {
+  const l = lastLetter(code);
+  return l ? { tab: BY_LETTER[l][0][0], why: BY_LETTER[l][0][1], letter: l } : null;
+}
+
 export function personalityApps(code, max = 8) {
   const letters = String(code || "").toUpperCase().slice(0, 4).split("").filter((c) => BY_LETTER[c]);
   const out = []; const seen = new Set();
@@ -23,5 +31,7 @@ export function personalityApps(code, max = 8) {
       if (tab && !seen.has(tab) && out.length < max) { seen.add(tab); out.push({ tab, why, letter: c }); }
     }
   }
+  const i = out.findIndex((x) => x.tab === "lilith");
+  if (i > 0) out.unshift(...out.splice(i, 1));
   return out;
 }

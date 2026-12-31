@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { playSound } from "../sound.js";
 import { Loader2, Save, Zap, Gift, Copy, Check, Users, Trash2, ShieldCheck, Loader, Lock, MessageSquare, Palette, X, Heart, Search, Upload, Image as ImageIcon, Eye, Mail } from "lucide-react";
 import { api, tokenStore } from "../api.js";
+import { CN_ZODIAC_EMOJI, ZODIAC_EMOJI } from "../zodiacEmoji.js";
+import StartChecklist from "../components/StartChecklist.jsx";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import ReligionZ from "../ReligionZ.jsx";
 import PoliticZ from "../PoliticZ.jsx";
@@ -170,8 +172,6 @@ const ZODIAC_RANGES = {
   Aquarius: "January 20 – February 18", Pisces: "February 19 – March 20",
 };
 
-const ZODIAC_EMOJI = { Aries:"♈",Taurus:"♉",Gemini:"♊",Cancer:"♋",Leo:"♌",Virgo:"♍",
-  Libra:"♎",Scorpio:"♏",Sagittarius:"♐",Capricorn:"♑",Aquarius:"♒",Pisces:"♓" };
 
 // The OTHER zodiac. Unicode, like the western one above — the live app has
 // never used artwork for a sign, so an animal needs no icon file to ship and
@@ -181,8 +181,6 @@ const ZODIAC_EMOJI = { Aries:"♈",Taurus:"♉",Gemini:"♊",Cancer:"♋",Leo:"�
 // at lunar new year rather than on 1 January and the boundary needs a table. A
 // client computing `year % 12` would disagree with the profile for about seven
 // weeks of every year.
-const CN_ZODIAC_EMOJI = { Rat:"🐀",Ox:"🐂",Tiger:"🐅",Rabbit:"🐇",Dragon:"🐉",Snake:"🐍",
-  Horse:"🐎",Goat:"🐐",Monkey:"🐒",Rooster:"🐓",Dog:"🐕",Pig:"🐖" };
 
 // Premium ICONS (cosmetic art), independent of whether the PersonaZ is premium.
 // Only the manga-styled alternate art is premium. Every PersonaZ in the grid —
@@ -846,6 +844,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
 
   return (
     <div className="space-y-6">
+      <StartChecklist refresh={`${saved}${personalitySaved}`} />
       <CreatorProfile username={me?.username} worn={worn} visibility={me?.visibility} audiences={audiences} />
 
       <header className="flex items-center gap-4">
@@ -1177,7 +1176,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           would be the fourth copy of a profile filter within a year. */}
       {pf && <ProfileFieldsEditor value={pf} onChange={setPf} />}
 
-      <PersonalitieZ value={personality} onChange={pickPersonality} status={personalitySaved} />
+      <PersonalitieZ mine value={personality} onChange={pickPersonality} status={personalitySaved} />
 
       {/* ReligionZ — one declared branch out of fifty, grouped into
           families (Christianity → Catholic, Lutheran, ...; Islam → Sunni,

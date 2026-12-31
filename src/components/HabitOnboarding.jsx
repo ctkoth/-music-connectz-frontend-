@@ -8,13 +8,13 @@ import ScheduleEditor from "./ScheduleEditor.jsx";
 import { scheduleBody } from "../habitSchedule.js";
 
 /**
- * Quick onboarding modal to get new users to set a daily habit.
- * Shows after registration, lets them create their first vocal/rap practice habit.
+ * Quick modal to set a first daily habit. OnboardZ offers it once the five setup steps are done; it used to open by itself
+ * right after registration, ahead of all of them.
  * Emphasizes the ⚡ and XP they earn daily by returning.
  */
 export default function HabitOnboarding({ appKey = "singz", onComplete }) {
   const [step, setStep] = useState("intro"); // intro → confirm → done → preferences
-  const [habitTitle, setHabitTitle] = useState("Daily vocal practice");
+  const [habitTitle, setHabitTitle] = useState("Daily practice");
   const [frequency, setFrequency] = useState("daily");
   // Starting plan: 7am, 3pm and 11pm every day. Changed freely in the form and later in the notifications panel.
   const [schedule, setSchedule] = useState({ weekdays: [], times: [7, 15, 23] });
@@ -43,7 +43,7 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
     setCreating(true);
     try {
       const body = {
-        title: habitTitle.trim() || "Daily vocal practice",
+        title: habitTitle.trim() || "Daily practice",
         app_key: appKey,
         frequency,
         repeat: frequency,
@@ -104,7 +104,7 @@ export default function HabitOnboarding({ appKey = "singz", onComplete }) {
               value={habitTitle}
               onChange={(e) => setHabitTitle(e.target.value)}
               className="neon-input w-full text-sm"
-              placeholder="e.g., Daily vocal warmup"
+              placeholder="e.g. Practice 10 minutes"
             />
           </div>
 

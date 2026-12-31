@@ -1,9 +1,9 @@
-// The first session's order, as pure decisions (runs in node). NOTIFICATIONS first (so everything after can reach them), then the PERSONA first (a foundation, and what the apps
-// suggested to a beginner are chosen from), then a score, then the actions that make a member stay (a post, ratings), then the other profile fields, asked once the member has a reason to fill them.
+// The first session's order, as pure decisions (runs in node). Corey, Dec 31 2026: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ, in that
+// order. Notifications come once there is a post to hear back about, then the first score and the ratings. nextMove.js walks the same path.
 import { FOCUS_COACHES } from "./focus.js";
 
 export const CORE = ["score", "post", "rate"];          // what the completion bonus asks for
-export const ORDER = ["notify", "profile", "post", "score", "rate", "skills", "birthday", "heritage", "refer"];
+export const ORDER = ["birthday", "profile", "type", "skills", "post", "notify", "score", "rate", "heritage", "refer"];
 
 /** Steps in ORDER; unknown keys keep their place at the end. */
 export const ordered = (steps) => [...steps].sort((a, b) => (ORDER.indexOf(a.key) + 99) % 99 - (ORDER.indexOf(b.key) + 99) % 99);

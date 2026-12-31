@@ -6,7 +6,7 @@ art. 123 distinct supplied files: **101 live** (committed, now the default),
 **2 duplicates**, 3 already used as backup art. The lists below also
 show committed dotted files the tree picked up from public/icons.
 
-## Live — custom art is the default now (159)
+## Live — custom art is the default now (185)
 | File | Registry key | Note |
 |---|---|---|
 | `battlez.1v1.png` | `battlez.1v1.png` | replaces the generated glyph /icons/battlez.1v1-neon.svg |
@@ -137,6 +137,10 @@ show committed dotted files the tree picked up from public/icons.
 | `bodiez.sessionz.jpg` | `bodiez_sessionz.png` |  |
 | `bodiez.stepz.jpg` | `bodiez_stepz.png` |  |
 | `bodiez.today.jpg` | `bodiez_today.png` |  |
+| `cleanconnectz.duplicatez.jpg` | `cleanconnectz_duplicatez.png` |  |
+| `cleanconnectz.folder.jpg` | `cleanconnectz_folder.png` |  |
+| `cleanconnectz.percent.jpg` | `cleanconnectz_percent.png` |  |
+| `cleanconnectz.size.jpg` | `cleanconnectz_size.png` |  |
 | `designz.animez.jpg` | `animez.png` |  |
 | `designz.characterz.jpg` | `characterz.png` |  |
 | `designz.mangaz.jpg` | `mangaz.png` |  |
@@ -144,6 +148,8 @@ show committed dotted files the tree picked up from public/icons.
 | `directz.moviez.jpg` | `moviez.png` |  |
 | `directz.reelz.jpg` | `reelz.png` |  |
 | `directz.voicezstylez.jpg` | `voicezstylez.png` |  |
+| `habitz.mistakez.jpg` | `mistakez.png` |  |
+| `habitz.pathz.jpg` | `pathz.png` |  |
 | `intelligence.ratez.jpg` | `ratez.png` |  |
 | `intelligencez.animeconnectz.jpg` | `animeconnectz.png` |  |
 | `lilith.anytime.png` | `lilith_anytime.png` |  |
@@ -151,6 +157,9 @@ show committed dotted files the tree picked up from public/icons.
 | `lilith.inbox.jpg` | `lilith_inbox.png` | replaces the generated glyph /icons/lilith_inbox-neon.svg |
 | `lilith.rewardz.jpg` | `lilith_rewardz.png` |  |
 | `mimez.questz.jpg` | `questz.png` |  |
+| `occ.editor.jpg` | `editor.png` |  |
+| `occ.search.jpg` | `search.png` |  |
+| `occ.welcome.jpg` | `welcome.png` |  |
 | `personaz.dancerz.jpg` | `personaz_dancer.png` |  |
 | `personaz.deejay.jpg` | `personaz_deejay.png` |  |
 | `personaz.designer.jpg` | `personaz_designer.png` |  |
@@ -160,6 +169,23 @@ show committed dotted files the tree picked up from public/icons.
 | `profilez.voicez.jpg` | `voicez.png` |  |
 | `profilez.zodiacz.jpg` | `zodiacz.png` |  |
 | `rapz.stylez.jpg` | `stylez.png` |  |
+| `sentencez.bio.jpg` | `sentencez_bio.png` |  |
+| `sentencez.caption.jpg` | `sentencez_caption.png` |  |
+| `sentencez.contract.jpg` | `sentencez_contract.png` |  |
+| `sentencez.depth.jpg` | `sentencez_depth.png` |  |
+| `sentencez.essay.jpg` | `sentencez_essay.png` |  |
+| `sentencez.freshangles.jpg` | `sentencez_freshangles.png` |  |
+| `sentencez.hooks.jpg` | `sentencez_hooks.png` |  |
+| `sentencez.imagery.jpg` | `sentencez_imagery.png` |  |
+| `sentencez.lyrics.jpg` | `sentencez_lyrics.png` |  |
+| `sentencez.poem.jpg` | `sentencez_poem.png` |  |
+| `sentencez.post.jpg` | `sentencez_post.png` |  |
+| `sentencez.punchlines.jpg` | `sentencez_punchlines.png` |  |
+| `sentencez.resume.jpg` | `sentencez_resume.png` |  |
+| `sentencez.revise.jpg` | `sentencez_revise.png` |  |
+| `sentencez.rhymes.jpg` | `sentencez_rhymes.png` |  |
+| `sentencez.royalties.jpg` | `sentencez_royalties.png` |  |
+| `sentencez.storybeats.jpg` | `sentencez_storybeats.png` |  |
 | `singz.bosssongz.jpg` | `bosssongz.png` |  |
 | `singz.progress.jpg` | `progress.png` |  |
 | `singz.streakz.jpg` | `streakz.png` |  |
@@ -295,5 +321,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `specz.png` → /icons/specz-neon.svg
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 105 of 261 (most are the
+Registry keys with no supplied file: 108 of 290 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).

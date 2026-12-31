@@ -213,7 +213,7 @@ export default function PersonaZ() {
                   <p className="text-sm font-semibold text-mcz-gold">● {yours.find((c) => c.row[0] === key).card.todo}</p>
                 )}
                 {mode === "mine" && (mine ? (
-                  <SkillBoard personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
+                  <SkillBoard others={sel} personaKey={key} label={label} skills={mine.skills} genres={mine.genres}
                     onAdd={(sk) => toggleSkill(key, sk)} onRemove={(sk) => toggleSkill(key, sk)}
                     onDate={(sk, d, prec) => setStart(key, sk, d, prec)} onPrice={(sk, v) => setPrice(key, sk, v)}
                     onGenres={(sk, g) => setGenres(key, sk, g)} onPersonaGenres={(g) => setPersonaGenres(key, g)}

@@ -92,10 +92,10 @@ export const ABOUT = {
     next: ["collabz", "profilez"],
   },
   onboardz: {
-    does: "A short guided start: get your first score from a coach, then post it and rate other members' work.",
-    gets: "A first score, a first post, and the habit that makes the rest of the app useful.",
+    does: "A short guided start, in order: your ZodiacZ, your PersonaZ, your PersonalitieZ, your SkillZ, then your first post.",
+    gets: "A finished profile, a first post, and the habit that makes the rest of the app useful.",
     cost: "Free.",
-    next: ["singz", "postz", "profilez"],
+    next: ["profilez", "postz", "singz"],
   },
 
   // ---- Work with other people
