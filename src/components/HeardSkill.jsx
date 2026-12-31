@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { PERSONA_SKILLS, findSkill, skillsFor, splitLabel } from "../personaSkills.js";
+import { personaList } from "../personaShape.js";
 import { skillArt } from "../skillArt.js";
 import { STYLE_INFO } from "../styleInfo.js";
 import { playSound } from "../sound.js";
@@ -16,7 +17,7 @@ export default function HeardSkill({ skill, mine = false }) {
   useEffect(() => {
     if (!mine || !key) return undefined;
     let on = true;
-    api("/api/auth/me/").then((d) => { if (on) setMe(d?.personas || []); }).catch(() => {});
+    api("/api/auth/me/").then((d) => { if (on) setMe(personaList(d?.personas)); }).catch(() => {});
     return () => { on = false; };
   }, [mine, key]);
   if (!key || !skill.label) return null;
@@ -28,7 +29,7 @@ export default function HeardSkill({ skill, mine = false }) {
   async function add() {
     setState("busy");
     try {
-      const fresh = (await api("/api/auth/me/")).personas || [];   // read again, so a change made elsewhere is not written over
+      const fresh = personaList((await api("/api/auth/me/")).personas);   // read again, so a change made elsewhere is not written over
       const at = fresh.findIndex((p) => p?.key === held[0].key);
       if (at < 0) throw new Error("That PersonaZ is no longer on your profile.");
       if (!findSkill(held[0].key, fresh[at].skills, key)) {

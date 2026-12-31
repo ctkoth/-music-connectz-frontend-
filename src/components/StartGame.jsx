@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import PersonalitieZ from "../PersonalitieZ.jsx";
 import { PERSONAS } from "../personaVoice.js";
 import { roster } from "../personaRoster.js";
+import { personaList } from "../personaShape.js";
 import { mergeSkills, periodsOf } from "../personaSkills.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
 import { goToSpot } from "../goto.js";
@@ -26,8 +27,7 @@ const HEAD = {
   skills: ["skillz", "Add your SkillZ", "Tap what you've learned."],
   post: ["postz", "Drop your first PostZ", "Say what you're working on. It's free, and everybody can see it."],
 };
-const asList = (personas) => (personas || []).map((x) => (typeof x === "string" ? { key: x, name: x, skills: [] }
-  : { ...x, key: x.key || x.name, skills: mergeSkills(x.key || x.name, x.skills) }));
+const asList = (personas) => personaList(personas).map((x) => ({ ...x, skills: mergeSkills(x.key, x.skills) }));
 
 // One step at a time, the result on screen at once, then one Next button. A step already done never jumps ahead by itself:
 // somebody picking a second PersonaZ would have the screen pulled away. `step` and `onNext` belong to OnboardZ.

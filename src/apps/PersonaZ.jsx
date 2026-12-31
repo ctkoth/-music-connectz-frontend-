@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { personaList } from "../personaShape.js";
 import { Loader2, Sparkles, UserRound, Users } from "lucide-react";
 import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
@@ -61,8 +62,7 @@ export default function PersonaZ() {
   }), []);
 
   useEffect(() => {
-    api("/api/auth/me/").then((d) => setSel((d.personas || []).map((x) => (typeof x === "string"
-      ? { key: x, name: x, skills: [] } : { ...x, key: x.key || x.name, skills: mergeSkills(x.key || x.name, x.skills) })))).catch((e) => setMsg(e.message));
+    api("/api/auth/me/").then((d) => setSel(personaList(d.personas).map((x) => ({ ...x, skills: mergeSkills(x.key, x.skills) })))).catch((e) => setMsg(e.message));
   }, []);
 
   useEffect(() => {

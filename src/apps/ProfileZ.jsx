@@ -1,4 +1,5 @@
 import { setMyAvatar } from "../myAvatar.js";
+import { personaList } from "../personaShape.js";
 import TwoFactorCard from "../components/TwoFactorCard.jsx";
 import LoadGate from "../components/LoadGate.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -739,12 +740,11 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
   useEffect(() => {
     api("/api/auth/me/").then((d) => {
       setMe(d); setBirthday(d.birthday || "");
-      // Server may hold the old string form or the dict form — normalize once.
-      setSel((d.personas || []).map((x) =>
-        typeof x === "string" ? { key: x, name: x, skills: [] }
-                              : { key: x.key || x.name, name: x.name || x.key, skills: x.skills || [],
+      // The server may hold an old or damaged form; personaShape.js reads every one of them.
+      setSel(personaList(d.personas).map((x) => (
+                                { key: x.key, name: x.name, skills: x.skills,
                                   genres: x.genres || [], bio: x.bio || "", interests: x.interests || [], pet_peeves: x.pet_peeves || [],
-                                  declared_brands: x.declared_brands || [], declared_strengths: x.declared_strengths || [] }));
+                                  declared_brands: x.declared_brands || [], declared_strengths: x.declared_strengths || [] })));
       if (Array.isArray(d.nationalities) && d.nationalities.length) setNats(d.nationalities);
     }).catch((e) => setLoadErr(e.message || "Your profile didn't load."));
     api("/api/auth/referrals/").then(setRef).catch(() => {});
