@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { celebrate } from "../celebrate.js";
+import { playSound } from "../sound.js";
 import { Bell, Gift, Copy, Check, User, Star, Send, ArrowRight, PartyPopper, Cake, Info, Swords, ChevronDown, Compass } from "lucide-react";
 import { api } from "../api.js";
 import { useSay } from "../voice.js";
@@ -15,8 +16,12 @@ import { nextForLastLetter } from "../personalityApps.js";
 import AppLink from "../components/AppLink.jsx";
 import AppIcon from "../components/AppIcon.jsx";
 import StartChecklist from "../components/StartChecklist.jsx";
+import StartGame, { IN_PLACE } from "../components/StartGame.jsx";
+import HabitOnboarding from "../components/HabitOnboarding.jsx";
+import { STARTERS, moves } from "../nextMove.js";
+import { openMove } from "../openMove.js";
 import { enablePush, pushState, pushSupport } from "../push.js";
-import { handOff } from "../handoff.js";
+import { handOff, onHandoff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
 import { storedTrialApp } from "../trialToken.js";
 import { readSeeds } from "../yourApps.js";
@@ -129,7 +134,11 @@ export default function OnboardZ() {
   // they already have one. `first` is undefined until the server answers, so nothing flashes.
   const [coach, setCoach] = useState(() => firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() }));
   const [first, setFirst] = useState(undefined);
-  const [pers, setPers] = useState(""); // the declared PersonalitieZ code
+  const [pers, setPers] = useState(null); // the declared PersonalitieZ code; null until the server answers
+  const [stage, setStage] = useState("");   // the setup step on screen; it stays put until Next, even once it is done
+  const [habits, setHabits] = useState(null);
+  const [habitOpen, setHabitOpen] = useState(false);
+  useEffect(() => onHandoff("onboardz", (h) => { if (IN_PLACE.includes(h?.step)) setStage(h.step); }), []);
   const [showAll, setShowAll] = useState(false);
   // What the server counts (a post made, ratings given) — a step is done when the thing exists, not when its
   // button was tapped. Null until it answers; the old tap marks only stand in if it never does.
@@ -137,7 +146,8 @@ export default function OnboardZ() {
 
   useEffect(() => {
     api("/api/auth/me/").then((d) => { setMe(d); setBday(d?.birthday || ""); }).catch(() => setMe({}));
-    api("/api/economy/profile/").then((d) => setPers(d?.personality || "")).catch(() => {});
+    api("/api/economy/profile/").then((d) => setPers(d?.personality || "")).catch(() => setPers(""));
+    api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {});
     api("/api/auth/referrals/").then(setRef).catch(() => {});
     api("/api/auth/onboard/complete/").then((d) => { setFirst(d?.first_take || null); setProg(d?.progress || null); }).catch(() => setFirst(null));
   }, []);
@@ -250,13 +260,22 @@ export default function OnboardZ() {
       tab: "onboardz", target: "refer", cta: "Jump to your invite link" },
   ];
 
+  const toStep = () => setTimeout(() => (document.querySelector("[data-tour=start-game]") || document.querySelector("[data-tour=start-checklist]"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  const play = (key) => { setStage(key); toStep(); };
   // Every step's link opens the app the task lives in and lands on the control.
-  const go = (s) => { if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
+  const go = (s) => { if (IN_PLACE.includes(s.key)) return play(s.key); if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
 
   const complete = steps.filter((s) => s.done).length;
   // The bonus asks for what makes a member stay — a score, a post, ratings — not the profile paperwork.
   const allDone = first !== undefined && coreDone(steps);
   const next = nextStep(steps);
+  const ready = !!me && pers !== null && first !== undefined;
+  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }).slice(0, STARTERS) : [];
+  const setupDone = setup.length > 0 && setup.every((m) => m.done);
+  // The first step not done is put on screen once everything is read, and then only Next, or a tap on the list, moves it.
+  const nextKey = next?.key || "";
+  useEffect(() => { if (ready && !stage) { setStage(nextKey || "end"); if (IN_PLACE.includes(nextKey)) toStep(); } }, [ready, stage, nextKey]);
+  const playing = ready && IN_PLACE.includes(stage);
   const rest = ordered(steps).filter((s) => s !== next);
 
   // Claim the one-time completion reward the moment every step is done.
@@ -272,6 +291,8 @@ export default function OnboardZ() {
         .catch(() => {});
     }
   }, [allDone, me, claim]);
+
+  const nextStage = () => { playSound("level_up"); setStage(nextKey || "end"); toStep(); };
 
   const card = (s, lead = false) => (
 
@@ -423,6 +444,9 @@ export default function OnboardZ() {
         </div>
       </header>
 
+      {playing ? (
+        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage} />
+      ) : ready && next && card(next, true)}
 
       {!allDone && (
         <div className="flex items-center gap-3 rounded-lg border border-emerald-300/30 bg-emerald-300/5 px-4 py-3">
@@ -450,9 +474,18 @@ export default function OnboardZ() {
         </div>
       )}
 
-      {next && card(next, true)}
+      {/* Asked once the five are done, not before the first of them. Free, and it is the member's tap that opens it. */}
+      {setupDone && habits?.length === 0 && (
+        <div className="neon-frame flex flex-wrap items-center gap-3 p-4" data-tour="onboardz-habit">
+          <AppIcon app="habitz" className="h-16 w-16" />
+          <p className="min-w-0 flex-1 text-sm font-bold text-white">🎉 All {STARTERS} done! Want a daily reminder to keep going?</p>
+          <button type="button" className="neon-btn-primary !w-auto px-5" onClick={() => setHabitOpen(true)}>Set it →</button>
+        </div>
+      )}
+      {habitOpen && <HabitOnboarding appKey={coach} onComplete={() => { setHabitOpen(false); api("/api/economy/habits/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {}); }} />}
 
-      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }} />}
+      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas }}
+        onPick={(m) => (m.inOnboard ? play(m.key) : openMove(m))} />}
 
       {/* Once there is a persona, the apps for it are the answer to "what do I do here". A suggestion with its
           reason — nothing opens or costs anything until it is tapped. */}

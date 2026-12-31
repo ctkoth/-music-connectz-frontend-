@@ -37,7 +37,7 @@ export default function PersonaCard({ row: [key, label, icon, emoji], card, open
       {card?.todo && <span aria-hidden="true" className="absolute right-1 top-7 h-3 w-3 rounded-full border border-white/70 bg-mcz-ember shadow-[0_0_6px_#ff5500]" />}
       <span className="relative flex h-6 max-w-full items-center justify-center gap-1 px-1">
         {card?.top?.mark && <span aria-hidden="true" className="text-sm">{card.top.mark}</span>}
-        {card ? <Stars rating={card.rating} /> : <span className="text-[11px] font-bold text-white/85">{cta}</span>}
+        {card?.picked ? <span className="text-[11px] font-bold text-emerald-300">Picked ✓</span> : card ? <Stars rating={card.rating} /> : <span className="text-[11px] font-bold text-white/85">{cta}</span>}
       </span>
     </button>
   );

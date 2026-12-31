@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { api } from "../api.js";
-import { goToSpot } from "../goto.js";
 import { STARTERS, moves } from "../nextMove.js";
+import { openMove } from "../openMove.js";
 import { IN_SHELL } from "../standalone.js";
 import AppIcon from "./AppIcon.jsx";
 
 // The five first steps as a checklist, in order: ZodiacZ, PersonaZ, PersonalitieZ, SkillZ, PostZ. A box is ticked only by what the
 // server holds, never by a tap, and the list goes away once all five are. `state` is for a screen that already has those answers;
-// without it the list reads them itself, again whenever `refresh` changes (a save just landed).
-export default function StartChecklist({ state: given = null, refresh = "" }) {
+// `onPick` is what a tap does there. Without them the list reads them itself, again whenever `refresh` changes (a save just landed).
+export default function StartChecklist({ state: given = null, refresh = "", onPick = openMove }) {
   const [read, setRead] = useState(null);
   const own = !given;
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function StartChecklist({ state: given = null, refresh = "" }) {
       <ol className="space-y-1.5">
         {list.map((m) => (
           <li key={m.key}>
-            <button type="button" onClick={() => goToSpot(m.tab, m.target)} aria-label={`${m.title}${m.done ? ", done" : ""}`}
+            <button type="button" onClick={() => onPick(m)} aria-label={`${m.title}${m.done ? ", done" : ""}`}
               className={`flex w-full items-center gap-3 rounded-2xl border p-1.5 pr-3 text-left transition active:scale-[0.98] ${
                 m === next ? "border-mcz-cyan bg-mcz-cyan/10 shadow-neon" : "border-white/10 bg-white/[0.03] hover:border-white/30"}`}>
               <span aria-hidden="true" className={`ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 ${

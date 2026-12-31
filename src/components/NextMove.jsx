@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { goToSpot } from "../goto.js";
+import { openMove } from "../openMove.js";
 import { doneMap, justDone, nextMove, startersDone } from "../nextMove.js";
 import { SPINAZ } from "../resources.js";
 import AppIcon from "./AppIcon.jsx";
@@ -33,7 +33,7 @@ function Path({ all, current }) {
     <ol className="flex flex-wrap justify-center gap-2" aria-label="Your moves">
       {all.map((m) => (
         <li key={m.key} className="relative">
-          <button type="button" onClick={() => goToSpot(m.tab, m.target)} title={m.title} aria-label={`${m.title}${m.done ? ", done" : ""}`}
+          <button type="button" onClick={() => openMove(m)} title={m.title} aria-label={`${m.title}${m.done ? ", done" : ""}`}
             className={`block rounded-2xl border-2 p-0.5 transition active:scale-90 ${m.done ? "border-emerald-400" : m.key === current ? "border-mcz-cyan shadow-neon motion-safe:animate-pulse" : "border-white/10 opacity-40 grayscale"}`}>
             <AppIcon app={m.app} className="h-10 w-10" />
           </button>
@@ -68,9 +68,9 @@ export default function NextMove({ compact = false, tab = "", who = "" }) {
     <p role="status" className="text-sm font-bold text-emerald-300" style={{ animation: "mczpop .5s ease-out" }}>🎉 Done: {won.map((m) => m.title).join(", ")}</p>
   );
   if (compact) {
-    // Already there: a button to where you are is noise.
-    const bar = move.tab !== tab && (
-      <button type="button" data-tour="next-move-bar" onClick={() => goToSpot(move.tab, move.target)}
+    // Already there, or on ProfileZ where the checklist says the same: a second button is noise.
+    const bar = move.tab !== tab && !(move.inOnboard && tab === "profilez") && (
+      <button type="button" data-tour="next-move-bar" onClick={() => openMove(move)}
         className="flex min-h-[3rem] w-full items-center gap-2.5 rounded-2xl border border-mcz-cyan/40 bg-mcz-cyan/[0.08] py-1.5 pl-1.5 pr-3 text-left text-sm font-semibold text-white active:scale-[0.98]">
         <AppIcon app={move.app} className="h-9 w-9" />
         <span className="min-w-0 flex-1">
@@ -93,7 +93,7 @@ export default function NextMove({ compact = false, tab = "", who = "" }) {
       <Path all={all} current={move.key} />
       <p className="text-xl font-extrabold text-white">{move.title} {pays}</p>
       <p className="text-sm text-white/70">{move.line}</p>
-      <button type="button" className="re-btn re-btn-cyan min-h-[3rem] w-full text-base font-bold active:scale-95" onClick={() => goToSpot(move.tab, move.target)}>
+      <button type="button" className="re-btn re-btn-cyan min-h-[3rem] w-full text-base font-bold active:scale-95" onClick={() => openMove(move)}>
         {move.cta} →
       </button>
     </section>

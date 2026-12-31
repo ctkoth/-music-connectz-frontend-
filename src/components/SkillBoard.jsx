@@ -7,6 +7,7 @@ import { genreTitle } from "../personaGenres.js";
 import { PERSONA_SKILLS, findSkill, parseYear, periodsOf, skillDurationShown, skillLabel, splitLabel, suggestedRateUnit, yearOnlyStart } from "../personaSkills.js";
 import { groupArt, groupOfSkill } from "../skillGroupArt.js";
 import { skillArt } from "../skillArt.js";
+import { skillIdeas } from "../skillIdeas.js";
 import { playSound } from "../sound.js";
 
 // One persona's skills as a board you play with: tap a tile to add it, tap it again to tune it.
@@ -122,7 +123,8 @@ function Tuner({ proof, s, personaKey, onDate, onPrice, onGenres, onRemove, onCl
   );
 }
 
-export default function SkillBoard({ personaKey, label, skills, genres, onAdd, onRemove, onDate, onPrice, onGenres, onPersonaGenres, proof = {}, dirty, busy, msg, onSave }) {
+// `quick` is OnboardZ's version: the tiles alone, a tap adds and a second tap takes away. Dates and prices wait for PersonaZ.
+export default function SkillBoard({ personaKey, label, skills, genres, onAdd, onRemove, onDate, onPrice, onGenres, onPersonaGenres, proof = {}, dirty, busy, msg, onSave, quick = false, others = [] }) {
   const tree = PERSONA_SKILLS[personaKey] || {};
   const cats = Object.keys(tree);
   const [cat, setCat] = useState(cats[0]);
@@ -130,6 +132,7 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
   const [fresh, setFresh] = useState(null);
   const stage = useRef(null);
   const row = useRef(null);
+  const ideas = skillIdeas(personaKey, skills, others);
   const tuned = skills.find((s) => s.name === tuning);
 
   // The newest pick slides into view on the stage.
@@ -142,7 +145,7 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
   const tap = (k) => {
     buzz();
     const had = findSkill(personaKey, skills, k);
-    if (had) return tune(had.name);
+    if (had) return quick ? onRemove(had.name) : tune(had.name);
     playSound("saved");
     setFresh(k); setTuning(null);
     onAdd(k);
@@ -150,7 +153,7 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
 
   return (
     <div className="space-y-3">
-      <div ref={stage} className="scroll-mt-40 space-y-3">
+      {!quick && <div ref={stage} className="scroll-mt-40 space-y-3">
         <p className="text-xs text-white/70"><b className="text-white">Tap</b> what you do. <b className="text-white">Tap it again</b> for ⏳ start year, 🎧 work, 💵 price and 🎵 {genreTitle(personaKey).toLowerCase()}.</p>
         <div ref={row} className="flex h-[92px] items-center gap-2 overflow-x-auto rounded-2xl border border-mcz-cyan/30 bg-gradient-to-r from-mcz-cyan/10 via-black/40 to-mcz-gold/10 p-2" aria-label={`Your ${label} skills`} role="group">
           {!skills.length && <p className="w-full text-center text-sm text-white/55">✨ Your skills light up here</p>}
@@ -183,6 +186,27 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
             )}
             <span role="status" className={`text-xs ${!msg ? "text-white/55" : /^Saved/.test(msg) ? "text-emerald-300" : "text-mcz-ember"}`}>{msg || (dirty ? "Not saved yet" : "")}</span>
           </div>
+      </div>}
+
+      {/* Its height is always reserved too: an idea arriving never moves the tile under your thumb. */}
+      <div className="min-h-[7.5rem] rounded-2xl border border-mcz-gold/30 bg-mcz-gold/[0.06] p-2" data-tour="skill-ideas">
+        <p className="mb-1.5 px-1 text-xs font-bold text-mcz-gold">✨ {!ideas ? "Suggested SkillZ" : ideas.from ? `Goes with ${ideas.from}` : "You have these already. Add them here too?"}</p>
+        {ideas ? (
+          <div className="flex gap-2 overflow-x-auto">
+            {ideas.keys.map((k) => {
+              const { name, emoji } = splitLabel(skillLabel(personaKey, k));
+              const art = skillArt(personaKey, k);
+              return (
+                <button key={k} type="button" aria-label={`Add ${name}`} onClick={() => tap(k)}
+                  className="relative flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-white/15 bg-black/40 text-center transition active:scale-95">
+                  {art ? <img src={art} alt="" className="h-full w-full object-cover" />
+                    : <><span className="text-2xl leading-none" aria-hidden>{emoji}</span><span className="px-1 text-[11px] leading-tight text-white/85">{name}</span></>}
+                  <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-mcz-gold px-1.5 text-xs font-black text-black">+</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : <p className="flex h-20 items-center justify-center px-2 text-center text-sm text-white/65">{skills.length ? "🏆 You have them all." : "Tap a skill. Ones that go with it show up here."}</p>}
       </div>
 
       <div className="flex gap-2 overflow-x-auto p-1 pb-2" role="tablist" aria-label="Skill groups">
@@ -218,10 +242,10 @@ export default function SkillBoard({ personaKey, label, skills, genres, onAdd, o
         })}
       </div>
 
-      <div className="border-t border-white/10 pt-3">
+      {!quick && <div className="border-t border-white/10 pt-3">
         <p className="mb-1.5 text-xs font-bold">🎵 {genreTitle(personaKey)} for all of {label}</p>
         <GenreMulti personaKey={personaKey} value={genres || []} label={label} onChange={onPersonaGenres} />
-      </div>
+      </div>}
     </div>
   );
 }

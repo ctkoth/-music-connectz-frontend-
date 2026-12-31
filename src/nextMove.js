@@ -1,5 +1,8 @@
 import { skillsStepDone } from "./onboardSkills.js";
 
+// Done inside OnboardZ, on the step itself (components/StartGame.jsx). openMove.js carries which one.
+const HERE = { tab: "onboardz", target: "start-game", inOnboard: true };
+
 // "Your next move": the one answer to "what do I do?". The starter moves in onboardOrder.js's order, one shown at a time, each ticked off only
 // by something the server holds. Once those are done it becomes today's quests: Lilith's own daily rewards
 // (lilith_engage.py), so every 🍥 named here is one the server really pays. Pure, so it runs under plain node.
@@ -7,10 +10,10 @@ export function moves({ progress, personality, birthday, personas, coach = "sing
   const need = progress?.ratings_needed || 3;
   const rated = progress?.ratings || 0;
   return [
-    { key: "birthday", app: "zodiacz", title: "Get your ZodiacZ", line: "Pick your birthday. Your sign shows up.", cta: "Go", tab: "profilez", target: "birthday", done: !!birthday },
-    { key: "profile", app: "personaz", title: "Pick your PersonaZ", line: "Tap everything you do.", cta: "Pick", tab: "profilez", target: "personas", done: (personas || []).length > 0 },
-    { key: "type", app: "personalitiez", title: "Find your PersonalitieZ", line: "Four taps. Unlock your badge.", cta: "Play", tab: "profilez", target: "personalitiez", done: /^[A-Z]{4}$/.test(personality || "") },
-    { key: "skills", app: "skillz", title: "Add your SkillZ", line: "Tap what you've learned.", cta: "Add", tab: "personaz", target: "personaz-skills", done: skillsStepDone(personas) },
+    { key: "birthday", app: "zodiacz", title: "Get your ZodiacZ", line: "Pick your birthday. Your sign shows up.", cta: "Go", ...HERE, done: !!birthday },
+    { key: "profile", app: "personaz", title: "Pick your PersonaZ", line: "Tap everything you do.", cta: "Pick", ...HERE, done: (personas || []).length > 0 },
+    { key: "type", app: "personalitiez", title: "Find your PersonalitieZ", line: "Four taps. Unlock your badge.", cta: "Play", ...HERE, done: /^[A-Z]{4}$/.test(personality || "") },
+    { key: "skills", app: "skillz", title: "Add your SkillZ", line: "Tap what you've learned.", cta: "Add", ...HERE, done: skillsStepDone(personas) },
     { key: "post", app: "postz", title: "Drop a post", line: "Show people what you've got.", cta: "Post", tab: "postz", target: "composer", done: !!progress?.post },
     { key: "score", app: coach, title: "Get a score", line: `Record 10 seconds in ${coachName}.`, cta: "Start", tab: coach, target: "bosstake-mic", done: !!progress?.score },
     { key: "rate", app: "ratez", title: `Rate ${need} tracks`, line: `${rated} of ${need} done. +1 ⚡ each.`, cta: "Rate", tab: "postz", target: "feed", done: rated >= need },
