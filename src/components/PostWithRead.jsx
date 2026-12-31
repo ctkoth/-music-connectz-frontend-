@@ -127,7 +127,6 @@ function NewPost({ result, blob, appKey, isVideo, takeName, genre, token }) {
   const [postVis, setPostVis] = useState("public");
   const [readVis, setReadVis] = useState("");
   const [lim, setLim] = useState(null);           // upload_mb, storage_mb, storage_used_mb
-  const [price, setPrice] = useState(null);       // PostZ's own quote, in ⚡
   const [subs, setSubs] = useState(null);         // scored posts left today
   const [buyBusy, setBuyBusy] = useState(false);
   const [buyMsg, setBuyMsg] = useState("");
@@ -149,7 +148,6 @@ function NewPost({ result, blob, appKey, isVideo, takeName, genre, token }) {
   useEffect(() => {
     let on = true;
     refreshLimits().then((d) => on && setLim(d)).catch(() => {});
-    api("/api/economy/postz/cost/").then((d) => on && setPrice(d)).catch(() => {});
     api("/api/economy/submissions/").then((d) => on && setSubs(d)).catch(() => {});
     return () => { on = false; };
   }, []);
@@ -162,7 +160,6 @@ function NewPost({ result, blob, appKey, isVideo, takeName, genre, token }) {
   // is spent and no longer a reason to refuse.
   const storageBlocks = !hosted.current && !store.fits;
   const slotsOut = subs && subs.remaining <= 0;
-  const cost = price?.cost?.amount || 0;
   const link = done ? `${window.location.origin}/p/${done.id}` : "";
 
   async function upload() {
@@ -304,9 +301,7 @@ function NewPost({ result, blob, appKey, isVideo, takeName, genre, token }) {
           <span className="text-mcz-ember">−{sizeLabel(blob?.size || 0)}
             <span className="text-white/60"> of your storage{store.left != null ? ` (${store.left.toFixed(1)} MB left)` : ""}</span>
           </span>
-          {cost > 0
-            ? <span className="text-mcz-ember">−{cost} {ENERGY}</span>
-            : <span className="text-emerald-300">Free to post</span>}
+          <span className="text-emerald-300">Free to post</span>
           {subs && (
             <span className={slotsOut ? "text-mcz-ember" : "text-mcz-ember/80"}>
               −1 <span className="text-white/60">of {subs.remaining} scored posts left today</span>

@@ -25,7 +25,6 @@ import { listCloud } from "../daw/cloud.js";
 import { goToSpot } from "../goto.js";
 import WhyPlans from "../components/WhyPlans.jsx";
 import { storageNote } from "../uploadWork.js";
-import { ENERGY } from "../resources.js";
 import { sizeLabel } from "../recorder.js";
 import { isGone, goneCount, checkSummary } from "../fileStatus.js";
 import DeviceCopy from "../components/DeviceCopy.jsx";
@@ -77,12 +76,6 @@ export default function FileZ() {
     .then((d) => { setData(d); setErr(""); })
     .catch((e) => setErr(e.message || "Couldn't load your files."));
   useEffect(() => { load(); }, []);
-  // The plain post price (no skills picked), quoted on "Post it" before it is pressed.
-  // PostZ re-quotes on its own button once skills are added.
-  const [cost, setCost] = useState(null);
-  useEffect(() => { api("/api/economy/postz/cost/").then(setCost).catch(() => setCost(null)); }, []);
-  const amount = cost?.cost?.amount;
-
   const files = data?.uploads || [];
   const counts = useMemo(() => {
     const c = { all: files.length };
@@ -259,9 +252,7 @@ export default function FileZ() {
                 ) : k !== "other" && u.url && !isGone(u) && (
                   <button className="re-btn !w-auto px-3 py-1 text-xs" onClick={() => postIt(u)}>
                     <Send size={12} /> Post it{" "}
-                    {amount > 0 ? <span className="text-mcz-ember">−{amount} {ENERGY}</span>
-                      : amount === 0 ? <span className="text-emerald-300">Free</span>
-                      : <span className="text-white/55">(price on the Post button)</span>}
+                    <span className="text-emerald-300">Free</span>
                   </button>
                 )}
                 {k === "image" && !isGone(u) && (

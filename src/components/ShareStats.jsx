@@ -9,8 +9,6 @@ import { useEffect, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
-import { ENERGY } from "../resources.js";
-import { Price } from "./Price.jsx";
 import RangeGates from "../RangeGates.jsx";
 
 const AUD = [["public", "Public"], ["restricted", "Members in a range"], ["private", "Only me"]];
@@ -22,7 +20,6 @@ export default function ShareStats({ endpoint, membersToggle = false, defaultDay
   const [vis, setVis] = useState("public");
   const [gates, setGates] = useState({});
   const [snap, setSnap] = useState(null);
-  const [cost, setCost] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [posted, setPosted] = useState(null);
@@ -33,9 +30,6 @@ export default function ShareStats({ endpoint, membersToggle = false, defaultDay
     api(`${endpoint}?days=${days}${members ? "&members=1" : ""}`)
       .then(setSnap).catch((e) => setMsg(e.message || "Couldn't read the numbers."));
   }, [open, days, members, endpoint]);
-  useEffect(() => {
-    if (open && !cost) api("/api/economy/postz/cost/").then(setCost).catch(() => {});
-  }, [open, cost]);
 
   async function post() {
     setBusy(true); setMsg("");
@@ -84,7 +78,7 @@ export default function ShareStats({ endpoint, membersToggle = false, defaultDay
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="neon-btn-primary !w-auto px-4 py-2 text-xs" disabled={busy || !snap} onClick={post}>
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Post it{" "}
-            <Price amount={cost?.cost?.amount ?? null} emoji={ENERGY} />
+            <span className="text-emerald-300">Free</span>
           </button>
           <button type="button" className="text-xs text-white/50" onClick={() => setOpen(false)}>Cancel</button>
           <span className="text-[11px] text-white/55">A refused post isn't charged.</span>

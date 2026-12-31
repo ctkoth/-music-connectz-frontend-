@@ -951,6 +951,11 @@ is not written beside it. The name stays for screen readers (`sr-only`, `aria-la
 - **FunnelZ names the screen each member was on** (`MemberStep.device`, phone / tablet / computer, measured by `deviceShape()`); blank before
   Dec 29 2026. The privacy policy says so.
 
+## A feed post is free (Corey, Dec 2026)
+
+No ⚡ to post to PostZ or to publish a private post, so those buttons just say Free. A battle or collab entry still
+costs the price of its skills (`/api/economy/postz/cost/`, which BattleZ and CollabZ quote). The daily post count is what bounds posting.
+
 ## Conventions
 
 - Tier numbers (char limits, prompts, storage) come from the server via
