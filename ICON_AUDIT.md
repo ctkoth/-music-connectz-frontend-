@@ -6,7 +6,7 @@ art. 123 distinct supplied files: **101 live** (committed, now the default),
 **2 duplicates**, 3 already used as backup art. The lists below also
 show committed dotted files the tree picked up from public/icons.
 
-## Live — custom art is the default now (186)
+## Live — custom art is the default now (188)
 | File | Registry key | Note |
 |---|---|---|
 | `battlez.1v1.png` | `battlez.1v1.png` | replaces the generated glyph /icons/battlez.1v1-neon.svg |
@@ -123,7 +123,9 @@ show committed dotted files the tree picked up from public/icons.
 | `badgez.reedtonez.jpg` | `badge_reed_tonez.png` | replaces the generated glyph /icons/badge_reed_tonez-neon.svg |
 | `badgez.replayvaluez.jpg` | `badge_replay_valuez.png` | replaces the generated glyph /icons/badge_replay_valuez-neon.svg |
 | `badgez.royalratingz.jpg` | `badge_royal_ratingz.png` | replaces the generated glyph /icons/badge_royal_ratingz-neon.svg |
+| `badgez.scenestealerz.jpg` | `badge_scene_stealerz.png` | replaces the generated glyph /icons/badge_scene_stealerz-neon.svg |
 | `badgez.sexi.jpg` | `sexi.png` | replaces the generated glyph /icons/sexi-neon.svg |
+| `badgez.silentstarz.jpg` | `badge_silent_starz.png` | replaces the generated glyph /icons/badge_silent_starz-neon.svg |
 | `badgez.silverflutez.jpg` | `badge_silver_flutez.png` | replaces the generated glyph /icons/badge_silver_flutez-neon.svg |
 | `badgez.sixstringz.jpg` | `badge_six_stringz.png` | replaces the generated glyph /icons/badge_six_stringz-neon.svg |
 | `badgez.smoothsaxz.jpg` | `badge_smooth_saxz.png` | replaces the generated glyph /icons/badge_smooth_saxz-neon.svg |
@@ -196,7 +198,7 @@ show committed dotted files the tree picked up from public/icons.
 | `skillz.png` | `skillz.png` |  |
 | `directz.png` | `directz.png` | replaces the generated glyph /icons/directz-neon.svg |
 
-## Adopted — committed under the registry key's own name (24)
+## Adopted — committed under the registry key's own name (25)
 The supplied list spells these differently, so they were never matched by
 name; the committed file is the artwork, and it is the default now.
 
@@ -205,6 +207,7 @@ name; the committed file is the artwork, and it is the default now.
 | `callz.png` | `callz.png` | /icons/callz-neon.svg |
 | `drumz.png` | `drumz.png` | /icons/drumz-neon.svg |
 | `dancez.png` | `dancez.jpg` | /icons/dancez-neon.svg |
+| `actz.png` | `actz.jpg` | /icons/actz-neon.svg |
 | `violinz.png` | `violinz.png` | /icons/violinz-neon.svg |
 | `guitarz.png` | `guitarz.png` | /icons/guitarz-neon.svg |
 | `keyz.png` | `keyz.png` | /icons/keyz-neon.svg |
@@ -325,5 +328,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `specz.png` → /icons/specz-neon.svg
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 112 of 295 (most are the
+Registry keys with no supplied file: 110 of 295 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).

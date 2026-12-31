@@ -61,6 +61,6 @@ const NAMED = new Set([
   "sentencez", "singz", "social", "socialiZeZ", "sonday", "songz", "soundcloudengagementz", "soundz", "specz", "statsz",
   "substancez", "trumpetz", "trumptoupee", "tunerz", "venuez", "videoconnectz", "videoz", "viewz", "violinz", "voicez",
   "voicezstylez", "vybez", "witchcraft", "zodiacz",
-  "bosttake", "connect", "cypher", "dancez", "discover", "iconz", "membershipz", "ratez", "settingz", "studiodragon", "widgetz",
+  "bosttake", "connect", "cypher", "actz", "dancez", "discover", "iconz", "membershipz", "ratez", "settingz", "studiodragon", "widgetz",
 ]);
 export const nameInArt = (key) => NAMED.has(key);

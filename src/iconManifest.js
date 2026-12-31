@@ -114,7 +114,9 @@ export const ICON_DEFAULTS = {
   "badge_reed_tonez.png": "/icons/badgez.reedtonez.jpg",
   "badge_replay_valuez.png": "/icons/badgez.replayvaluez.jpg",
   "badge_royal_ratingz.png": "/icons/badgez.royalratingz.jpg",
+  "badge_scene_stealerz.png": "/icons/badgez.scenestealerz.jpg",
   "sexi.png": "/icons/badgez.sexi.jpg",
+  "badge_silent_starz.png": "/icons/badgez.silentstarz.jpg",
   "badge_silver_flutez.png": "/icons/badgez.silverflutez.jpg",
   "badge_six_stringz.png": "/icons/badgez.sixstringz.jpg",
   "badge_smooth_saxz.png": "/icons/badgez.smoothsaxz.jpg",
@@ -188,6 +190,7 @@ export const ICON_DEFAULTS = {
   "callz.png": "/icons/callz.png",
   "drumz.png": "/icons/drumz.png",
   "dancez.png": "/icons/dancez.jpg",
+  "actz.png": "/icons/actz.jpg",
   "violinz.png": "/icons/violinz.png",
   "guitarz.png": "/icons/guitarz.png",
   "keyz.png": "/icons/keyz.png",
@@ -380,6 +383,16 @@ export const ICON_TREE = [
         "also": []
       },
       {
+        "child": "scenestealerz",
+        "label": "ScenestealerZ",
+        "file": "badgez.scenestealerz.jpg",
+        "art": "/icons/badgez.scenestealerz.jpg",
+        "key": "badge_scene_stealerz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_scene_stealerz-neon.svg",
+        "also": []
+      },
+      {
         "child": "sexi",
         "label": "Sexi",
         "file": "badgez.sexi.jpg",
@@ -387,6 +400,16 @@ export const ICON_TREE = [
         "key": "sexi.png",
         "status": "live",
         "note": "replaces the generated glyph /icons/sexi-neon.svg",
+        "also": []
+      },
+      {
+        "child": "silentstarz",
+        "label": "SilentstarZ",
+        "file": "badgez.silentstarz.jpg",
+        "art": "/icons/badgez.silentstarz.jpg",
+        "key": "badge_silent_starz.png",
+        "status": "live",
+        "note": "replaces the generated glyph /icons/badge_silent_starz-neon.svg",
         "also": []
       },
       {
