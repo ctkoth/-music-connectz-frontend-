@@ -14,7 +14,7 @@ test("the phone dock shows the member's own apps above the four tabs, from the s
 });
 
 test("the strip has a way to add an app, and the floating bars clear the taller phone dock", () => {
-  assert.match(dock, /aria-label="Pin apps to this dock"/);
+  assert.match(dock, /aria-label="PickConnectZ: pick apps for this dock"/);
   const np = readFileSync(new URL("./components/NowPlayingBar.jsx", import.meta.url), "utf8");
   assert.match(np, /bottom-\[132px\] sm:bottom-\[76px\]/);
   const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
