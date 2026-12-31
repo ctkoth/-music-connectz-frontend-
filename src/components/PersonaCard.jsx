@@ -1,5 +1,6 @@
 import { IconImg } from "../IconImg.jsx";
-import { starPercent } from "../rating.js";
+import { ratingTone, starPercent } from "../rating.js";
+import { STAR_GLOW } from "./Rating.jsx";
 
 // One colour per card, so the roster reads as a set of characters. Decoration only; nothing is told by it alone.
 const HUES = { arscout: 265, designer: 320, developer: 200, director: 38, ghostwriter: 220, indieartist: 45, manager: 255, actor: 190, actress: 335, dancer: 150, deejay: 175, mime: 300, mixengineer: 280, producer: 20, videographer: 210, weightlifter: 140 };
@@ -10,7 +11,7 @@ function Stars({ rating }) {
   return (
     <span className="relative inline-block whitespace-nowrap text-[13px] leading-none tracking-wide sm:text-base" aria-hidden="true">
       <span className="text-white/20">★★★★★</span>
-      <span className="absolute inset-0 overflow-hidden text-mcz-gold drop-shadow-[0_0_4px_rgba(255,207,63,.7)]" style={{ width: `${pct}%` }}>★★★★★</span>
+      <span className={`absolute inset-0 overflow-hidden ${ratingTone(rating)} ${STAR_GLOW}`} style={{ width: `${pct}%` }}>★★★★★</span>
     </span>
   );
 }

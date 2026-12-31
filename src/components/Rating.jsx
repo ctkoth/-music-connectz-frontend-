@@ -6,6 +6,8 @@ import { SIZES, STAR_COUNT, STAR_SIZES, ratingText, ratingTone, starPercent } fr
 // the same wherever it turns up — and none of them can show a number alone.
 
 const GLOW = "[filter:drop-shadow(0_0_7px_currentColor)]";
+// Stars are small, so a wide soft blur alone disappears around them: a tight bright edge first, then the bloom, both in the number's colour.
+export const STAR_GLOW = "[filter:drop-shadow(0_0_1.5px_currentColor)_drop-shadow(0_0_6px_currentColor)]";
 const STARS = "★".repeat(STAR_COUNT);
 
 /** The rating as stars: as many as the number, the last one filled to the decimal
@@ -21,7 +23,7 @@ export function RatingStars({ value, exact, size = "md", className = "" }) {
           className={`relative inline-block select-none whitespace-nowrap leading-none ${STAR_SIZES[size] || STAR_SIZES.md} ${className}`}>
       <span aria-hidden="true" className="text-white/15">{STARS}</span>
       <span aria-hidden="true" style={{ width: `${pct}%` }}
-            className={`absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-700 ease-out motion-reduce:transition-none ${ratingTone(v)} ${GLOW}`}>
+            className={`absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-700 ease-out motion-reduce:transition-none ${ratingTone(v)} ${STAR_GLOW}`}>
         {STARS}
       </span>
     </span>
@@ -30,9 +32,8 @@ export function RatingStars({ value, exact, size = "md", className = "" }) {
 
 /** Just the number, coloured, with an optional "/10". */
 export function RatingNumber({ value, exact, size = "lg", outOf = false, className = "" }) {
-  const big = size === "xl" || size === "lg";
   return (
-    <span className={`font-display ${SIZES[size] || SIZES.lg} font-extrabold leading-none tabular-nums ${ratingTone(exact ?? value)} ${big && (exact ?? value) != null ? GLOW : ""} ${className}`}>
+    <span className={`font-display ${SIZES[size] || SIZES.lg} font-extrabold leading-none tabular-nums ${ratingTone(exact ?? value)} ${(exact ?? value) != null ? GLOW : ""} ${className}`}>
       {ratingText(exact, value)}{outOf && <span className="text-[0.4em] font-bold text-white/30">/10</span>}
     </span>
   );
