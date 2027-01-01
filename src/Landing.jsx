@@ -1,4 +1,5 @@
 import AppText from "./AppText.jsx";
+import { useFirstTouch } from "./useFirstTouch.js";
 import { useEffect, useState } from "react";
 import { GLOSSARY } from "./glossary.js";
 import { Link } from "react-router-dom";
@@ -314,6 +315,7 @@ export default function Landing() {
     return () => { on = false; };
   }, []);
   useEffect(() => { track("landing_view"); }, []);
+  useFirstTouch((how) => track("land_engage", { how }));
   // A real scored take, shown before anything is asked of the visitor: the owner's own kept take on the lead coach,
   // scored by the same coach they would get. Never an invented card; no example means nothing renders.
   const [example, setExample] = useState(null);

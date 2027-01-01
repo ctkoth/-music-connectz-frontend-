@@ -7,6 +7,7 @@
 // The take is not a dead end. The score comes back with a claim token, kept
 // here and handed to /register, so the thing they made at the door opens
 // inside SingZ once they join.
+import { useFirstTouch } from "../useFirstTouch.js";
 import { WATCHED } from "../watched.js";
 import { HIDE_PURCHASES } from "../platform.js";
 import Term from "../components/Term.jsx";
@@ -150,22 +151,8 @@ export default function TrialTake() {
   // without this a person who looked and left and a link preview nobody was
   // behind are the same row, and they need opposite fixes. `isTrusted` is false
   // for an event a script made up, so a page that scrolls itself is not a person.
-  useEffect(() => {
-    if (!doorsLoaded) return undefined;
-    const kinds = { pointerdown: "tap", touchstart: "tap", scroll: "scroll", keydown: "key" };
-    let done = false;
-    const stop = () => Object.keys(kinds).forEach((k) => window.removeEventListener(k, on, true));
-    function on(e) {
-      if (done || !e.isTrusted) return;
-      done = true;
-      stop();
-      track("try_engage", { app_key: app, how: kinds[e.type] });
-    }
-    Object.keys(kinds).forEach((k) => window.addEventListener(k, on, { capture: true, passive: true }));
-    return stop;
-    // Once per visit to the page, not once per door switched to.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doorsLoaded]);
+  // Once per visit to the page, not once per door switched to.
+  useFirstTouch((how) => track("try_engage", { app_key: app, how }), doorsLoaded);
   // The coach somebody came in through is their first app: it leads "Your apps", and a visitor
   // who joins from here lands back on it instead of the generic home screen (yourApps.js).
   const { user } = useAuth();

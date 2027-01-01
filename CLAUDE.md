@@ -5282,6 +5282,16 @@ coaching board and Inspiration drills use the same button. The screen never deci
 - `goToSpot` opens a `<details>` it lands on (Ride the beat, Sing along, Song map).
 - `partTools.test.mjs` fails if a drill target loses its `data-tour` anchor.
 
+## Somebody answers (Jan 1, 2027)
+
+Backend first (`unanswered.py`). `FirstAnswer.jsx` on Home and PostZ shows one member nobody has answered and what answering pays; ✕ passes on this device. It is empty
+for somebody who hasn't done anything yet: they have one thing to do and this isn't it. `AnswersCard.jsx` in FunnelZ is the owner's: how many were answered within a day, and who is waiting.
+
+- `openTarget.js` opens what `notifTarget.js` names. Use the pair for anything that carries an `item`.
+- `useFirstTouch.js` is the one "was a person there" listener: `land_engage` on the front page, `try_engage` on the trial.
+- Two siblings keyed by the same tab is a React warning on every screen; NextMove is `next-<tab>`.
+- `.re-btn` is full width. Beside text it needs `!w-auto`, or it pushes what follows off a 320px screen.
+
 ## Books on every app, every ProfileZ section in OnboardZ, and the PoliticZ test
 
 - **Every app has a "Books" button**, in `AppIntro` (the one card on every app), from `src/appBooks.js`. `appBooks.test.mjs` fails when a tab has no row. Sections of ProfileZ and HealthZ use `<BooksAbout about="…">` from `profileSpots.js`. Both are by subject: what a member declared is never read to pick a book.
