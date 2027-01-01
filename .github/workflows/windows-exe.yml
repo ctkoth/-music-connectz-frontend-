@@ -71,16 +71,34 @@ jobs:
           MCZ_SMOKE=offline "desktop/dist/win-unpacked/Music ConnectZ.exe"
 
       # The Microsoft Store package. Microsoft signs it, so a member who installs from the Store never sees SmartScreen. The three names come
-      # from Partner Center (Product identity) and are repository variables; until they are set the package is built with stand-ins, to
-      # prove it builds, and the Store will refuse it.
+      # from Partner Center (Product identity). They are not secrets: every Store package carries them. A repository variable of the
+      # same name overrides one. The app's own name (desktop/package.json, appx.displayName) must be a name reserved in Partner Center.
       - name: Build the Microsoft Store package
         working-directory: desktop
         shell: bash
         env:
-          IDENTITY: ${{ vars.MS_IDENTITY_NAME || 'MusicConnectZ.Unset' }}
-          PUBLISHER: ${{ vars.MS_PUBLISHER || 'CN=Unset' }}
-          PUBLISHER_NAME: ${{ vars.MS_PUBLISHER_NAME || 'Music ConnectZ' }}
+          IDENTITY: ${{ vars.MS_IDENTITY_NAME || 'K-Oth.42534778F7294' }}
+          PUBLISHER: ${{ vars.MS_PUBLISHER || 'CN=F7659842-D817-4171-8D7C-24403C17B930' }}
+          PUBLISHER_NAME: ${{ vars.MS_PUBLISHER_NAME || 'K-Oth' }}
         run: npx electron-builder --win appx --publish never "-c.appx.identityName=$IDENTITY" "-c.appx.publisher=$PUBLISHER" "-c.appx.publisherDisplayName=$PUBLISHER_NAME"
+
+      # What the Store reads first: the identity it was given, and our own tiles rather than the builder's placeholders.
+      - name: Check the Store package
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib, zipfile
+          z = zipfile.ZipFile("desktop/dist/MusicConnectZ-Store.appx")
+          m = z.read("AppxManifest.xml").decode()
+          print(m)
+          for want in ("K-Oth.42534778F7294", "CN=F7659842-D817-4171-8D7C-24403C17B930", "<PublisherDisplayName>K-Oth<"):
+              assert want in m, want
+          # Scaled copies are packed under their own names, so compare by content.
+          ours = {hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path("desktop/build/appx").glob("*.png")}
+          packed = {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith("assets/") and n.endswith(".png")}
+          print("\n".join(packed))
+          assert packed and all(h in ours for h in packed.values()), "a tile in the package is not ours"
+          PY
 
       - name: Sizes
         shell: bash

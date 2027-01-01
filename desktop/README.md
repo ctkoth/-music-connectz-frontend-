@@ -46,7 +46,8 @@ the fast way to check a change to `main.cjs`.
 ## The Microsoft Store package
 
 The workflow also builds `MusicConnectZ-Store.appx`. **Microsoft signs it**, so nobody who installs from the Store sees SmartScreen and no
-certificate has to be bought. It needs three names from Partner Center → your app → **Product identity**, saved as GitHub repository variables:
+certificate has to be bought. It needs three names from Partner Center → your app → **Product identity**. They are in the workflow (not secrets: every Store package
+carries them), and a GitHub repository variable overrides one; change the workflow's package check with it:
 
 | Variable | Partner Center calls it |
 |---|---|
@@ -54,7 +55,7 @@ certificate has to be bought. It needs three names from Partner Center → your 
 | `MS_PUBLISHER` | Package/Identity/Publisher (starts with `CN=`) |
 | `MS_PUBLISHER_NAME` | Package/Properties/PublisherDisplayName |
 
-Until they are set it is built with stand-ins, which proves it builds; the Store refuses that one. Every run keeps all three files as the
+`appx.displayName` in `package.json` must be a name reserved in Partner Center. The tiles are `build/appx/`, made from `build/icon.png`. Every run keeps all three files as the
 `music-connectz-windows` artifact, on any branch. Only `main` publishes.
 
 ## Checks the build makes
