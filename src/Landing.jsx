@@ -346,7 +346,7 @@ export default function Landing() {
         </h1>
         <Start coaches={coaches} />
         <p className="mt-6 text-sm font-semibold text-mcz-cyan">Human-made, AI-scored.</p>
-        <p className="text-[12px] text-white/65">You perform it. A real coach marks it and says what to fix.</p>
+        <p className="text-[12px] text-white/65">You perform it. An AI coach marks it and says what to fix.</p>
         {example && <div className="mx-auto mt-4 max-w-md"><ExampleCard example={example} title="See a real scored take first" /></div>}
         {/* No instrument line here: the comparison's instrument buttons are the
             server's list and the choice at once. A typed line said seven for as long
