@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { doubleTap, enterDefault, pending, reacted, sendsNow, typingLine, typingSay, waitFor } from "./chatLive.js";
+import { chatKey, doubleTap, enterDefault, firstNew, keepDraft, newSince, passOn, pending, reacted, sendsNow, typingLine, typingSay, waitFor } from "./chatLive.js";
 import { joinMessages } from "./chat.js";
 
 test("quick while talking, slower when quiet, and never from a hidden page", () => {
@@ -47,4 +47,21 @@ test("Enter sends on a computer and not on a phone, until somebody chooses", () 
   assert.ok(sendsNow(k({ ctrlKey: true }), false) && sendsNow(k({ metaKey: true }), false));
   assert.equal(sendsNow(k({ nativeEvent: { isComposing: true } }), true), false);
   assert.equal(sendsNow({ key: "a" }, true), false);
+});
+test("a draft is kept per chat, and an empty one is forgotten", () => {
+  assert.deepEqual([chatKey({ chat: 3 }), chatKey({ user: "ann" }), chatKey(null)], ["c3", "uann", ""]);
+  const a = keepDraft({ uann: "hi" }, "c3", "later");
+  assert.deepEqual(a, { c3: "later", uann: "hi" });
+  assert.deepEqual(keepDraft(a, "c3", "  "), { uann: "hi" });
+  assert.equal(Object.keys(Array.from({ length: 50 }).reduce((d, _, i) => keepDraft(d, `u${i}`, "x"), {})).length, 30);
+});
+test("where the new ones start, and how many came since", () => {
+  const m = [{ id: 1 }, { id: 2, mine: true }, { id: 3 }, { id: 4 }];
+  assert.deepEqual([firstNew(m, 2), firstNew(m, 0), firstNew(m, 99), firstNew([], 2)], [3, 0, 1, 0]);
+  assert.equal(firstNew([{ id: 1, read: true }, { id: 2, read: false }, { id: 3, read: false }], 0), 2);
+  assert.equal(newSince(m, 1), 2);
+});
+test("passing a message on takes the card and the words", () => {
+  assert.deepEqual(passOn({ body: "look", about: { item: "post:1", title: "Night" } }), { title: "Night", about: "post:1", description: "look" });
+  assert.deepEqual(passOn({ body: "look", about: { gone: true } }), { description: "look" });
 });

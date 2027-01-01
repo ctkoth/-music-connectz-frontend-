@@ -5229,6 +5229,11 @@ Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` 
 - **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
 - Not in the Play app, and its two buying requests are in `SELLS`.
 
+## Do what successful apps do (Corey, Jan 1, 2027)
+
+Before inventing how something works, ask what the apps people already use do, and do that: Enter and Shift+Enter, a draft kept per chat, a "New" line, pulling the
+newest into reach, double tap for a heart. People arrive knowing it, and a surprise reads as a fault. Different only where this platform has a reason, and say the reason.
+
 ## MessageZ is instant (Jan 1, 2027)
 
 Backend first (`chatpulse.py`). `usePulse.js` asks one small question about once a second while somebody is talking, and a chat is read only when the answer
@@ -5238,6 +5243,7 @@ changed. `chatLive.js` is the pure half (tested).
 - **Enter does what other chat apps do (Corey)**: it sends on a computer, with Shift+Enter for a new line, and is a new line on a phone. "Enter sends" switches it, per device.
 - React: the face beside a message, a double tap for ❤️, or a tap on a reaction already there to add yours.
 - **Add something you made** (`AttachPicker.jsx`) lists everything with a card (`itemcards.py`) and the member's own files. From other apps: `ShareLink`, Doors, SendTo.
+- Also as elsewhere: drafts per chat on the device, paste and drop files, Forward (the words and the card; files stay with whoever sent them), a button to the newest.
 - **A new kind of thing with a page is a reader in `itemcards.py`**; the picker, cards and boards then all have it.
 - Driven with two members at 1280, 390 and 320px: typing seen, a message across in about a second, offline and back. **Not checked:** a real phone, Safari.
 

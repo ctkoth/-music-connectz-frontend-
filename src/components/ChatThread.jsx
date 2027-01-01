@@ -1,7 +1,7 @@
 // One chat, with a person or a group, laid out like the chat apps people already use. Decides nothing: the edit window left, Sent/Seen,
 // the moods, the pin ceiling and every refusal are the server's (messages_view.py, chatz.py). Both send the same shape, so this draws both.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, FileDown, Flag, Loader2, Pencil, Pin, Reply, SmilePlus, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowLeft, Copy, FileDown, Flag, Forward, Loader2, Pencil, Pin, Reply, SmilePlus, Trash2, Users } from "lucide-react";
 import { api } from "../api.js";
 import MemberName from "../MemberName.jsx";
 import MentionText, { useMentionHandlers } from "../MentionParser.jsx";
@@ -10,7 +10,7 @@ import { editedLabel } from "../ownerTools.js";
 import { sizeLabel } from "../recorder.js";
 import { playSound } from "../sound.js";
 import { chatPath, dayLabel, joinMessages, messageTime, mmss, peopleLine, textBits } from "../chat.js";
-import { doubleTap, pending, reacted, typingLine } from "../chatLive.js";
+import { chatKey, doubleTap, firstNew, newSince, passOn, pending, reacted, typingLine } from "../chatLive.js";
 import usePulse from "../usePulse.js";
 import { AboutCard } from "./BoardThread.jsx";
 import { GroupPeople } from "./GroupPeople.jsx";
@@ -45,7 +45,7 @@ function Parts({ m }) {
   );
 }
 
-export default function ChatThread({ where, draft = null, spot = 0, people = [], onClose, onChange }) {
+export default function ChatThread({ where, draft = null, spot = 0, unread = 0, people = [], onForward, onClose, onChange }) {
   const [d, setD] = useState(null);
   const [bad, setBad] = useState("");
   const [note, setNote] = useState("");
@@ -59,6 +59,8 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
   const [back, setBack] = useState(false);
   const [going, setGoing] = useState([]);        // messages on their way
   const tapped = useRef(null);
+  const [fresh, setFresh] = useState(null);      // where the "New" line goes, fixed when the chat is opened
+  const [low, setLow] = useState(0);             // scrolled up: the newest message that had been seen
   const { goToProfile } = useMentionHandlers();
   const cl = useCharLimit();
   const list = useRef(null), atBottom = useRef(true), keep = useRef(0), landed = useRef(!spot);
@@ -93,7 +95,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
     const el = list.current;
     if (!el) return;
     if (keep.current) { el.scrollTop += el.scrollHeight - keep.current; keep.current = 0; } else if (atBottom.current && landed.current) el.scrollTop = el.scrollHeight;
-  }, [count, who]);
+  }, [count, who, fresh]);
   // A picture that loads late pushes the newest message off the bottom.
   const settle = () => { if (list.current && atBottom.current && landed.current) list.current.scrollTop = list.current.scrollHeight; };
   // The reactions and buttons open under a message, which is under the writing box when it is the last one.
@@ -108,6 +110,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
     else { landed.current = true; settle(); }
   }, [d, spot, older]);
 
+  useEffect(() => { if (d && fresh === null) setFresh(firstNew(d.messages, unread)); }, [d, fresh, unread]);
   const act = async (path, opts, after) => {
     setNote("");
     try { const r = await api(path, opts); after?.(r); await load(); } catch (e) { setNote(e.message || "That didn't work."); }
@@ -174,7 +177,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
         </div>
       )}
       <div ref={list} className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3" onLoadCapture={settle}
-           onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
+           onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; const last = d.messages[d.messages.length - 1]?.id || 0; setLow((x) => (atBottom.current ? 0 : x || last)); }}>
         {d.more && <p className="text-center"><button type="button" className="re-link py-2 text-sm" disabled={back} onClick={older}>{back ? "Loading…" : "Show older messages"}</button></p>}
         {d.messages.length === 0 && !going.length && <p className="pt-6 text-center text-sm text-white/60">{group ? "Nothing here yet. You see what is written from when you joined." : "No messages yet. Say hi below."}</p>}
         {d.messages.map((m) => {
@@ -185,6 +188,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
           const shown = sel === m.id;
           return (
             <Fragment key={m.id}>
+              {m.id === fresh && <p className="flex items-center gap-2 py-1 text-xs text-mcz-gold" role="separator"><span className="h-px flex-1 bg-mcz-gold/40" />New<span className="h-px flex-1 bg-mcz-gold/40" /></p>}
               {newDay && <p className="py-2 text-center"><span className="rounded-full bg-white/10 px-3 py-0.5 text-[11px] text-white/70">{today}</span></p>}
               <div id={`msg-${m.id}`} className={`flex flex-col text-sm ${m.mine ? "items-end" : "items-start"}`}>
                 {named && <span className="pb-0.5 pl-1 pt-2 text-xs"><MemberName username={m.from} bare /></span>}
@@ -227,6 +231,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
                     <div className="flex flex-wrap items-center">
                       <button type="button" className={tool} title="Reply" aria-label="Reply" onClick={() => { setQuote(m); setSel(null); }}><Reply size={17} /></button>
                       {m.body && <button type="button" className={tool} title="Copy" aria-label="Copy" onClick={() => navigator.clipboard?.writeText(m.body).then(() => { setNote("Copied."); setSel(null); }, () => setNote("Couldn't copy. Select the text by hand."))}><Copy size={17} /></button>}
+                      {onForward && !String(m.body).includes("/economy/parcel/") && (m.body || (m.about && !m.about.gone)) && <button type="button" className={tool} title="Forward" aria-label="Forward this message" onClick={() => onForward(passOn(m))}><Forward size={17} /></button>}
                       <button type="button" className={tool} title={m.pinned ? "Unpin" : "Pin"} aria-label={m.pinned ? "Unpin" : "Pin"} onClick={() => pin(m)}><Pin size={17} /></button>
                       {!m.mine && <button type="button" className={tool} title="Report" aria-label="Report" onClick={() => report(m)}><Flag size={17} /></button>}
                       {m.mine && <button type="button" className={tool} title="Delete for everybody" aria-label="Delete for everybody" onClick={() => remove(m)}><Trash2 size={17} /></button>}
@@ -258,7 +263,8 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
         ))}
         {typing.length > 0 && <p role="status" className="pt-1 text-xs text-white/65">{group ? typingLine(typing, true) : `@${typing[0]} is typing…`}</p>}
       </div>
+      {low > 0 && <div className="relative"><button type="button" className="absolute bottom-2 right-3 flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/20 bg-[#171321] px-3 text-sm shadow-lg" aria-label="Go to the newest message" onClick={() => { atBottom.current = true; setLow(0); list.current.scrollTop = list.current.scrollHeight; }}>{newSince(d.messages, low) > 0 && `${newSince(d.messages, low)} new`}<ArrowDown size={17} /></button></div>}
       {note && <p role="status" className="px-3 pt-2 text-sm text-mcz-gold">{note}</p>}
-      <MessageBox to={title} rules={d.files} price={price} draft={draft} quote={quote} onUnquote={() => setQuote(null)} onSend={send} onType={typed} />
+      <MessageBox keep={chatKey(where)} to={title} rules={d.files} price={price} draft={draft} quote={quote} onUnquote={() => setQuote(null)} onSend={send} onType={typed} />
     </>);
 }

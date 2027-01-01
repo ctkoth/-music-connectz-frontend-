@@ -5,7 +5,7 @@ import { FolderPlus, Loader2, Mic, Paperclip, Send, Square, X } from "lucide-rea
 import CharLimit from "../CharLimit.jsx";
 import { useCharLimit } from "../limits.js";
 import { kindOfFile, mmss } from "../chat.js";
-import { enterDefault, sendsNow } from "../chatLive.js";
+import { enterDefault, readDrafts, saveDraft, sendsNow } from "../chatLive.js";
 import { openInput } from "../inputChoice.js";
 import { bestMime, mediaError, micWords, releaseRecorder, sizeLabel } from "../recorder.js";
 import { uploadBlob } from "../uploadWork.js";
@@ -41,8 +41,8 @@ function Attached({ f, onChange, onRemove }) {
   );
 }
 
-export default function MessageBox({ to, rules, price, draft = null, quote = null, onUnquote, onSend, onType }) {
-  const [body, setBody] = useState(draft?.body || "");
+export default function MessageBox({ to, rules, price, draft = null, quote = null, onUnquote, onSend, onType, keep = "" }) {
+  const [body, setBody] = useState(() => draft?.body || (keep && readDrafts(window.localStorage)[keep]) || "");
   const [files, setFiles] = useState(draft?.files || []);
   const [about, setAbout] = useState(draft?.about || ""), [aboutTitle, setAboutTitle] = useState(draft?.aboutTitle || ""), [picking, setPicking] = useState(false);
   const [rec, setRec] = useState(null);            // seconds, while recording
@@ -50,7 +50,8 @@ export default function MessageBox({ to, rules, price, draft = null, quote = nul
   const [say, setSay] = useState("");
   const [enter, setEnter] = useState(enterWas);
   const cl = useCharLimit();
-  const input = useRef(null), box = useRef(null), mr = useRef(null), gone = useRef(false);
+  const input = useRef(null), box = useRef(null), mr = useRef(null), gone = useRef(false), latest = useRef("");
+  latest.current = body;
   const max = rules?.max || 0;
 
   useEffect(() => { gone.current = false; return () => { gone.current = true; releaseRecorder(mr.current); }; }, []);
@@ -61,6 +62,7 @@ export default function MessageBox({ to, rules, price, draft = null, quote = nul
   }, [rec == null]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (rec >= VOICE_MAX) mr.current?.stop(); }, [rec]);
   useEffect(() => { if (quote) box.current?.focus(); }, [quote]);
+  useEffect(() => { if (!keep) return undefined; const t = setTimeout(() => saveDraft(window.localStorage, keep, body), 300); return () => { clearTimeout(t); saveDraft(window.localStorage, keep, latest.current); }; }, [body, keep]);
   // The box grows with what is written, to about six lines.
   useEffect(() => { const el = box.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(160, el.scrollHeight + 2)}px`; } }, [body, rec == null]);        // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -123,7 +125,8 @@ export default function MessageBox({ to, rules, price, draft = null, quote = nul
   }
   const icon = "shrink-0 rounded-xl px-1.5 py-3 text-white/70 sm:px-3 hover:bg-white/10 hover:text-white disabled:opacity-40";
   return (
-    <form onSubmit={send} className="space-y-2 border-t border-white/10 p-3" data-tour="messagez-compose">
+    <form onSubmit={send} onPaste={(e) => { const l = [...(e.clipboardData?.files || [])]; if (l.length && !e.clipboardData.getData("text/plain")) { e.preventDefault(); add(l); } }}
+      onDragOver={(e) => e.dataTransfer?.types?.includes("Files") && e.preventDefault()} onDrop={(e) => { const l = [...(e.dataTransfer?.files || [])]; if (l.length) { e.preventDefault(); add(l); } }} className="space-y-2 border-t border-white/10 p-3" data-tour="messagez-compose">
       {say && <p role="alert" className="text-sm text-mcz-gold">{say}</p>}
       {quote && (
         <p className="flex items-center gap-2 border-l-2 border-mcz-cyan pl-2 text-sm text-white/70">

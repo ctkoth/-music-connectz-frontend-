@@ -81,7 +81,7 @@ export default function MessageZ() {
           </div>
           {making === "group" && data?.groups && <NewGroup groups={data.groups} people={people} onCancel={() => setMaking("")} onDone={(r) => { load(); go({ chat: r.id }); setMsg(r.cant.join(" ")); }} />}
           {making === "message" && (
-            <form className="neon-frame space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); const u = to.trim().replace(/^@/, ""); if (u) go({ user: u }); }}>
+            <form ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ block: "center" }); } }} className="neon-frame space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); const u = to.trim().replace(/^@/, ""); if (u) go({ user: u }); }}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{draft ? "Who gets it?" : "Who to?"}</h3>
                 <button type="button" className="p-2 text-white/60 hover:text-white" aria-label="Close" onClick={() => { setMaking(""); setDraft(null); }}><X size={16} /></button>
@@ -136,7 +136,7 @@ export default function MessageZ() {
           )}
         </div>
         <div className="min-w-0">
-          {open ? <ChatThread key={`${open.chat || open.user}-${open.spot || 0}`} where={open} spot={open.spot} draft={draft} people={people} onClose={close} onChange={() => { setDraft(null); load(); }} />
+          {open ? <ChatThread key={`${open.chat || open.user}-${open.spot || 0}`} where={open} spot={open.spot} draft={draft} people={people} unread={all.find((c) => sameChat(c, open))?.unread || 0} onForward={(p) => { setDraft(draftFrom(p)); setOpen(null); setMaking("message"); }} onClose={close} onChange={() => { setDraft(null); load(); }} />
             : <p className="hidden p-8 text-center text-sm text-white/60 lg:block">Pick a chat, or start a new one.</p>}
         </div>
       </div>
