@@ -15,6 +15,7 @@
 // extension) — it cannot be done from the web app. The API this screen calls is
 // exactly what that native keyboard would call, so the work is wiring, not a
 // redesign.
+import ReportAI from "../components/ReportAI.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight, Check, Copy, Image as ImageIcon, Languages, Loader2, Lock,
@@ -208,6 +209,7 @@ export default function KeyConnectZ() {
                 {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? "Copied" : "Copy"}
               </button>
             </div>
+            <ReportAI app="keyconnectz" said={out.text} />
           </div>
         )}
       </div>

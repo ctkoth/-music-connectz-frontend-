@@ -1,5 +1,6 @@
 // DesignZ's own coach: pick a design, see it, tap once, and the score comes up where you are looking. Every number, label and the price
 // come from /api/economy/designcoach/. The picture is made smaller here before it is sent, and it is not kept.
+import ReportAI from "./ReportAI.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { api } from "../api.js";
@@ -114,6 +115,7 @@ export default function DesignCoach({ ask }) {
             <button type="button" className="re-btn !w-auto px-4" onClick={() => goToSpot("imagez", "")}>Fix it in ImageZ</button>
             <button type="button" className="re-btn !w-auto px-4" onClick={() => handOff("postz", "composer", {})}>Post it</button>
           </div>
+          <ReportAI app="designz" id={res.id} said={[res.verdict, res.scores, res.next]} />
         </div>
       )}
       <p className="text-[11px] text-white/55">{info.caveat}{last && !res ? ` Last one: ${last.overall}/10.` : ""}</p>

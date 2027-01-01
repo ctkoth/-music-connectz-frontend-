@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import AiEnergy from "../components/AiEnergy.jsx";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -252,6 +253,7 @@ function SampleBox({ s }) {
     <div className="mt-2 rounded-lg bg-white/5 p-3 text-sm text-white/80">
       <p>{s.text}</p>
       <p className="mt-1 text-[11px] text-white/55">{s.note} {s.free_prompt ? "Used a free PromptZ." : `Charged ${s.charged_cents} ${PROMPTZ}.`}</p>
+      <ReportAI app="voicez" said={s.text} />
     </div>
   );
 }

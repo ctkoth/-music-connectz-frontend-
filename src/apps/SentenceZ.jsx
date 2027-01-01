@@ -5,6 +5,7 @@
 //
 // It decides nothing: the dimensions, the price, the limit, the threshold and every
 // number come from /api/economy/writecoach/.
+import ReportAI from "../components/ReportAI.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
@@ -323,6 +324,7 @@ export default function SentenceZ() {
             ))}
           </div>
           <Doors item={{ title: title || "My lyrics", text, kind: "text" }} />
+          <ReportAI app="sentencez" id={res.id} said={[res.verdict, res.dimensions, res.corrections, res.suggestions]} />
         </div>
       )}
 

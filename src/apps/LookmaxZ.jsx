@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import { Link } from "react-router-dom";
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import AiEnergy from "../components/AiEnergy.jsx";
@@ -399,6 +400,7 @@ function Inspiration({ d, openShelf }) {
               <button key={k} type="button" className="re-link text-[12px]" onClick={() => openShelf(k)}>Browse the {d.sectors[k]?.label.toLowerCase()} shelf — free</button>
             ))}
           </div>
+          <ReportAI app="lookmaxz" said={[look.summary, look.parts]} />
         </div>
       ) : <p className="text-[12px] text-white/60">{look.unreadable} Nothing was charged.</p>)}
     </section>
@@ -567,6 +569,7 @@ export default function LookmaxZ() {
                   {Object.keys(res.sectors).map((k) => (
                     <Sector key={k} k={k} meta={meta[k]} data={res.sectors[k]} shop={res.shop?.[k]} affiliate={res.affiliate_note} />
                   ))}
+                  <ReportAI app="lookmaxz" said={[res.verdict, res.working, res.sectors]} />
                   {res.share && <ShareReading reading={res.share.reading} note={res.share.note} prefillTo={inviter} photoKept={res.share.photo_kept} />}
                 </>
               )}

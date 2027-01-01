@@ -3,6 +3,7 @@
 // only those numbers, the names, roles and the member's brief go to `/api/economy/mixz/stage/`, which
 // answers a fader level and a pan per track with a reason. Nothing changes until Apply, and Undo puts every
 // fader back. The price is on the button before it is pressed, from the server; a failed run is not charged.
+import ReportAI from "../components/ReportAI.jsx";
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { PROMPTZ, ENERGY } from "../resources.js";
@@ -86,6 +87,7 @@ export default function StagePanel({ tracks, measure, apply, busy }) {
             </button>
             {res.charged_cents > 0 ? <span className="text-mcz-ember">Charged −{res.charged_cents} {PROMPTZ}</span> : <span className="text-white/50">Covered by a free PromptZ.</span>}
           </div>
+          <ReportAI app="mixconnectz" said={[res.field, res.moves]} />
         </div>
       )}
     </div>

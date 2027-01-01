@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import { useEffect, useState } from "react";
 import { Clapperboard, Loader2, Wand2 } from "lucide-react";
 import { api } from "../api.js";
@@ -126,6 +127,7 @@ export default function ShotDirector({ trackId, startAt, count, look, reference,
             </div>
           ))}
           <p className="text-[11px] text-white/60">The picks are in the shot fields below — change any of them before you make the video.</p>
+          <ReportAI app="videoconnectz" said={[plan.overall, plan.slots]} />
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import SelectAllBar from "./SelectAllBar.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
@@ -450,6 +451,7 @@ export function InspirationResult({ res, scores, genre, trial = false }) {
           : <>Not saved. Cost {res.cost_cents ? `${res.cost_cents} ${PROMPTZ}` : "a free daily prompt"}
             {res.energy_cost > 0 ? ` and ${res.energy_cost} ${ENERGY}` : ""}.</>}
       </p>
+      <ReportAI app="inspiration" said={[res.summary, res.closeness_why, res]} />
     </div>
   );
 }

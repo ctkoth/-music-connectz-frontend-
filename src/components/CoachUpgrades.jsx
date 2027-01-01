@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import AiEnergy from "./AiEnergy.jsx";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -128,6 +129,7 @@ export default function CoachUpgrades({ appKey, price, takeScoreId }) {
               ))}
             </div>
           ))}
+          <ReportAI app={appKey} id={`gear-${takeScoreId}`} said={[res.summary, res.items]} />
           {res.references?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold text-white/70">📚 References</p>

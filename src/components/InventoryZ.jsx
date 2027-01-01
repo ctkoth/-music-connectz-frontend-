@@ -9,6 +9,7 @@
 // path posts use (`social/rate/`), so their reward is stated BEFORE. The AI's
 // price is on the button, a run that rates nothing is not charged, and a reading
 // stays hidden until the owner shows it.
+import ReportAI from "./ReportAI.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { api } from "../api.js";
@@ -180,6 +181,7 @@ export default function InventoryZ({ username = "", refreshKey = 0 }) {
             ))}
           </ul>
 
+          {(d.ai_set || items.some((x) => x.ai)) && <ReportAI app="inventoryz" id={username || "mine"} said={[d.ai_set?.why, items.filter((x) => x.ai).map((x) => `${x.name}: ${x.ai.why}`)]} />}
           {d.mine && d.ai && (
             <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3" data-tour="inventoryz-ai">
               <p className="text-sm font-semibold"><Sparkles size={14} className="mr-1 inline text-mcz-gold" />Get an AI rating</p>

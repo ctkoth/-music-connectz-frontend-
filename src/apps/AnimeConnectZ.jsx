@@ -6,6 +6,7 @@
 // a few at a time and joined with the dialogue the model voiced). The lengths are the server's
 // (PromptZ / ReelZ / EpisodeZ / MovieZ), and so is how many shots this tier may plan. Every piece is
 // AI-made and says so. A finished piece opens in AnimeZ, where pieces join into full episodes.
+import ReportAI from "../components/ReportAI.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, PenLine } from "lucide-react";
 import { api } from "../api.js";
@@ -126,6 +127,7 @@ function Piece({ s, work: initial, chars, onChange }) {
           <Doors item={{ title: work.title, url: work.video_url, kind: "video", text: work.ai_label }} />
         </div>
       )}
+      <ReportAI app="animeconnectz" id={work.id} said={[work.title, work.shots]} media={work.video_url} />
       {msg && <p role="alert" className="text-xs text-mcz-ember">{msg}</p>}
     </div>
   );

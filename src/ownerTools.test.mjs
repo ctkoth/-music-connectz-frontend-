@@ -48,6 +48,8 @@ test("refs are named for a person, and user is another name for profile", () => 
   assert.equal(refTitle("message:5"), "Private message #5");
   assert.equal(refTitle("profile:bob"), "Profile @bob");
   assert.equal(refTitle("routine:9"), "routine:9");
+  assert.equal(refTitle("ai:bookz:12"), "AI answer in bookz #12");
+  assert.equal(refTitle("ai:keyconnectz:w1x"), "AI answer in keyconnectz");
 });
 
 test("an owner edit is labelled as the owner's", () => {

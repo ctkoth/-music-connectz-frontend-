@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { api } from "../api.js";
@@ -182,6 +183,7 @@ export function HoroscopeLayer() {
         {r && (
           <button className="mt-3 re-link text-xs" onClick={() => setSharing((v) => !v)}>Share today's {sign} reading</button>
         )}
+        {r && <ReportAI app="zodiacz" id={`${sign}-${level}-${d.day || ""}`} said={r} />}
         {sharing && r && (
           <ShareSheet onClose={() => setSharing(false)} item={{
             kind: "metric", title: `${d.emoji} ${sign} · today`,

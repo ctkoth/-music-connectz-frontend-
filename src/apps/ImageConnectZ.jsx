@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import CastPicker from "../components/CastPicker.jsx";
 import PriorityDials from "../components/PriorityDials.jsx";
 import { useEffect, useState } from "react";
@@ -270,6 +271,7 @@ export default function ImageConnectZ() {
             </div>
             {k?.likeness && <p className="text-[11px] text-white/60">Lip-sync is StatZ's (or the daily free sample) and free to use: in VideoZ the mouth follows the loudness and tone of your track — the sound, not the words. Export it and it's a video you can post or open in Video ConnectZ's library.</p>}
             {made.work?.id && <ShareIt kind="image" refId={made.work.id} />}
+            <ReportAI app="imageconnectz" id={made.work?.id} said={[k?.label, made.work?.prompt]} media={made.work?.url} />
           </div>
         )}
       </div>

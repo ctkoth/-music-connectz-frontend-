@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import CastPicker from "../components/CastPicker.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import PriorityDials from "../components/PriorityDials.jsx";
@@ -323,6 +324,7 @@ export default function VideoConnectZ() {
                 onEdit: () => handOff("videoz", "videoz-timeline", { url: work.video_url, name: work.title || work.label, kind: "video" }) }} />
               {pct != null && <UseIn source="video" sourceId={work.id} pct={pct} />}
               <ShareIt kind="video" refId={work.id} />
+              <ReportAI app="videoconnectz" id={work.id} said={[work.title, work.prompt]} media={work.video_url} />
             </>
           )}
         </div>

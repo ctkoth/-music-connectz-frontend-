@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import PlansLink from "../components/PlansLink.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import MangaPageDesigner from "../components/MangaPageDesigner.jsx";
@@ -88,6 +89,7 @@ function PageEditor({ s, page, chars, onChange }) {
         <Cost s={s} drawing />
       </div>
       <ShareIt kind="manga" refId={p.id} />
+      <ReportAI app="mangaz" id={p.id} said={[p.title, p.panels]} media={p.page_image || p.panels.find((q) => q.image)?.image} />
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="text-white/50">Make it a song:</span>
         <button className="re-btn !w-auto px-3" title="Opens Sentence ConnectZ with this page's story and lines as the brief — priced there, before you press Write"

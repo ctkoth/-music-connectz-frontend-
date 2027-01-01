@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Bookmark, Headphones, Loader2, Pause, Play, Search, SkipBack, SkipForward } from "lucide-react";
 import { api } from "../api.js";
@@ -290,6 +291,7 @@ function Listen({ book, sum, start, onPlace, autoplay, onBack }) {
           </button>
         ))}
         {!ended && <button type="button" className="re-btn mt-4 !w-auto px-4" onClick={() => { n.stop(); setEnded(true); place(0, { done: true }); }}>I finished reading</button>}
+        <ReportAI app="bookz" id={sum.id} said={[book.title, lines.map((l) => l.t)]} />
       </div>
     </div>
   );

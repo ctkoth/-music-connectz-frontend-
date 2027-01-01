@@ -54,6 +54,7 @@ const TITLES = { comment: "Comment", message: "Private message", post: "Post", p
 export function refTitle(ref) {
   const k = kindOf(ref);
   const id = String(ref || "").slice(String(ref || "").indexOf(":") + 1);
+  if (k === "ai") { const [app, ...rest] = id.split(":"); return `AI answer in ${app}${/^w/.test(rest.join(":")) ? "" : ` #${rest.join(":")}`}`; }
   if (!TITLES[k]) return String(ref || "");
   return k === "profile" ? `Profile @${id}` : `${TITLES[k]} #${id}`;
 }

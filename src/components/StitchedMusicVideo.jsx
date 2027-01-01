@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import InspirationRef from "./InspirationRef.jsx";
 import { goToSpot } from "../goto.js";
 import Empty from "./Empty.jsx";
@@ -214,6 +215,7 @@ export default function StitchedMusicVideo() {
               <video src={video.video_url} controls playsInline
                 className={`w-full rounded-xl bg-black ${video.aspect === "9:16" ? "mx-auto max-w-xs" : ""}`} />
               <a className="re-btn !w-auto px-4" href={video.video_url} download><Download size={14} /> Download</a>
+              <ReportAI app="videoconnectz" id={`stitch-${video.id}`} said={video.shots} media={video.video_url} />
             </>
           )}
         </div>

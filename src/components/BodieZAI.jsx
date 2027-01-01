@@ -10,6 +10,7 @@
 // results are all /api/economy/bodiez/ai/. The price sits beside every control that
 // spends it, before it is pressed, and a read that can't be done says it wasn't
 // charged. Every paid read is kept, so it reopens and downloads from the list.
+import ReportAI from "./ReportAI.jsx";
 import Term from "./Term.jsx";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Bot, Download, Loader2, Trash2, Video } from "lucide-react";
@@ -87,6 +88,7 @@ export function ReadResult({ row }) {
         <Whys title="Cues for the next set" rows={r.cues} />
         <Lines title="Watch for" rows={r.safety} tone="text-mcz-ember" />
         <p className="text-[10px] text-white/50">{r.caveat}</p>
+        <ReportAI app="bodiez" id={row.id} said={[r.verdict, r.working, r.cues, r.safety]} />
       </div>
     );
   }
@@ -104,6 +106,7 @@ export function ReadResult({ row }) {
       <Lines title="Your next session" rows={r.next} />
       {r.caution && <p className="text-[12px] text-mcz-ember">⚠ {r.caution}</p>}
       <p className="text-[10px] text-white/50">{r.caveat}</p>
+      <ReportAI app="bodiez" id={row.id} said={[r.verdict, r.working, r.change, r.next, r.caution]} />
     </div>
   );
 }

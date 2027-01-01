@@ -1,3 +1,4 @@
+import ReportAI from "../components/ReportAI.jsx";
 import InspirationRef from "../components/InspirationRef.jsx";
 import { genreLabel, GENRES, GENRE_GROUPS } from "../genres.js";
 import PriorityDials from "../components/PriorityDials.jsx";
@@ -502,6 +503,7 @@ export default function InstrumentalConnectZ() {
           {toDaw && <p className="text-xs text-white/60">{toDaw}</p>}
           <p className="text-[11px] text-white/55">The preview plays each part through the synth engine (piano and organ are still basic voices). Open in Arsenal keeps those sounds and lets you change them per part.</p>
           {!IN_SHELL && pct != null && <UseIn source="instrumental" sourceId={work.id} pct={pct} />}
+          <ReportAI app="instrumentalconnectz" id={work.id} said={[`Instrumental: ${work.genre || ""} ${work.key} ${work.bpm} BPM`, work.brief]} />
         </div>
       )}
 

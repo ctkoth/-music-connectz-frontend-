@@ -21,6 +21,7 @@
 // until Save to FileZ, and Save says the MB it uses before it is pressed.
 //
 // The edits are layers.js's and the drawing is render.js's; this file is wiring and words.
+import ReportAI from "../components/ReportAI.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -978,6 +979,7 @@ export default function ImageZ() {
       } else setErr("A reference is a picture or a video.");
     } catch (e) { setErr(e.message); }
   };
+  const [aiMade, setAiMade] = useState(null);     // the last AI edit, so it can be reported
   const aiEdit = async () => {
     if (!edit.prompt.trim()) { setErr("Say what to change."); return; }
     if (!edit.own) { setErr("Tick that the picture is yours to edit."); return; }
@@ -994,6 +996,7 @@ export default function ImageZ() {
       if (!res.image) { setErr(res.detail || "No picture came back — nothing was charged."); return; }
       const img = await loadImage(res.image);
       images.current.set(res.image, img);
+      setAiMade({ id: res.work?.id, url: res.work?.url, prompt: edit.prompt.trim() });
       const id = uid();
       commit((dd) => addLayer(dd, { kind: "image", id, name: `AI: ${edit.prompt.trim()}`.slice(0, 60), src: res.image, w: img.naturalWidth, h: img.naturalHeight, ...fitImage(dd, img.naturalWidth, img.naturalHeight), scale: Math.min(dd.w / img.naturalWidth, dd.h / img.naturalHeight) }));
       setSel(id);
@@ -1620,6 +1623,7 @@ export default function ImageZ() {
                 Edit with AI <span className="text-mcz-ember">−{imgState?.cost_cents ?? "?"} 🏷️</span>
               </button>
               <p className="text-white/55">{imgState?.cost_note} {imgState?.edit_note} The result lands as a new layer.</p>
+              {aiMade && <ReportAI app="imagez" id={aiMade.id} said={aiMade.prompt} media={aiMade.url} />}
             </div>
           </div>
 

@@ -36,6 +36,7 @@
 // Deliberately not built yet: Nutrition, Community, and any XP/streak
 // reward. The backend module explains why XP is left out rather than
 // guessed at — this screen follows that and shows plain counts instead.
+import ReportAI from "../components/ReportAI.jsx";
 import DateLink from "../components/DateLink.jsx";
 import Term from "../components/Term.jsx";
 import HealthNote from "../components/HealthNote.jsx";
@@ -1025,6 +1026,7 @@ function AICoachRead({ sessionId }) {
           <p className="re-label"><Term k="ai_coach">AI coach</Term></p>
           <p className="whitespace-pre-wrap text-sm text-white/85">{text}</p>
           <CoachVoice text={text} />
+          <ReportAI app="bodiez" id={`session-${sessionId}`} said={text} />
         </div>
       )}
     </div>

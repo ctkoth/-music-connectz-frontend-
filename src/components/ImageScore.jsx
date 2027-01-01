@@ -1,6 +1,7 @@
 // ImageZ's score: the whole picture, scored on its craft — each dimension with WHY and HOW, drawn with the house
 // rating component. It never rates anybody's looks (`caveat`, the server's, says so on screen). The price is the
 // server's, beside the button before it is pressed; an unreadable picture is not charged.
+import ReportAI from "./ReportAI.jsx";
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { PROMPTZ, ENERGY } from "../resources.js";
@@ -64,6 +65,7 @@ export default function ImageScore({ getImage, busy }) {
           </button>
           {res.caveat && res.purpose === "profile" && <p className="text-white/55">{res.caveat}</p>}
           {res.purpose !== "profile" && <LooksDoor />}
+          <ReportAI app="imagez" said={[res.verdict, res.scores, res.next]} />
           <p className="text-white/55">{res.charged_cents ? `Charged −${res.charged_cents} ${PROMPTZ}.` : "Covered by a free PromptZ."}</p>
         </div>
       )}

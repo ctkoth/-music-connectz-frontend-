@@ -4,6 +4,7 @@
 // section") against the StatZ AI Vocal Coach. Record in the browser or attach a
 // file; the take goes up with genre, target range and difficulty, and comes
 // back scored out of 10 with what worked, what to fix, and one drill.
+import ReportAI from "../components/ReportAI.jsx";
 import WhyPlans from "../components/WhyPlans.jsx";
 import SocialBar from "../components/SocialBar.jsx";
 import KeyBadge from "../components/KeyBadge.jsx";
@@ -2542,9 +2543,10 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           {!trial && !IN_SHELL_COACH && !result.reference && (
             <CoachUpgrades appKey={appKey} price={price} takeScoreId={result.take_score_id} />
           )}
-          {/* Play requires an in-app way to flag AI output. The SkillZ app has it on
-              every score; the main site's coach does not offer it here. */}
+          {/* Both stores require an in-app way to flag AI output. The SkillZ app names the take alone; everywhere
+              else the coach's words go with it. */}
           {IN_SKILLZ && !result.reference && <ReportTake takeId={result.take_score_id} appKey={appKey} />}
+          {(!IN_SKILLZ || result.reference) && <ReportAI app={appKey} id={result.take_score_id} said={[result.verdict, result.mix_note, result]} />}
 
           {!trial && (
             <p className="text-[11px]">

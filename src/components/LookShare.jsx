@@ -2,6 +2,7 @@
 // invite, the other person gets THEIR OWN reading, and only they can choose to show it to you.
 // Every word of the rules is the server's (/api/economy/lookmaxz/invite/, /share/); a share is made
 // from the server-signed reading the coach answered with, never from anything typed here.
+import ReportAI from "./ReportAI.jsx";
 import { pathFor } from "../tabPaths.js";
 import { useEffect, useState } from "react";
 import { Copy, Loader2, Trash2 } from "lucide-react";
@@ -121,6 +122,7 @@ export function SharedLook({ s, onDelete }) {
       </div>
       {s.working?.length > 0 && <ul className="list-disc pl-5 text-[12px] text-emerald-200/90">{s.working.map((w, i) => <li key={i}>{w}</li>)}</ul>}
       <p className="text-[11px] leading-snug text-white/55">{s.caveat} Their own photo, their own choice to share — the photo shows only when they chose to show it.</p>
+      <ReportAI app="lookmaxz" id={s.token} said={[s.verdict, s.working]} />
       {s.mine && <PostIt token={s.token} hasPhoto={!!s.photo_url} />}
       {s.mine && onDelete && (
         <button type="button" className="re-link inline-flex items-center gap-1 text-[12px] text-mcz-ember" onClick={() => onDelete(s.token)}>

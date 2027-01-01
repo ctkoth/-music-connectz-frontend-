@@ -4,6 +4,7 @@
 // each move with its reason; the price is on the button before it is pressed and a failed listen is not charged.
 // Everything here decides nothing: the presets, the moves, their ranges and the wording are the server's, and
 // nothing is mastered until Master it.
+import ReportAI from "./ReportAI.jsx";
 import PlansLink from "./PlansLink.jsx";
 import { useEffect, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
@@ -77,6 +78,7 @@ export default function MixAI({ song, settings, onApply, allowedIntensities = []
           )) : <p className="text-white/60">Nothing to change on top of the preset.</p>}
           {capped(got.settings) && <p className="text-mcz-gold">{capped(got.settings)}<PlansLink /></p>}
           <p className="text-white/60">It's on the controls below — move anything, then press Master it.{got.charged_cents === 0 ? " A daily prompt covered it." : ""}</p>
+          <ReportAI app="mixconnectz" said={[got.heard, got.genre_why, got.moves]} />
         </div>
       )}
       <div className="space-y-1">

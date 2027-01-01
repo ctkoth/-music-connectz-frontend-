@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import { genreLabel } from "../genres.js";
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
@@ -57,6 +58,7 @@ export default function InstrumentalInspiration({ info, onApply }) {
             <p className="text-emerald-300">Filled in below: {genreLabel(res.genre)} · {res.bpm} BPM{res.key ? ` · ${res.key}` : ""} · {res.instruments.join(", ")}</p>
             <p>{res.feel}</p>
             {res.fits_lyrics && <p><b>With your lyrics:</b> {res.fits_lyrics}</p>}
+            <ReportAI app="instrumentalconnectz" said={[res.feel, res.fits_lyrics]} />
           </div>
         )}
       </div>

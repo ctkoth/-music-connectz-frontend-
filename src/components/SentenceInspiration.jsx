@@ -1,3 +1,4 @@
+import ReportAI from "./ReportAI.jsx";
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { api } from "../api.js";
@@ -48,6 +49,7 @@ export default function SentenceInspiration({ info, kind, label, onDirection, on
         {err && <p className="text-mcz-ember">{err}</p>}
         {res?.unscorable && <p className="text-amber-200">{res.unscorable}</p>}
         {res?.direction && <p className="text-emerald-300">Added to your brief: {res.direction}{res.moves?.length ? ` (${res.moves.join(", ")})` : ""}</p>}
+        {res?.direction && <ReportAI app="sentenceconnectz" said={[res.direction, res.moves]} />}
         {res?.direction && onRewrite && (
           <div className="space-y-1 rounded-lg border border-mcz-cyan/30 bg-mcz-cyan/5 p-2">
             <button type="button" className="neon-btn-primary !w-auto px-3 !py-1.5"
