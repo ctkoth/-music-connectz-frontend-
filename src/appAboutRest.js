@@ -93,9 +93,9 @@ export const ABOUT_REST = {
     note: "An empty grid can mean nobody matches or nobody has said, and the screen tells you which.",
   },
   opportunitiez: {
-    does: "A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them.",
-    gets: "Jobs and asks you can answer, and a place to say what you need yourself.",
-    cost: PRICE_ON_BUTTON,
+    does: "Post what you need, with the pay said up front, or answer somebody who needs what you do and show them your work.",
+    gets: "Work you can answer, and the people who can do yours. Pick one and agree the money in CollabZ, where it is held.",
+    cost: "Free.",
     next: ["collabz", "messagez", "profilez"],
   },
   coachz: {

@@ -129,7 +129,7 @@ export const GUIDE = [
     { icon: "🧬", name: "GenreZ", tab: "genrez",
       does: "Find talent by the genre they declared on their profile or a skill." },
     { icon: "📋", name: "Opportunities", tab: "opportunitiez",
-      does: "A feed of what musicians are looking for, so collaborators can match." },
+      does: "Post what you need with the pay up front, or answer work you can do. Free both ways." },
     { icon: "🧑‍🏫", name: "CoachZ", tab: "coachz",
       does: "Your coaching studio: invite students, rate their takes and build a portfolio." },
     { icon: "🎓", name: "LessonZ", tab: "lessonz",

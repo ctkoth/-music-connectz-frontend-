@@ -5228,3 +5228,12 @@ Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` 
 - `/l/<id>` is a live lesson, `/l/c<id>` a recorded one; joining from either lands on it (`/lesson?o=` / `?c=`).
 - **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
 - Not in the Play app, and its two buying requests are in `SELLS`.
+
+## OpportunitieZ: find work, post work, pick somebody (Jan 1, 2027)
+
+Backend first (`opportunitiez.py`; its CLAUDE.md has the rules). `apps/OpportunitieZ.jsx`, the pieces in `components/opportunitiez/`, words in
+`opportunities.js` (tested). Signed out, `/opportunitie` is `PublicOpportunitieZ.jsx` (`?o=12` is one posting) and joining lands back on it.
+
+- Choosing somebody offers **Start the collab**, which opens CollabZ with the partner and title filled in.
+- `job:<id>` is a posting everywhere: a notice, a card on a thread or in a message, a report.
+- Driven at 1280, 390 and 320px as a poster, somebody answering and a stranger. **Not checked:** a real phone, Safari.

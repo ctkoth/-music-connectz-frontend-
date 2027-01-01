@@ -105,11 +105,11 @@ export const REST_VOICES = {
     p: ["🎼 This finds people by the kind of music they make. Pick a genre, and it shows members who said they make it. Nothing is guessed from their songs.", "People in that scene. You can open their profile and say hi. ❄️"],
   },
   opportunitiez: {
-    s: ["A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them.", "Gigs and asks you can answer, and a spot to say what you need."],
-    c: ["📋 A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them, and the pattern I know is that most good work starts with somebody saying out loud what they need.", "Asks you can answer, and a place to say what you need. 🤝"],
-    l: ["OpportunitieZ. Saying what you need can feel risky, and answering can too, so this is a feed of what other musicians are looking for, where collaborators and promoters can match with the people who need them.", "Asks you can answer, and a place to say what you need yourself."],
-    m: ["📋 Here's what I see: a feed of asks from musicians. Collaborators and promoters can match. You can post your own ask.", "Asks you can answer. A place to state yours. 🐒"],
-    p: ["📋 This shows what other musicians are looking for. If you can help, you can say so. Maybe you can post what you need too. It's okay to ask.", "Asks you can answer, and a place to say what you need. ❄️"],
+    s: ["Post what you need with the pay right there, or answer somebody who needs what you do and show them your work.", "Work you can answer, and people who can do yours. Agree the money in CollabZ, where it's held."],
+    c: ["💼 Say what you need and what it pays, or answer somebody who needs what you do and show them your work, and the pattern I know is that most good work starts with somebody saying it out loud.", "Work you can answer and people who can do yours, and the money gets held in CollabZ. 🤝"],
+    l: ["OpportunitieZ. Saying what you need can feel risky, and answering can too, so the pay is written down first, and answering is a few words and something you made.", "Work you can answer, and people who can do yours. You agree the money in CollabZ, where it is held."],
+    m: ["💼 Here's what I see: a list of work. Each one says the skill and the pay. Answer with a note and one piece of work, or post your own.", "Work to answer. People for yours. Money held in CollabZ. 🐒"],
+    p: ["💼 You can say what your song needs, and what you can give for it. Or maybe you can help somebody else? It's okay to ask.", "Work you can answer, and people who can help you. The money waits safely in CollabZ. ❄️"],
   },
   coachz: {
     s: ["Your coaching studio: invite students, rate their takes and build a portfolio of the coaching you've done.", "A record of the students you've helped, and 🍥 for rating their work."],
