@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { goToTab } from "../goto.js";
 import { HIDE_HEALTH } from "../platform.js";
+import BooksAbout from "../components/BooksAbout.jsx";
 
 // HealthZ — your own sleep log and the conditions you say you have. Free, private, and typed by you.
 //
@@ -109,6 +110,7 @@ function Conditions({ data, onData, onError }) {
         In your own words, for your own reference. Nobody else can see this, nothing reads it to rate, price or
         recommend anything, and it's deleted with your account. HealthZ never suggests one.
       </p>
+      <BooksAbout about="health" />
       <form onSubmit={add} className="flex flex-wrap items-end gap-2">
         <select data-nomemo="true" aria-label="Kind" className="neon-input !py-2 text-sm" value={f.kind} onChange={set("kind")}>
           {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}

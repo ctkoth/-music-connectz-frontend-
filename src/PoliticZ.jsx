@@ -4,6 +4,7 @@
 // list, labels and note come from GET /api/economy/politicz/, never typed here.
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
+import PoliticZTest from "./components/PoliticZTest.jsx";
 
 /** The sixteen {key, label, options} groups, or [] until they arrive. A
  *  failed fetch renders nothing — the same rule PersonalitieZ's axes follow,
@@ -54,6 +55,7 @@ export default function PoliticZ({ value, onChange }) {
           </optgroup>
         ))}
       </select>
+      <PoliticZTest value={value} onPick={onChange} />
     </div>
   );
 }

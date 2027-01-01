@@ -5,6 +5,9 @@ import { useVoice } from "../voice.js";
 import { PROMPTZ } from "../resources.js";
 import { voiceArt } from "../voiceArt.js";
 import { useGuideVoice } from "../guideVoice.js";
+import { APP_BOOKS } from "../appBooks.js";
+import { openBooks } from "../openBooks.js";
+import { playHas } from "../playApp.js";
 
 // The card at the top of an app that says what it is. Read from `appAbout.js` and nothing else, and it decides nothing:
 // it never gates an app, never charges, and a missing description simply draws nothing. It is one quiet line, with the cost on it,
@@ -19,12 +22,19 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
   const [forced, setForced] = useState(null);   // the tab the member opened it on
   if (!about) return null;
   const close = () => setForced(null);
+  const books = APP_BOOKS[tab] && playHas("bookz") && (
+    <button type="button" data-app-books={tab} onClick={() => openBooks(APP_BOOKS[tab])} aria-label={`Books for ${label || "this app"}`}
+            className="min-h-[2rem] shrink-0 text-[11px] font-semibold text-mcz-cyan hover:underline">📚 Books →</button>
+  );
   if (forced !== tab) {
     return (
-      <button type="button" onClick={() => setForced(tab)} data-app-intro-toggle
-              className="mb-2 flex min-h-[2rem] items-center gap-1 text-left text-[11px] text-white/55 hover:text-white">
-        <Info size={12} className="shrink-0" /> <span>What is {label || "this"}? · Cost: {about.cost}</span>
-      </button>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <button type="button" onClick={() => setForced(tab)} data-app-intro-toggle
+                className="flex min-h-[2rem] min-w-0 items-center gap-1 text-left text-[11px] text-white/55 hover:text-white">
+          <Info size={12} className="shrink-0" /> <span>What is {label || "this"}? · Cost: {about.cost}</span>
+        </button>
+        {books}
+      </div>
     );
   }
   return (
@@ -80,6 +90,7 @@ export default function AppIntro({ tab, label, onOpen, labelOf }) {
             {labelOf(k) || k}
           </button>
         ))}
+        {books}
         <button type="button" onClick={close} className="ml-auto text-[11px] text-white/50 underline hover:text-white">Got it</button>
       </div>
     </section>

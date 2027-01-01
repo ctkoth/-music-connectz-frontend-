@@ -53,3 +53,11 @@ test("a finished move is announced once, and never on the first look", () => {
   assert.deepEqual(justDone(doneMap(a), b).map((m) => m.key), ["score"]);
   assert.deepEqual(justDone(doneMap(b), b), []);
 });
+
+test("a skipped step is not asked for again, and is never called done", () => {
+  const st = { progress: { post: false, score: false, ratings: 0 }, personality: "", birthday: "", personas: [] };
+  const n = nextMove({ ...st, skipped: { settings: true } });
+  assert.equal(n.move.key, "birthday");
+  const s = n.all.find((m) => m.key === "settings");
+  assert.deepEqual([s.done, s.skipped], [false, true]);
+});

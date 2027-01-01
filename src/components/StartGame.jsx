@@ -31,7 +31,7 @@ const asList = (personas) => personaList(personas).map((x) => ({ ...x, skills: m
 
 // One step at a time, the result on screen at once, then one Next button. A step already done never jumps ahead by itself:
 // somebody picking a second PersonaZ would have the screen pulled away. `step` and `onNext` belong to OnboardZ.
-export default function StartGame({ step, number, total, me, setMe, personality, setPersonality, onNext, posted, onPosted, push }) {
+export default function StartGame({ step, number, total, me, setMe, personality, setPersonality, onNext, onSkip, posted, onPosted, push }) {
   const [bday, setBday] = useState(me.birthday || "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -161,6 +161,8 @@ export default function StartGame({ step, number, total, me, setMe, personality,
             onAdd={(k) => { setWho(open.key); setSkills(open.key, (all) => [...all, { name: k }]); }} onRemove={(name) => { setWho(open.key); dropSkill(open.key, name); }} />
         </div>
       ) : <p className="text-sm text-white/75">Pick a PersonaZ first, then its skills show up here.</p>)}
+
+      {!done && <button type="button" className="ml-auto block min-h-[44px] rounded-full border border-white/30 px-5 text-sm font-bold text-white/90" onClick={onSkip}>Skip this step</button>}
 
       {/* Clear of the two bars fixed to the bottom of a phone, and the one on a desktop. */}
       <div className="sticky bottom-[152px] z-10 sm:bottom-24 flex min-h-[3rem] flex-wrap items-center justify-end gap-3">

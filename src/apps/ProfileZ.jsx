@@ -52,6 +52,7 @@ import { MyClassZ } from "../components/ClassZ.jsx";
 import { MyRequirementZ } from "../components/RequirementPickers.jsx";
 import Gallery from "../components/Gallery.jsx";
 import WhatINeed from "./WhatINeed.jsx";
+import BooksAbout from "../components/BooksAbout.jsx";
 import { openHoroscope } from "../components/Horoscope.jsx";
 import StatsZSummary from "./StatsZSummary.jsx";
 import InterestPicker from "../components/InterestPicker.jsx";
@@ -921,7 +922,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
         </p>
       )}
 
-      <AvatarCard />
+      <div data-tour="avatar"><AvatarCard /></div>
 
       <VoiceCard />
 
@@ -1043,7 +1044,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
         )}
       </div>
 
-      <div data-tour="what-i-need"><WhatINeed /></div>
+      <div data-tour="what-i-need"><WhatINeed /><BooksAbout about="seeking" /></div>
 
       <StatsZSummary />
 
@@ -1051,6 +1052,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
         <p className="text-xs font-semibold uppercase tracking-widest text-white/60">ZodiacZ — birthday</p>
         <input data-tour="birthday" type="date" className="neon-input !w-auto" value={birthday || ""} onChange={(e) => setBirthday(e.target.value)} />
         <p className="text-xs text-white/55">Your sign auto-detects from your birthday. Only the sign shows publicly.</p>
+        <BooksAbout about="sign" />
 
         {/* The bonus sits under the field that decides it. The sign is set
             here, so this is where somebody finds out what it's worth — and
@@ -1174,23 +1176,24 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           CollabZ, BattleZ, VenueZ, MessageZ and VybeZ all read the same
           column. A personality field that only worked in the dating app
           would be the fourth copy of a profile filter within a year. */}
-      {pf && <ProfileFieldsEditor value={pf} onChange={setPf} />}
+      {pf && <div data-tour="profile-details"><ProfileFieldsEditor value={pf} onChange={setPf} /><BooksAbout about="details" /></div>}
 
       <PersonalitieZ mine value={personality} onChange={pickPersonality} status={personalitySaved} />
+      <BooksAbout about="personality" />
 
       {/* ReligionZ — one declared branch out of fifty, grouped into
           families (Christianity → Catholic, Lutheran, ...; Islam → Sunni,
           Shia, ...). Same shape and same reasoning as PersonalitieZ above:
           a declaration filterable everywhere, never a score. */}
-      {!HIDE_SENSITIVE() && <ReligionZ value={religion} onChange={setReligion} />}
+      {!HIDE_SENSITIVE() && <div data-tour="religionz"><ReligionZ value={religion} onChange={setReligion} /><BooksAbout about="religion" /></div>}
 
       {/* PoliticZ — same shape, but PRIVATE until the member chooses who may see it; the note says so before anything is picked. */}
-      {!HIDE_SENSITIVE() && <PoliticZ value={politics} onChange={setPolitics} />}
+      {!HIDE_SENSITIVE() && <div data-tour="politicz"><PoliticZ value={politics} onChange={setPolitics} /><BooksAbout about="politics" /></div>}
 
       {/* LanguageZ — languages spoken AND how well, grouped by region.
           Multi-select where ReligionZ is one-of, because a member commonly
           speaks several languages and (usually) practises one religion. */}
-      <LanguageZ value={languages} onChange={setLanguages} />
+      <div data-tour="languagez"><LanguageZ value={languages} onChange={setLanguages} /><BooksAbout about="languages" /></div>
 
       {/* PreferenceZ — partner genderZ. Any one, any mix, or all three. */}
       <div data-tour="preferencez" hidden={HIDE_SENSITIVE()}>
@@ -1212,6 +1215,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
             </button>
           ))}
         </div>
+        <BooksAbout about="preferences" />
       </div>
 
       {/* SubstanceZ — declared use and how often, another searchable metric. */}
@@ -1329,6 +1333,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
             Nothing declared. That reads as "didn't say", not as sober — use the button above if you mean sober.
           </p>
         ) : null}
+        <BooksAbout about="substances" />
       </div>
 
       {/* Your bio. It already rendered on member profiles with no way to
@@ -1348,6 +1353,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
           className="neon-input resize-y text-sm"
         />
         <CharLimit cl={cl} value={bio} className="mt-1" />
+        <BooksAbout about="bio" />
       </div>
 
       <div>
@@ -1401,6 +1407,7 @@ export default function ProfileZ({ onViewProfile, onMessage }) {
               : <>{natMatches.length} of {NATIONALITIES.length} shown{nats.length > 0 && " · your selections stay visible"}.</>}
           </p>
         )}
+        <BooksAbout about="nationalities" />
       </div>
 
       {msg && <p className="rounded-lg bg-white/5 px-3 py-2 text-sm text-mcz-gold">{msg}</p>}

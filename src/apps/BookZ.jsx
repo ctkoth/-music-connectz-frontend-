@@ -441,10 +441,10 @@ export default function BookZ() {
     if (b) setOpen(b);
   }, [d, setOpen]);
 
-  // Here from a button for one persona's books ("Apps for you").
+  // Here from a button for one persona's books ("Apps for you") or for a part of ProfileZ (BooksAbout).
   useEffect(() => onHandoff("bookz", (p) => {
-    if (!p.persona) return;
-    setPage(null); setTab("browse"); setGenre(""); setQ(""); setPersona(p.persona);
+    if (!p.persona && !p.genre) return;
+    setPage(null); setTab("browse"); setGenre(p.genre || ""); setQ(""); setPersona(p.persona || "");
   }), []);
 
   const books = useMemo(() => (d ? [...d.books, ...d.found] : []), [d]);
@@ -459,6 +459,13 @@ export default function BookZ() {
     if (was.current !== open) top.current?.scrollIntoView({ block: "start" });
     was.current = open;
   }, [open]);
+
+  // Arriving on a shelf from another app: its button may be far along the row, so bring it into view.
+  const shelves = useRef(null);
+  useEffect(() => {
+    const row = shelves.current, on = row?.querySelector("[aria-pressed=true]");
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 16;
+  }, [genre, d, open]);
 
   async function drop(m) {
     try { await api(`${URL}progress/`, { method: "DELETE", body: { book: m.book.key } }); await load(); } catch (e) { setErr(e.message); }
@@ -528,7 +535,7 @@ export default function BookZ() {
         </select>
       </label>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Genre" data-tour="bookz-shelves">
+      <div ref={shelves} className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Genre" data-tour="bookz-shelves">
         {["", ...d.genres].map((g) => (
           <button key={g || "all"} type="button" aria-pressed={genre === g} onClick={() => { setGenre(g); setPersona(""); if (searched) setQ(""); }}
                   className={`min-h-[40px] shrink-0 rounded-full border px-4 text-sm transition ${genre === g ? "border-mcz-cyan bg-mcz-cyan/15 text-white" : "border-white/20 text-white/75 hover:border-white/50"}`}>{g || "All"}</button>

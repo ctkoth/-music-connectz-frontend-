@@ -7,3 +7,14 @@ export const markDone = (k) => {
   return d;
 };
 export const settingsSeen = () => !!loadDone().settings;
+
+// A step somebody chose to skip, on this browser. It is not "done": it stops being asked for, and it can be brought back. Skipping never
+// unlocks the bonus, which the server pays on the real score, post and ratings.
+const SKIP_KEY = "mcz_onboard_skip_v1";
+export const loadSkips = () => { try { return JSON.parse(localStorage.getItem(SKIP_KEY)) || {}; } catch { return {}; } };
+export const setSkip = (k, on) => {
+  const d = { ...loadSkips() };
+  if (on) d[k] = true; else delete d[k];
+  try { localStorage.setItem(SKIP_KEY, JSON.stringify(d)); } catch { /* storage blocked: it holds for this page */ }
+  return d;
+};

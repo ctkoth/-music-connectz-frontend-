@@ -3,12 +3,13 @@
 import { FOCUS_COACHES } from "./focus.js";
 
 export const CORE = ["score", "post", "rate"];          // what the completion bonus asks for
-export const ORDER = ["settings", "birthday", "profile", "type", "skills", "post", "notify", "score", "rate", "heritage", "refer"];
+export const ORDER = ["settings", "birthday", "profile", "type", "skills", "post", "notify", "score", "rate", "photo", "bio", "details", "seeking", "links",
+  "heritage", "languages", "religion", "politics", "preferences", "substances", "health", "refer"];
 
 /** Steps in ORDER; unknown keys keep their place at the end. */
 export const ordered = (steps) => [...steps].sort((a, b) => (ORDER.indexOf(a.key) + 99) % 99 - (ORDER.indexOf(b.key) + 99) % 99);
-/** The one step to show up front: the first not done. */
-export const nextStep = (steps) => ordered(steps).find((s) => !s.done) || null;
+/** The one step to show up front: the first not done and not skipped. */
+export const nextStep = (steps) => ordered(steps).find((s) => !s.done && !s.skipped) || null;
 export const coreDone = (steps) => CORE.every((k) => steps.find((s) => s.key === k)?.done);
 
 /** Which coach a new member's first score opens: the one they tried before joining, else one they picked

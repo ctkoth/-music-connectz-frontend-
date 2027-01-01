@@ -22,7 +22,10 @@ import StartGame, { IN_PLACE } from "../components/StartGame.jsx";
 import HabitOnboarding from "../components/HabitOnboarding.jsx";
 import { STARTERS, moves } from "../nextMove.js";
 import { openMove } from "../openMove.js";
-import { loadDone, markDone } from "../onboardMarks.js";
+import { loadDone, loadSkips, markDone, setSkip } from "../onboardMarks.js";
+import { SPOT, profileSteps } from "../profileSpots.js";
+import { HIDE_HEALTH, HIDE_SENSITIVE } from "../platform.js";
+import BooksAbout from "../components/BooksAbout.jsx";
 import { enablePush, pushState, pushSupport } from "../push.js";
 import { handOff, onHandoff } from "../handoff.js";
 import { personaSkillRows, skillsStepDone } from "../onboardSkills.js";
@@ -94,6 +97,22 @@ function SystemCard() {
   );
 }
 
+const pic = (src) => <img src={src} alt="" className="h-7 w-7 rounded-md" />;
+// How OnboardZ draws and explains each part of ProfileZ. The sentence and whether it is done come from the server.
+const PART = {
+  photo: { icon: <User size={18} />, title: "Add a profile picture", what: "A photo, a logo or a drawing. Anything that is yours to use.", why: "People remember a face or a logo before a name.", how: "Open ProfileZ, pick a picture, and save it." },
+  bio: { icon: <User size={18} />, title: "Write your bio", what: "A few sentences about you.", why: "It is the first thing anyone reads on your profile.", how: "Say what you make, where you are and who you want to work with. Then save." },
+  details: { icon: <Star size={18} />, title: "Add your headline, genres and gear", what: "A headline, your genres, influences and gear.", why: "These help the right people tell you are a fit.", how: "Fill in any of them. Leave the rest." },
+  links: { icon: <Send size={18} />, title: "Add your links", what: "Where else your work is.", why: "One profile that leads to everything you have made.", how: "Paste a link, give it a name, save." },
+  seeking: { icon: <IconImg icon="whatineedz.png" alt="" className="h-7 w-7 rounded-md" />, title: "Say what you need", what: "The help you are looking for, your reach and your rate.", why: "It shows on your profile and in OpportunitieZ, so people who can help can find you.", how: "Press Edit on the card, write what you need, and save." },
+  languages: { icon: <span aria-hidden="true">🗣️</span>, title: "Add your LanguageZ", what: "The languages you speak, and how well.", why: "People can find somebody they can actually talk to.", how: "Tap a language to set how well you speak it. Then save." },
+  religion: { icon: pic("/icons/profilez.religionz.jpg"), title: "Pick your ReligionZ", what: "Your faith or outlook, if you want to say.", why: "It can help you find people who share it. It is never a score.", how: "Pick one from the list, or leave it blank. You choose who sees it." },
+  politics: { icon: pic("/icons/profilez.politicz.jpg"), title: "Pick your PoliticZ", what: "Where you stand, if you want to say.", why: "It is never a score, and it stays private until you choose who may see it.", how: "Pick from the list. Not sure? Press the PoliticZ test there: it is free, and your answers are not saved." },
+  preferences: { art: "preferencez", icon: <Star size={18} />, title: "Set your PreferenceZ", what: "Who you are attracted to.", why: "It filters who you see and who can find you. Adults only.", how: "Pick one, two or all three. Then save." },
+  substances: { art: "substancez", icon: <Star size={18} />, title: "Set your SubstanceZ", what: "What you use and how often, or that you are sober by choice.", why: "It puts you with people who live the same way. It never moves a rating. Adults only.", how: "Pick how often for each one you use, or press Sober by choice. Then save." },
+  health: { art: "healthz", icon: <Star size={18} />, title: "Look at HealthZ", what: "Sleep and conditions you want to keep track of.", why: "Nothing there is a score.", how: "Open HealthZ and read what it tracks before you add anything." },
+};
+
 function Detail({ label, children }) {
   return (
     <p className="text-[12px] leading-relaxed text-white/60">
@@ -108,6 +127,8 @@ export default function OnboardZ() {
   const [me, setMe] = useState(null);
   const [ref, setRef] = useState(null);
   const [done, setDone] = useState(loadDone);
+  const [skips, setSkips] = useState(loadSkips);
+  const [parts, setParts] = useState([]);   // the rest of ProfileZ, from the server's own checklist
   const [copied, setCopied] = useState(false);
   // Notifications come right after the first post (onboardOrder.js): reminders and "somebody posted" notices only reach a member who has said yes. The step exists only
   // where this browser can do push and has not been told no; the browser's own prompt appears when the button is pressed, never on load.
@@ -151,6 +172,7 @@ export default function OnboardZ() {
     api("/api/economy/profile/").then((d) => setPers(d?.personality || "")).catch(() => setPers(""));
     api("/api/economy/habits/list/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {});
     api("/api/auth/referrals/").then(setRef).catch(() => {});
+    api("/api/economy/profile/checklist/").then((d) => setParts(d?.items || [])).catch(() => {});
     api("/api/auth/onboard/complete/").then((d) => { setFirst(d?.first_take || null); setProg(d?.progress || null); }).catch(() => setFirst(null));
   }, []);
 
@@ -174,7 +196,7 @@ export default function OnboardZ() {
     }).catch(() => {});
   }
 
-  const steps = [
+  const all = [
     ...(pushable ? [{ key: "notify", icon: <Bell size={18} />, title: "Turn on notifications",
       desc: "So you hear when somebody rates or comments on your work, and about new posts, battles and collabs.",
       what: "Your phone or browser asks once. You choose which kinds in Notification settings, and you can switch them all off again.",
@@ -264,7 +286,14 @@ export default function OnboardZ() {
       how: "Copy the link below and send it. The SpinaZ credit when they finish signing up — legit joins only, so don't bother with burner accounts.",
       done: (ref?.count || 0) > 0 || !!done.refer,
       tab: "onboardz", target: "refer", cta: "Jump to your invite link" },
+
+    // Every other part of ProfileZ. Done is the server's fact; a known minor is never sent the adult ones.
+    ...profileSteps(parts, { sensitive: !HIDE_SENSITIVE(), health: !HIDE_HEALTH() }).map((i) => ({
+      key: i.key, ...PART[i.key], title: PART[i.key].title || i.label, desc: i.text, done: i.done, books: i.key,
+      tab: SPOT[i.key][0], target: SPOT[i.key][1], cta: "Open it" })),
   ];
+  const steps = all.map((s) => ({ ...s, skipped: !s.done && !!skips[s.key] }));
+  const asked = steps.filter((s) => !s.skipped);
 
   const toStep = () => setTimeout(() => (document.querySelector("[data-tour=start-game]") || document.querySelector("[data-tour=start-checklist]"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   const play = (key) => { setStage(key); toStep(); };
@@ -272,11 +301,12 @@ export default function OnboardZ() {
   const go = (s) => { if (IN_PLACE.includes(s.key)) return play(s.key); if (s.act) return s.act(); s.onGo?.(); goToSpot(s.tab, s.target); };
 
   const complete = steps.filter((s) => s.done).length;
+  const skippedCount = steps.length - asked.length;
   // The bonus asks for what makes a member stay — a score, a post, ratings — not the profile paperwork.
   const allDone = first !== undefined && coreDone(steps);
   const next = nextStep(steps);
   const ready = !!me && pers !== null && first !== undefined;
-  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings }).slice(0, STARTERS) : [];
+  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings, skipped: skips }).slice(0, STARTERS) : [];
   const setupDone = setup.length > 0 && setup.every((m) => m.done);
   // The first step not done is put on screen once everything is read, and then only Next, or a tap on the list, moves it.
   const nextKey = next?.key || "";
@@ -303,6 +333,13 @@ export default function OnboardZ() {
     const at = stage === "settings" ? { ...next, key: nextStep(steps.map((s) => (s.key === "settings" ? { ...s, done: true } : s)))?.key } : next;
     if (stage === "settings") mark("settings");
     setStage(at?.key || "end"); toStep(); };
+
+  // Skipping moves on to the first step still asked for, and can be undone from the list.
+  const skip = (s) => {
+    setSkips(setSkip(s.key, true));
+    setStage(nextStep(steps.map((x) => (x.key === s.key ? { ...x, skipped: true } : x)))?.key || "end"); toStep();
+  };
+  const unskip = (s) => { setSkips(setSkip(s.key, false)); play(s.key); };
 
   const card = (s, lead = false) => (
 
@@ -439,6 +476,10 @@ export default function OnboardZ() {
                     {s.done ? "Open it again" : s.cta} <ArrowRight size={13} />
                   </button>
                 )}
+                {s.books && <BooksAbout about={s.books} />}
+                {!s.done && (s.skipped
+                  ? <button type="button" className="re-link mt-2 block min-h-[36px] text-xs" onClick={() => unskip(s)}>Skipped. Bring it back</button>
+                  : <button type="button" className="mt-2 block min-h-[36px] text-xs text-white/60 hover:text-white" aria-label={`Skip: ${s.title}`} onClick={() => skip(s)}>Skip this step</button>)}
               </div>
             </div>
           </div>
@@ -452,12 +493,12 @@ export default function OnboardZ() {
         <IconImg icon="onboardz.png" alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-neon sm:h-24 sm:w-24" />
         <div className="min-w-0 flex-1">
           <h2 className="sr-only">OnboardZ</h2>
-          <p className="text-xs text-white/60">{next ? "One step at a time — here's your next one." : "All done."}</p>
+          <p className="text-xs text-white/60">{next ? "One step at a time. Skip any you don't want." : skippedCount ? `You're set up. You skipped ${skippedCount}; bring any back below.` : "All done."}</p>
         </div>
       </header>
 
       {playing ? (
-        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage}
+        <StartGame step={stage} number={IN_PLACE.indexOf(stage) + 1} total={STARTERS} me={me} setMe={setMe} personality={pers || ""} setPersonality={setPers} onNext={nextStage} onSkip={() => skip({ key: stage })}
           posted={prog ? prog.post : !!done.post} onPosted={() => { mark("post"); setProg((x) => (x ? { ...x, post: true } : x)); }}
           push={pushable ? { on: pushOn || !!done.notify, turnOn: turnOnPush, msg: pushMsg } : null} />
       ) : ready && next && card(next, true)}
@@ -476,7 +517,7 @@ export default function OnboardZ() {
       {/* Progress */}
       {complete > 0 && <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
         <div className="h-full rounded-full bg-mcz-ember transition-all"
-             style={{ width: `${(complete / steps.length) * 100}%` }} />
+             style={{ width: `${(complete / asked.length) * 100}%` }} />
       </div>}
 
       {allDone && (
@@ -498,7 +539,7 @@ export default function OnboardZ() {
       )}
       {habitOpen && <HabitOnboarding appKey={coach} onComplete={() => { setHabitOpen(false); api("/api/economy/habits/list/").then((d) => setHabits(Array.isArray(d) ? d : d?.habits || [])).catch(() => {}); }} />}
 
-      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings }}
+      {me && prog && <StartChecklist state={{ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings, skipped: skips }}
         onPick={(m) => (m.inOnboard ? play(m.key) : openMove(m))} />}
 
       {/* Once there is a persona, the apps for it are the answer to "what do I do here". A suggestion with its
@@ -525,7 +566,7 @@ export default function OnboardZ() {
       )}
       {rest.length > 0 && (
         <button type="button" className="text-xs font-semibold text-white/60 hover:text-white" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-          {showAll ? "Hide the other steps" : `See all steps (${complete}/${steps.length} done)`}
+          {showAll ? "Hide the other steps" : `See all steps (${complete}/${asked.length} done${skippedCount ? `, ${skippedCount} skipped` : ""})`}
         </button>
       )}
       {showAll && <div className="space-y-3">{rest.map((x) => card(x))}</div>}

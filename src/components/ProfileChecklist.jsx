@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { goToSpot } from "../goto.js";
+import { SPOT } from "../profileSpots.js";
 
 // A checklist of the optional parts of a profile (PersonalitieZ, LanguageZ, NationalitieZ, birthday, ReligionZ, PoliticZ, PreferenceZ,
 // SubstanceZ, HealthZ). `done` is a fact read from the profile; nothing is required and none of it is a score. Adult-only items are
 // simply absent for a known minor (the server decides). A failed fetch renders nothing.
-const SPOT = { personality: "personalitiez", health: "healthz" };
-
-const go = (i) => goToSpot(i.key === "health" ? "healthz" : i.tab, SPOT[i.key] || i.key);
+const go = (i) => goToSpot(...(SPOT[i.key] || [i.tab]));
 
 export default function ProfileChecklist() {
   const [d, setD] = useState(null);
