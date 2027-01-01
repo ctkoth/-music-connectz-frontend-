@@ -34,6 +34,11 @@ export default function SettingsHub() {
             <span aria-hidden="true" className="text-white/40">›</span>
           </button>
         ))}
+        <a href="/support.html" className="flex min-h-[44px] w-full items-center rounded-2xl border border-white/10 bg-white/[0.03] p-3 hover:border-white/25">
+          <span className="min-w-0 flex-1"><span className="block text-[16px] font-bold text-white">Support</span>
+            <span className="block text-[12px] text-white/60">Help with signing in, payments and problems, and how to reach us.</span></span>
+          <span aria-hidden="true" className="text-white/40">›</span>
+        </a>
         {COMING.map(([t, note]) => (
           <div key={t} aria-disabled="true" className="rounded-2xl border border-dashed border-white/15 p-3 opacity-70">
             <span className="block text-[16px] font-bold text-white">{t} <span className="text-[12px] font-normal text-white/60">— coming soon</span></span>

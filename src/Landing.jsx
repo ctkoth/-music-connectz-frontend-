@@ -364,6 +364,8 @@ export default function Landing() {
           <Link to="/guide" className="text-white/55 hover:text-white">What's on Music ConnectZ</Link>
           <span className="text-white/20">·</span>
           <Link to="/login" className="text-white/55 hover:text-white">Already a member? Log in</Link>
+          <span className="text-white/20">·</span>
+          <a href="/support.html" className="text-white/55 hover:text-white">Support</a>
         </div>
       </div>
 
@@ -447,6 +449,11 @@ export default function Landing() {
       </a>
       )}
       {aabOnDesktop() && <AabLink />}
+      <footer className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-[13px] text-white/60">
+        <a href="/support.html" className="re-link">Support</a>
+        <a href="/privacy.html" className="re-link">Privacy</a>
+        <a href="/terms.html" className="re-link">Terms</a>
+      </footer>
     </div>
   );
 }

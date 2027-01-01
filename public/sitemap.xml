@@ -39,6 +39,11 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://musicconnectz.net/support.html</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://musicconnectz.net/privacy.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
