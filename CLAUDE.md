@@ -5234,6 +5234,8 @@ Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` 
 FunnelZ, 30 days: 366 people landed, 3 pressed a trial button, and 288 of the 366 were in another app's browser on a phone, where the button was two screens down. Six people had joined.
 
 - **The front page's first phone screen is the trial**: the headline and pictures to tap (`Start` in Landing.jsx). Anything new goes below them. The Join bar waits for a scroll there.
+- **Inside Instagram and the like the trial films with the phone's own camera** (a file button with `capture`), because those browsers refuse a page the microphone. `filming` in BossTake.jsx. The layout and the send were driven with their user agents; **not checked inside a real one**.
+- Once a trial take is ready, Send comes to the middle of the screen.
 - **A new member is asked what they need** (`firstNeed.js`, `FirstAsk.jsx`): feedback, somebody to work with, or work, one or two taps to the control. Corey's six setup steps come after, in his order.
 - Their next move everywhere is the thing they picked until the server says it is done.
 

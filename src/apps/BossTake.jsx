@@ -486,6 +486,11 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   const rec = useRef(null);
   const chunks = useRef([]);
   const fileInput = useRef(null);
+  // Inside Instagram and the like the page is refused the microphone, but the phone's own camera still opens from a file button.
+  const camInput = useRef(null), filming = trial && INAPP;
+  const sendBtn = useRef(null);
+  // A take is ready: the next thing to press is brought to them, or on a phone it sits under the screen.
+  useEffect(() => { if (!trial || !blob) return undefined; const t = setTimeout(() => sendBtn.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 350); return () => clearTimeout(t); }, [trial, blob]);
   // WHAT THE MICROPHONE IS ACTUALLY SENDING, while it is being sent.
   //
   // "The microphone was open but captured nothing" names three possible causes
@@ -1632,6 +1637,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           on a phone. Camera, attach and discard are smaller and sit beneath. On the trial, Upload leads
           (see the note above); everywhere else Record does. Every handler is the one it always was. */}
       <div className={`space-y-2 ${blocked ? "hidden" : ""} ${fromPost && !postUnsendable && !recording ? "opacity-60" : ""}`}>
+        {filming && <input ref={camInput} type="file" accept="video/*" capture={visual ? "environment" : "user"} className="hidden" data-tour="trial-film"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setStopNote(""); attach(f, f.name || "My take", true); playSound("upload_video"); } }} />}
         <input ref={fileInput} type="file" accept={visual ? "video/*" : "audio/*,video/*"} className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setStopNote(""); attach(f, f.name); playSound((f.type || "").startsWith("video/") ? "upload_video" : "upload_audio"); } }} />
         {recording && !refMode ? (
@@ -1645,11 +1652,18 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             <span className="text-[11px] font-semibold uppercase tracking-widest text-mcz-ember">Stop recording</span>
           </div>
         ) : !refMode ? (
-          <div className={`grid grid-cols-2 gap-2 ${trial || wholeSong ? "[&>*:first-child]:order-2" : ""}`}>
+          <div className={`grid grid-cols-2 gap-2 ${(trial && !filming) || wholeSong ? "[&>*:first-child]:order-2" : ""}`}>
             {/* On the trial, a device with no usable mic (or an insecure page) is told once, in the
                 message below, and is not offered the same button again - upload is the way through. A
                 blocked permission or a busy mic can be fixed, so it stays. */}
-            {!(trial && ["notfound", "insecure", "other"].includes(micWhy)) ? (
+            {filming ? (
+              <button type="button" onClick={() => { step("try_record", { video: true }); camInput.current?.click(); }} disabled={busy}
+                      className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-mcz-cyan/40 bg-gradient-to-b from-mcz-cyan/15 to-transparent px-2 py-3 text-white transition active:scale-[0.97] disabled:opacity-50">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-mcz-cyan to-teal-600 text-black shadow-[0_0_22px_rgba(34,211,238,0.35)]"><Video size={30} /></span>
+                <span className="text-sm font-bold">{blob ? "Film it again" : "Film it now"}</span>
+                <span className="text-xs text-white/70">Opens your camera</span>
+              </button>
+            ) : !(trial && ["notfound", "insecure", "other"].includes(micWhy)) ? (
               <button type="button" onClick={() => startRec(visual)} disabled={busy || asking} data-tour={visual ? "bosstake-camera" : "bosstake-mic"}
                       className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-mcz-cyan/40 bg-gradient-to-b from-mcz-cyan/15 to-transparent px-2 py-3 text-white transition active:scale-[0.97] disabled:opacity-50">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-mcz-cyan to-teal-600 text-black shadow-[0_0_22px_rgba(34,211,238,0.35)]">
@@ -1695,7 +1709,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {/* The coach watches as well as listens. On camera it can mark delivery, breath and posture,
             which sound alone can't show. */}
         <div className="flex flex-wrap items-center gap-2">
-          {!recording && !refMode && !wholeSong && !visual && !(trial && micWhy) && (
+          {filming && !blob && !visual && !recording && !micWhy && <button type="button" className="min-h-[40px] text-sm text-white/70 underline" disabled={busy || asking} onClick={() => startRec(false)}>Record sound only</button>}
+          {!filming && !recording && !refMode && !wholeSong && !visual && !(trial && micWhy) && (
             <button className="re-btn re-btn-pink !w-auto px-4" onClick={() => startRec(true)} disabled={busy || asking}
                     data-tour="bosstake-camera" title="Record with camera — the coach scores delivery too">
               <Video size={15} /> Record on camera
@@ -1786,6 +1801,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           {wholeSong
             ? `Send the whole song, so the coach hears the start, the build and the end.${price?.max_mb ? ` Up to ${price.max_mb}MB.` : ""}`
             : visual ? `Eight seconds is enough to score. A ${seen.noun} video already on your phone works — nothing to install.`
+            : filming ? "Ten seconds is plenty. You see it before you send it."
             : "Eight seconds is enough to score. A voice note you already have works — nothing to install, nothing to allow."}
         </p>
       )}
@@ -1793,8 +1809,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
           file picker often fail there and the page cannot tell from inside, so it says
           where the fault would be and gives the way out, before anything is pressed. */}
       {trial && !blocked && !result && INAPP && (
-        <div className="rounded-lg border border-mcz-cyan/30 bg-mcz-cyan/10 px-3 py-2 text-[12px] leading-relaxed text-white/80">
-          <p>You're in an app's built-in browser. If recording or uploading doesn't work here, that's the reason — open this page in Chrome or Safari and it will.</p>
+        <div className="text-sm leading-relaxed text-white/75">
+          <p>Camera or upload not opening? Tap ••• at the top of this screen, then “Open in browser”.</p>
           {(() => {
             const exit = browserExit(window.location.href, navigator.userAgent || "");
             return (
@@ -1910,9 +1926,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               </span>
             </p>
           )}
-          {trial && !busy && <EmailMe remind={price?.remind} value={trialEmail} onChange={setTrialEmail} />}
           <div className="flex flex-wrap items-center gap-3">
-            <button className="neon-btn-primary !w-auto px-5" onClick={submit} disabled={busy || (tooBig && (!smallerCopy || !copy))}>
+            <button ref={sendBtn} className={`neon-btn-primary scroll-mb-24 ${trial ? "!w-full py-4 text-base" : "!w-auto px-5"}`} onClick={submit} disabled={busy || (tooBig && (!smallerCopy || !copy))}>
               {busy ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
               {busy ? (refMode ? "Listening…" : "Coaching your take…")
                 : refMode ? "Listen to this track" : "Send it to the coach"}
@@ -1929,6 +1944,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             )}
             {!trial && !IN_SHELL_COACH && <SpeakingIn surface="coach" />}
           </div>
+          {trial && !busy && <EmailMe remind={price?.remind} value={trialEmail} onChange={setTrialEmail} />}
           {/* The cost of keeping, said before the press: storage, not credits. */}
           {blob && !trial && !refMode && !fromPost && !busy && !IN_SHELL_COACH && (
             <label className="flex items-start gap-2 text-[11px] text-white/55" data-tour="keep-take">
