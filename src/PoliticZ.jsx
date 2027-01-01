@@ -1,12 +1,13 @@
 // PoliticZ — a declared political stance, from a closed list, set here and filterable in VybeZ.
 // Same shape as ReligionZ and the same rule: a DECLARATION, never a score; nothing ranks one stance above another. Unlike ReligionZ it
 // is PRIVATE until the member chooses who may see it (backend politicz.py), and the screen says so BEFORE anything is declared. The
+// questions come first (Corey's call): they work out a platform, and naming it yourself is the option under them. The
 // list, labels and note come from GET /api/economy/politicz/, never typed here.
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
 import PoliticZTest from "./components/PoliticZTest.jsx";
 
-/** The sixteen {key, label, options} groups, or [] until they arrive. A
+/** The {key, label, options} groups, or [] until they arrive. A
  *  failed fetch renders nothing — the same rule PersonalitieZ's axes follow,
  *  so a 500 reads as "not switched on" rather than "broken". */
 export function usePoliticsGroups() {
@@ -29,9 +30,7 @@ function flatten(groups) {
 
 /** The profile control: one declared stance, or "hasn't said".
  *
- * A single `<select>` with a native `<optgroup>` per family — the browser's
- * own grouped-picker widget, so "Christianity" reads as a heading over
- * Catholic, Lutheran and the rest rather than a wall of fifty flat rows. */
+ * A single `<select>` with a native `<optgroup>` per family, under the questions. */
 export default function PoliticZ({ value, onChange }) {
   const groups = usePoliticsGroups();
   if (!groups.length) return null;
@@ -46,16 +45,19 @@ export default function PoliticZ({ value, onChange }) {
         can see what, in ProfileZ), and a search cannot reveal it for anybody who has not shown it. Leave it blank and it stays
         "hasn't said", not a default.
       </p>
-      <select aria-label="Politics" value={value || ""} onChange={(e) => onChange(e.target.value)}
-              className="neon-input !py-2 text-sm">
-        <option value="">Hasn't said</option>
-        {groups.map((g) => (
-          <optgroup key={g.key} label={g.label}>
-            {g.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-          </optgroup>
-        ))}
-      </select>
       <PoliticZTest value={value} onPick={onChange} />
+      <details className="mt-3" open={!!value}>
+        <summary className="min-h-[36px] cursor-pointer py-1.5 text-xs font-semibold text-white/75">Already know? Pick it yourself</summary>
+        <select aria-label="Politics" value={value || ""} onChange={(e) => onChange(e.target.value)}
+                className="neon-input !py-2 text-sm">
+          <option value="">Hasn't said</option>
+          {groups.map((g) => (
+            <optgroup key={g.key} label={g.label}>
+              {g.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </details>
     </div>
   );
 }

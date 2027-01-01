@@ -5276,3 +5276,11 @@ coaching board and Inspiration drills use the same button. The screen never deci
 - `doors={!trial}`: `/try` loads without the app, so a button there goes nowhere. The trial shows the steps only.
 - `goToSpot` opens a `<details>` it lands on (Ride the beat, Sing along, Song map).
 - `partTools.test.mjs` fails if a drill target loses its `data-tour` anchor.
+
+## Books on every app, every ProfileZ section in OnboardZ, and the PoliticZ test
+
+- **Every app has a "Books" button**, in `AppIntro` (the one card on every app), from `src/appBooks.js`. `appBooks.test.mjs` fails when a tab has no row. Sections of ProfileZ and HealthZ use `<BooksAbout about="…">` from `profileSpots.js`. Both are by subject: what a member declared is never read to pick a book.
+  `openBooks()` hands BookZ a `genre` or a `persona` (a PersonaZ, coach or subject key); shelf names must match the server's.
+- **`profileSpots.js` is the one map of where a profile part lives.** `ProfileChecklist` used to point religion, politics, languages and four others at anchors that did not exist, so its buttons landed at the top of the page. A test now checks each target is on a screen.
+- **OnboardZ asks for every ProfileZ section** (from `GET profile/checklist/`), and **any step can be skipped and brought back**. Skips live in this browser (`mcz_onboard_skip_v1`), count as settled, never as done, and never earn the bonus. `settled()` in `nextMove.js` is the test every "what's next" reader uses.
+- **PoliticZ asks before it lets you pick**: `PoliticZTest.jsx` first, the list under "Already know? Pick it yourself". No tracking call and no storage belongs in that file (tested).

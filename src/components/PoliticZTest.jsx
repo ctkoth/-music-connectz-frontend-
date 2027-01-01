@@ -10,6 +10,7 @@ function Match({ row, children }) {
     <li className="rounded-xl border border-white/10 bg-black/30 p-3">
       <p className="flex items-baseline justify-between gap-2 text-sm font-bold text-white">{row.label}<span className="text-mcz-cyan">{row.percent}%</span></p>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-mcz-cyan" style={{ width: `${row.percent}%` }} /></div>
+      {row.about && <p className="mt-2 text-xs text-white/75">{row.about}</p>}
       <details className="mt-1.5 text-xs text-white/70">
         <summary className="cursor-pointer py-1">Why? Compared on {row.compared} statements</summary>
         {row.agree.length > 0 && <><p className="mt-1 font-semibold text-emerald-300">You lean the same way on</p><ul className="list-disc pl-5">{row.agree.map((t) => <li key={t}>{t}</li>)}</ul></>}
@@ -50,9 +51,9 @@ export default function PoliticZTest({ value, onPick }) {
     return (
       <div className="mt-3 space-y-1" data-tour="politicz-test">
         <button type="button" className="re-btn !w-auto px-4" onClick={start} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" size={15} /> : "🗳️"} Not sure? Take the PoliticZ test
+          {busy ? <Loader2 className="animate-spin" size={15} /> : "🗳️"} Find out where you stand
         </button>
-        <p className="text-[11px] text-white/55">Free, about 3 minutes. Your answers are scored and forgotten: not saved, not shown to anyone.</p>
+        <p className="text-[11px] text-white/55">Free, and so is the whole result. About 4 minutes: abortion, religion, taxes, immigration, guns and more, then your platform in plain words. Your answers are scored and forgotten: not saved, not shown to anyone.</p>
         {error}
       </div>
     );
@@ -66,14 +67,29 @@ export default function PoliticZTest({ value, onPick }) {
       <section className="neon-frame mt-3 space-y-3 p-4" data-tour="politicz-test" aria-label="Your PoliticZ test result">
         <p className="text-sm font-bold text-white">Your result <span className="font-normal text-white/60">({result.answered} of {result.of} answered)</span></p>
         {result.middle && <p className="text-sm text-white/80">Most of your answers sit in the middle, so no outlook or party stands out. That is a real answer.</p>}
+        {result.platform.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-white/60">Your platform</p>
+            <dl className="mt-1 divide-y divide-white/10 rounded-xl border border-white/10 bg-black/30 px-3">
+              {result.platform.map((t) => (
+                <div key={t.topic} className="py-2">
+                  <dt className="text-xs font-bold text-mcz-cyan">{t.topic}</dt>
+                  {t.wants.map((w) => <dd key={w.text} className="text-sm text-white/85">{w.text}{w.strong && <span className="text-xs text-white/55"> (strongly)</span>}</dd>)}
+                  {t.undecided.map((u) => <dd key={u} className="text-xs text-white/55">Neutral on: {u}</dd>)}
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         {result.position && (
           <div>
             <p className="text-sm text-white/80">Left to right, you come out <strong className="text-white">{result.position.label}</strong>.</p>
             {use(result.position)}
           </div>
         )}
+        {!result.middle && !result.outlooks.length && <p className="text-sm text-white/80">You mix outlooks: no single one is close to your answers. Your platform above says it better than a label.</p>}
         {result.outlooks.length > 0 && <><p className="text-xs font-semibold uppercase tracking-widest text-white/60">Closest outlooks</p>
-          <ul className="space-y-2">{result.outlooks.map((r) => <Match key={r.key} row={r}>{use(r)}</Match>)}</ul></>}
+          <ul className="space-y-2">{result.outlooks.map((r) => <Match key={r.key} row={r}>{r.can_declare && use(r)}</Match>)}</ul></>}
         {result.parties.length > 0 && <><p className="text-xs font-semibold uppercase tracking-widest text-white/60">US party platforms, closest first</p>
           <ul className="space-y-2">{result.parties.map((r) => <Match key={r.key} row={r} />)}</ul>
           <p className="text-[11px] text-white/55">{result.parties_source}</p></>}
@@ -101,7 +117,7 @@ export default function PoliticZTest({ value, onPick }) {
   return (
     <section className="neon-frame mt-3 space-y-3 p-4" data-tour="politicz-test" aria-label="PoliticZ test">
       {at === 0 && <p className="text-[11px] text-white/60">{spec.note}</p>}
-      <p className="text-xs text-white/60">Statement {at + 1} of {all.length}</p>
+      <p className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-bold text-mcz-cyan">{q.topic}</span><span className="text-xs text-white/60">Statement {at + 1} of {all.length}</span></p>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-mcz-cyan transition-all" style={{ width: `${((at + 1) / all.length) * 100}%` }} /></div>
       <p className="min-h-[4.5rem] text-base font-semibold text-white" aria-live="polite">{q.text}</p>
       <div className="grid gap-2" role="group" aria-label="Your answer">
