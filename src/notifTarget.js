@@ -8,6 +8,7 @@
 //   lesson:<booking>       -> My lessons · lessonz:teach -> what you teach
 //   job:<id>               -> that OpportunitieZ posting
 //   chat:<id>              -> that group chat
+//   answers:waiting        -> FunnelZ, who is still waiting for an answer (the owner's)
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
 export function notifTarget(n) {
@@ -25,6 +26,7 @@ export function notifTarget(n) {
   // A beat sold or an offer: BeatZ, on that list.
   if (id === "beatz:sales") return { label: "See your sales", tab: "beatz", view: "mine" };
   if (id === "beatz:offers") return { label: "See the offer", tab: "beatz", view: "offers" };
+  if (id === "answers:waiting") return { label: "See who's waiting", tab: "funnelz", target: "funnelz-answers" };
   if (/^lesson:\d+$/.test(id)) return { label: "Open the lesson", tab: "lessonz", target: "lessonz-bookings" };
   if (id === "lessonz:teach") return { label: "Open what you teach", tab: "lessonz", target: "lessonz-teach" };
   if (id === "postz:drafts") return { label: "Open your drafts", tab: "postz", target: "postz-drafts" };
@@ -52,4 +54,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", opportunity: "OpportunitieZ", whatsnew: "New" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", opportunity: "OpportunitieZ", ask: "Waiting for an answer", whatsnew: "New" };

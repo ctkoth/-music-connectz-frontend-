@@ -5,6 +5,7 @@
 // anyone else. See apps/economy/models.py FunnelEvent on the backend: real
 // counts of real events only, never a fabricated number.
 import TabOpens from "../components/TabOpens.jsx";
+import AnswersCard from "../components/AnswersCard.jsx";
 import MemberPaths from "../components/MemberPaths.jsx";
 import ChartSharing from "../components/ChartSharing.jsx";
 import OwnerPurchases from "../components/OwnerPurchases.jsx";
@@ -502,6 +503,7 @@ export default function FunnelZ() {
 
       {steps && !loading && <StageMetric rows={data.headline} />}
       {steps && !loading && <Headline rows={data.headline} />}
+      <AnswersCard days={days} />
       <MemberPaths />
       <OwnerPurchases />
       <ChartSharing />
