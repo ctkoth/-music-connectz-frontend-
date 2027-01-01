@@ -69,6 +69,10 @@
         "en-US"
       ],
       "artifactName": "MusicConnectZ-Store.${ext}"
-    }
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "compression": "maximum"
   }
 }

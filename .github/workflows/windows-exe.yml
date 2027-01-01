@@ -82,6 +82,10 @@ jobs:
           PUBLISHER_NAME: ${{ vars.MS_PUBLISHER_NAME || 'Music ConnectZ' }}
         run: npx electron-builder --win appx --publish never "-c.appx.identityName=$IDENTITY" "-c.appx.publisher=$PUBLISHER" "-c.appx.publisherDisplayName=$PUBLISHER_NAME"
 
+      - name: Sizes
+        shell: bash
+        run: ls -l desktop/dist/*.exe desktop/dist/*.appx
+
       - name: Keep all three with this run
         uses: actions/upload-artifact@v4
         with:
@@ -144,6 +148,11 @@ jobs:
           cd "$work"
           if [ -f "$V/MusicConnectZ-Setup.exe" ]; then
             echo "Version $V is already published; left as it is."
+            exit 0
+          fi
+          # GitHub refuses a file over 100 MB in a branch. The release above still has it, and the Store takes the .appx instead.
+          if [ "$(stat -c %s "$GITHUB_WORKSPACE/MusicConnectZ-Setup.exe")" -ge 100000000 ]; then
+            echo "::warning::The installer is over 100 MB, so $V is on the releases page only."
             exit 0
           fi
           mkdir -p "$V"
