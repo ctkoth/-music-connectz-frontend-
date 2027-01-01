@@ -6,6 +6,7 @@ import { RatingNumber, RatingRow } from "./Rating.jsx";
 import { handOff } from "../handoff.js";
 import { goToSpot } from "../goto.js";
 import { ENERGY, PROMPTZ } from "../resources.js";
+import { DoorButton } from "./PartGuide.jsx";
 import { addSide, mixCarry, asFile, asLink, asPost, asUpload, linkVerdict, listenable, matches, samePost, sideLabel, usesPost, withRecording } from "../inspirationSources.js";
 
 // Inspiration — your take, heard against a song you want to sound like. It
@@ -373,6 +374,7 @@ export function InspirationResult({ res, scores, genre, trial = false }) {
               </p>
               {d.why && <p>{d.why}</p>}
               <p className="text-emerald-300">{d.how}</p>
+              <DoorButton door={d.door} doors={!trial} />
             </div>
           ))}
           <p className="text-white/55">Free to do. Your next take's {label(res.drills[0].targets)} score is how you'll know it worked.</p>

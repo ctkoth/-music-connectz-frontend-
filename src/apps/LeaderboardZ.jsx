@@ -112,7 +112,7 @@ export default function LeaderboardZ({ period = "week" }) {
       {!anyEntries && (
         <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/60 space-y-2">
           <p>Nobody is on the {periodLabel.toLowerCase()} boards yet — the first scored take puts you at #1.</p>
-          <button onClick={() => goToSpot("singz", "singz-drills")}
+          <button onClick={() => goToSpot("singz", "singz-take")}
                   className="rounded-lg border border-mcz-cyan/40 px-3 py-1 text-xs text-mcz-cyan transition hover:bg-mcz-cyan/10">
             Send a take to the coach
           </button>

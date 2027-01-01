@@ -44,6 +44,8 @@ export function spotlight(target, { tries = 25, every = 120, delay = 400 } = {})
       const el = [...document.querySelectorAll(`[data-tour="${target}"]`)]
         .find((n) => !n.closest("[hidden]"));
       if (el) {
+        // A closed section that is the target opens, so a door lands on the tool and not on its title.
+        if (el.tagName === "DETAILS") el.open = true;
         const bring = () => el.scrollIntoView({ behavior: "smooth", block: "center" });
         bring();
         setTimeout(bring, 320);

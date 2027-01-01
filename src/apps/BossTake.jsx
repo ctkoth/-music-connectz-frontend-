@@ -32,6 +32,8 @@ import { heardFor, ratingTone, ratingTone as scoreColor } from "../rating.js";
 import { RatingBreakdown, RatingStars } from "./../components/Rating.jsx";
 import HeardSkill from "../components/HeardSkill.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./../components/ScoreCard.jsx";
+import FlawDoors from "../components/FlawDoors.jsx";
+import PartGuide from "../components/PartGuide.jsx";
 import TakeItFurther from "../components/TakeItFurther.jsx";
 import SendToPost from "../components/SendToPost.jsx";
 import RangeAsk from "../components/RangeAsk.jsx";
@@ -2143,6 +2145,8 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
               <ScoreHero card={result.card} value={result.score} exact={result.score_exact} ring />
             </span>
             <p className="text-[14px] leading-relaxed text-white/85">{result.verdict}</p>
+            {/* A weak part the verdict names gets its door here, beside the sentence that names it. */}
+            {!trial && <FlawDoors text={result.verdict} parts={result.card?.guide} center />}
           </div>
           <HeardSkill saw={visual} skill={result.skill_heard} mine={!trial && !IN_SHELL_COACH} />
           {!trial && !IN_SHELL_COACH && <SendToPost key={result.take_id || result.verdict} doors={result.exports} appKey={appKey} file={blob} />}
@@ -2267,6 +2271,9 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
             ...(result.feelz_counted && result.feelz_score != null ? { feelz: "FeelZ 💗" } : {}),
           }).map(([k, label]) => ({
             key: k, label,
+            // What to do about this part, on its row: the exercise and its tool when weak, the tool when strong.
+            action: <PartGuide part={result.card?.guide?.find((g) => g.key === k)} doors={!trial}
+                               listed={!!result.card?.work?.some((w) => w.key === k)} />,
             value: k === "hookz" ? result.hook_score : k === "feelz" ? result.feelz_score : result.scores?.[k],
             // The take's OWN dimensions (`rated_lyrics`, not the toggle's state now): the
             // member may have switched it since, and a row that followed a checkbox
@@ -2279,7 +2286,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
                 : (heardFor(result.heard, k) || (result.rated_extras || []).includes(k) ? (heardFor(result.heard, k) || result.wit_note) : undefined)),
           }))} />
 
-          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} />}
+          {hasCardFirst(result) && <ScoreDetails card={result.card} appKey={appKey} practice={result.practice} doors={!trial} />}
           {!hasCardFirst(result) && result.strengths?.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">{result.reference ? "What this track does well" : "What worked"}</p>

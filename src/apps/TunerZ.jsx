@@ -320,7 +320,7 @@ function TunerZ() {
             wider label than "Play", so this one broke at 320px even after
             the other two were fixed — found by walking all 42 tabs rather
             than the six a spot check had named. */}
-        <div className="mb-8 flex flex-wrap justify-center gap-4">
+        <div className="mb-8 flex flex-wrap justify-center gap-4" data-tour="tunerz-tuner">
           <button
             onClick={startListening}
             disabled={isListening}

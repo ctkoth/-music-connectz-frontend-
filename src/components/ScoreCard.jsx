@@ -8,6 +8,8 @@ import { goToSpot } from "../goto.js";
 import { shellHas } from "../standalone.js";
 import { RatingNumber, RatingRing } from "./Rating.jsx";
 import PostTake from "./PostTake.jsx";
+import FlawDoors from "./FlawDoors.jsx";
+import { DoorButton } from "./PartGuide.jsx";
 import { ScoreBreakdown } from "./Radar.jsx";
 import { RUNG_CLASS, rungStates, tierArt, tierClass } from "../scoreCard.js";
 import { useRankReveal } from "../useRankReveal.js";
@@ -127,9 +129,9 @@ export function ScoreHero({ card, value, exact, ring = false }) {
 }
 
 // One part to work on: what it is, how far it is from solid, the exercise for it, why it helps, and the door to it.
-function WorkItem({ item }) {
+function WorkItem({ item, doors }) {
   const door = item.door;
-  const openable = !!door?.tab && shellHas(door.tab);
+  const openable = doors && !!door?.tab && shellHas(door.tab);
   return (
     <div className="space-y-1.5 rounded-xl border border-dashed border-mcz-cyan/35 bg-black/25 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -190,11 +192,15 @@ function WhatIf({ whatIf }) {
 
 /** What is working, then what to work on, each with its exercise. The coach's own lines ride beside them, and the
  *  coach's own drills sit behind a disclosure so the card stays short. */
-export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
+export function ScoreDetails({ card, appKey, practice = [], postId = null, doors = true }) {
   const [posting, setPosting] = useState(false);
   if (!card) return null;
   const strengths = card.strengths || [];
   const work = card.work || [];
+  // The drill for each strong part, to keep it sharp (the server's `guide`; an older server sends none).
+  const guide = Object.fromEntries((card.guide || []).map((g) => [g.key, g]));
+  const sharpen = [...new Map(strengths.map((s) => guide[s.key]?.door).filter(Boolean)
+    .map((d) => [`${d.tab}:${d.target}`, d])).entries()];
   return (
     <div className="space-y-3">
       {/* The take's own numbers as a radar and a list. Nothing renders for an older server that sends no parts. */}
@@ -233,6 +239,12 @@ export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
         {(card.praise || []).map((line, i) => (
           <p key={i} className="text-[12px] leading-relaxed text-white/75">“{line}”</p>
         ))}
+        {doors && sharpen.some(([, d]) => shellHas(d.tab)) && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5" data-sharpen>
+            <span className="text-[11px] text-white/55">Keep it sharp:</span>
+            {sharpen.map(([k, d]) => <DoorButton key={k} door={d} />)}
+          </div>
+        )}
       </div>
 
       {work.length > 0 && (
@@ -240,7 +252,7 @@ export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
           <p className="text-[11px] font-semibold uppercase tracking-widest text-mcz-cyan/80">
             {card.polish ? "Polish · your lowest strength" : "Work on"}
           </p>
-          {work.map((w) => <WorkItem key={w.key} item={w} appKey={appKey} />)}
+          {work.map((w) => <WorkItem key={w.key} item={w} doors={doors} />)}
         </div>
       )}
 
@@ -248,7 +260,12 @@ export function ScoreDetails({ card, appKey, practice = [], postId = null }) {
 
       {(card.fixes || []).length > 0 && (
         <ul className="space-y-1 text-[12px] leading-relaxed text-white/65">
-          {card.fixes.map((f, i) => <li key={i}>· {f}</li>)}
+          {card.fixes.map((f, i) => (
+            <li key={i}>
+              · {f}
+              {doors && <FlawDoors text={f} parts={card.guide} />}
+            </li>
+          ))}
         </ul>
       )}
 

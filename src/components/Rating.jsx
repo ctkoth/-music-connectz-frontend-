@@ -123,6 +123,7 @@ export function RatingBreakdown({ rows }) {
               <span className={`block h-full rounded-full bg-current ${ratingTone(v)}`} style={{ width: `${starPercent(v)}%` }} />
             </span>
             {r.detail ? <span className="mt-1.5 block text-[12px] leading-snug text-white/65">{r.detail}</span> : null}
+            {r.action}
           </div>
         );
       })}

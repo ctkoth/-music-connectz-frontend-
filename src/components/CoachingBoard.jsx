@@ -6,6 +6,7 @@ import { shareLink, shareText } from "../shareText.js";
 import { shellHas } from "../standalone.js";
 import { PROMPTZ } from "../resources.js";
 import { RatingRow } from "./Rating.jsx";
+import { DoorButton } from "./PartGuide.jsx";
 
 // What to celebrate, what is strong, what to watch and what to work on — read
 // from the server's `coaching` block, worded by the server.
@@ -132,6 +133,7 @@ export default function CoachingBoard({ appKey, coaching, recap }) {
             <div key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <RatingRow value={s.average} label={s.label} detail={`across ${s.takes} takes`} />
               <Agree appKey={appKey} row={s} yes="Yes, that's me" no="Not really" onSaved={onSaved} />
+              <DoorButton door={s.help?.[0]} />
             </div>
           ))}
           {c.worked_last_take?.length > 0 && (
@@ -143,7 +145,12 @@ export default function CoachingBoard({ appKey, coaching, recap }) {
       {alerts.length > 0 && (
         <div className="space-y-1">
           <p className="text-[11px] uppercase tracking-wide text-mcz-ember/90">⚠️ Worth a look</p>
-          {alerts.map((a) => <p key={a.key} className="text-white/75">{a.text}</p>)}
+          {alerts.map((a) => (
+            <p key={a.key} className="flex flex-wrap items-center gap-2 text-white/75">
+              <span>{a.text}</span>
+              <DoorButton door={a.help?.[0]} />
+            </p>
+          ))}
         </div>
       )}
 

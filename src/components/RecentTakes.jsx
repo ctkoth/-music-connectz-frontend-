@@ -24,6 +24,7 @@ import { askable, confirmText, notMineBody, notMineUrl } from "../notMine.js";
 import RangeAsk from "./RangeAsk.jsx";
 import HeardSkill from "./HeardSkill.jsx";
 import { ScoreDetails, ScoreHero, hasCardFirst } from "./ScoreCard.jsx";
+import FlawDoors from "./FlawDoors.jsx";
 import SongReport from "./SongReport.jsx";
 import SongMarketing from "./SongMarketing.jsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, filterTakes, genresOf, isDefault, needsAll, sortTakes } from "../takeSort.js";
@@ -174,7 +175,7 @@ function Row({ t, labels, describe = {}, appKey, platforms, onChanged }) {
           )}
           <RangeAsk appKey={appKey} check={t.range_check} onAnswered={() => onChanged?.()} />
           {t.file && !t.file.kept && <p className="text-[11px] text-white/55">{t.file.why}</p>}
-                    {read.verdict && <p className="text-white/75">{read.verdict}</p>}
+                    {read.verdict && <><p className="text-white/75">{read.verdict}</p><FlawDoors text={read.verdict} parts={t.card?.guide} /></>}
           <RatingGrid outOf rows={Object.entries(t.scores || {}).filter(([k]) => labels[k]).map(([k, v]) => ({
             key: k, label: labels[k], value: v, detail: describe[k] || "" }))} />
           {t.extras?.length > 0 && (

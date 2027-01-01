@@ -5216,3 +5216,14 @@ It could not be played at all: pressing a track went to the top of the feed. Bac
 - A notice, the player and a pasted `/pl/` link open THAT playlist (`handOff("playlistz", …, { playlist: id })`); its address is `/playlist?pl=<id>`.
 - **`index.html` reloads the page when a script fails, and did it for OTHER sites' scripts too**, so an ad blocker stopping YouTube, SoundCloud or Google restarted the app mid-song. It looks at our own files only now.
 - Driven at 320, 390 and 1280px with real files. **Not checked:** a real phone's lock screen, Safari, the providers' players.
+
+## A weak part says what to do and opens its drill; a strong one offers the same drill (Jan 2027)
+
+Backend first (`scorecard.part_door`). `components/PartGuide.jsx` (`PartGuide`, `DoorButton`) draws it on the score rows,
+`FlawDoors.jsx` + `flawDoors.js` put the door beside a coach sentence that names a weak part, and the score card, history panel,
+coaching board and Inspiration drills use the same button. The screen never decides where a weakness leads.
+
+- **Never build a `<app>-drills` link**: the coaches' SkillZ panel has no drills.
+- `doors={!trial}`: `/try` loads without the app, so a button there goes nowhere. The trial shows the steps only.
+- `goToSpot` opens a `<details>` it lands on (Ride the beat, Sing along, Song map).
+- `partTools.test.mjs` fails if a drill target loses its `data-tour` anchor.

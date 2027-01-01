@@ -17,11 +17,11 @@
 // asked for, on the one judgement in this app that a subscription cannot
 // override.
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowRight, Loader2, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "../api.js";
 import { asDict, asList } from "../shape.js";
 import { goToSpot } from "../goto.js";
-import { IN_SHELL, shellHas } from "../standalone.js";
+import { shellHas } from "../standalone.js";
 import RecentTakes, { OtherWork } from "../components/RecentTakes.jsx";
 import LeftOutTakes from "../components/LeftOutTakes.jsx";
 import CoachingBoard from "../components/CoachingBoard.jsx";
@@ -29,6 +29,7 @@ import WhyCard from "../components/WhyCard.jsx";
 import ScaleCard from "../components/ScaleCard.jsx";
 import { RatingRow } from "../components/Rating.jsx";
 import { historyDetail } from "../historyCopy.js";
+import { DoorButton } from "../components/PartGuide.jsx";
 
 /** A history finding: the number large, with "/10" when there is one, and beside it what the number COUNTS
  *  (historyCopy). With no number the server's reason is the detail, and it shows "—", never a 0 standing in
@@ -106,7 +107,9 @@ export default function ProgressPanel({ appKey }) {
       {strain.level && strain.level !== "clear" && (
         <p className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[12px] ${STRAIN_STYLE[strain.level] || STRAIN_STYLE.unmeasured}`}>
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <span>{strain.why}</span>
+          <span>{strain.why}
+            {strain.door && <span className="mt-1.5 block"><DoorButton door={strain.door} /></span>}
+          </span>
         </p>
       )}
 
@@ -125,6 +128,14 @@ export default function ProgressPanel({ appKey }) {
                 className="text-[12px] text-mcz-cyan hover:underline">
           Set a goal range →
         </button>
+      )}
+
+      {/* Showing up is the fix for a thin habit, so the door is the recorder. */}
+      {consistency.door && shellHas(consistency.door.tab) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] text-white/60">To raise Consistency:</span>
+          <DoorButton door={consistency.door} />
+        </div>
       )}
 
       <ScaleCard scale={asDict(data.scale)} ladder={asList(data.ladder)} />
@@ -213,10 +224,7 @@ export default function ProgressPanel({ appKey }) {
                 <b>{weakest.label}</b>
                 <span className="text-white/60"> · average {weakest.average} / 10 across {weakest.takes} takes</span>
               </p>
-              {!IN_SHELL && <button onClick={() => goToSpot(appKey, `${appKey}-drills`)}
-                      className="flex items-center gap-1 rounded-md bg-mcz-cyan/10 px-2 py-1 text-[11px] text-mcz-cyan hover:bg-mcz-cyan/20">
-                Drill it <ArrowRight size={12} />
-              </button>}
+              <DoorButton door={weakest.door} />
             </div>
             {describe[weakest.key] && <p className="mt-1 text-[12px] leading-snug text-white/60">{describe[weakest.key]}</p>}
           </>
