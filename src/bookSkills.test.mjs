@@ -56,8 +56,8 @@ test("a topic shows its rows in the server's order and leaves out a row with not
 
 // What LessonZ teaches is the server's list (apps/lessonz/skills.py), mirrored here. The ones that aren't a coach's name borrow one's books.
 const TAUGHT = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "saxz", "trumpetz", "flutez", "clarinetz", "producez", "songz", "dj",
-  "mixing", "designz", "shotz", "directz", "dance", "mimez"];
-const LESSON_AS = { mimez: "mime", directz: "director", designz: "designer", shotz: "videographer", mixing: "mixengineer", dance: "dancer" };
+  "mixing", "designz", "shotz", "directz", "dancez", "actz", "mimez"];
+const LESSON_AS = { directz: "director", designz: "designer", shotz: "videographer", mixing: "mixengineer" };
 test("everything LessonZ teaches has a book", () => {
   assert.deepEqual(TAUGHT.filter((s) => { const k = LESSON_AS[s] || s; return !COACH_BOOKS[k] && !SKILL_BOOKS[k]; }), []);
 });

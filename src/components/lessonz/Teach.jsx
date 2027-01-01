@@ -38,7 +38,7 @@ function SkillPick({ meta, value, onPick }) {
       <p className="text-sm text-white/80">What do you teach?</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Skill">{meta.skills.map((s) => <button key={s.key} type="button" className={chip(value === s.key)} aria-pressed={value === s.key} onClick={() => onPick(s.key)}>{s.emoji} {s.label}</button>)}</div>
       {d && (d.can_teach ? <p className="text-sm text-emerald-300">You can teach this: {d.rating}/10. {d.why}.</p>
-        : <p className="text-sm text-mcz-ember">Not yet: {d.rating ? `you're at ${d.rating}/10 and it opens at ${d.min_required}.` : d.next} {d.coach && <button type="button" className="re-link" onClick={() => goToSpot(d.coach, "bosstake-mic")}>Get a take scored</button>}</p>)}
+        : <p className="text-sm text-mcz-ember">Not yet: {d.rating ? `you're at ${d.rating}/10 and it opens at ${d.min_required}.` : d.next} {d.coach && <button type="button" className="re-link" onClick={() => goToSpot(d.coach, d.coach === "designz" ? "design-coach" : "bosstake-mic")}>{d.coach === "designz" ? "Get a design scored" : "Get a take scored"}</button>}</p>)}
     </div>
   );
 }
