@@ -337,8 +337,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
     price?.ranges ? [...(price.range_auto ? [price.range_auto] : []), ...price.ranges.map((r) => r.key)] : undefined, usual.target || price?.range_auto);
   // Auto-detect in the range menu: the coach hears it in the same listen that scores the take, so nothing extra is sent.
   const autoRange = !!price?.range_auto && range === price.range_auto;
+  const [result, setResult] = useState(null);
   const [difficulty, setDifficulty, setDifficultyQuiet] = useRemembered(`${appKey}.difficulty`, "builder",
-    price?.difficulties, usual.difficulty);
+    price?.difficulties && [...(price.level_auto ? [price.level_auto.key] : []), ...price.difficulties], price?.level_auto?.key || usual.difficulty);
+  // Auto-detect for difficulty: the server levels the member from their past scores and says which level before the press.
+  const levelAuto = result?.level_auto || price?.level_auto;
+  const autoLevel = !!levelAuto && difficulty === levelAuto.key;
+  const levelName = (v) => (levelAuto && v === levelAuto.key ? autoLabel({ kind: "set", genre: DIFFICULTY_LABEL[levelAuto.level] || levelAuto.level }) : DIFFICULTY_LABEL[v] || v);
   // Have the coach judge the WRITING as well as the performance. Off by
   // default and deliberately so: somebody working on breath control has not
   // asked for their lyrics to be marked, and scoring a member on something
@@ -410,7 +415,6 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // the size stop actually reads, and what the member watches climb.
   const [bytes, setBytes] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null);
   // The score is the point of the screen, and it lands BELOW a recorder and a
   // history panel. Bring it into view when it arrives so it is the first thing
   // seen, not something to scroll for.
@@ -1257,7 +1261,7 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
   // What the take will be judged on, in one line, so the options can stay folded
   // and the member still reads them before recording.
   const scoringLine = scoringSummary({
-    genre: auto.on ? (auto.state.kind === "set" ? `${genre} (auto)` : "Auto-detect genre") : genre, style, difficulty: refMode ? "" : (DIFFICULTY_LABEL[difficulty] || difficulty),
+    genre: auto.on ? (auto.state.kind === "set" ? `${genre} (auto)` : "Auto-detect genre") : genre, style, difficulty: refMode ? "" : autoLevel ? `${DIFFICULTY_LABEL[levelAuto.level] || levelAuto.level} (auto)` : levelName(difficulty),
     lyrics: !!price?.rates_lyrics && !refMode && rateLyrics,
     extras: refMode ? 0 : Object.keys(price?.wit_scores || {}).filter((k) => extra[k]?.on).length,
     mix: !!price?.rates_mix && !refMode && rateMix,
@@ -1304,11 +1308,13 @@ export default function BossTake({ appKey = "singz", trial = false, onResult, on
         {!refMode && <label className="text-[11px] text-white/50">
           Difficulty
           <select data-memo="own" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="neon-input !py-2 text-xs">
+            {levelAuto && <option value={levelAuto.key}>{levelName(levelAuto.key)}</option>}
             {(price?.difficulties || ["starter", "builder", "performer", "stageboss"])
               .map((v) => <option key={v} value={v}>{DIFFICULTY_LABEL[v] || v}</option>)}
           </select>
+          {autoLevel && <span className="block pt-1 text-white/60">{levelAuto.why}</span>}
           <UsualHint field={`${appKey}.difficulty`} value={difficulty} onUse={setDifficulty} server={(price?.usual_top || {}).difficulty}
-                     label={(v) => DIFFICULTY_LABEL[v] || v} />
+                     label={levelName} />
         </label>}
       </div>
       {refMode ? (
