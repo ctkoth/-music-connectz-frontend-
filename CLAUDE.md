@@ -5301,3 +5301,15 @@ for somebody who hasn't done anything yet: they have one thing to do and this is
 - **`profileSpots.js` is the one map of where a profile part lives.** `ProfileChecklist` used to point religion, politics, languages and four others at anchors that did not exist, so its buttons landed at the top of the page. A test now checks each target is on a screen.
 - **OnboardZ asks for every ProfileZ section** (from `GET profile/checklist/`), and **any step can be skipped and brought back**. Skips live in this browser (`mcz_onboard_skip_v1`), count as settled, never as done, and never earn the bonus. `settled()` in `nextMove.js` is the test every "what's next" reader uses.
 - **PoliticZ asks before it lets you pick**: `PoliticZTest.jsx` first, the list under "Already know? Pick it yourself". No tracking call and no storage belongs in that file (tested).
+
+## MerchZ: a shop for every member (Jan 1, 2027)
+
+Backend first (`merch.py`, `merch_files.py`, `merch_orders.py`; its CLAUDE.md has the rules). `apps/MerchZ.jsx` is four tabs (Shop, Orders, My shop, Design);
+the pieces are `components/merchz/`, words are `merchShop.js` (tested). Signed out, `/merch` is `PublicMerchZ.jsx` (`?i=12` one thing, `?by=name` a shop).
+
+- **It took the money and nothing else happened**: no file, no address, no list of what you bought.
+- Buttons on an order are the server's `can` list, and what each does to the money is said before the second press (`doLine`).
+- A listing is a draft until it has what a buyer gets; each file keeps its place as it lands, so a second try never sends one twice.
+- `order:<id>` opens that order, `merch:<id>` is a thing on sale everywhere else (cards, reports, messages).
+- Design and the print-on-demand shops are as they were: no printer is connected, so their checkout is still closed and says so.
+- Driven at 1280 and 320px as a seller, a buyer and a visitor. **Not checked:** a real phone, Safari, a large file, adding card money on the way.

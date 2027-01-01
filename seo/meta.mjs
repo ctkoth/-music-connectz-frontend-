@@ -132,6 +132,10 @@ export const STATIC_PAGES = {
     title: "BeatZ: Beats to License for Your Songs | Music ConnectZ",
     description: "Hear beats from independent producers and license them: MP3, WAV, stems or exclusive, with every limit written down and an agreement you keep. Free to listen.",
   },
+  "/merch": {
+    title: "MerchZ: Merch, Art & Sample Packs by Independent Artists",
+    description: "Buy clothes, art and sample packs from the artists who made them. Downloads open when you pay; shipped orders are held until they arrive.",
+  },
   "/opportunitie": {
     title: "Work for Musicians, Singers & Producers | OpportunitieZ",
     description: "Paid work, royalty splits and trades posted by independent artists, with the pay said up front. Answer with your best work. Free to join.",

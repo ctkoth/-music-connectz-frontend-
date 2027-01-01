@@ -143,9 +143,9 @@ export const ABOUT_REST = {
     next: ["distributez", "membershipz", "ratez"],
   },
   merchz: {
-    does: "The creator marketplace: apparel, art, beats, sample packs, accessories, digital goods and routines. Legal goods only.",
-    gets: "Something to buy or sell. The buy button is the price, and a seller sees what they will net before listing.",
-    cost: "A seller's fee is taken at the buyer's plan rate, so the form states the range rather than one made-up figure.",
+    does: "A shop for every member. Sell something people download, or something you ship to them, and buy what others made: clothes, art, sample packs, digital goods and routines. Legal goods only.",
+    gets: "Downloads open the moment they're paid for. For anything shipped, the money is held until it arrives, and every order is in one list.",
+    cost: "Listing is free. The button shows the whole price, shipping included, and a seller sees what each sale pays before listing.",
     next: ["beatz", "postz", "royaltiez"],
   },
   beatz: {

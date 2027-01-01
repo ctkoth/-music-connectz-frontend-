@@ -1,3 +1,4 @@
+import { HIDE_PURCHASES } from "./platform.js";
 import { inPlay, notHereLine, playHas } from "./playApp.js";
 import { clearLanding, peekLanding, setLanding } from "./landing.js";
 import { needsDoorList, trialPathFor, TRIAL_DOOR_FALLBACK } from "./trialLinks.js";
@@ -203,6 +204,7 @@ const JournalZ = lazy(lazyRoute(() => import("./apps/JournalZ.jsx")));
 const MetZ = lazy(lazyRoute(() => import("./apps/MetZ.jsx")));
 const TunerZ = lazy(lazyRoute(() => import("./apps/TunerZ.jsx")));
 const ChordZ = lazy(lazyRoute(() => import("./apps/ChordZ.jsx")));
+const PublicMerchZ = lazy(lazyRoute(() => import("./apps/PublicMerchZ.jsx")));
 const PublicBeatZ = lazy(lazyRoute(() => import("./apps/PublicBeatZ.jsx")));
 const PublicStudio = lazy(lazyRoute(() => import("./apps/PublicStudio.jsx")));
 const PublicOpportunitieZ = lazy(lazyRoute(() => import("./apps/PublicOpportunitieZ.jsx")));
@@ -489,6 +491,7 @@ function TrialOrApp({ tabKey, children }) {
   if (tabKey === "onboardz" && !loading) return <PublicOnboard />;
   // A producer shares a beat or their store by link, so a stranger hears it first.
   if (tabKey === "beatz" && !loading) return <PublicBeatZ />;
+  if (tabKey === "merchz" && !loading && !HIDE_PURCHASES()) return <PublicMerchZ />;
   if (tabKey === "opportunitiez" && !loading) return <PublicOpportunitieZ />;
   if (loading || (wantsDoors && doors === null)) {
     return (

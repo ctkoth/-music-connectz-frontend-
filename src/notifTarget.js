@@ -6,6 +6,7 @@
 //   calendarz:<id>:<day>   -> CalendarZ on that day
 //   board:<thread>:<reply> -> that reply
 //   lesson:<booking>       -> My lessons · lessonz:teach -> what you teach
+//   order:<id>             -> that MerchZ order · merch:<id> -> my shop
 //   job:<id>               -> that OpportunitieZ posting
 //   chat:<id>              -> that group chat
 //   answers:waiting        -> FunnelZ, who is still waiting for an answer (the owner's)
@@ -41,6 +42,9 @@ export function notifTarget(n) {
   if (m) return { label: m[1] === m[2] ? "Open the thread" : "Open the reply", tab: "boardz", hand: { thread: Number(m[1]), reply: m[1] === m[2] ? 0 : Number(m[2]) } };
   m = id.match(/^job:(\d+)$/);
   if (m) return { label: "Open it", tab: "opportunitiez", hand: { job: Number(m[1]) } };
+  m = id.match(/^order:(\d+)$/);
+  if (m) return { label: "Open the order", tab: "merchz", hand: { order: Number(m[1]) } };
+  if (/^merch:\d+$/.test(id)) return { label: "Open my shop", tab: "merchz", hand: { view: "mine" } };
   m = id.match(/^chat:(\d+)$/);
   if (m) return { label: "Open the chat", tab: "messagez", hand: { chat: Number(m[1]) } };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
@@ -54,4 +58,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", opportunity: "OpportunitieZ", ask: "Waiting for an answer", whatsnew: "New" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", opportunity: "OpportunitieZ", order: "MerchZ", ask: "Waiting for an answer", whatsnew: "New" };

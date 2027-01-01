@@ -103,7 +103,7 @@ export const GUIDE = [
     { icon: "📀", name: "PlaylistZ", tab: "playlistz",
       does: "One running order that mixes Music ConnectZ tracks with Spotify, YouTube, SoundCloud and Bandcamp links." },
     { icon: "🛒", name: "MerchZ", tab: "merchz",
-      does: "A creator marketplace for apparel, art, beats, sample packs and digital goods." },
+      does: "Your own shop. Sell downloads that open when they're paid for, or things you ship, with the money held until they arrive." },
     { icon: "🥁", name: "BeatZ", tab: "beatz",
       does: "Hear a tagged preview of every beat, then license it as an MP3, WAV, stems or exclusive. Producers set their own prices and limits, and can take offers." },
   ] },
