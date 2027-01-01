@@ -2,7 +2,7 @@
 // bottom; tapping it opens the same OAuthButtons the sign-up screen leads with, right here, so a visitor
 // joins without leaving the post, profile or take they were looking at. Hidden on the auth screens (they
 // already lead with it), in the standalone shells (no OAuth there), and once closed for this visit.
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { useNowPlaying } from "../nowPlaying.js";
@@ -23,9 +23,13 @@ export default function JoinBar() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { track } = useNowPlaying();          // a shared playlist playing: its controls are down here, and the page has its own Join
+  // On the front page it waits for a scroll: the first screen has one thing to press, and it isn't this.
+  const [moved, setMoved] = useState(false);
+  useEffect(() => { const h = () => setMoved(window.scrollY > 320); h(); window.addEventListener("scroll", h, { passive: true }); return () => window.removeEventListener("scroll", h); }, [pathname]);
   const [err, setErr] = useState("");
   const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; } });
   if (import.meta.env.VITE_STANDALONE || closed || track || AUTH_PATHS.some((p) => pathname.startsWith(p)) || TRIAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  if (pathname === "/" && !moved && !open) return null;
   const books = pathname === "/book", beats = pathname === "/beat";     // what the page is about, the bar is too
   const close = () => { setClosed(true); try { sessionStorage.setItem(KEY, "1"); } catch { /* this view only */ } };
   return (
@@ -36,12 +40,12 @@ export default function JoinBar() {
       <div className="mx-auto flex max-w-xl flex-wrap items-center gap-2 pl-10">
         {!open ? (
           <>
-            <p className="min-w-0 flex-1 text-xs text-white/75">{books ? "Join free to hear any of these books." : beats ? "Join free to license a beat, or sell your own." : "Join free👾 — post📤 your work, ask the coach🎤, collab🤝 with others and battle⚔️ them."}</p>
+            <p className="min-w-0 flex-1 text-xs text-white/75">{books ? "Join free to hear any of these books." : beats ? "Join free to license a beat, or sell your own." : "Join free. Post, get coached, collab and battle."}</p>
             <button type="button" className="neon-btn-primary !w-auto !py-2 px-4 text-xs" onClick={() => setOpen(true)}>Join free in one tap</button>
           </>
         ) : (
           <div className="w-full space-y-2 py-1">
-            <p className="text-sm font-semibold text-white">{books ? "Join free in one tap, then pick a book" : beats ? "Join free in one tap, then pick a beat" : "Join free👾 in one tap — then post📤, get coached🎤, collab🤝 and battle⚔️"}</p>
+            <p className="text-sm font-semibold text-white">{books ? "Join free in one tap, then pick a book" : beats ? "Join free in one tap, then pick a beat" : "Join free in one tap. Then post, get coached, collab and battle."}</p>
             <Suspense fallback={<p className="text-xs text-white/50">Loading sign-in…</p>}><OAuthButtons first onSuccess={() => navigate(pathname === "/" ? "/" : beats ? `${pathname}${window.location.search}` : pathname, { replace: true })} onError={setErr} /></Suspense>
             {err && <p role="alert" className="text-xs text-mcz-ember">{err}</p>}
             <button type="button" className="text-xs text-white/50 underline" onClick={() => navigate("/register")}>Or sign up with email</button>

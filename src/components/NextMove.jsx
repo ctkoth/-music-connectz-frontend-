@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { readNeed } from "../firstNeed.js";
 import { settingsSeen } from "../onboardMarks.js";
 import { openMove } from "../openMove.js";
 import { doneMap, justDone, nextMove, startersDone } from "../nextMove.js";
@@ -55,13 +56,13 @@ export default function NextMove({ compact = false, tab = "", who = "" }) {
     let on = true;
     look(who).then((s) => {
       if (!on) return;
-      const n = nextMove({ ...s, coach, coachName });
+      const n = nextMove({ ...s, need: readNeed(window.localStorage), coach, coachName });
       if (n) { setWon(justDone(fresh.before, n.all)); fresh.before = { ...fresh.before, ...doneMap(n.all) }; }
       setState(s);
     }).catch(() => {});
     return () => { on = false; };
   }, [who, coach, coachName]);
-  const next = state && nextMove({ ...state, coach, coachName });
+  const next = state && nextMove({ ...state, need: readNeed(window.localStorage), coach, coachName });
   if (!next) return null;
   const { move, all, daily, cleared, done, total } = next;
   const pays = move.spinaz ? <span className="whitespace-nowrap font-bold text-emerald-300">+{move.spinaz} {SPINAZ}</span> : null;

@@ -69,6 +69,32 @@ const FEATURES = [
 // Songs first (Corey's call). Every other door keeps the server's order.
 const songsFirst = (doors) => [...doors].sort((a, b) => (b.app_key === "songz") - (a.app_key === "songz"));
 
+// What somebody makes, in the word they would use. The pictures are the button: one tap and they are at that coach's free take.
+const SAY = { songz: "A song", singz: "Singing", rapz: "Rap", producez: "Beats", guitarz: "Guitar", bassz: "Bass", keyz: "Piano", drumz: "Drums", violinz: "Violin", flutez: "Flute", saxz: "Sax", clarinetz: "Clarinet", trumpetz: "Trumpet", dancez: "Dance", actz: "Acting", mimez: "Mime" };
+const LEAD = ["songz", "singz", "rapz", "producez", "guitarz"];
+function Start({ coaches }) {
+  const [all, setAll] = useState(false);
+  const rank = (c) => { const i = LEAD.indexOf(c.app_key); return i < 0 ? 99 : i; };
+  // Two doors are always there, so a slow or failed list never leaves the first screen without its button.
+  const list = coaches.length ? [...coaches].sort((a, b) => rank(a) - rank(b)) : [{ app_key: "songz" }, { app_key: "singz" }, { app_key: "rapz" }];
+  const shown = all || list.length <= 6 ? list : list.slice(0, 5);
+  const tile = "flex min-h-[6.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/[0.05] p-2 text-sm font-bold text-white transition hover:border-mcz-pink hover:bg-mcz-pink/10 active:scale-95";
+  return (
+    <div className="mt-5" data-tour="landing-start">
+      <p className="mb-3 font-semibold text-white">What have you got?</p>
+      <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
+        {shown.map((c) => (
+          <Link key={c.app_key} to={`/try/${c.app_key}`} onClick={() => track("landing_cta", { at: "hero" })} className={tile}>
+            <IconImg icon={`${c.app_key}.png`} link={false} alt="" className="h-14 w-14 rounded-xl object-cover" />{SAY[c.app_key] || c.label || c.app_key}
+          </Link>
+        ))}
+        {shown.length < list.length && <button type="button" className={tile} onClick={() => setAll(true)}><span className="text-2xl leading-none" aria-hidden="true">+</span>More</button>}
+      </div>
+      <p className="mt-3 text-sm text-emerald-300">Free. No account. Record it or send a file.</p>
+    </div>
+  );
+}
+
 /** Every door a stranger can walk through, in order of how much it asks.
  *
  * The funnel's own numbers set this order: 103 arrived, 13 opened the
@@ -301,15 +327,14 @@ export default function Landing() {
   }, [leadKey]);
   const build = recommendedBuild();
   return (
-    <div className="mx-auto min-h-screen max-w-3xl px-5 py-10">
-      <header className="mb-8 flex items-center gap-3">
+    <div className="mx-auto min-h-screen max-w-3xl px-5 py-6 sm:py-10">
+      <header className="mb-5 flex items-center gap-3">
         <img src={LOGO} alt="Music ConnectZ" className="h-11 w-11 shrink-0 rounded-xl shadow-neon" />
         <span className="min-w-0 font-display text-lg font-extrabold tracking-tight [overflow-wrap:anywhere]">MusicConnectZ.Net</span>
         <Link to="/login" className="ml-auto mr-14 shrink-0 text-sm text-white/60 hover:text-white">Log in</Link>
       </header>
-      <p className="-mt-4 mb-6 text-sm text-white/70">✨ AI Coaching & Gamified👾 way to make professional💲 portfolio📑 of your music🎶 related work❓</p>
 
-      <div className="neon-frame p-6 text-center sm:p-10">
+      <div className="neon-frame px-4 py-6 text-center sm:p-10">
         {/* No member count here. Corey's call: visitors are never shown it —
             a small true number reads as an empty room to somebody deciding
             whether to join. Members see it in the app header. The endpoint is
@@ -317,7 +342,8 @@ export default function Landing() {
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Get your take scored out of 10.<br className="hidden sm:block" /> Free, in about a minute.
         </h1>
-        <p className="mt-2 text-sm font-semibold text-mcz-cyan">Human-made, AI-scored.</p>
+        <Start coaches={coaches} />
+        <p className="mt-6 text-sm font-semibold text-mcz-cyan">Human-made, AI-scored.</p>
         <p className="text-[12px] text-white/65">You perform it. A real coach marks it and says what to fix.</p>
         {example && <div className="mx-auto mt-4 max-w-md"><ExampleCard example={example} title="See a real scored take first" /></div>}
         {/* No instrument line here: the comparison's instrument buttons are the
@@ -325,20 +351,6 @@ export default function Landing() {
             as eleven coaches existed. */}
         {/* The comparison carries what the old sub-paragraph said, per instrument. */}
         {coaches.length > 0 && <Compare coaches={songsFirst(coaches)} />}
-
-        {/* The comparison carries the main button (to the chosen instrument's door).
-            This plain one is only for when the instrument list failed to load. */}
-        {coaches.length === 0 && (
-        <Link
-          to="/try" onClick={() => track("landing_cta", { at: "hero" })}
-          className="neon-btn-primary mx-auto mt-6 !w-auto px-8 py-4 text-base"
-        >
-          🎤 Score my take — free, no account
-        </Link>
-        )}
-        <p className="mt-2 text-[11px] text-white/55">
-          📤 Upload a clip you already have, or record one. Sign up after and it saves to your account.
-        </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm">
           <Link to="/register" className="re-link">Create a free account</Link>
@@ -353,7 +365,8 @@ export default function Landing() {
         </div>
       </div>
 
-      <section className="mt-8 rounded-3xl border border-mcz-ember/40 bg-gradient-to-br from-mcz-ember/20 to-transparent p-6" aria-labelledby="studio-door" data-tour="landing-studio">
+      <p className="mt-8 text-center text-sm text-white/70">✨ AI Coaching & Gamified👾 way to make professional💲 portfolio📑 of your music🎶 related work❓</p>
+      <section className="mt-6 rounded-3xl border border-mcz-ember/40 bg-gradient-to-br from-mcz-ember/20 to-transparent p-6" aria-labelledby="studio-door" data-tour="landing-studio">
         <h2 id="studio-door" className="font-display text-2xl font-extrabold text-white sm:text-3xl">Record your voice. Hear it produced.</h2>
         <p className="mt-2 max-w-prose text-sm text-white/75">Sing or rap over a beat for a few seconds, then tap through pro vocal chains on your own take. It works in the browser on your phone. Join free if you want to keep it.</p>
         <Link to="/studio" onClick={() => track("landing_cta", { at: "studio" })} className="neon-btn-primary mt-4 !w-auto px-7 py-3.5">🎙️ Try the studio, no account</Link>

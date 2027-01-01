@@ -15,6 +15,8 @@ import { appsFor } from "../beginnerApps.js";
 import { nextForLastLetter } from "../personalityApps.js";
 import AppLink from "../components/AppLink.jsx";
 import AppIcon from "../components/AppIcon.jsx";
+import FirstAsk from "../components/FirstAsk.jsx";
+import { readNeed, shouldAsk } from "../firstNeed.js";
 import StartChecklist from "../components/StartChecklist.jsx";
 import StartGame, { IN_PLACE } from "../components/StartGame.jsx";
 import HabitOnboarding from "../components/HabitOnboarding.jsx";
@@ -138,6 +140,7 @@ export default function OnboardZ() {
   const [habits, setHabits] = useState(null);
   const [habitOpen, setHabitOpen] = useState(false);
   useEffect(() => onHandoff("onboardz", (h) => { if (IN_PLACE.includes(h?.step)) setStage(h.step); }), []);
+  const [later, setLater] = useState(false);
   const [showAll, setShowAll] = useState(false);
   // What the server counts (a post made, ratings given) — a step is done when the thing exists, not when its
   // button was tapped. Null until it answers; the old tap marks only stand in if it never does.
@@ -441,6 +444,8 @@ export default function OnboardZ() {
           </div>
   );
 
+  // Nothing else on the screen: a question beside a checklist is two things to do.
+  if (me?.username && !later && shouldAsk(prog, readNeed(window.localStorage))) return <FirstAsk name={me.username} onLater={() => setLater(true)} />;
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3">

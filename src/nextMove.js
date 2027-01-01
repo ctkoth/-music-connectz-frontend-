@@ -1,3 +1,4 @@
+import { needMove } from "./firstNeed.js";
 import { skillsStepDone } from "./onboardSkills.js";
 
 // Done inside OnboardZ, on the step itself (components/StartGame.jsx). openMove.js carries which one.
@@ -46,6 +47,9 @@ export const startersDone = (state) => !!state.progress && opened(moves(state));
 export function nextMove(state) {
   if (!state.progress) return null;
   const starters = moves(state);
+  // Before any of it: what they came for (firstNeed.js).
+  const need = state.need ? needMove(state.progress, state.need) : null;
+  if (need) return { move: need, all: starters, daily: false, cleared: false, done: starters.filter((m) => m.done).length, total: starters.length };
   const daily = opened(starters) ? questMoves(state.engage) : [];
   const all = daily.length ? daily : starters;
   const cleared = all.every((m) => m.done);

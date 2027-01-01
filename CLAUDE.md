@@ -5229,6 +5229,14 @@ Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` 
 - **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
 - Not in the Play app, and its two buying requests are in `SELLS`.
 
+## The first screen asks for one thing (Jan 1, 2027)
+
+FunnelZ, 30 days: 366 people landed, 3 pressed a trial button, and 288 of the 366 were in another app's browser on a phone, where the button was two screens down. Six people had joined.
+
+- **The front page's first phone screen is the trial**: the headline and pictures to tap (`Start` in Landing.jsx). Anything new goes below them. The Join bar waits for a scroll there.
+- **A new member is asked what they need** (`firstNeed.js`, `FirstAsk.jsx`): feedback, somebody to work with, or work, one or two taps to the control. Corey's six setup steps come after, in his order.
+- Their next move everywhere is the thing they picked until the server says it is done.
+
 ## Do what successful apps do (Corey, Jan 1, 2027)
 
 Before inventing how something works, ask what the apps people already use do, and do that: Enter and Shift+Enter, a draft kept per chat, a "New" line, pulling the
