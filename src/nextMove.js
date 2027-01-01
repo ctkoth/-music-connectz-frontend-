@@ -18,7 +18,7 @@ export function moves({ progress, personality, birthday, personas, settings, ski
     { key: "type", app: "personalitiez", title: "Find your PersonalitieZ", line: "Four taps. Unlock your badge.", cta: "Play", ...HERE, done: /^[A-Z]{4}$/.test(personality || "") },
     { key: "skills", app: "skillz", title: "Add your SkillZ", line: "Tap what you've learned.", cta: "Add", ...HERE, done: skillsStepDone(personas) },
     { key: "post", app: "postz", title: "Drop a post", line: "Show people what you've got.", cta: "Post", ...HERE, done: !!progress?.post },
-    { key: "score", app: coach, title: "Get a score", line: `Record 10 seconds in ${coachName}.`, cta: "Start", tab: coach, target: "bosstake-mic", done: !!progress?.score },
+    { key: "score", app: coach, title: "Get a score", line: coach === "songz" ? `Upload a song to ${coachName}.` : `Record 10 seconds in ${coachName}.`, cta: "Start", tab: coach, target: "bosstake-mic", done: !!progress?.score },
     { key: "rate", app: "ratez", title: `Rate ${need} tracks`, line: `${rated} of ${need} done. +1 ⚡ each.`, cta: "Rate", tab: "postz", target: "feed", done: rated >= need },
   ].map((m) => ({ ...m, skipped: !m.done && !!skipped[m.key] }));
 }

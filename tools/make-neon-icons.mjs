@@ -382,6 +382,16 @@ const G = {
     <path d="M224 186l32 54 32-54" fill="none" stroke="${b}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.8"/>
     <circle cx="256" cy="262" r="26" fill="none" stroke="${b}" stroke-width="13"/>`,
 
+  // A band on stage: a singer at the mic, a player either side, the kit behind. A stand-in until Corey's art lands.
+  personaz_band: (a, b) => `
+    <circle cx="256" cy="120" r="34" fill="none" stroke="${a}" stroke-width="14"/>
+    <path d="M206 236a50 50 0 0 1 100 0" fill="none" stroke="${a}" stroke-width="14" stroke-linecap="round"/>
+    <path d="M256 176v124M226 300h60" fill="none" stroke="${b}" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="134" cy="158" r="28" fill="none" stroke="${b}" stroke-width="13"/>
+    <path d="M94 268a40 40 0 0 1 80 0M92 292l92-58" fill="none" stroke="${b}" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="378" cy="158" r="28" fill="none" stroke="${b}" stroke-width="13"/>
+    <path d="M338 268a40 40 0 0 1 80 0M328 234l92 58" fill="none" stroke="${b}" stroke-width="13" stroke-linecap="round"/>`,
+
   // Two figures joined by a link. GroupZ is a crowd and CollabZ is two rounded
   // panels; PartnerZ is specifically a PAIR who have finished work together,
   // so it is two of them and the thing holding them together.
@@ -480,6 +490,7 @@ const APPS = [
   ["lilith_someday", "Someday", C.purple, C.gold],
   ["coachz", "CoachZ", C.emerald, C.cyan],
   ["personaz_coach", "Coach", C.emerald, C.gold],
+  ["personaz_band", "Band", C.ember, C.gold],
   ["partnerz", "PartnerZ", C.purple, C.emerald],
   ["onboardz", "OnboardZ", C.emerald, C.gold],
   ["playlistz", "PlaylistZ", C.cyan, C.pink],

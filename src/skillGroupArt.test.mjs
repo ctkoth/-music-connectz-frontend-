@@ -22,6 +22,9 @@ test("a skill finds its group", () => {
   assert.equal(groupOfSkill({ A: { x: "X" } }, "z"), null);
 });
 
+// Waiting on Corey's art; each shows its name until the file lands. Take it off this list when it does.
+const OWED = ["band-line-up", "band-craft", "band-shows", "band-business"];
+
 test("every skill group has a picture; a new group has to bring one or this says which is missing", () => {
-  assert.deepEqual([...groups].filter((g) => !DRAWN.has(g)), []);
+  assert.deepEqual([...groups].filter((g) => !DRAWN.has(g)), OWED);
 });

@@ -50,7 +50,7 @@ function Path({ all, current }) {
 export default function NextMove({ compact = false, tab = "", who = "" }) {
   const [state, setState] = useState(null);
   const [won, setWon] = useState([]);
-  const coach = firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() });
+  const coach = firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds(), personas: state?.personas });
   const coachName = COACH_NAMES[coach];
   useEffect(() => {
     let on = true;

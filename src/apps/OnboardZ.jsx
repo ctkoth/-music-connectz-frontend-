@@ -152,9 +152,10 @@ export default function OnboardZ() {
   // folds away. Toggling one step must not touch any other.
   const [detailOpen, setDetailOpen] = useState({});
   const isOpen = (s) => detailOpen[s.key] ?? false;
-  // The first score: which coach it opens (the one they tried, else one they picked, else SingZ) and whether
+  // The first score: which coach it opens (the one they tried, else one they picked, else their persona's, else SingZ) and whether
   // they already have one. `first` is undefined until the server answers, so nothing flashes.
-  const [coach, setCoach] = useState(() => firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds() }));
+  const [coachPick, setCoach] = useState("");
+  const coach = coachPick || firstCoach({ trialApp: storedTrialApp(), seeds: readSeeds(), personas: me?.personas });
   const [first, setFirst] = useState(undefined);
   const [pers, setPers] = useState(null); // the declared PersonalitieZ code; null until the server answers
   const [stage, setStage] = useState("");   // the setup step on screen; it stays put until Next, even once it is done
@@ -204,10 +205,10 @@ export default function OnboardZ() {
       how: "Press the button, then allow when your browser asks. Free. 'New post' notices stay in the bell unless you choose push for them.",
       done: pushOn || !!done.notify, act: turnOnPush, cta: "Turn them on" }] : []),
     { key: "score", art: coach, icon: <Star size={18} />, title: "Get your first score",
-      desc: `Free — record or upload 8–15 seconds in ${COACH_NAME[coach]}, and the AI coach scores it out of 10 and says what to fix.`,
+      desc: `Free — ${coach === "songz" ? "upload your whole song" : "record or upload 8–15 seconds"} in ${COACH_NAME[coach]}, and the AI coach scores it out of 10 and says what to fix.`,
       what: "One take, scored by the coach — the number, what worked, and the one thing to fix first.",
       why: "It's the fastest way to find out what this place is for. Everything else here — posts, ratings, battles — is built on takes like this one.",
-      how: `Open ${COACH_NAME[coach]}, press Record (or Upload a clip), then Send it to the coach.`,
+      how: `Open ${COACH_NAME[coach]}, ${coach === "songz" ? "upload your song" : "press Record (or Upload a clip)"}, then Send it to the coach.`,
       done: !!first,
       tab: coach, target: "bosstake-mic", cta: `Get my score in ${COACH_NAME[coach]}`,
       onGo: () => {} },
@@ -306,7 +307,7 @@ export default function OnboardZ() {
   const allDone = first !== undefined && coreDone(steps);
   const next = nextStep(steps);
   const ready = !!me && pers !== null && first !== undefined;
-  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings, skipped: skips }).slice(0, STARTERS) : [];
+  const setup = ready && prog ? moves({ progress: prog, personality: pers, birthday: me.birthday, personas: me.personas, settings: done.settings, skipped: skips, coach, coachName: COACH_NAME[coach] }).slice(0, STARTERS) : [];
   const setupDone = setup.length > 0 && setup.every((m) => m.done);
   // The first step not done is put on screen once everything is read, and then only Next, or a tap on the list, moves it.
   const nextKey = next?.key || "";

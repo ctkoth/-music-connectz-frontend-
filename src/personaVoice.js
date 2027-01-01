@@ -21,6 +21,7 @@ export const PERSONAS = [
   ["actor", "Actor", "personaz_actor.png", "🎭"],
   ["actress", "Actress", "personaz_actress.png", "🎭"],
   ["dancer", "Dancer", "personaz_dancer.png", "💃"],
+  ["band", "Band", "personaz_band.png", "🎸"],
   ["deejay", "DeeJay", "personaz_deejay.png", "🎧"],
   ["mime", "Mime", "personaz_mime.png", "🤫"],
   ["mixengineer", "Mix Engineer", "personaz_mixengineer.png", "🎚️"],
@@ -73,6 +74,11 @@ export const PERSONA_READ = {
   dancer: {
     plain: "💃 You turn the beat into movement. People feel the song through you.",
     slang: "💃 You turn the beat into motion — they feel the track through you.",
+  },
+  band: {
+    plain: "🎸 Several players, one sound. You speak for the whole band: the songs, the shows and the splits.",
+    slang: "🎸 Whole crew, one sound. You rep the band: the songs, the shows and the splits.",
+    explicit: "🎸 Whole crew, one sound, loud as hell. You rep the band: the songs, the shows and the splits.",
   },
   deejay: {
     plain: "🎧 You read the room and pick the next record. The night moves because you do.",

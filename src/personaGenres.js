@@ -1,7 +1,7 @@
 // Which genres each PersonaZ is offered. A weightlifter has training styles, not rap: every persona
 // used to get the music list from genres.js.
 //
-// Personas that make or work on music (artist, producer, engineer, writer, DeeJay, dancer, manager,
+// Personas that make or work on music (artist, band, producer, engineer, writer, DeeJay, dancer, manager,
 // A&R) keep the music list. The rest get their own.
 import { GENRE_GROUPS, GENRE_EMOJI } from "./genres.js";
 

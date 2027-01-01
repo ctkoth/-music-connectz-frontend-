@@ -3,7 +3,7 @@ import { ratingTone, starPercent } from "../rating.js";
 import { STAR_GLOW } from "./Rating.jsx";
 
 // One colour per card, so the roster reads as a set of characters. Decoration only; nothing is told by it alone.
-const HUES = { arscout: 265, designer: 320, developer: 200, director: 38, ghostwriter: 220, indieartist: 45, manager: 255, actor: 190, actress: 335, dancer: 150, deejay: 175, mime: 300, mixengineer: 280, producer: 20, videographer: 210, weightlifter: 140 };
+const HUES = { arscout: 265, designer: 320, developer: 200, director: 38, ghostwriter: 220, indieartist: 45, manager: 255, actor: 190, actress: 335, dancer: 150, band: 5, deejay: 175, mime: 300, mixengineer: 280, producer: 20, videographer: 210, weightlifter: 140 };
 
 function Stars({ rating }) {
   const pct = starPercent(rating);

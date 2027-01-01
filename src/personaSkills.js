@@ -345,6 +345,48 @@ export const PERSONA_SKILLS = {
     },
   },
 
+  // One account speaking for a whole band. The line-up is who the band has, or the seats it is filling.
+  band: {
+    "Band Line-Up": {
+      any_band_role: "Any Band Role 🎸",
+      lead_vocals: "Lead Vocals 🎤",
+      backing_vocals: "Backing Vocals 🎶",
+      lead_guitar: "Lead Guitar 🎸",
+      rhythm_guitar: "Rhythm Guitar 🎸",
+      band_bass: "Bass 🎸",
+      band_keys: "Keys 🎹",
+      band_drums: "Drums 🥁",
+      horn_section: "Horn Section 🎺",
+      string_section: "String Section 🎻",
+    },
+    "Band Craft": {
+      any_band_craft: "Any Band Craft 🤝",
+      band_originals: "Original Songs ✍️",
+      band_covers: "Cover Songs 🔁",
+      band_arranging: "Arranging Parts 🎼",
+      tight_rehearsals: "Tight Rehearsals ⏱️",
+      jamming: "Jamming / Improv 🌀",
+      live_tracking: "Recording Live Together 🎙️",
+    },
+    "Band Shows": {
+      any_band_show: "Any Band Show 🎪",
+      club_gigs: "Club Gigs 🍻",
+      festival_gigs: "Festivals 🎪",
+      wedding_gigs: "Weddings & Parties 💒",
+      opening_act: "Opening Act 🎟️",
+      band_touring: "Touring 🚐",
+      livestream_gigs: "Livestream Shows 🔴",
+    },
+    "Band Business": {
+      any_band_business: "Any Band Business 💼",
+      gig_booking: "Booking Gigs 🗓️",
+      band_agreement: "Band Agreement & Splits 🤝",
+      band_merch: "Band Merch 👕",
+      band_releases: "Music Releases 💿",
+      band_fans: "Building a Fan Base 💞",
+    },
+  },
+
   deejay: {
     "DJ Craft": {
       any_deejay: "Any DJ Skill 🎧",
@@ -578,6 +620,7 @@ export const PERSONA_LABELS = {
   actor: "🎭 Actor",
   actress: "🎭 Actress",
   dancer: "💃 Dancer",
+  band: "🎸 Band",
   deejay: "🎧 DeeJay",
   mime: "🤡 Mime",
   director: "🎬 Director",

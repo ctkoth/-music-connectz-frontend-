@@ -120,6 +120,25 @@ export const SKILL_BOOKS = {
       teaching: ["dance-teaching-methods-and-curriculum-design"],
     },
   },
+  band: {
+    "Band Line-Up": {
+      "*": ["our-band-could-be-your-life"], any_band_role: ["our-band-could-be-your-life", "life"], lead_guitar: ["guitar-for-dummies", "the-guitar-handbook"],
+      rhythm_guitar: ["fretboard-logic"], band_bass: ["bass-guitar-for-dummies", "standing-in-the-shadows-of-motown"], band_keys: ["piano-for-dummies"],
+      band_drums: ["drums-for-dummies", "the-drummer-s-bible"],
+    },
+    "Band Craft": {
+      "*": ["our-band-could-be-your-life"], band_arranging: ["the-complete-musician"], tight_rehearsals: ["tom-jackson-s-live-music-method"],
+      jamming: ["the-jazz-theory-book", "effortless-mastery"], live_tracking: ["modern-recording-techniques"],
+    },
+    "Band Shows": {
+      "*": ["tom-jackson-s-live-music-method"], any_band_show: ["tom-jackson-s-live-music-method", "get-in-the-van"], band_touring: ["the-tour-book", "tour-smart", "get-in-the-van"],
+      festival_gigs: ["the-tour-book"], opening_act: ["tour-smart"],
+    },
+    "Band Business": {
+      "*": ["the-musician-s-handbook"], any_band_business: ["the-musician-s-handbook", "how-to-make-it-in-the-new-music-business"], gig_booking: ["tour-smart"],
+      band_agreement: ["all-you-need-to-know-about-the-music-business"], band_releases: ["how-to-make-it-in-the-new-music-business"], band_fans: ["tribes"],
+    },
+  },
   deejay: {
     "DJ Craft": {
       "*": ["how-to-dj-right"], any_deejay: ["djing-for-dummies", "how-to-dj-right", "rock-the-dancefloor"], beatmatching: ["djing-for-dummies"], harmonic_mixing: ["music-theory-for-dummies"],
@@ -198,7 +217,7 @@ export const shelfSpot = (category) => `bookz-for-${category.toLowerCase().repla
 
 // A saved PersonaZ carries the NAME it had when it was picked ("Producer", "Beat Producer", "GhostWriter"), not the key.
 const NAMED = [["indieartist", /artist|rapper|singer/], ["mixengineer", /mix|master/], ["producer", /producer|beat/], ["ghostwriter", /writer/], ["designer", /design/],
-  ["videographer", /video/], ["developer", /develop|coder/], ["actress", /actress/], ["actor", /actor/], ["dancer", /danc/], ["deejay", /deejay|\bdj\b/], ["mime", /mime/], ["director", /director/],
+  ["videographer", /video/], ["developer", /develop|coder/], ["actress", /actress/], ["actor", /actor/], ["dancer", /danc/], ["deejay", /deejay|\bdj\b/], ["band", /\bband\b/], ["mime", /mime/], ["director", /director/],
   ["manager", /manager/], ["arscout", /scout|a&r/], ["weightlifter", /lift/]];
 export function personaKeyFor(name) {
   const n = String(name || "").toLowerCase();

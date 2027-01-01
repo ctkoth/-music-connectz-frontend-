@@ -115,6 +115,14 @@ const ROLES = [
       { label: "Prove my SkillZ", desc: "Show your work", tab: "profilez", target: "portfolio-links" },
       { label: "Collab", desc: "Start a deal with someone", tab: "collabz", target: "collabz-partner" },
     ] },
+  { key: "band", label: "Band", emoji: "🎸",
+    predicates: [
+      { label: "Play a room", desc: "Find a room near you, or host one", tab: "venuez", target: "venuez-rooms" },
+      { label: "Collab", desc: "Put the splits in writing", tab: "collabz", target: "collabz-partner" },
+      { label: "Promo", desc: "Post it, or reach your followers", tab: "postz", target: "composer" },
+      { label: "Sell", desc: "List on MercheZ", tab: "merchz", target: "merchz-sell" },
+      { label: "Prove my SkillZ", desc: "Show your work", tab: "profilez", target: "portfolio-links" },
+    ] },
   { key: "deejay", label: "DeeJay", emoji: "🎧",
     predicates: [
       { label: "Prove my SkillZ", desc: "Show your work", tab: "profilez", target: "portfolio-links" },

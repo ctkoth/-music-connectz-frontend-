@@ -27,4 +27,8 @@ test("the first score opens the coach they tried, else one they picked, else Sin
   assert.equal(firstCoach({ trialApp: "rapz" }), "rapz");
   assert.equal(firstCoach({ seeds: ["postz", "drumz"] }), "drumz");
   assert.equal(firstCoach({ trialApp: "nonsense" }), "singz");
+  assert.equal(firstCoach({ personas: [{ key: "producer" }, { key: "band", name: "Band" }] }), "songz");
+  assert.equal(firstCoach({ personas: ["🎸 Band"] }), "songz");
+  assert.equal(firstCoach({ trialApp: "rapz", personas: [{ key: "band" }] }), "rapz");
+  assert.equal(firstCoach({ personas: null }), "singz");
 });
