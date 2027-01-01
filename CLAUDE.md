@@ -5211,11 +5211,60 @@ It could not be played at all: pressing a track went to the top of the feed. Bac
 
 - **The bar above the dock is the only player** (`nowPlaying.js`, `NowPlayingBar.jsx`): `playQueue(tracksOf(pl), at)` for a list, `playTrack` for one. Next, previous, shuffle, repeat, Up next, the lock screen's buttons. What didn't load is skipped and said. `/pl/<id>` draws the same bar with
   `dock={false}`, and counts no listens signed out.
-- **Tracks elsewhere play in the provider's own player** (`PlayerFrame.jsx`), at an address the server built, always in view. YouTube and SoundCloud say when a song ends, so the list goes on; the others don't, and the bar says to press next. **Never run against YouTube, SoundCloud or Spotify** (blocked here).
+- **Tracks elsewhere play in the provider's own player** (`PlayerFrame.jsx`), at an address the server built, always in view. YouTube and SoundCloud say when a song ends, so the list goes on; the others don't, and the bar says to press next. Links were read from all three on Dec 31, 2026; **none of the players has been heard here.**
 - Adding: any post on the platform by search, or many links at once. The same track twice asks first.
 - A notice, the player and a pasted `/pl/` link open THAT playlist (`handOff("playlistz", …, { playlist: id })`); its address is `/playlist?pl=<id>`.
 - **`index.html` reloads the page when a script fails, and did it for OTHER sites' scripts too**, so an ad blocker stopping YouTube, SoundCloud or Google restarted the app mid-song. It looks at our own files only now.
 - Driven at 320, 390 and 1280px with real files. **Not checked:** a real phone's lock screen, Safari, the providers' players.
+
+## LessonZ: watch, book, teach (Dec 31, 2026)
+
+Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` is four tabs; the pieces are `components/lessonz/`; words are `lessons.js` (tested).
+
+- **Buttons on a booking are the server's `can` list.** Prices sent with a press are the ones on the button; a different one is refused.
+- **A recorded lesson is a draft until it has a part and is put up.** It opens where the student stopped (kept on the device) and goes on to the next part by itself. Its links run out after six hours, so a player that fails asks for a new one once.
+- Open times show on the reader's own clock. A second stretch of hours on one day is kept though the form draws one (`extraHours`).
+- `onSpot(prefix, fn)` in `goto.js`: an app whose target is on a page that isn't open is told which one was asked for.
+- `/l/<id>` is a live lesson, `/l/c<id>` a recorded one; joining from either lands on it (`/lesson?o=` / `?c=`).
+- **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
+- Not in the Play app, and its two buying requests are in `SELLS`.
+
+## The first screen asks for one thing (Jan 1, 2027)
+
+FunnelZ, 30 days: 366 people landed, 3 pressed a trial button, and 288 of the 366 were in another app's browser on a phone, where the button was two screens down. Six people had joined.
+
+- **The front page's first phone screen is the trial**: the headline and pictures to tap (`Start` in Landing.jsx). Anything new goes below them. The Join bar waits for a scroll there.
+- **Inside Instagram and the like the trial films with the phone's own camera** (a file button with `capture`), because those browsers refuse a page the microphone. `filming` in BossTake.jsx. The layout and the send were driven with their user agents; **not checked inside a real one**.
+- Once a trial take is ready, Send comes to the middle of the screen.
+- **A new member is asked what they need** (`firstNeed.js`, `FirstAsk.jsx`): feedback, somebody to work with, or work, one or two taps to the control. Corey's six setup steps come after, in his order.
+- Their next move everywhere is the thing they picked until the server says it is done.
+
+## Do what successful apps do (Corey, Jan 1, 2027)
+
+Before inventing how something works, ask what the apps people already use do, and do that: Enter and Shift+Enter, a draft kept per chat, a "New" line, pulling the
+newest into reach, double tap for a heart. People arrive knowing it, and a surprise reads as a fault. Different only where this platform has a reason, and say the reason.
+
+## MessageZ is instant (Jan 1, 2027)
+
+Backend first (`chatpulse.py`). `usePulse.js` asks one small question about once a second while somebody is talking, and a chat is read only when the answer
+changed. `chatLive.js` is the pure half (tested).
+
+- **A message is on screen before the server has it** (`going`), and a refusal or a dropped connection puts the words back in the box. A reaction is the same.
+- **Enter does what other chat apps do (Corey)**: it sends on a computer, with Shift+Enter for a new line, and is a new line on a phone. "Enter sends" switches it, per device.
+- React: the face beside a message, a double tap for ❤️, or a tap on a reaction already there to add yours.
+- **Add something you made** (`AttachPicker.jsx`) lists everything with a card (`itemcards.py`) and the member's own files. From other apps: `ShareLink`, Doors, SendTo.
+- Also as elsewhere: drafts per chat on the device, paste and drop files, Forward (the words and the card; files stay with whoever sent them), a button to the newest.
+- **A new kind of thing with a page is a reader in `itemcards.py`**; the picker, cards and boards then all have it.
+- Driven with two members at 1280, 390 and 320px: typing seen, a message across in about a second, offline and back. **Not checked:** a real phone, Safari.
+
+## OpportunitieZ: find work, post work, pick somebody (Jan 1, 2027)
+
+Backend first (`opportunitiez.py`; its CLAUDE.md has the rules). `apps/OpportunitieZ.jsx`, the pieces in `components/opportunitiez/`, words in
+`opportunities.js` (tested). Signed out, `/opportunitie` is `PublicOpportunitieZ.jsx` (`?o=12` is one posting) and joining lands back on it.
+
+- Choosing somebody offers **Start the collab**, which opens CollabZ with the partner and title filled in.
+- `job:<id>` is a posting everywhere: a notice, a card on a thread or in a message, a report.
+- Driven at 1280, 390 and 320px as a poster, somebody answering and a stranger. **Not checked:** a real phone, Safari.
 
 ## A weak part says what to do and opens its drill; a strong one offers the same drill (Jan 2027)
 

@@ -68,6 +68,7 @@ const SELLS = [
   /^\/api\/economy\/membership\/upgrade\//, /^\/api\/economy\/energy\/buy\//, /^\/api\/economy\/promptz\/buy\//,
   /^\/api\/economy\/specz\/buy\//, /^\/api\/economy\/autotopup\/$/, /^\/api\/economy\/beatz\/\d+\/purchase\//,
   /^\/api\/economy\/merch\/(shop\/)?\d+\/buy\//, /^\/api\/economy\/postz\/\d+\/sale\//,
+  /^\/api\/lessonz\/bookings\/$/, /^\/api\/lessonz\/posts\/\d+\/unlock\//,
 ];
 export const NO_BUY = "That can't be bought in the Android app. Nothing was charged.";
 export const sellsHere = (path, method = "GET", play = inPlay()) =>

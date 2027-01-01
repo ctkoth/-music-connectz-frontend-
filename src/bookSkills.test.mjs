@@ -54,12 +54,10 @@ test("a topic shows its rows in the server's order and leaves out a row with not
   assert.deepEqual(topicShelves(t, [{ key: "the-jains" }]), [{ category: "Jain", books: [{ book: { key: "the-jains" }, skills: [] }] }]);
 });
 
-// LessonZ teaches some skills under names of its own.
-const LESSON_AS = { mimez: "mime", directz: "director", dawz: "producer", designz: "designer", shotz: "videographer", writez: "ghostwriter",
-  guitar: "guitarz", piano: "keyz", vocals: "singz", drums: "drumz", bass: "bassz", violin: "violinz", saxophone: "saxz" };
+// What LessonZ teaches is the server's list (apps/lessonz/skills.py), mirrored here. The ones that aren't a coach's name borrow one's books.
+const TAUGHT = ["singz", "rapz", "guitarz", "bassz", "keyz", "drumz", "violinz", "saxz", "trumpetz", "flutez", "clarinetz", "producez", "songz", "dj",
+  "mixing", "designz", "shotz", "directz", "dancez", "actz", "mimez"];
+const LESSON_AS = { directz: "director", designz: "designer", shotz: "videographer", mixing: "mixengineer" };
 test("everything LessonZ teaches has a book", () => {
-  const src = fs.readFileSync(new URL("./apps/LessonZ.jsx", import.meta.url), "utf8");
-  const taught = [...src.match(/const SKILLS = \[([^\]]+)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-  assert.ok(taught.length > 10);
-  assert.deepEqual(taught.filter((s) => { const k = LESSON_AS[s] || s; return !COACH_BOOKS[k] && !SKILL_BOOKS[k]; }), []);
+  assert.deepEqual(TAUGHT.filter((s) => { const k = LESSON_AS[s] || s; return !COACH_BOOKS[k] && !SKILL_BOOKS[k]; }), []);
 });

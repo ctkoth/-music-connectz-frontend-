@@ -5,6 +5,8 @@
 //   new:<key>:<tab>        -> the app something new is in
 //   calendarz:<id>:<day>   -> CalendarZ on that day
 //   board:<thread>:<reply> -> that reply
+//   lesson:<booking>       -> My lessons · lessonz:teach -> what you teach
+//   job:<id>               -> that OpportunitieZ posting
 //   chat:<id>              -> that group chat
 //   battle|venue|collab|playlist:<id> -> that app
 // Anything else has no button (never a made-up one).
@@ -23,6 +25,8 @@ export function notifTarget(n) {
   // A beat sold or an offer: BeatZ, on that list.
   if (id === "beatz:sales") return { label: "See your sales", tab: "beatz", view: "mine" };
   if (id === "beatz:offers") return { label: "See the offer", tab: "beatz", view: "offers" };
+  if (/^lesson:\d+$/.test(id)) return { label: "Open the lesson", tab: "lessonz", target: "lessonz-bookings" };
+  if (id === "lessonz:teach") return { label: "Open what you teach", tab: "lessonz", target: "lessonz-teach" };
   if (id === "postz:drafts") return { label: "Open your drafts", tab: "postz", target: "postz-drafts" };
   if (id === "breathz:go") return { label: "Breathe", tab: "breathz" };
   if (id === "journalz:write") return { label: "Write today's entry", tab: "journalz" };
@@ -33,6 +37,8 @@ export function notifTarget(n) {
   // An answer on a board: that thread, at the reply.
   m = id.match(/^board:(\d+):(\d+)$/);
   if (m) return { label: m[1] === m[2] ? "Open the thread" : "Open the reply", tab: "boardz", hand: { thread: Number(m[1]), reply: m[1] === m[2] ? 0 : Number(m[2]) } };
+  m = id.match(/^job:(\d+)$/);
+  if (m) return { label: "Open it", tab: "opportunitiez", hand: { job: Number(m[1]) } };
   m = id.match(/^chat:(\d+)$/);
   if (m) return { label: "Open the chat", tab: "messagez", hand: { chat: Number(m[1]) } };
   // What a member made in another app: the server writes `<what>:<id>`, and the button opens that app.
@@ -46,4 +52,4 @@ export function notifTarget(n) {
   }
   return null;
 }
-export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", whatsnew: "New" };
+export const KIND_LABEL = { habit_reminder: "Habit Reminder", task_reminder: "Task Reminder", event_reminder: "Event Reminder", lilith_done: "Lilith ticked it", welcome: "Getting started", newpost: "New post", board_reply: "BoardZ", lesson: "LessonZ", opportunity: "OpportunitieZ", whatsnew: "New" };

@@ -60,8 +60,20 @@ export function spotlight(target, { tries = 25, every = 120, delay = 400 } = {})
   });
 }
 
+let asked = null;           // { target, at }: the last place somebody was sent, for an app whose target is on a page that isn't open
+
+/** Run `fn(target)` for a target starting with `prefix`: the one that opened this app a moment ago, and any that comes while it is open. */
+export function onSpot(prefix, fn) {
+  if (asked && Date.now() - asked.at < 4000 && asked.target.startsWith(prefix)) fn(asked.target);
+  const h = (e) => { if (String(e.detail || "").startsWith(prefix)) fn(e.detail); };
+  window.addEventListener("mcz-spot", h);
+  return () => window.removeEventListener("mcz-spot", h);
+}
+
 /** Open `tab` and land on `target` within it. */
 export function goToSpot(tab, target) {
+  asked = target ? { target, at: Date.now() } : null;
+  if (target) window.dispatchEvent(new CustomEvent("mcz-spot", { detail: target }));
   // The cross-pollination sound. Every "nothing is a dead end" handoff in the
   // app comes through here, so one wire covers all of them — and it is the
   // quietest kind of confirmation on purpose: you are already looking at the

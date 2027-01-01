@@ -76,16 +76,6 @@ export const P = {
     slang: "Contract's out — your side's signed, ball's with the artist.",
   },
 
-  /* ----------------------------------------------------------- LessonZ -- */
-  lesson_offer_published: {
-    plain: "Offer published! Students can now find and book you.",
-    slang: "You're on the board — students can book you now.",
-  },
-  lesson_post_published: {
-    plain: "Lesson post published!",
-    slang: "Lesson's up.",
-  },
-
   /* ------------------------------------------------------------- MimeZ -- */
   mimez_claimed: (energy, title) => ({
     plain: `+${energy} ${ENERGY} — ${title}.`,

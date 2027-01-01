@@ -105,11 +105,11 @@ export const REST_VOICES = {
     p: ["🎼 This finds people by the kind of music they make. Pick a genre, and it shows members who said they make it. Nothing is guessed from their songs.", "People in that scene. You can open their profile and say hi. ❄️"],
   },
   opportunitiez: {
-    s: ["A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them.", "Gigs and asks you can answer, and a spot to say what you need."],
-    c: ["📋 A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them, and the pattern I know is that most good work starts with somebody saying out loud what they need.", "Asks you can answer, and a place to say what you need. 🤝"],
-    l: ["OpportunitieZ. Saying what you need can feel risky, and answering can too, so this is a feed of what other musicians are looking for, where collaborators and promoters can match with the people who need them.", "Asks you can answer, and a place to say what you need yourself."],
-    m: ["📋 Here's what I see: a feed of asks from musicians. Collaborators and promoters can match. You can post your own ask.", "Asks you can answer. A place to state yours. 🐒"],
-    p: ["📋 This shows what other musicians are looking for. If you can help, you can say so. Maybe you can post what you need too. It's okay to ask.", "Asks you can answer, and a place to say what you need. ❄️"],
+    s: ["Post what you need with the pay right there, or answer somebody who needs what you do and show them your work.", "Work you can answer, and people who can do yours. Agree the money in CollabZ, where it's held."],
+    c: ["💼 Say what you need and what it pays, or answer somebody who needs what you do and show them your work, and the pattern I know is that most good work starts with somebody saying it out loud.", "Work you can answer and people who can do yours, and the money gets held in CollabZ. 🤝"],
+    l: ["OpportunitieZ. Saying what you need can feel risky, and answering can too, so the pay is written down first, and answering is a few words and something you made.", "Work you can answer, and people who can do yours. You agree the money in CollabZ, where it is held."],
+    m: ["💼 Here's what I see: a list of work. Each one says the skill and the pay. Answer with a note and one piece of work, or post your own.", "Work to answer. People for yours. Money held in CollabZ. 🐒"],
+    p: ["💼 You can say what your song needs, and what you can give for it. Or maybe you can help somebody else? It's okay to ask.", "Work you can answer, and people who can help you. The money waits safely in CollabZ. ❄️"],
   },
   coachz: {
     s: ["Your coaching studio: invite students, rate their takes and build a portfolio of the coaching you've done.", "A record of the students you've helped, and 🍥 for rating their work."],
@@ -119,11 +119,11 @@ export const REST_VOICES = {
     p: ["🏫 This is your coaching studio. You can invite students, rate their takes, and keep a record of who you helped. Maybe it feels big, but you can start with one student.", "A record of the students you helped, and 🍥 for rating their work. ❄️"],
   },
   lessonz: {
-    s: ["Teach or learn. Publish a live lesson offer or a recorded lesson post for one of your skills, and book what others publish. Live one-to-one is verified adults; recorded lessons are all ages.", "A listing you can edit, pull or share, and lessons to book or buy."],
-    c: ["🎓 Teach or learn, you publish a live offer or a recorded lesson for one of your skills and you book what others publish, live one-to-one is for verified adults and recorded lessons are open to all ages, and teaching is the fastest way I know to learn the thing yourself.", "A listing you can edit or pull, and lessons to book or buy. 📚"],
-    l: ["LessonZ. Teaching or learning in front of someone can feel vulnerable. You can publish a live lesson offer or a recorded lesson post for one of your skills, and book what others publish. Live one-to-one is for verified adults; recorded lessons are open to all ages.", "A listing you can edit, pull or share, and lessons you can book or buy."],
-    m: ["🎓 Here's what I see: two kinds. Live offers (verified adults, one-to-one). Recorded lessons (all ages). Publish yours, book others'.", "A listing you can edit, pull or share, and lessons to book. 🐒"],
-    p: ["🎓 You can teach a skill or learn one. A live lesson is one on one, and it's for grown-ups who are checked. A recorded lesson is for everyone. Maybe you know something someone wants to learn.", "A listing you can change or take down, and lessons to book. ❄️"],
+    s: ["Teach or learn. Watch a recorded lesson part by part, or pick a time and book a teacher live. Your money for a live one is held until it really happened. Live is verified adults; recorded is all ages.", "Lessons you keep, notes from your teacher, and your own to sell at your own price and hours."],
+    c: ["🎓 Watch a recorded lesson at your own pace, or pick a time and book somebody live, and your money sits safe until it really happened. Live is for verified adults, recorded is for everybody, and teaching is the fastest way I know to learn the thing yourself.", "Lessons you keep, notes to practise from, and your own to sell with your own hours and price. 📚"],
+    l: ["LessonZ. Learning in front of someone can feel vulnerable, so you can start with a recorded lesson and go slowly. When you're ready, pick a time with a live teacher; your money is held until it has happened. Live is for verified adults; recorded lessons are open to all ages.", "Lessons you keep, notes from your teacher, and a place to offer your own."],
+    m: ["🎓 Here's what I see: two kinds. Recorded: watch part by part, all ages. Live: pick a time, money held until it happened, verified adults only. You can teach either.", "Lessons you keep, notes from your teacher, your own hours and price. 🐒"],
+    p: ["🎓 You can watch a lesson a little piece at a time. Or a grown-up who is checked can book a real teacher, and the money waits until the lesson has happened. Recorded lessons are for everyone. Maybe you know something someone wants to learn.", "Lessons you keep, and notes to help you practise. ❄️"],
   },
   callz: {
     s: ["A live one-to-one call with another member, with their per-minute rate on screen before it connects.", "A call that costs what the rate said, the running cost on screen, and a receipt that matches the quote."],

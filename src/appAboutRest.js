@@ -93,9 +93,9 @@ export const ABOUT_REST = {
     note: "An empty grid can mean nobody matches or nobody has said, and the screen tells you which.",
   },
   opportunitiez: {
-    does: "A feed of what other musicians are looking for, so collaborators and promoters can match with the people who need them.",
-    gets: "Jobs and asks you can answer, and a place to say what you need yourself.",
-    cost: PRICE_ON_BUTTON,
+    does: "Post what you need, with the pay said up front, or answer somebody who needs what you do and show them your work.",
+    gets: "Work you can answer, and the people who can do yours. Pick one and agree the money in CollabZ, where it is held.",
+    cost: "Free.",
     next: ["collabz", "messagez", "profilez"],
   },
   coachz: {
@@ -105,8 +105,8 @@ export const ABOUT_REST = {
     next: ["lessonz", "profilez", "singz"],
   },
   lessonz: {
-    does: "Teach or learn. Publish a live lesson offer or a recorded lesson post for one of your skills, and book what others publish. Live one-to-one teaching is for verified adults; recorded lesson posts are open to all ages.",
-    gets: "A listing you can edit, pull or share, and lessons you can book or buy.",
+    does: "Teach or learn. Watch a recorded lesson part by part, or pick a time and book a teacher live. Your money for a live lesson is held until it has happened. Live is for verified adults; recorded lessons are open to all ages.",
+    gets: "Lessons you keep, notes from your teacher, and a place to sell your own with your own hours and price.",
     cost: PRICE_ON_BUTTON,
     next: ["callz", "messagez", "profilez"],
   },
