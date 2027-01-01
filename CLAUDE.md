@@ -5229,6 +5229,18 @@ Backend first (`apps/lessonz`; its CLAUDE.md has the rules). `apps/LessonZ.jsx` 
 - **A Leaflet popup given a string is HTML.** `OfferMap` put a teacher's title in one. Build it as text.
 - Not in the Play app, and its two buying requests are in `SELLS`.
 
+## MessageZ is instant (Jan 1, 2027)
+
+Backend first (`chatpulse.py`). `usePulse.js` asks one small question about once a second while somebody is talking, and a chat is read only when the answer
+changed. `chatLive.js` is the pure half (tested).
+
+- **A message is on screen before the server has it** (`going`), and a refusal or a dropped connection puts the words back in the box. A reaction is the same.
+- **Enter is a new line; "Enter sends" is a switch, off until somebody turns it on (Corey)**, kept on the device. Ctrl or ⌘ with Enter always sends.
+- React: the face beside a message, a double tap for ❤️, or a tap on a reaction already there to add yours.
+- **Add something you made** (`AttachPicker.jsx`) lists everything with a card (`itemcards.py`) and the member's own files. From other apps: `ShareLink`, Doors, SendTo.
+- **A new kind of thing with a page is a reader in `itemcards.py`**; the picker, cards and boards then all have it.
+- Driven with two members at 1280, 390 and 320px: typing seen, a message across in about a second, offline and back. **Not checked:** a real phone, Safari.
+
 ## OpportunitieZ: find work, post work, pick somebody (Jan 1, 2027)
 
 Backend first (`opportunitiez.py`; its CLAUDE.md has the rules). `apps/OpportunitieZ.jsx`, the pieces in `components/opportunitiez/`, words in

@@ -5,6 +5,7 @@ import { api } from "../api.js";
 import { IconImg } from "../IconImg.jsx";
 import { asList } from "../shape.js";
 import { onHandoff } from "../handoff.js";
+import usePulse from "../usePulse.js";
 import { useInnerPage } from "../useInnerPage.js";
 import { ENERGY } from "../resources.js";
 import KarmaRewards from "../KarmaRewards.jsx";
@@ -30,9 +31,10 @@ export default function MessageZ() {
   const load = useCallback(() => { api("/api/economy/messages/").then((d) => { setData(d); setMsg(""); }).catch((e) => setMsg(e.message)); }, []);
   useEffect(() => {
     load();
-    const t = setInterval(() => document.hidden || load(), 15000);
+    const t = setInterval(() => document.hidden || load(), 60000);
     return () => clearInterval(t);
   }, [load]);
+  usePulse(null, load);
   // A notice on the phone opens /message?chat=3 while this may already be on screen.
   useEffect(() => { const c = home() && chatFrom(at.search); if (c) { setMaking(""); setOpen(c); } }, [at.search]);
 

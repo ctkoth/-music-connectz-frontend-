@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { api } from "../../api.js";
 import { usd } from "../../beatStore.js";
+import { handOff } from "../../handoff.js";
 import AddMoney from "../AddMoney.jsx";
 import MemberName from "../../MemberName.jsx";
 import DateLink from "../DateLink.jsx";
@@ -93,5 +94,7 @@ export function ShareLink({ path, title }) {
       await navigator.clipboard.writeText(url); setSaid("Link copied");
     } catch (e) { if (e?.name !== "AbortError") setSaid(url); }
   };
-  return <button type="button" className="re-link py-1 text-sm" onClick={go}>{said || "Share"}</button>;
+  // The same thing as a card in a message (itemcards.py), worked out from its own page.
+  const m = path.match(/^\/l\/c(\d+)$|^\/l\/(\d+)$|\?o=(\d+)$/), about = m && (m[1] ? `lesson:${m[1]}` : m[2] ? `offer:${m[2]}` : `job:${m[3]}`);
+  return <span className="inline-flex gap-4"><button type="button" className="re-link py-1 text-sm" onClick={go}>{said || "Share"}</button>{about && <button type="button" className="re-link py-1 text-sm" onClick={() => handOff("messagez", "messagez-compose", { title, about })}>Send in a message</button>}</span>;
 }

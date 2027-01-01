@@ -1,7 +1,7 @@
 // One chat, with a person or a group, laid out like the chat apps people already use. Decides nothing: the edit window left, Sent/Seen,
 // the moods, the pin ceiling and every refusal are the server's (messages_view.py, chatz.py). Both send the same shape, so this draws both.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy, FileDown, Flag, Loader2, Pencil, Pin, Reply, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Copy, FileDown, Flag, Loader2, Pencil, Pin, Reply, SmilePlus, Trash2, Users } from "lucide-react";
 import { api } from "../api.js";
 import MemberName from "../MemberName.jsx";
 import MentionText, { useMentionHandlers } from "../MentionParser.jsx";
@@ -10,6 +10,8 @@ import { editedLabel } from "../ownerTools.js";
 import { sizeLabel } from "../recorder.js";
 import { playSound } from "../sound.js";
 import { chatPath, dayLabel, joinMessages, messageTime, mmss, peopleLine, textBits } from "../chat.js";
+import { doubleTap, pending, reacted, typingLine } from "../chatLive.js";
+import usePulse from "../usePulse.js";
 import { AboutCard } from "./BoardThread.jsx";
 import { GroupPeople } from "./GroupPeople.jsx";
 import MediaGallery from "./MediaGallery.jsx";
@@ -55,6 +57,8 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
   const [price, setPrice] = useState(null);
   const [who, setWho] = useState(false);
   const [back, setBack] = useState(false);
+  const [going, setGoing] = useState([]);        // messages on their way
+  const tapped = useRef(null);
   const { goToProfile } = useMentionHandlers();
   const cl = useCharLimit();
   const list = useRef(null), atBottom = useRef(true), keep = useRef(0), landed = useRef(!spot);
@@ -66,8 +70,9 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
     setD((cur) => (cur ? { ...r, messages: joinMessages(cur.messages, r.messages), more: cur.more } : r));
   }).catch((e) => setBad(e.message)), [url]);     // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
-  // New messages arrive without a reload, only while the page is on screen.
-  useEffect(() => { const t = setInterval(() => document.hidden || load(), 8000); return () => clearInterval(t); }, [load]);
+  // The pulse says when something changed, about once a second; the slow read is for a pulse that was missed.
+  const { typing, typed } = usePulse(where, load);
+  useEffect(() => { const t = setInterval(() => document.hidden || load(), 30000); return () => clearInterval(t); }, [load]);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const ask = useCallback(() => { if (!group) api(`${DM}?cost_for=${encodeURIComponent(where.user)}`).then(setPrice).catch(() => {}); }, [group, where.user]);
   useEffect(() => { ask(); }, [ask]);
@@ -83,7 +88,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
   }, [d, back, url]);     // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow the newest message unless the reader has scrolled up, and stay put when older ones are added above.
-  const count = d?.messages?.length || 0;
+  const count = (d?.messages?.length || 0) + going.length + (typing.length ? 0.5 : 0) + (d?.messages || []).filter((m) => Object.keys(m.reactions?.counts || {}).length).length / 1000;
   useLayoutEffect(() => {
     const el = list.current;
     if (!el) return;
@@ -91,6 +96,9 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
   }, [count, who]);
   // A picture that loads late pushes the newest message off the bottom.
   const settle = () => { if (list.current && atBottom.current && landed.current) list.current.scrollTop = list.current.scrollHeight; };
+  // The reactions and buttons open under a message, which is under the writing box when it is the last one.
+  // Not before a second tap could have landed: moving the message under the finger would lose a double tap.
+  useEffect(() => { if (!sel || sel === spot) return undefined; const t = setTimeout(() => document.getElementById(`msg-${sel}`)?.scrollIntoView({ block: "nearest" }), 380); return () => clearTimeout(t); }, [sel, moods, spot]);
   // A search result lands on its message, reading back until it is there.
   useEffect(() => {
     if (landed.current || !d) return;
@@ -106,16 +114,32 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
   };
   const one = (m) => (group ? `${url}m/${m.id}/` : `${DM}${m.id}/`);
   const post = (body) => ({ method: "POST", body });
-  const react = (m, mood) => { setMoods(null); setSel(null); act(group ? one(m) : `${one(m)}react/`, post(group ? { react: mood } : { mood })); };
+  const show = (id, r) => setD((x) => ({ ...x, messages: x.messages.map((y) => (y.id === id ? { ...y, reactions: r } : y)) }));
+  const react = async (m, mood) => {
+    setMoods(null); setSel(null); setNote("");
+    show(m.id, reacted(m.reactions, mood));
+    try { await api(group ? one(m) : `${one(m)}react/`, post(group ? { react: mood } : { mood })); await load(); } catch (e) { show(m.id, m.reactions); setNote(e.message); }
+  };
+  const press = (m, shown) => {
+    const now = Date.now();
+    if (doubleTap(tapped.current, m.id, now)) { tapped.current = null; window.getSelection?.()?.removeAllRanges(); if (m.reactions?.mine !== "love") react(m, "love"); else setSel(null); return; }
+    tapped.current = { id: m.id, at: now };
+    setSel(shown ? null : m.id); setMoods(null);
+  };
   const pin = (m) => { setSel(null); act(group ? one(m) : `${one(m)}pin/`, post({ pinned: !m.pinned })); };
   const report = (m) => window.confirm("Report this message? They are not told.") && act(group ? one(m) : `${one(m)}report/`, post(group ? { report: "other" } : { reason: "other" }), (r) => { setSel(null); setNote(r.note); });
   const remove = (m) => window.confirm("Delete this message for everybody?") && act(one(m), { method: "DELETE" }, () => { setSel(null); setD((x) => ({ ...x, messages: x.messages.map((y) => (y.id === m.id ? { ...y, deleted: true, body: "", items: [], about: null } : y)) })); });
   const saveEdit = () => act(group ? url : DM, post({ edit_id: editing.id, body: editing.draft }), () => setEditing(null));
-  async function send(body) {
+  async function send(body, what) {
     atBottom.current = landed.current = true;
-    const r = await api(group ? url : DM, post({ ...(group ? {} : { to: where.user }), ...body, ...(quote ? { reply_to: quote.id } : {}) }));
-    setQuote(null); playSound(r.cost_energy ? "energy_spend" : "message");
-    ask(); onChange?.(); await load();
+    const p = pending(body.body, { quote, ...what }), q = quote;
+    setGoing((g) => [...g, p]); setQuote(null); setNote("");
+    try {
+      const r = await api(group ? url : DM, post({ ...(group ? {} : { to: where.user }), ...body, ...(q ? { reply_to: q.id } : {}) }));
+      setD((x) => ({ ...x, messages: joinMessages(x.messages, [r]) }));
+      playSound(r.cost_energy ? "energy_spend" : "message");
+      ask(); onChange?.(); load();
+    } catch (e) { setQuote((x) => x || q); throw e; } finally { setGoing((g) => g.filter((x) => x.id !== p.id)); }
   }
 
   const title = group ? d?.chat?.name || "Group chat" : `@${where.user}`;
@@ -126,9 +150,9 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
       {group ? (
         <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={who} disabled={!d} onClick={() => setWho(!who)}>
           <span className="block truncate text-sm font-semibold">{title}</span>
-          {d && <span className="block text-xs text-white/65">{peopleLine(d.chat.people.filter((p) => !p.asked).length)}{d.chat.muted ? ", muted" : ""}</span>}
+          {d && <span className="block truncate text-xs text-white/65">{typingLine(typing, true) || peopleLine(d.chat.people.filter((p) => !p.asked).length)}{!typing.length && d.chat.muted ? ", muted" : ""}</span>}
         </button>
-      ) : <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-semibold hover:underline" title={`View @${where.user}'s profile`} onClick={() => goToProfile(where.user)}>@{where.user}</button>}
+      ) : <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-semibold hover:underline" title={`View @${where.user}'s profile`} onClick={() => goToProfile(where.user)}>@{where.user}{typing.length > 0 && <span className="block text-xs font-normal text-mcz-cyan">typing…</span>}</button>}
     </div>
   );
   const frame = (inner) => <div className="fixed inset-x-0 bottom-0 top-[var(--mcz-addr,0px)] z-[60] flex flex-col bg-[#0b0912] lg:neon-frame lg:static lg:z-auto lg:h-[70vh]" data-tour="messagez-thread">{head}{inner}</div>;
@@ -152,7 +176,7 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
       <div ref={list} className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3" onLoadCapture={settle}
            onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
         {d.more && <p className="text-center"><button type="button" className="re-link py-2 text-sm" disabled={back} onClick={older}>{back ? "Loading…" : "Show older messages"}</button></p>}
-        {d.messages.length === 0 && <p className="pt-6 text-center text-sm text-white/60">{group ? "Nothing here yet. You see what is written from when you joined." : "No messages yet. Say hi below."}</p>}
+        {d.messages.length === 0 && !going.length && <p className="pt-6 text-center text-sm text-white/60">{group ? "Nothing here yet. You see what is written from when you joined." : "No messages yet. Say hi below."}</p>}
         {d.messages.map((m) => {
           const left = m.mine && m.edit_seconds_left != null ? Math.max(0, m.edit_seconds_left - tick) : 0;
           const counts = m.reactions?.counts || {}, mine = m.reactions?.mine;
@@ -172,9 +196,10 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
                     <button type="button" className="pill ml-1" onClick={() => setEditing(null)}>Cancel</button>
                   </div>
                 ) : (
-                  <div role="button" tabIndex={0} aria-expanded={shown} onClick={() => { setSel(shown ? null : m.id); setMoods(null); }}
+                  <div className={`flex w-full items-center gap-1 ${m.mine ? "flex-row-reverse" : ""}`}>
+                  <div role="button" tabIndex={0} aria-expanded={shown} onClick={() => press(m, shown)}
                        onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && setSel(shown ? null : m.id)}
-                       className={`max-w-[85%] cursor-pointer break-words rounded-2xl px-3 py-1.5 ${m.mine ? "rounded-br-sm bg-mcz-purple/35" : "rounded-bl-sm bg-white/10"} ${m.id === spot ? "ring-1 ring-mcz-cyan" : ""}`}>
+                       className={`min-w-0 max-w-[85%] cursor-pointer break-words rounded-2xl px-3 py-1.5 ${m.mine ? "rounded-br-sm bg-mcz-purple/35" : "rounded-bl-sm bg-white/10"} ${m.id === spot ? "ring-1 ring-mcz-cyan" : ""}`}>
                     {m.reply_to && <p className="mb-1 line-clamp-2 border-l-2 border-mcz-cyan pl-2 text-xs text-white/65">@{m.reply_to.from}: {m.reply_to.body}</p>}
                     {m.media_url && (String(m.media_type).startsWith("video") ? <video controls src={m.media_url} className="max-w-full rounded" /> : <audio controls src={m.media_url} className="max-w-full" />)}
                     <Parts m={m} />
@@ -185,10 +210,12 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
                         : m.status.state === "seen" ? <span className="ml-1 text-mcz-cyan" title={`Seen ${messageTime(m.status.at)}`}>✓✓</span> : <span className="ml-1" title="Sent">✓</span>)}
                     </span>
                   </div>
+                  {!m.mine && <button type="button" className="grid h-10 w-9 shrink-0 place-items-center rounded-full text-white/45 hover:bg-white/10 hover:text-white" aria-label={`React to ${m.from}'s message`} title="React" onClick={() => { setSel(shown ? null : m.id); setMoods(null); }}><SmilePlus size={17} /></button>}
+                  </div>
                 )}
                 {Object.keys(counts).length > 0 && !m.deleted && (
-                  <p className="-mt-1 rounded-full border border-white/10 bg-[#171321] px-2 text-xs">
-                    {Object.entries(counts).map(([k, n]) => <span key={k} className="mx-0.5">{emoji[k]}{n > 1 && ` ${n}`}</span>)}
+                  <p className="-mt-1 flex flex-wrap gap-1">
+                    {Object.entries(counts).map(([k, n]) => <button key={k} type="button" aria-pressed={mine === k} aria-label={`${k}, ${n}. ${mine === k ? "Take yours off" : "Add yours"}`} className={`min-h-[30px] rounded-full border px-2.5 text-sm ${mine === k ? "border-mcz-cyan bg-mcz-cyan/20" : "border-white/15 bg-[#171321] hover:border-white/40"}`} onClick={() => react(m, k)}>{emoji[k]}{n > 1 && ` ${n}`}</button>)}
                   </p>
                 )}
                 {shown && !m.deleted && !editing && (
@@ -220,8 +247,18 @@ export default function ChatThread({ where, draft = null, spot = 0, people = [],
             </Fragment>
           );
         })}
+        {going.map((m) => (
+          <div key={m.id} className="flex flex-col items-end text-sm">
+            <div className="max-w-[85%] break-words rounded-2xl rounded-br-sm bg-mcz-purple/25 px-3 py-1.5" role="status">
+              {m.reply_to && <p className="mb-1 line-clamp-2 border-l-2 border-mcz-cyan pl-2 text-xs text-white/65">@{m.reply_to.from}: {m.reply_to.body}</p>}
+              {m.going.map((g, i) => <p key={i} className="text-white/75">{g}</p>)}
+              <span className="whitespace-pre-wrap">{m.body}</span><span className="ml-2 text-[11px] text-white/55">Sending…</span>
+            </div>
+          </div>
+        ))}
+        {typing.length > 0 && <p role="status" className="pt-1 text-xs text-white/65">{group ? typingLine(typing, true) : `@${typing[0]} is typing…`}</p>}
       </div>
       {note && <p role="status" className="px-3 pt-2 text-sm text-mcz-gold">{note}</p>}
-      <MessageBox to={title} rules={d.files} price={price} draft={draft} quote={quote} onUnquote={() => setQuote(null)} onSend={send} />
+      <MessageBox to={title} rules={d.files} price={price} draft={draft} quote={quote} onUnquote={() => setQuote(null)} onSend={send} onType={typed} />
     </>);
 }
