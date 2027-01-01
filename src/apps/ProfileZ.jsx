@@ -58,8 +58,8 @@ import StatsZSummary from "./StatsZSummary.jsx";
 import InterestPicker from "../components/InterestPicker.jsx";
 
 // 18+ age verification via Stripe Identity. Government ID + selfie; the backend
-// webhook flips the flag only if the verified DOB proves 18+. Gates money
-// betting (BattleZ) and adult content.
+// webhook flips the flag only if the verified DOB proves 18+. Gates
+// adult content.
 function Verify18Card() {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState(false);

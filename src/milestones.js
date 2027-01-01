@@ -15,18 +15,13 @@ export function newSince(storeKey, ids) {
   return fresh;
 }
 
-/** BattleZ: celebrate a newly settled win — as the winner, or as a backer. */
+/** BattleZ: celebrate a newly settled win. */
 export function celebrateBattles(battles, me) {
   const settled = (battles || []).filter((b) => b.status === "settled");
   const fresh = new Set(newSince("mcz_seen_settled_battles", settled.map((b) => b.id)));
   for (const b of settled) {
     if (!fresh.has(b.id)) continue;
-    const paid = Number(b.my_wager?.paid_out) || 0;
-    if (me && b.winner === me) {
-      celebrate("spinaz", paid, { label: `🏆 You won “${b.title}”`, sound: "battle", big: true });
-    } else if (b.my_wager && paid > Number(b.my_wager.amount || 0)) {
-      celebrate("spinaz", paid, { label: `you backed the winner in “${b.title}”` });
-    }
+    if (me && b.winner === me) celebrate(null, 0, { label: `🏆 You won “${b.title}”`, sound: "battle", big: true });
   }
 }
 

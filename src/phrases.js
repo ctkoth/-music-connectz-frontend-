@@ -9,7 +9,7 @@
 // WHAT IS AND ISN'T IN HERE
 //
 // In: the moments with a reaction in them — something landed, something
-// published, something was staked, something paid out.
+// published, something paid out.
 //
 // Out, deliberately:
 //   - Errors and refusals. Somebody reading an error wants to know what
@@ -39,13 +39,9 @@ export const P = {
     slang: "You're in. Go get it.",
     explicit: "You're in. Go fucking get it.",
   },
-  battle_staked: (amount) => ({
-    plain: `−${amount} ${SPINAZ} staked. It's held until the result.`,
-    slang: `${amount} ${SPINAZ} on the line — held till it's called.`,
-  }),
   battle_settled: {
     plain: "Settled.",
-    slang: "Settled. Coin's moved.",
+    slang: "Settled. It's called.",
   },
 
   /* ------------------------------------------------------------- BugZ --- */

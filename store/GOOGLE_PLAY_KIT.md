@@ -22,7 +22,7 @@ by the community, collaborate, learn instruments, and earn as you go.
 • Social ConnectZ — find creators by style and heritage, message, and team up.
 • CollabZ & LabelZ — run collaborations and label-style projects with clear terms.
 • LessonZ — book lessons or teach your skills (6★+ verified teachers).
-• BattleZ — put one post against another; verified 18+ can wager.
+• BattleZ — put one post against another; members' ratings decide who wins.
 • Learn — RapZ, SingZ, and InstrumentZ training with quests and progress.
 • An in-app economy of Energy, SpinaZ, and PromptZ rewards your activity, with
   free daily AI prompts on every tier.
@@ -72,14 +72,10 @@ account-deletion path (`https://musicconnectz.net` → ProfileZ).
 - **Users interact / share content**: **Yes** (community posts + messaging).
 - **User-generated content shared**: **Yes** — note moderation + reporting.
 - **Digital purchases**: **Yes** (memberships, top-ups).
-- **Gambling**: real-money betting is **gated behind verified 18+**; if you keep
-  it, answer the gambling/contests questions honestly — this likely yields a
-  **Teen/Mature** rating. (If you'd rather target a lower age, disable money
-  betting for the store build.)
+- **Gambling**: **No**. Nothing can be staked on a battle; betting was closed in January 2027.
 
 ## Target audience & content
-- Target age group: **18+** (given wagering + ads) or **13+** if you disable
-  money betting. Pick one and be consistent with the content rating.
+- Target age group: **13+**. Be consistent with the content rating.
 - **Ads**: answer **Yes, contains ads** (AdMob/OfferZ).
 
 ## App access

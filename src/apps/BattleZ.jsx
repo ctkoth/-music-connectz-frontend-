@@ -11,14 +11,13 @@
 //   * judging rides the shared RateZ item space, not a second rating system.
 import Term from "../components/Term.jsx";
 import LoadGate from "../components/LoadGate.jsx";
-import { Price } from "../components/Price.jsx";
 import { celebrateBattles, celebratePartnerz } from "../milestones.js";
 import PartnerzMark from "../components/PartnerzMark.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { useEffect, useRef, useState } from "react";
 import { trackListening } from "../listen.js";
 import {
-  ArrowLeft, Check, Coins, Crown, Loader2, Lock, Plus, Star, Swords, Timer,
+  ArrowLeft, Check, Crown, Loader2, Lock, Plus, Star, Swords, Timer,
   Trophy, Users, X,
 } from "lucide-react";
 import CreditsWaiting from "../components/CreditsWaiting.jsx";
@@ -86,31 +85,6 @@ function Work({ item }) {
           <p className="mt-1 whitespace-pre-wrap text-[12px] text-white/70">{item.lyrics}</p>
         </details>
       )}
-    </div>
-  );
-}
-
-// Real-money wagering is regulated gambling in most places. Counting who wants
-// it is honest; shipping it on a show of hands would not be — so this measures
-// demand and says so.
-function MoneyPoll() {
-  const [poll, setPoll] = useState(null);
-  useEffect(() => {
-    api("/api/economy/battlez/moneyvote/").then(setPoll).catch(() => {});
-  }, []);
-  if (!poll) return null;
-  return (
-    <div className="neon-frame flex flex-wrap items-center justify-between gap-2 p-4">
-      <p className="text-sm text-white/70">
-        💵 <b>Real-money battles?</b> {poll.votes} vote{poll.votes === 1 ? "" : "s"} so far.
-        <span className="block text-[10px] text-white/55">{poll.note}</span>
-      </p>
-      <button
-        className={`neon-btn-${poll.my_vote ? "primary" : "ghost"} !w-auto px-4 py-2 text-xs`}
-        onClick={async () => setPoll(await api("/api/economy/battlez/moneyvote/", { method: "POST", body: {} }))}
-      >
-        {poll.my_vote ? "You voted YES ✓ (tap to undo)" : "Vote YES"}
-      </button>
     </div>
   );
 }
@@ -201,12 +175,6 @@ function Detail({ id, onBack, onFlash, seed }) {
   // guess that disagrees with the bill exactly when it matters.
   const [skills, setSkills] = useState([]);
   const [cost, setCost] = useState(null);
-  const [stake, setStake] = useState("");
-  const [spinazLeft, setSpinazLeft] = useState(null);
-  useEffect(() => {
-    api("/api/economy/wallet/").then((w) => setSpinazLeft(w?.wallet?.spinaz ?? null)).catch(() => {});
-  }, [id]);
-
   useEffect(() => {
     const q = skills.length ? `?skills=${encodeURIComponent(skills.join(","))}` : "";
     api(`/api/economy/postz/cost/${q}`).then(setCost).catch(() => setCost(null));
@@ -288,24 +256,6 @@ function Detail({ id, onBack, onFlash, seed }) {
     } catch (e) { onFlash(e.message || "Couldn't answer that."); }
   }
 
-  // The stake is typed in beside the buttons, so each button can say what it takes
-  // before it is pressed. It used to be a browser prompt: the button said "Back @x" and
-  // the price turned up in a popup, with no balance beside it.
-  async function wager(side) {
-    const amount = Math.round(Number(stake));
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    try {
-      setB(await api(`/api/economy/battlez/${id}/wager/`,
-                     { method: "POST", body: { side, amount } }));
-      setStake("");
-      api("/api/economy/wallet/").then((w) => setSpinazLeft(w?.wallet?.spinaz ?? null)).catch(() => {});
-      onFlash(talk(P.battle_staked(Math.round(amount))));
-      // After the server takes it, never before: a refused wager stakes
-      // nothing, and it must not sound like it did.
-      playSound("battle");
-    } catch (e) { onFlash(e.message || "Couldn't place that."); playSound("error"); }
-  }
-
   async function settle() {
     try {
       setB(await api(`/api/economy/battlez/${id}/settle/`, { method: "POST", body: {} }));
@@ -378,7 +328,7 @@ function Detail({ id, onBack, onFlash, seed }) {
           )}
           {b.status === "settled" && (
             <p className="flex items-center gap-1.5 text-[12px] text-mcz-gold">
-              <Crown size={13} /> {b.winner ? <><AtUser user={b.winner} /> took it.</> : "Draw — every wager was refunded."}
+              <Crown size={13} /> {b.winner ? <><AtUser user={b.winner} /> took it.</> : "A draw."}
             </p>
           )}
 
@@ -387,57 +337,6 @@ function Detail({ id, onBack, onFlash, seed }) {
                   onRate={rate} onSubmit={() => setShowEntry(true)} />
             <Side side="opponent" board={b.scoreboard} battle={{ ...b, entries }}
                   onRate={rate} onSubmit={() => setShowEntry(true)} />
-          </div>
-
-          {/* The pool. Every figure is stated before the button that moves it. */}
-          <div className="neon-frame space-y-2 p-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/60">
-              <Coins size={12} /> Wagers — {b.pool_total || 0} {SPINAZ} in the pot
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {["host", "opponent"].map((side) => (
-                <span key={side} className="pill">
-                  <AtUser user={b.scoreboard?.[side]?.username} /> · {b.pools?.[side] || 0} {SPINAZ}
-                </span>
-              ))}
-            </div>
-            {b.my_wager ? (
-              <p className="text-[11px] text-white/60">
-                You staked {b.my_wager.amount} {SPINAZ} on <AtUser user={b.scoreboard?.[b.my_wager.side]?.username} />.
-                {b.status === "settled" && (
-                  <span className={b.my_wager.paid_out > b.my_wager.amount ? " text-emerald-300" : " text-mcz-ember"}>
-                    {" "}Paid out {b.my_wager.paid_out} {SPINAZ}.
-                  </span>
-                )}
-              </p>
-            ) : b.status === "open" && !b.i_am_contestant ? (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input className="neon-input !w-24 !py-1 text-xs" type="number" min="1" step="1" inputMode="numeric"
-                         aria-label={`SpinaZ to stake`} placeholder={`${SPINAZ} stake`}
-                         value={stake} onChange={(e) => setStake(e.target.value)} />
-                  {["host", "opponent"].map((side) => {
-                    const n = Math.round(Number(stake)) || 0;
-                    const short = spinazLeft != null && n > spinazLeft;
-                    return (
-                      <button key={side} className="re-btn !w-auto px-3 text-xs" onClick={() => wager(side)}
-                              disabled={n <= 0 || short}>
-                        Back @{b.scoreboard?.[side]?.username}
-                        {n > 0 && <span className="ml-1"><Price amount={n} emoji={SPINAZ} /></span>}
-                      </button>
-                    );
-                  })}
-                  {spinazLeft != null && <span className="text-[11px] text-white/60">You have {spinazLeft.toLocaleString()} {SPINAZ}</span>}
-                </div>
-                <p className="text-[10px] text-white/50">
-                  Your stake leaves your wallet now and is held until the result. Winners split the
-                  whole pot in proportion to what they staked — no house cut. A draw, or too few
-                  judges, refunds everybody.
-                </p>
-              </>
-            ) : b.i_am_contestant ? (
-              <p className="text-[10px] text-white/50">You're in this one — you can't wager on it.</p>
-            ) : null}
           </div>
 
           {b.status === "open" && b.i_am_contestant && (
@@ -681,7 +580,6 @@ export default function BattleZ() {
 
       {!open && <ChallengeZ onOpen={(id) => { setOpen(id); }} />}
 
-      {!open && <MoneyPoll />}
 
       {/* The post is here to be entered somewhere — say so above the list, and
           say which battles cost what before one is picked. */}
@@ -718,7 +616,7 @@ export default function BattleZ() {
                       <span className="block truncate text-[13px] text-white/85">{b.title}</span>
                       <span className="block text-[10px] text-white/50">
                         {b.mode === "1v1"
-                          ? <>@{b.host} vs @{b.opponent}{b.pool_total > 0 && <> · {b.pool_total} {SPINAZ} pot</>}</>
+                          ? <>@{b.host} vs @{b.opponent}</>
                           : <>@{b.host} · {b.entry_count} entr{b.entry_count === 1 ? "y" : "ies"}</>}
                         {b.genre && <> · {genreLabel(b.genre)}</>}
                         {b.mode !== "1v1" && b.entry_spinaz > 0 && <> · {b.entry_spinaz} {SPINAZ} to enter</>}
@@ -768,12 +666,12 @@ export default function BattleZ() {
               </p>
             )}
             <p className="text-[10px] text-white/50">
-              1v1, Freestyle and Battle Cypher are labels on the battle: it is the same challenge, rating
-              and wagering whichever you pick, and the label is what the opponent sees.
+              1v1, Freestyle and Battle Cypher are labels on the battle: it is the same challenge
+              and the same rating whichever you pick, and the label is what the opponent sees.
             </p>
             <p className="text-[10px] text-white/50">
-              Nothing goes live until they accept. Spectators stake SpinaZ once it does — you can't
-              wager on your own battle.
+              Nothing goes live until they accept. Then other members rate both takes, and the ratings
+              decide who wins.
             </p>
           </div>
 

@@ -202,11 +202,8 @@ the right answer for a first 100 members.
    your website sits in a genuinely grey area and Google has moved the line more
    than once. **Verify this against the current Payments policy before you
    submit** — if it applies and you ignore it, it's a removal, not a warning.
-3. **BattleZ wagering must stay in SpinaZ.** The moment SpinaZ converts to cash,
-   wagering on it is real-money gambling: licensing, geo-restrictions, an
-   entirely different Play category. `battlez.py` already knows this — the
-   money-vote poll measures demand instead of shipping it. Keep it that way
-   until somebody with a licence says otherwise.
+3. **BattleZ has no betting.** SpinaZ stakes were closed in January 2027, because SpinaZ pays for a membership, and a
+   store can read winnings with real-world value as gambling. Do not bring stakes back without a licence and advice.
 
 None of this says don't. It says the in-app currency route is free and ready,
 and the cash route is a business decision with paperwork rather than a feature.
@@ -223,8 +220,8 @@ Answer from these files, already in the repo:
 - **TWA config** → `play/twa-manifest.json`, `play/assetlinks.template.json`
 
 Flag honestly on the rating questionnaire: user-generated content, user
-communication, and — if AdZ ships — advertising. BattleZ wagering is in-app
-currency only; say so plainly if asked about simulated gambling.
+communication, and — if AdZ ships — advertising. BattleZ has no
+wagering, so gambling and simulated gambling are both No.
 
 ---
 

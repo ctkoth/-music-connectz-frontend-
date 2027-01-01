@@ -879,7 +879,9 @@ filter turned away and who an auto-accept covers are all the server's (`apps/eco
   filter's refusal is free. The server's sentence for a refusal is shown unreworded.
 - **Same beat, two tracks** is two optional fields (title, link). Blank means each side brings their own; the screen says
   it asks for a shared beat and does not check one was used.
-- **`ChallengeZ`** mounts above the money poll in BattleZ: Incoming, Sent, and a Filters form. Accept says `free`, Decline
+- **BattleZ has no betting, in SpinaZ or money** (Corey, January 2027): no stake box, no pot, no poll. Ratings decide who wins and
+  nobody is paid for guessing. SpinaZ buys a membership, so a store can read winnings as gambling. Do not bring a stake back.
+- **`ChallengeZ`** mounts at the top of BattleZ: Incoming, Sent, and a Filters form. Accept says `free`, Decline
   says what it refunds the challenger, and every row carries `open_in` to the post it came from.
 - **The cost is read once per page load** and shared by every post card, so a feed of forty posts is one request.
 - The red and green are the repo's tokens (`text-mcz-ember`, `text-emerald-300`), not Tailwind's red and green.
