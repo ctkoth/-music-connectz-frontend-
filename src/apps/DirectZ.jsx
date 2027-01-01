@@ -18,6 +18,8 @@
 // The same answer arrives here first.
 import SelectAllBar from "../components/SelectAllBar.jsx";
 import AiEnergy from "../components/AiEnergy.jsx";
+import CraftRatings from "../components/CraftRatings.jsx";
+import { CRAFT_WAIT_MS } from "../craftRatings.js";
 import { Price } from "../components/Price.jsx";
 import { PROMPTZ } from "../resources.js";
 import { useEffect, useRef, useState } from "react";
@@ -60,9 +62,14 @@ export default function DirectZ() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [showUploadLimitPrompt, setShowUploadLimitPrompt] = useState(false);
+  const [mine, setMine] = useState([]);
+  const [latest, setLatest] = useState(null);
   const probe = useRef(null);
 
-  const load = () => api("/api/economy/directz/").then(setSpec).catch(() => {});
+  const load = () => {
+    api("/api/economy/directz/").then(setSpec).catch(() => {});
+    api("/api/economy/directz/?mine=1").then((d) => setMine(asList(d?.works))).catch(() => {});
+  };
   useEffect(() => { load(); }, []);
   useEffect(() => {
     const p = takePreset();
@@ -132,8 +139,10 @@ export default function DirectZ() {
       // Same fix, same helper, as PostZ / CollabZ / BattleZ.
       if (hasBlobs(work)) setMsg("Uploading the video…");
       const { work: hosted } = await uploadWork(work);
-      await api("/api/economy/directz/", {
+      if (form.craft_rating) setMsg("Posting, and the AI is watching your video. This can take a couple of minutes…");
+      const posted = await api("/api/economy/directz/", {
         method: "POST",
+        ...(form.craft_rating ? { timeoutMs: CRAFT_WAIT_MS } : {}),
         body: {
           ...form,
           duration_sec: Math.round(seconds),
@@ -144,7 +153,10 @@ export default function DirectZ() {
                 description: "", craft_rating: false, craft_extras: [] });
       setWork({}); setSeconds(0);
       setShowUploadLimitPrompt(false);
-      setMsg(talk(P.directz_posted));
+      if (form.craft_rating) { setMine((m) => [posted, ...m]); setLatest(posted?.id); }
+      setMsg(form.craft_rating
+        ? `${talk(P.directz_posted)} ${posted?.craft?.score != null ? "Your craft rating is below." : "It has no craft rating: the reason is below."}`
+        : talk(P.directz_posted));
       load();
     } catch (err) {
       const errMsg = err.message || "Couldn't post that one.";
@@ -334,6 +346,8 @@ export default function DirectZ() {
           )}
         </button>
       </form>
+
+      <CraftRatings works={mine} latest={latest} />
 
       <SkillZPanel basePath="/api/directz" accent="#22e6ff" />
     </div>
