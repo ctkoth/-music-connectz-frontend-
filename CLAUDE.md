@@ -5235,7 +5235,7 @@ Backend first (`chatpulse.py`). `usePulse.js` asks one small question about once
 changed. `chatLive.js` is the pure half (tested).
 
 - **A message is on screen before the server has it** (`going`), and a refusal or a dropped connection puts the words back in the box. A reaction is the same.
-- **Enter is a new line; "Enter sends" is a switch, off until somebody turns it on (Corey)**, kept on the device. Ctrl or ⌘ with Enter always sends.
+- **Enter does what other chat apps do (Corey)**: it sends on a computer, with Shift+Enter for a new line, and is a new line on a phone. "Enter sends" switches it, per device.
 - React: the face beside a message, a double tap for ❤️, or a tap on a reaction already there to add yours.
 - **Add something you made** (`AttachPicker.jsx`) lists everything with a card (`itemcards.py`) and the member's own files. From other apps: `ShareLink`, Doors, SendTo.
 - **A new kind of thing with a page is a reader in `itemcards.py`**; the picker, cards and boards then all have it.

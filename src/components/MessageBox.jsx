@@ -5,7 +5,7 @@ import { FolderPlus, Loader2, Mic, Paperclip, Send, Square, X } from "lucide-rea
 import CharLimit from "../CharLimit.jsx";
 import { useCharLimit } from "../limits.js";
 import { kindOfFile, mmss } from "../chat.js";
-import { sendsNow } from "../chatLive.js";
+import { enterDefault, sendsNow } from "../chatLive.js";
 import { openInput } from "../inputChoice.js";
 import { bestMime, mediaError, micWords, releaseRecorder, sizeLabel } from "../recorder.js";
 import { uploadBlob } from "../uploadWork.js";
@@ -16,7 +16,7 @@ import ShrinkIt from "./ShrinkIt.jsx";
 // The browser's own words for a dropped connection mean nothing to anybody.
 const why = (e) => (e instanceof TypeError || !navigator.onLine ? "The connection dropped, so it wasn't sent. Your words are still here." : e.message);
 const ENTER = "mcz_enter_sends";
-const enterWas = () => { try { return localStorage.getItem(ENTER) === "1"; } catch { return false; } };
+const enterWas = () => { const touch = !!window.matchMedia?.("(pointer: coarse)").matches; try { return enterDefault(localStorage.getItem(ENTER), touch); } catch { return !touch; } };
 const VOICE_MAX = 600;          // seconds
 const WORD = { image: "Picture", audio: "Recording", video: "Video", file: "File" };
 

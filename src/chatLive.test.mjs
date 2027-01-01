@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { doubleTap, pending, reacted, sendsNow, typingLine, typingSay, waitFor } from "./chatLive.js";
+import { doubleTap, enterDefault, pending, reacted, sendsNow, typingLine, typingSay, waitFor } from "./chatLive.js";
 import { joinMessages } from "./chat.js";
 
 test("quick while talking, slower when quiet, and never from a hidden page", () => {
@@ -38,7 +38,8 @@ test("a double tap is quick and on the same message", () => {
   assert.equal(doubleTap({ id: 1, at: 1000 }, 1, 1500), false);
   assert.equal(doubleTap(null, 1, 1), false);
 });
-test("Enter is a new line until somebody asks for it to send", () => {
+test("Enter sends on a computer and not on a phone, until somebody chooses", () => {
+  assert.deepEqual([enterDefault(null, false), enterDefault(null, true), enterDefault("0", false), enterDefault("1", true)], [true, false, false, true]);
   const k = (more) => ({ key: "Enter", nativeEvent: {}, ...more });
   assert.equal(sendsNow(k(), false), false);
   assert.equal(sendsNow(k(), true), true);

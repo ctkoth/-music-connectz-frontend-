@@ -35,7 +35,9 @@ export function reacted(r, mood) {
   return { counts, mine: next };
 }
 
-/** Does this key send the message? Enter only for somebody who switched that on; Ctrl or ⌘ with Enter always. Never while an input
+/** Does Enter send? What they chose, or what other chat apps do: yes on a computer, no on a phone, where Enter is the only new line. */
+export const enterDefault = (saved, touch) => (saved === "1" ? true : saved === "0" ? false : !touch);
+/** Does this key send the message? Enter when it is set to, Shift+Enter never; Ctrl or ⌘ with Enter always. Never while an input
  *  method is still choosing a character (Japanese, Chinese). */
 export const sendsNow = (e, enterSends) => e.key === "Enter" && !e.nativeEvent?.isComposing && (e.ctrlKey || e.metaKey || (enterSends && !e.shiftKey));
 
