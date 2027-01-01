@@ -161,11 +161,11 @@ export const REST_VOICES = {
     p: ["💰 This shows the money your music made. It shows your balance, and how each song is rated, and what it costs to take the money out. It tells you the cost before you press anything.", "A balance you can see and take out, and why a song earns what it does. ❄️"],
   },
   merchz: {
-    s: ["The creator marketplace: apparel, art, beats, sample packs, accessories, digital goods and routines. Legal goods only.", "Something to buy or sell. The buy button is the price, and sellers see what they'll net before listing."],
-    c: ["🛍️ The creator marketplace, apparel and art and beats and sample packs and accessories and digital goods and routines, legal goods only, and the buy button is the price, and a seller is told what they'll net before they list, because nobody should find the fee out later.", "Something to buy or sell, with the price and the seller's net said first. 🏷️"],
-    l: ["MercheZ. Putting a price on your own work can feel exposing. This is the creator marketplace: apparel, art, beats, sample packs, accessories, digital goods and routines, legal goods only.", "Something to buy or sell. The buy button is the price, and a seller sees what they'll net before listing."],
-    m: ["🛍️ Here's what I see: a marketplace. Apparel, art, beats, samples, accessories, digital goods, routines. Legal only. The buy button is the price. Sellers see the net first.", "Things to buy or sell, priced up front. 🐒"],
-    p: ["🛍️ This is a shop made by creators. There's clothes, art, beats, sample packs, and more. Only legal things. The button shows the price, and sellers see what they'll keep before they list.", "Something to buy or something to sell, and you see the price first. ❄️"],
+    s: ["Your own shop. Sell a download or something you ship, and buy what other members made. Legal goods only.", "Downloads open when you pay. Shipped stuff? The money's held till it lands."],
+    c: ["🛍️ Everybody here makes something, so everybody here gets a shop. Sell a download or ship something real, clothes, art, sample packs, routines, legal goods only, and see where a name turns into a brand.", "Downloads open when they're paid for, and shipped money waits till it lands, so nobody gets played. 🏷️"],
+    l: ["MerchZ. Putting a price on your own work can feel exposing, so this is a gentle place to start: a shop of your own, for downloads or things you ship. Legal goods only.", "Downloads open right away. For anything shipped, the money waits until it arrives, so both of you can breathe."],
+    m: ["🛍️ Here's what I see: a shop for each member. Downloads and shipped things. Clothes, art, sample packs, routines. Legal only.", "Downloads open on payment. Shipped money is held until it arrives. One list of orders. 🐒"],
+    p: ["🛍️ Maybe you made something and maybe somebody would love it. You can have a little shop here, for things people download or things you send. Only legal things.", "A download opens when it's paid for, and if it's a parcel, the money waits until it gets there. ❄️"],
   },
   beatz: {
     s: ["Producers list beats, artists license them, in real money. You hear a tagged preview, and the clean files go only to whoever licensed them.", "The files plus a written agreement, or your own store: free, MP3, WAV, stems, unlimited and exclusive."],
