@@ -43,6 +43,25 @@ npm run dist:portable   # → dist/MusicConnectZ.exe
 `npm start` runs it locally on any platform without building anything, which is
 the fast way to check a change to `main.cjs`.
 
+## The Microsoft Store package
+
+The workflow also builds `MusicConnectZ-Store.appx`. **Microsoft signs it**, so nobody who installs from the Store sees SmartScreen and no
+certificate has to be bought. It needs three names from Partner Center → your app → **Product identity**, saved as GitHub repository variables:
+
+| Variable | Partner Center calls it |
+|---|---|
+| `MS_IDENTITY_NAME` | Package/Identity/Name |
+| `MS_PUBLISHER` | Package/Identity/Publisher (starts with `CN=`) |
+| `MS_PUBLISHER_NAME` | Package/Properties/PublisherDisplayName |
+
+Until they are set it is built with stand-ins, which proves it builds; the Store refuses that one. Every run keeps all three files as the
+`music-connectz-windows` artifact, on any branch. Only `main` publishes.
+
+## Checks the build makes
+
+`MCZ_SMOKE=1` starts the packaged app, waits for the live site and both bridges, and exits 0 or 1. `MCZ_SMOKE=offline` cuts the network first
+and expects `offline.html`. Both run on Windows in the workflow, so an app that can't open fails the build.
+
 ## The icon
 
 `build/icon.png` is what both builds use. electron-builder wants **at least

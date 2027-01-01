@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install desktop deps
         working-directory: desktop
@@ -62,6 +62,35 @@ jobs:
       - name: Build Windows installer and portable exe
         working-directory: desktop
         run: npx electron-builder --win nsis portable --publish never
+
+      # Started for real before anybody gets it: the packaged app must open the live site with its bridges, and show its own page offline.
+      - name: Start the built app
+        shell: bash
+        run: |
+          MCZ_SMOKE=1 "desktop/dist/win-unpacked/Music ConnectZ.exe"
+          MCZ_SMOKE=offline "desktop/dist/win-unpacked/Music ConnectZ.exe"
+
+      # The Microsoft Store package. Microsoft signs it, so a member who installs from the Store never sees SmartScreen. The three names come
+      # from Partner Center (Product identity) and are repository variables; until they are set the package is built with stand-ins, to
+      # prove it builds, and the Store will refuse it.
+      - name: Build the Microsoft Store package
+        working-directory: desktop
+        shell: bash
+        env:
+          IDENTITY: ${{ vars.MS_IDENTITY_NAME || 'MusicConnectZ.Unset' }}
+          PUBLISHER: ${{ vars.MS_PUBLISHER || 'CN=Unset' }}
+          PUBLISHER_NAME: ${{ vars.MS_PUBLISHER_NAME || 'Music ConnectZ' }}
+        run: npx electron-builder --win appx --publish never "-c.appx.identityName=$IDENTITY" "-c.appx.publisher=$PUBLISHER" "-c.appx.publisherDisplayName=$PUBLISHER_NAME"
+
+      - name: Keep all three with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-connectz-windows
+          path: |
+            desktop/dist/MusicConnectZ-Setup.exe
+            desktop/dist/MusicConnectZ.exe
+            desktop/dist/MusicConnectZ-Store.appx
+          if-no-files-found: error
 
       - name: Collect the builds
         shell: bash

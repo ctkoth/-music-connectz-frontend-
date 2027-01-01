@@ -62,5 +62,5 @@ test("last-access tracking is read from fsutil's own words, and unknown stays un
 
 test("the packaged app lists every file main.cjs requires", () => {
   const pkg = JSON.parse(fs.readFileSync("desktop/package.json", "utf8"));
-  for (const f of ["main.cjs", "preload.cjs", "vst.cjs", "files.cjs", "files-core.cjs"]) assert.ok(pkg.build.files.includes(f), f);
+  for (const f of ["main.cjs", "preload.cjs", "vst.cjs", "files.cjs", "files-core.cjs", "offline.html"]) assert.ok(pkg.build.files.includes(f), f);
 });
