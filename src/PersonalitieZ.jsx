@@ -154,7 +154,7 @@ export default function PersonalitieZ({ value, onChange, axes: given, status, mi
           </div>
           <div className="flex items-center justify-between text-[11px] text-white/55">
             <span>No wrong answers. People can find you by it.</span>
-            <button type="button" className="re-link min-h-[2.25rem] px-2" onClick={() => setAt(i + 1)}>Skip</button>
+            <button type="button" className="re-link min-h-[2.25rem] px-2" onClick={() => setAt(i + 1)}>Skip this question</button>
           </div>
         </>
       ) : (
