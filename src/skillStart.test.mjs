@@ -25,7 +25,7 @@ test("only a 1 January with the flag counts as year-only", () => {
 test("a year-only skill is decimal years with 'about', never months or days", () => {
   const sk = { periods: [{ start: yearOnlyStart(thisYear - 13), precision: "year" }] };
   assert.match(skillDurationShown(sk), /^about 1[34]\.\d years$/);
-  assert.match(skillDurationShown({ periods: [{ start: yearOnlyStart(thisYear), precision: "year" }] }), /^about \d\.\d years$/);
+  assert.match(skillDurationShown({ periods: [{ start: yearOnlyStart(thisYear), precision: "year" }] }), /^(about \d\.\d|less than 0\.1) years$/);   // the second in early January
 });
 
 test("calendar years since 1 January is exactly the whole years served", () => {
