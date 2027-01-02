@@ -222,6 +222,7 @@ const KEYS = {
   "personaz.actor.jpg": "personaz_actor.png",
   "personaz.actress.jpg": "personaz_actress.png",
   "personaz.dancerz.jpg": "personaz_dancer.png",
+  "personaz.band.jpg": "personaz_band.png",
   "personaz.deejay.jpg": "personaz_deejay.png",
   "xp.jpg": "xp.png",
   // VideoZ is the free editor. Without this line it adopts videoz.png, which is a Video ConnectZ sign.

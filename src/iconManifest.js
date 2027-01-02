@@ -153,6 +153,7 @@ export const ICON_DEFAULTS = {
   "editor.png": "/icons/occ.editor.jpg",
   "search.png": "/icons/occ.search.jpg",
   "welcome.png": "/icons/occ.welcome.jpg",
+  "personaz_band.png": "/icons/personaz.band.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   "personaz_designer.png": "/icons/personaz.designer.jpg",
@@ -1838,6 +1839,16 @@ export const ICON_TREE = [
         "file": "personaz.actress.jpg",
         "art": "/icons/personaz.actress.jpg",
         "key": "personaz_actress.png",
+        "status": "live",
+        "note": "",
+        "also": []
+      },
+      {
+        "child": "band",
+        "label": "Band",
+        "file": "personaz.band.jpg",
+        "art": "/icons/personaz.band.jpg",
+        "key": "personaz_band.png",
         "status": "live",
         "note": "",
         "also": []

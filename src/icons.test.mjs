@@ -70,7 +70,6 @@ const OWED = {
 // those a debt would invent one. `node tools/icon-audit.mjs` prints every key
 // on an SVG; this lists the ones somebody is waiting on art for.
 const PLACEHOLDER = {
-  "personaz_band.png": "Corey is making it: save it as public/icons/personaz.band.jpg and point the path at it",
   "chordz.jpg": "have: chordz.jpg on Corey's machine — commit it and point the path back",
   "journalz.jpg": "have: journalz.jpg on Corey's machine — commit it and point the path back",
 };

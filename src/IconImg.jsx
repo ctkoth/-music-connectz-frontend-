@@ -304,7 +304,7 @@ export const CUSTOM_ICONS = {
   "parcel.png": "/icons/parcel.png",
   "personaz_actor.png": "/icons/personaz.actor.jpg",
   "personaz_actress.png": "/icons/personaz.actress.jpg",
-  "personaz_band.png": "/icons/personaz_band-neon.svg",
+  "personaz_band.png": "/icons/personaz.band.jpg",
   "personaz_dancer.png": "/icons/personaz.dancerz.jpg",
   "personaz_deejay.png": "/icons/personaz.deejay.jpg",
   // Two spellings of one app: the tab asks for the .jpg, JournalZ's own header and LogicZ for the .png.

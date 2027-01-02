@@ -6,7 +6,7 @@ art. 123 distinct supplied files: **101 live** (committed, now the default),
 **2 duplicates**, 3 already used as backup art. The lists below also
 show committed dotted files the tree picked up from public/icons.
 
-## Live — custom art is the default now (188)
+## Live — custom art is the default now (189)
 | File | Registry key | Note |
 |---|---|---|
 | `battlez.1v1.png` | `battlez.1v1.png` | replaces the generated glyph /icons/battlez.1v1-neon.svg |
@@ -163,6 +163,7 @@ show committed dotted files the tree picked up from public/icons.
 | `occ.editor.jpg` | `editor.png` |  |
 | `occ.search.jpg` | `search.png` |  |
 | `occ.welcome.jpg` | `welcome.png` |  |
+| `personaz.band.jpg` | `personaz_band.png` |  |
 | `personaz.dancerz.jpg` | `personaz_dancer.png` |  |
 | `personaz.deejay.jpg` | `personaz_deejay.png` |  |
 | `personaz.designer.jpg` | `personaz_designer.png` |  |
@@ -328,5 +329,5 @@ Still what something draws today; custom art takes over where a default exists.
 - `specz.png` → /icons/specz-neon.svg
 - `violinz.png` → /icons/violinz-neon.svg
 
-Registry keys with no supplied file: 111 of 296 (most are the
+Registry keys with no supplied file: 110 of 296 (most are the
 `personaz_*`, `lilith_*`, `vis_*`, `badge_*` and `tier_*` sets, which were not in this folder).
