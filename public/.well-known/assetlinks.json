@@ -5,8 +5,8 @@
       "namespace": "android_app",
       "package_name": "net.musicconnectz.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_YOUR_UPLOAD_KEY_SHA256",
-        "REPLACE_WITH_PLAY_APP_SIGNING_SHA256"
+        "34:2C:3F:3E:73:75:29:AD:6D:8F:81:BF:57:7B:B0:E2:6D:68:2E:37:52:1D:3A:9F:6D:03:45:D8:90:96:66:76",
+        "B7:5A:77:52:54:23:4B:EC:E2:7A:82:A2:48:60:CF:78:BF:6F:E7:DF:FA:68:1A:40:29:65:55:E5:E4:FB:FE:E6"
       ]
     }
   }
