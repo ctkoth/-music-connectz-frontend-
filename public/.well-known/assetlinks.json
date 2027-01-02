@@ -6,7 +6,9 @@
       "package_name": "net.musicconnectz.app",
       "sha256_cert_fingerprints": [
         "34:2C:3F:3E:73:75:29:AD:6D:8F:81:BF:57:7B:B0:E2:6D:68:2E:37:52:1D:3A:9F:6D:03:45:D8:90:96:66:76",
-        "B7:5A:77:52:54:23:4B:EC:E2:7A:82:A2:48:60:CF:78:BF:6F:E7:DF:FA:68:1A:40:29:65:55:E5:E4:FB:FE:E6"
+        "B7:5A:77:52:54:23:4B:EC:E2:7A:82:A2:48:60:CF:78:BF:6F:E7:DF:FA:68:1A:40:29:65:55:E5:E4:FB:FE:E6",
+        "C5:C8:FC:EF:8E:AF:0F:19:07:8C:50:A4:D9:4B:ED:47:F3:BD:14:30:A8:15:47:B2:6F:EF:36:C2:B1:E9:52:5F",
+        "EB:12:15:D6:B0:CB:63:20:95:E0:36:F7:BC:8E:4A:2F:EE:64:ED:C3:98:B5:AB:D2:F0:C3:56:DA:3E:F3:25:1D"
       ]
     }
   }
